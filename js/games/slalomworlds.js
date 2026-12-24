@@ -45,7 +45,7 @@ export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(W.PICS).s;
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, air: W.light ? W.light(S) : null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, lies: W.lies, air: W.light ? W.light(S) : null } : null;
 }
 
 const SNOW = '#f6f5f3';
@@ -71,7 +71,7 @@ export const things = (S, ...q) => of(S).things(S, ...q);
 export const air = (g, S, ...q) => of(S).air(g, S, ...q);
 const STILL = { z: 1, at: 0 };
 export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : STILL);
-export const ownPowder = S => !!S.world && !!of(S).ownPowder;
+export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S.world && !!of(S).ownWind;
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null);
 export const deep = part('deep');
@@ -84,4 +84,4 @@ export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
 export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);
 export const lifts = S => !!S.world && !!of(S).lifted, lifted = (S, x, y) => (lifts(S) ? of(S).lifted(S, x, y) : 0);
-export const shadow = part('shadow', undefined), floor = part('floor'), stands = part('stands', false), lookUp = S => (of(S).lookUp ? of(S).lookUp(S) : height(S) * 1.28);
+export const shadow = part('shadow', undefined), floor = part('floor'), stands = part('stands', false), lookUp = (S, o) => (of(S).lookUp ? of(S).lookUp(S, o) : height(S) * 1.28);

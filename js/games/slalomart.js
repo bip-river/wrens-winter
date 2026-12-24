@@ -1044,7 +1044,7 @@ export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
   const cam = cameraOf(S, o, u), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + cam.dx / Z;
-  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at) + cam.dy) / (Z * u) - (S.world ? WD.lookUp(S) : 0), top = wv ? top0 + (wv.top - top0) * wv.e : top0;
+  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at) + cam.dy) / (Z * u) - (S.world ? WD.lookUp(S, o) : 0), top = wv ? top0 + (wv.top - top0) * wv.e : top0;
   const sy = y => (y - top) * u, sx = x => x * u;
   const bottom = top + h / u;
   const X0 = -ox, X1 = w / Z - ox, wide = X0 < -0.01 || X1 > w + 0.01;
@@ -1428,8 +1428,8 @@ export function drawScene(g, view, S, o) {
       g.translate(sx(mx), sy(my));
       { const q = (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
-      else if (o.rush > 0 && S.down === 0 && S.air <= 0) windStreaks(g, u, S, o.rush);
-      else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
+      else if (o.rush > 0 && S.down === 0 && S.air <= 0 && !WD.ownWind(S)) windStreaks(g, u, S, o.rush);
+      else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
       if (BANKS_MORE.spray && S.down === 0 && under(S) === 'berm' && (S.sling || 0) > 0.06) bankSpray(g, u, S);
       if (S.grabAt != null) slushSplat(g, u, S);
       if (S.down === 0 && Math.abs(S.slip || 0) > 1.5 && under(S) === 'ice') iceSpray(g, u, S);

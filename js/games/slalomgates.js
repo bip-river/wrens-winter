@@ -29,31 +29,13 @@ const MADE = new WeakMap();
 const once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
 const over = (im, paint) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.width; c.height = im.height; x.drawImage(im, 0, 0); paint(x, c); return c; };
 const flat = (x, c, how, color) => { x.globalCompositeOperation = how; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); };
-const patch = im => once(im, () => ['#a07c3a', '#fcecdc'].map(k => over(im, (x, c) => flat(x, c, 'source-in', k))));
 const lit = im => once(im, () => over(im, (x, c) => { flat(x, c, 'color-dodge', '#6e5f34'); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }));
-const patchAt = (A, q, x0, z) => once(q, () => ({}))[x0] ??= (() => {
-  const [x, y, p] = A.sun, two = patch(A.sunIm), near = (A.bare ? A.bare() : []).filter(([a, b, r]) => Math.abs(a - x0) < r + 32 && Math.abs(b - q.y) < r + 20);
-  return !near.length ? two : two.map(im => over(im, g => {
-    g.globalCompositeOperation = 'destination-out';
-    for (const [a, b, r] of near) {
-      const R = r * p / z, f = g.createRadialGradient(0, 0, R * 0.82, 0, 0, R * 1.12); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)');
-      g.save(); g.translate(((a - x0) / z - x) * p, ((b - q.y) / z - y) * p); g.scale(1, 0.86); g.fillStyle = f; g.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 2.4); g.restore();
-    }
-  }));
-})();
-function sunlight(g, A, q, x0, z, u, k) {
-  const [x, y, p] = A.sun, [up, most] = patchAt(A, q, x0, z), at = [x * u * z, y * u * z, up.width / p * u * z, up.height / p * u * z];
-  g.save(); g.globalAlpha *= k; g.globalCompositeOperation = 'color-dodge'; g.drawImage(up, ...at); g.globalCompositeOperation = 'darken'; g.drawImage(most, ...at); g.restore();
-}
 
 function pic(g, A, u, i, p, im = A.im) { const [x, y, w, h, a, b] = A.s[i]; g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(draw, null, [g, S, q, A, at]);
 function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
-  const now = gateNow(S, q), t = S.time || 0, single = q.kind === 'single';
+  const now = gateNow(S, q), t = S.time || 0;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  if (A.sun && now.w > 0.01) for (const x of single ? [q.pole + q.pass * 14] : [q, q.alt, q.alt2].filter(Boolean).map(a => a.x)) {
-    g.save(); g.translate(sx(x), sy(q.y)); sunlight(g, A, q, x, single ? 0.7 : 1, u, now.w * (0.95 + 0.05 * Math.sin(t * 1.7))); g.restore();
-  }
   const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, m: clothAt(now, q, t, i), was: clothWas(now, q, i) }));
   const cloth = (m, was, at, p, im) => { if (!was) return pic(g, A, u, at + m, p, im); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;

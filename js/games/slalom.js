@@ -628,6 +628,11 @@ export default class Slalom {
       this.teachShow(S, c, out.at);
     } else this.showCue(c, out.at, readSecs(c), false);
   }
+  teachWay(S, n, end, c) {
+    const pts = skied(S, clamp(n - S.next + 1, 1, 7)).filter((p, i, a) => i === 0 || a[i - 1].y < end);
+    if (/^Flat/.test(c)) pts.forEach(p => { if (onFlat(S, p.y)) p.x += (Math.floor(p.t / 0.33) % 2 ? 1 : -1) * 1.3; });
+    return pts;
+  }
   teachShow(S, c, at) {
     if (/^Elk/.test(c)) return;
     const y = (at ? at.y : S.y) + TEACH.past;
@@ -635,9 +640,8 @@ export default class Slalom {
     while (n < S.gates.length && S.gates[n].y < y) n++;
     n = Math.min(S.gates.length, n + TEACH.gates - 1);
     const g = S.gates[n], end = g ? g.y + (g.kind === 'closed' ? g.h / 2 : 0) + 2 : S.finish != null ? S.finish : y;
-    const pts = skied(S, clamp(n - S.next + 1, 1, 7)).filter((p, i, a) => i === 0 || a[i - 1].y < end);
+    const pts = this.teachWay(S, n, end, c);
     if (pts.length < 2) return;
-    if (/^Flat/.test(c)) pts.forEach(p => { if (onFlat(S, p.y)) p.x += (Math.floor(p.t / 0.33) % 2 ? 1 : -1) * 1.3; });
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     const was = this.teach && this.teach.seen > S.y ? this.teach : null;
     this.teach = { pts, at, t0: S.time, end: pts[pts.length - 1].y, from: now, kind: c.split(':')[0], had: was ? { y: was.seen, a: was.alpha } : null };
@@ -666,6 +670,14 @@ export default class Slalom {
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, t = now - T.from;
     if (S.y > T.end || t > 12) { this.teachDone(T); return null; }
     const left = T.end - S.y, fade = Math.max(T.had ? T.had.a : 0, Math.min(1, t / 0.2)) * Math.min(1, left / 6);
+    if (TEACH.off > 0 && !(S.air > 0) && !(S.down > 0) && Math.abs(S.time - (T.laid ?? T.t0)) > 0.5) {
+      const by = T.pts.find(p => p.y > S.y + 0.5);
+      if (by && Math.abs(S.x - by.x) > TEACH.off) {
+        let n = S.next; while (n < S.gates.length && S.gates[n].y < T.end - 2.5) n++;
+        const pts = this.teachWay(S, Math.min(S.gates.length, n), T.end, T.kind);
+        T.laid = S.time; if (pts.length > 1) { T.had = { y: T.seen || 0, a: T.alpha || 0 }; T.pts = pts; }
+      }
+    }
     const grow = TEACH.draw > 0 ? Math.min(1, t / TEACH.draw) : 1, tEnd = T.pts[0].t + (T.pts[T.pts.length - 1].t - T.pts[0].t) * grow;
     const way = T.pts.filter(p => p.y > S.y + 0.5 && (p.t <= tEnd || (T.had && p.y <= T.had.y))), near = way[0], off = near ? S.x - near.x : 0, reach = Math.min(40, 2.2 * Math.abs(off));
     const pts = [{ x: S.x, y: S.y, t: S.time }, ...way.map(p => {

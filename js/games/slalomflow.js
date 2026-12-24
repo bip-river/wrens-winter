@@ -3,7 +3,7 @@ import { el } from '../core/util.js';
 export const FLOW_V1 = { start: 'card', finish: 'card', after: 'same', cue: 'off', cueRuns: 3, details: 'tap', look: 'hud', teach: 'off', teachIn: 'all', coach: false, chrome: 'bars', lead: 0, point: 'none', pin: 'clock', ui: 'glass', house: 'on', board: 'on', medals: 'on', talk: 'all', season: 'off' };
 export const FLOW_HUD = { start: 'hud', finish: 'hud', after: 'none', cue: 'ahead', cueRuns: 3, details: 'score', look: 'race', teach: 'show', teachIn: 'courses', coach: true, chrome: 'full', lead: 1.2, point: 'spot', pin: 'snow', ui: 'bare', house: 'off', board: 'off', medals: 'off', talk: 'special', season: 'stats' };
 export const RACE = { start: null, fin: null, open: null };
-export const TEACH = { look: 'thread', words: 'none', ring: false, draw: 0.6, past: 12, gates: 2, lead: 0.8, again: true };
+export const TEACH = { look: 'thread', words: 'none', ring: false, draw: 0.6, past: 12, gates: 2, lead: 0.8, again: true, off: 7 };
 export const TEACH_LOOKS = ['thread', 'glow', 'tracks', 'ghost', 'arrows'];
 export function setTeach(o = {}) { for (const k of Object.keys(o)) if (k in TEACH) TEACH[k] = o[k]; }
 export const readSecs = text => 1.4 + 0.3 * String(text).split(/\s+/).length;

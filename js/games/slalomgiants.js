@@ -12,15 +12,14 @@ const r1 = v => Math.round(v * 10) / 10;
 export const BOWL = 15, SLING = [0.36, 95], BODY = 1.5, STEEP = 0.62;
 export const BACK = { on: 15, slide: 1.5, air: 1.55, up: 14, pace: 1.25 };
 export const HOP = { reach: 15, before: 0.42, on: 12, arc: 8.5, tap: { early: 0.85, late: 0.4 } };
-export const BALANCE = { tip: 70, sway: [26, 2.3], thumb: 9.5, most: 11, calm: 3.6, ahead: 0.34 };
+export const BALANCE = { tip: 70, sway: [26, 2.3], thumb: 9.5, most: 11, calm: 3.6, hold: [16, 7] };
 const BESIDE = 12;
 export const bankAt = (y, d) => backAt(y, d) * (1 - ss((Math.abs(d) - 6) / (BESIDE - 6)));
-export const LOAD = { warn: 1.15, lead: 44, near: 5.5, slow: 0.5 };
+export const LOAD = { warn: 1.15, lead: 44, near: 9, slow: 0.5 };
 
 export const SOLID = [...G.hook.map(t => ['hook', ...t]), ...G.last.map(t => ['hook', ...t]), ['hollow', G.hol.x, G.hol.y, G.hol.r], ...G.twins.map(t => ['twin', ...t])]
   .concat(G.big.slice(G.hook.length + G.last.length + 1 + G.twins.length).map(([x, y, , , r]) => ['edge', x, y, r, x < 50 ? 1 : -1]))
   .map(([k, x, y, r, side = 0], i) => ({ x, y, r, side, i, k }));
-export const bare = () => SOLID.map(t => [t.x, t.y, t.r + 10]);
 export const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / (b[1] - a[1] || 1), 0, 1); return a[0] + (b[0] - a[0]) * q * q * (3 - 2 * q); };
 export function driftAt(x, y) {
   const l = G.log, up = l.r * 2 + 1.2; if (y < l.y - l.run || y > l.y + 1) return 0;
@@ -32,6 +31,7 @@ export const thick = y => { const R = G.ride, t = clamp((y - R.y0) / (R.y1 - R.y
 export const midAt = y => { const R = G.ride, t = clamp((y - R.y0) / (R.y1 - R.y0), 0, 1); return thick(y) - 4.6 * (1 - t) ** 3 + 5 * t ** 1.6; };
 export const backAt = (y, d = 0) => { const R = G.ride, r = thick(y) + 1.4; if (y < R.y0 - 34) return 0; return (midAt(Math.max(y, R.y0)) + Math.sqrt(Math.max(0, r * r - d * d * 0.8))) * ss((y - R.y0 + 34) / 34); };
 export const halfAt = y => { const R = G.ride; return lerp(BACK.on, Math.max(8, 0.84 * thick(y)), ss((y - R.y0) / 60)); };
+const besideAt = y => { const R = G.ride; return lerp(thick(y) + 2.4 + 6.5 * ss((y - R.y0 - 4) / 36), R.plate + 2, ss((y - R.y1 + 90) / 80)); };
 
 export const FLAGS = {
   in: [[66, 16, 84], [40, 12.5, 134], [64, 12.5, 180], [40, 15, 250], [64, 13, 294]],
@@ -62,7 +62,17 @@ export function lay(S, P, L) {
   S.ramps.push({ x: 50, y: G.log.y + 1, half: 60, air: 0.8, roll: true, lip: true, log: true });
 }
 
-export const path = S => along(S.tight ? WAY.close : WAY.safe, S.y + 8 + (S.speed || 40) * (S.world && S.world.on && S.level ? BALANCE.ahead : 0.1));
+export const path = S => {
+  const P = S.tight ? WAY.close : WAY.safe, W = S.world; if (!(W && W.on && S.level && W.bx != null)) {
+    const y = S.y + 8 + (S.speed || 40) * 0.1;
+    if (W && W.off && y < G.ride.y1 + 14) return axisAt(y) + W.side * (besideAt(y) + 4);
+    if (W && W.door === 'over' && y < G.log.y + 8) return S.x;
+    return along(P, y);
+  }
+  const B = BALANCE, y = S.y, v = S.speed, to = along(P, y + 0.1 * v), go = (along(P, y + 0.2 * v) - along(P, y)) / 0.2;
+  return W.bx + clamp((B.hold[0] * (to - W.bx) + B.hold[1] * (go - W.bv) + B.calm * W.bv - leanAt(S, W.bx)) / B.thumb, -B.most, B.most);
+};
+const leanAt = (S, x) => { const B = BALANCE, t = S.time - S.world.on; return B.tip * (x - axisAt(S.y)) / halfAt(S.y) + B.sway[0] * Math.sin(2 * Math.PI * t / B.sway[1]) * ss(t / 0.6); };
 export const flown = (S, y) => y > G.ride.y0 - 40 && y < G.ride.y1 + 90;
 export const keepsThumb = S => !!S.world.lean;
 export function words(S, g) {
@@ -98,6 +108,7 @@ export function step(S, dt, ev = []) {
   const down = S.down > 0, flying = S.air > 0, l = G.log, R = G.ride;
   if (down && !W.was) { say(W, S, 'l', r1(S.x), r1(S.y)); S.sling = 0; if (W.on) { W.on = 0; W.up = 0; } }
   W.was = down;
+  for (const q of (S.collect && S.collect.loose) || []) if (!q.clear) { q.clear = 1; for (const t of SOLID) { const dx = q.x - t.x, dy = q.y - t.y, n = Math.hypot(dx, dy) || 1, r = t.r + 3; if (n < r) { q.x = clamp(t.x + dx / n * r, 4, 96); q.y = t.y + dy / n * r; } } }
   if (!down && !flying) {
     if (!W.on) trunks(S, W, dt, ev);
     if (S.down > 0) return;
@@ -191,8 +202,8 @@ function ride(S, W, dt, ev) {
   if (W.on) {
     W.up = backAt(S.y, d);
     if (S.level) {
-      const B = BALANCE, t = S.time - W.on; if (W.bx == null) { W.bx = S.x; W.bv = clamp(S.vx, -12, 12); }
-      const e = (W.bx - axisAt(S.y)) / h, force = B.tip * e + B.sway[0] * Math.sin(2 * Math.PI * t / B.sway[1]) * ss(t / 0.6) + B.thumb * clamp(S.tx - W.bx, -B.most, B.most);
+      const B = BALANCE; if (W.bx == null) { W.bx = S.x; W.bv = clamp(S.vx, -12, 12); }
+      const e = (W.bx - axisAt(S.y)) / h, force = leanAt(S, W.bx) + B.thumb * clamp(S.tx - W.bx, -B.most, B.most);
       W.bv += (force - B.calm * W.bv) * dt; W.bx += W.bv * dt; S.x = W.bx; S.vx = W.bv; W.tip = clamp(e + W.bv / 40, -1, 1);
     } else { const m = BACK.slide * d * (a / h) * dt; S.x += m; }
     G.stub.forEach(([y, sd], i) => {
@@ -206,7 +217,7 @@ function ride(S, W, dt, ev) {
       W.off = S.time; W.offY = S.y; W.side = side; W.h0 = W.up; W.on = 0; S.vx = side * 46; S.speed *= 0.8; S.air = 0.5; S.flight = { air: 0.5, zone: null }; say(W, S, 'off', side);
     }
   } else if (W.off) {
-    const wide = lerp(thick(S.y) + 2.4 + 6.5 * ss((S.y - R.y0 - 4) / 36), R.plate + 2, ss((S.y - R.y1 + 90) / 80)), x = axisAt(S.y) + W.side * wide; if ((S.x - x) * W.side < 0) { S.x = clamp(S.x + W.side * Math.min(Math.abs(x - S.x), 120 * dt), 3, 97); S.tx = W.side > 0 ? Math.max(S.tx, S.x) : Math.min(S.tx, S.x); if (S.vx * W.side < 0) S.vx = 0; }
+    const x = axisAt(S.y) + W.side * besideAt(S.y); if ((S.x - x) * W.side < 0) { S.x = clamp(S.x + W.side * Math.min(Math.abs(x - S.x), 120 * dt), 3, 97); S.tx = W.side > 0 ? Math.max(S.tx, S.x) : Math.min(S.tx, S.x); if (S.vx * W.side < 0) S.vx = 0; }
   }
 }
 
@@ -219,6 +230,7 @@ function snow(S, W, dt, ev, down) {
     if (q.done || S.air > 0 || down) return;
     const d = Math.hypot(S.x - x, (S.y - y) * 0.9) - r;
     if (q.down && d < 0) { q.done = q.on = 1; S.speed *= LOAD.slow; S.sling = 0; S.stumble = { at: S.time, side: Math.sign(S.x - x) || 1 }; S.flow = 0; ev.push({ wobble: true }); W.buried = S.time; say(W, S, 'hit', i, r1(S.x), r1(S.y)); }
-    else if (S.y > y + 1) { q.done = 1; if (d < LOAD.near) { S.sling = Math.max(S.sling || 0, 0.26); S.speed += 12; say(W, S, 'near', i, Math.sign(S.x - x) || 1); } }
+    else if (q.down) q.by = Math.min(q.by ?? 99, d);
+    if (!q.done && S.y > y + r + 2) { q.done = 1; if (q.by < LOAD.near) { S.sling = Math.max(S.sling || 0, 0.26); S.speed += 12; say(W, S, 'near', i, Math.sign(S.x - x) || 1); } }
   });
 }
