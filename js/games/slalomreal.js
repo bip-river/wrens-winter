@@ -1,4 +1,5 @@
 import { clamp } from '../core/util.js';
+import { levelSkid } from './slalomlevel.js';
 
 export const REAL_READ = {
   pitch: { on: true, amp: 0.15, green: 0.6, calm: 1, shade: 1 },
@@ -74,7 +75,7 @@ export function skidStep(S, ask, carve, dt, ev) {
   const need = carve > 1e-6 ? ask / carve : 0;
   const k = clamp(((S.lat || 0) - K.yank) / K.yank, 0, 1) * clamp((need - K.need) / 0.15, 0, 1) * clamp((S.speed || 0) / 12, 0, 1) * calmAt(S, S.y);
   S.pivot = (S.pivot || 0) + (k - (S.pivot || 0)) * Math.min(1, dt / (k > (S.pivot || 0) ? 0.05 : 0.2));
-  if (S.pivot > 0.02) S.speed *= 1 - K.loss * S.pivot * dt;
+  if (S.pivot > 0.02) S.speed *= 1 - K.loss * levelSkid(S) * S.pivot * dt;
   if (k > 0.4 && !(S.pivotAt > S.time - 0.6)) { S.pivotAt = S.time; ev.push({ pivot: Math.round(k * 100) / 100 }); }
   return S.pivot;
 }

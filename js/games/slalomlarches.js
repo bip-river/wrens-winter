@@ -8,6 +8,7 @@ import { LAY as LAYOUT, PICS, GATES } from './slalomlarchlay.js';
 import { stagGround, stagThing } from './slalomstag.js';
 import { ARM, flap, onBird, paintBird, backPath } from './slalomeagle.js';
 import { pace, realBird } from './slalomeagle3.js';
+import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
 import { TAP, askTap, tapClock, tapSettled } from './slalomtap.js';
 import { singing } from './slalomsong.js';
@@ -33,7 +34,7 @@ const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++
 export function path(S) {
   const F = S.world.fly;
   if (F && !F.end && S.air > 0) return skyX(S.y + 14);
-  return along(S.tight ? LAYOUT.way : LAYOUT.safe, S.y + 8 + (S.speed || 40) * 0.1) - (S.wind || 0) / 7;
+  return along(S.tight ? WAY.brave : WAY.safe, S.y + 8 + (S.speed || 40) * 0.1) - (S.wind || 0) / 7;
 }
 export function words(S, g) {
   const Y = LAYOUT, y = S.y, F = S.world.fly, next = q => q > y && q < g.y + 1;
@@ -53,22 +54,30 @@ export const riding = S => { const F = S.world.fly; return !!F && !F.end && S.ai
 export const spot = S => S.gates.filter(g => g.y < S.world.lip).at(-1).y + 1;
 export const from = (S, k) => { const i = S.gates.findIndex(g => g.y > S.world.lip); return i > 0 ? Math.min(k, i) : k; };
 export const WAIT = 3600;
+export const FLAGS = {
+  after: [[30, 18, 800], [58, 15, 866], [35, 15, 926]], wind: [[72, 17, 985], [27, 18, 1155], [66, 17, 1310]],
+  meet: [62, 18, 1510], out: [62, 20, 1950],
+  hollow: [[26, 20, 2050], [75, 19, 2150], [27, 18, 2250], [58, 14, 2308], [33, 14, 2362], [60, 14, 2416]], turn: [22, 17, 2565],
+};
+const KEEP = [[0, 770], [1380, 1500], [1560, 1945], [2580, 9999]];
+const mine = [...FLAGS.after, ...FLAGS.wind, FLAGS.meet, FLAGS.out, ...FLAGS.hollow, FLAGS.turn];
+export const WAY = { safe: wayBy(LAYOUT.safe, mine, KEEP), brave: wayBy(LAYOUT.way, mine, KEEP, 0.4) };
 export function lay(S, P, L) {
   const Y = LAYOUT;
   S.fast = (S.fast || 0) + (P.fast ?? 10);
   S.world = { kind: 'larches', lip: Y.lip, lane: [Y.lane[1], Y.lane[2]], gold: 0, ev: [], br: {}, dr: {}, ti: 0, gt: 0, was: false, leap: null, tap: askTap('eagle', Y.lip), zone: ZONE[0] };
   const single = ([pole, pass, y]) => Object.assign(L.gate(pole + pass * 10, y - L.y, 20), { kind: 'single', pole, pass }), pair = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('avenue', 'The avenue'); Y.sing.forEach(single);
-  L.part('bridge', 'The snow bridge'); pair(Y.into); pair(Y.after);
-  L.part('gusts', 'The gusts'); Y.wind.forEach(pair);
-  L.part('stag', 'The stag’s way'); pair(Y.meet); pair(Y.out);
-  L.part('hollow', 'The hollow'); Y.hollow.forEach(pair);
-  L.part('leap', 'The leap'); if (LARCH.run !== 'straight') pair(Y.turn[LARCH.run === 'tight' ? 1 : 0]);
+  L.part('bridge', 'The snow bridge'); pair(Y.into); FLAGS.after.forEach(pair);
+  L.part('gusts', 'The gusts'); FLAGS.wind.forEach(pair);
+  L.part('stag', 'The stag’s way'); pair(FLAGS.meet); pair(FLAGS.out);
+  L.part('hollow', 'The hollow'); FLAGS.hollow.forEach(pair);
+  L.part('leap', 'The leap'); pair(FLAGS.turn);
   L.part('meadow', 'The giants'); Y.mead.forEach(single); pair(Y.home);
   for (const c of Y.creeks) S.creeks.push({ ...c, bridges: c.bridges.map(b => ({ ...b })) });
   S.creekCount = Y.creeks.length;
   const GU = GUSTS[LARCH.gust];
-  Y.gusts.forEach(([y0, y1, dir, k, pk = 0.5], i) => S.gusts.push(GU && Y.wind[i] ? { y0, y1: Y.wind[i][2] + GU.past, pk: GU.pk, dir, k: GU.k } : { y0, y1, pk, dir, k }));
+  Y.gusts.forEach(([y0, y1, dir, k, pk = 0.5], i) => S.gusts.push(GU && FLAGS.wind[i] ? { y0, y1: FLAGS.wind[i][2] + GU.past, pk: GU.pk, dir, k: GU.k } : { y0, y1, pk, dir, k }));
   S.ramps.push({ x: Y.small[0], y: Y.small[1], half: Y.small[2], air: 0.55, roll: true });
   S.ramps.push({ x: 50, y: Y.lip, half: Y.ramp, air: SHORT, roll: true, lip: true });
   for (const [x, y, , k, slim = 1] of Y.trees) if (x > -4 && x < 104 && y > 8 && k >= 0.8) S.obs.push({ x, y, r: r1(2.1 * k * (slim < 1 ? 0.7 : 1)), kind: 'tree', edge: 1 });

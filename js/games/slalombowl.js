@@ -29,16 +29,17 @@ export function words(S, g) {
   if (p) return ['A pillow of snow. Ease off as you go over its top, and it springs you on.', { x: 50, y: p }];
   return null;
 }
+const WIDTH = { first: 21, soft: 28 };
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   S.world = { kind: 'bowl', lip: Y.lip, p: 0, h: 0, n: 0, ax: 50, wd: 0, side: 0, still: 0, gold: {}, ev: [], leap: null, top: 1 };
   const pair = ([x, y, w]) => L.gate(x, y - L.y, w);
   L.part('run', 'On the packed snow'); Y.run.forEach(pair);
-  L.part('first', 'First powder'); Y.first.forEach(pair);
+  L.part('first', 'First powder'); Y.first.forEach(([x, y]) => pair([x, y, WIDTH.first]));
   L.part('trees', 'Round the snow ghosts'); Y.trees8.forEach(pair);
   L.part('lip', 'The lip', Y.lip - 40);
   L.part('bowl', 'The bowl', Y.lip + 90); pair(Y.exit);
-  L.part('pillows', 'The pillows'); Y.soft.forEach(pair);
+  L.part('pillows', 'The pillows'); Y.soft.forEach(([x, y]) => pair([x, y, WIDTH.soft]));
   L.part('fin', 'Out, flat out'); Y.out.forEach(pair);
   S.powders.push({ y0: Y.powder[0], y1: Y.powder[1], high: BOWL.low, bowl: [Y.lip + 60, Y.turns.at(-1)[1] + 45], turns: [{ x: Y.at, y: Y.lip + 2, lip: true }, ...Y.turns.map(([x, y]) => ({ x, y }))] });
   S.ramps.push({ x: 50, y: Y.lip, half: 60, air: BOWL.air[0], roll: true, lip: true });

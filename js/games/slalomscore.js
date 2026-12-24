@@ -626,6 +626,7 @@ export function practiceRun(S0, k) {
   k = clamp(k | 0, 1, T.gates.length); if (T.world) k = worldFrom(T, k);
   for (let i = 0; i < 60 * 300 && T.next < k - 1 && !T.ended; i++) { steer(T, follow(T)); step(T, 1 / 60); }
   for (let i = 0; i < 120 && T.air > 0 && T.flight && T.flight.pipe; i++) { steer(T, follow(T)); step(T, 1 / 60); }
+  for (let i = 0; i < 30 && T.world && !T.world.on && T.air > 0 && T.air < 0.5; i++) { steer(T, follow(T)); step(T, 1 / 60); }
   const t0 = T.time, back = o => {
     if (Array.isArray(o)) { for (const q of o) if (q && typeof q === 'object') back(q); return; }
     for (const [key, v] of Object.entries(o)) {
@@ -768,6 +769,16 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c31' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c31');
+  },
+  st => {
+    for (const n of [7, 8, 14, 19, 31]) {
+      for (const x of ['', 'r']) {
+        const k = 'slalom:stats:' + courseKey(n) + x, s = JSON.parse(st.getItem(k) || 'null');
+        if (s && s.bestTime != null) st.setItem(k, JSON.stringify({ ...s, bestTime: null }));
+        st.removeItem('slalom:slalom:stretch:c' + n + x + ':4');
+      }
+      st.removeItem('slalom:slalom:line:c' + n);
+    }
   },
 ];
 export const SAVES_V = UPGRADES.length;

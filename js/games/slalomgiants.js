@@ -1,3 +1,4 @@
+import { wayBy } from './slalomway.js';
 import { goDown } from './slalomski.js';
 import { hitThing } from './slalomimpact.js';
 import { askTap, tapSettled } from './slalomtap.js';
@@ -11,6 +12,7 @@ const r1 = v => Math.round(v * 10) / 10;
 export const BOWL = 15, SLING = [0.36, 95], BODY = 1.5, STEEP = 0.62;
 export const BACK = { on: 15, slide: 1.5, air: 1.55, up: 14, pace: 1.25 };
 export const HOP = { reach: 15, before: 0.42, on: 12, arc: 8.5, tap: { early: 0.85, late: 0.4 } };
+export const BALANCE = { tip: 70, sway: [26, 2.3], thumb: 9.5, most: 11, calm: 3.6, ahead: 0.34 };
 const BESIDE = 12;
 export const bankAt = (y, d) => backAt(y, d) * (1 - ss((Math.abs(d) - 6) / (BESIDE - 6)));
 export const LOAD = { warn: 1.15, lead: 44, near: 5.5, slow: 0.5 };
@@ -31,31 +33,43 @@ export const midAt = y => { const R = G.ride, t = clamp((y - R.y0) / (R.y1 - R.y
 export const backAt = (y, d = 0) => { const R = G.ride, r = thick(y) + 1.4; if (y < R.y0 - 34) return 0; return (midAt(Math.max(y, R.y0)) + Math.sqrt(Math.max(0, r * r - d * d * 0.8))) * ss((y - R.y0 + 34) / 34); };
 export const halfAt = y => { const R = G.ride; return lerp(BACK.on, Math.max(8, 0.84 * thick(y)), ss((y - R.y0) / 60)); };
 
+export const FLAGS = {
+  in: [[66, 16, 84], [40, 12.5, 134], [64, 12.5, 180], [40, 15, 250], [64, 13, 294]],
+  far: [[[43.5, 14, 440], [19.5, 13, 492]], [[54, 14, 612], [85, 12.5, 664], [71, 14, 712]]],
+  hollow: [[38, 14, 814], [63, 12.5, 860], [40, 12.5, 904]],
+  meet: [[60, 20, 1088]],
+  snow: [[62, 16, 1690], [36, 13, 1740], [62, 12.5, 1787], [33, 18, 1847], [71, 14.5, 1928]],
+  last: [[[50, 13, 2068], [86, 12, 2128]], [[26, 14, 2273], [50, 12.5, 2316]]],
+  home: [[26, 12.5, 2362], [47, 12.5, 2406], [70, 15, 2448]],
+};
+const KEEP = [[360, 413], [524, 577], [744, 790], [930, 1660], [1990, 2042], [2174, 2226]];
+const flagsOf = F => [...F.in, ...F.far.flat(), ...F.hollow, ...F.meet, ...F.snow, ...F.last.flat(), ...F.home];
+export const WAY = { safe: wayBy(G.safe, flagsOf(FLAGS), KEEP), close: wayBy(G.way, flagsOf(FLAGS), KEEP, 0.5, y => !G.loads.some(q => Math.abs(q[1] - y) < 20)) };
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 2);
   S.world = { kind: 'giants', lip: G.ride.y1, lane: [G.ride.y0, G.ride.y1], ev: [], at: {}, hug: {}, was: false, door: null, over: 0, up: 0, hol: null, tap: askTap('log', G.ride.y0 - 34, HOP.tap), set: 0, hop: 0, on: 0, off: 0, leap: 0, land: 0, load: [], top: 1 };
   const pair = ([x, w, y]) => L.gate(x, y - L.y, w);
-  const by = ([x, y, r, side], w = 24) => { const pole = r1(x + side * (r - 1)); return Object.assign(L.gate(pole + side * w / 2, r1(y + r * 0.42) - L.y, w), { kind: 'single', pole, pass: side, bark: 1 }); };
-  L.part('in', 'Into the big trees'); G.in.forEach(pair);
-  L.part('bowls', 'The bowls'); G.hook.forEach((t, i) => { by(t); pair(G.far[i]); });
-  L.part('hollow', 'The hollow giant'); pair(G.hf);
-  L.part('door', 'The way through'); G.set.forEach(pair); G.meet.forEach(pair);
+  const by = ([x, y, r, side], w = 18) => { const pole = r1(x + side * (r - 1.6)); return Object.assign(L.gate(pole + side * w / 2, r1(y + r * 0.42) - L.y, w), { kind: 'single', pole, pass: side, bark: 1 }); };
+  L.part('in', 'Into the big trees'); FLAGS.in.forEach(pair);
+  L.part('bowls', 'The bowls'); G.hook.forEach((t, i) => { by(t); FLAGS.far[i].forEach(pair); });
+  L.part('hollow', 'The hollow giant'); FLAGS.hollow.forEach(pair);
+  L.part('door', 'The way through'); FLAGS.meet.forEach(pair);
   L.part('ride', 'The giant’s back');
-  L.part('snow', 'The trees let go'); G.snow.forEach(pair);
-  L.part('home', 'Home'); G.last.forEach((t, i) => { by(t); pair(G.lfar[i]); }); G.home.forEach(pair);
+  L.part('snow', 'The trees let go'); FLAGS.snow.forEach(pair);
+  L.part('home', 'Home'); G.last.forEach((t, i) => { by(t); FLAGS.last[i].forEach(pair); }); FLAGS.home.forEach(pair);
   for (const [x, y, half] of G.roll) S.ramps.push({ x, y, half, air: 0.5, roll: true });
   for (const [x, y] of G.hump) S.ramps.push({ x, y, half: 9, air: 0.42, roll: true });
   S.ramps.push({ x: 50, y: G.log.y + 1, half: 60, air: 0.8, roll: true, lip: true, log: true });
 }
 
-export const path = S => along(S.tight ? G.way : G.safe, S.y + 8 + (S.speed || 40) * 0.1);
+export const path = S => along(S.tight ? WAY.close : WAY.safe, S.y + 8 + (S.speed || 40) * (S.world && S.world.on && S.level ? BALANCE.ahead : 0.1));
 export const flown = (S, y) => y > G.ride.y0 - 40 && y < G.ride.y1 + 90;
 export const keepsThumb = S => !!S.world.lean;
 export function words(S, g) {
   const y = S.y, R = G.ride, W = S.world, next = q => q > y && q < g.y + 1;
   if (next(G.hol.y)) return ['A hollow giant. Ski straight through the middle of it, or go round it on the right, the longer way.', { x: G.hol.x, y: G.hol.y }];
   if (y < G.log.y && g.y > G.log.y) return ['A fallen giant, with a door cut through it. Go through the middle. Miss the door and you climb over the top, slower.', { x: G.log.door, y: G.log.y }];
-  if (y < R.y1 && g.y > R.y1 && !W.off) return [W.on ? 'You’re up on the giant’s back. Keep to the middle, go round the stumps, and leap off its roots.' : 'A giant lying down the hill. Tap as you come to it and you jump up on to its back, the fast way. Without a tap you ski on beside it.', { x: axisAt(Math.max(y, R.y0)), y: Math.max(y + 10, R.y0) }];
+  if (y < R.y1 && g.y > R.y1 && !W.off) return [W.on ? S.level ? 'You’re up on the giant’s back, and it rocks. Lean the other way as she starts to tip, a little at a time, and leap off its roots.' : 'You’re up on the giant’s back. Keep to the middle, go round the stumps, and leap off its roots.' : 'A giant lying down the hill. Tap as you come to it and you jump up on to its back, the fast way. Without a tap you ski on beside it.', { x: axisAt(Math.max(y, R.y0)), y: Math.max(y + 10, R.y0) }];
   const q = G.loads.find(([, b], i) => next(b) && !(W.load[i] && W.load[i].done));
   if (q && y > R.y1) return ['The trees are letting go of their snow. A dark shadow shows where each load will land. Go round it.', { x: q[0], y: q[1] }];
   if (g.bark) { const t = SOLID.find(o => o.k === 'hook' && o.y > y && Math.abs(o.y - g.y) < 20); return [`A giant, in a bowl of snow. Ride round it on the ${g.pass < 0 ? 'left' : 'right'}, close to its bark, and the bowl slings you out faster. Don’t touch it.`, t ? { x: t.x, y: t.y } : { x: g.x, y: g.y }]; }
@@ -176,10 +190,14 @@ function ride(S, W, dt, ev) {
   }
   if (W.on) {
     W.up = backAt(S.y, d);
-    const m = BACK.slide * d * (a / h) * dt; S.x += m;
+    if (S.level) {
+      const B = BALANCE, t = S.time - W.on; if (W.bx == null) { W.bx = S.x; W.bv = clamp(S.vx, -12, 12); }
+      const e = (W.bx - axisAt(S.y)) / h, force = B.tip * e + B.sway[0] * Math.sin(2 * Math.PI * t / B.sway[1]) * ss(t / 0.6) + B.thumb * clamp(S.tx - W.bx, -B.most, B.most);
+      W.bv += (force - B.calm * W.bv) * dt; W.bx += W.bv * dt; S.x = W.bx; S.vx = W.bv; W.tip = clamp(e + W.bv / 40, -1, 1);
+    } else { const m = BACK.slide * d * (a / h) * dt; S.x += m; }
     G.stub.forEach(([y, sd], i) => {
       const x = axisAt(y) + sd * h * 0.62; if (W['b' + i] || S.y < y - 2 || S.y > y + 3) return;
-      W['b' + i] = 1; if (Math.abs(S.x - x) < 1.9 + BODY) { rub(S, -sd, ev, 1.2); S.vx = -sd * 16; say(W, S, 'stub', i); } else say(W, S, Math.abs(S.x - x) < 6.5 ? 'close' : 'by', i);
+      W['b' + i] = 1; if (Math.abs(S.x - x) < 1.9 + BODY) { rub(S, -sd, ev, 1.2); S.vx = -sd * 16; if (S.level) { W.bv = -sd * 9; W.bx = S.x; } say(W, S, 'stub', i); } else say(W, S, Math.abs(S.x - x) < 6.5 ? 'close' : 'by', i);
     });
     if (S.y >= R.y1) {
       W.leap = S.time; W.lean = 1; W.h0 = W.up; W.on = 0; S.air = BACK.air; S.flight = { air: S.air, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1; ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 9, big: true } }); say(W, S, 'leap'); return;
@@ -188,7 +206,7 @@ function ride(S, W, dt, ev) {
       W.off = S.time; W.offY = S.y; W.side = side; W.h0 = W.up; W.on = 0; S.vx = side * 46; S.speed *= 0.8; S.air = 0.5; S.flight = { air: 0.5, zone: null }; say(W, S, 'off', side);
     }
   } else if (W.off) {
-    const wide = lerp(thick(S.y) + 2.4 + 6.5 * ss((S.y - R.y0 - 4) / 36), R.plate + 2, ss((S.y - R.y1 + 90) / 80)), x = axisAt(S.y) + W.side * wide; if ((S.x - x) * W.side < 0) { S.x = clamp(x, 3, 97); S.tx = W.side > 0 ? Math.max(S.tx, S.x) : Math.min(S.tx, S.x); if (S.vx * W.side < 0) S.vx = 0; }
+    const wide = lerp(thick(S.y) + 2.4 + 6.5 * ss((S.y - R.y0 - 4) / 36), R.plate + 2, ss((S.y - R.y1 + 90) / 80)), x = axisAt(S.y) + W.side * wide; if ((S.x - x) * W.side < 0) { S.x = clamp(S.x + W.side * Math.min(Math.abs(x - S.x), 120 * dt), 3, 97); S.tx = W.side > 0 ? Math.max(S.tx, S.x) : Math.min(S.tx, S.x); if (S.vx * W.side < 0) S.vx = 0; }
   }
 }
 

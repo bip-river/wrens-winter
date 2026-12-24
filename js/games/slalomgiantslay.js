@@ -24,7 +24,7 @@ export const PICS = {
     ["s8","s8-937929.webp",-18.56,-123.78,41.11,147.22],
     ["h0","h0-95f1ed.webp",-16,-18,35.92,26.17],
     ["h1","h1-f5f42e.webp",-16,-18,35.92,26.83],
-    ["gates","gates-c3476b.webp",0,0,0,0],
+    ["gates","gates-a5d2cb.webp",0,0,0,0],
     ["gatesun","gatesun-92f93b.webp",0,0,0,0],
   ],
 };

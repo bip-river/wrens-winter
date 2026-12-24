@@ -205,7 +205,9 @@ export function stance(S) {
   const ln = clamp(S.vx / 62, -0.95, 0.95), hump = (x, c, w) => Math.max(0, 1 - ((x - c) / w) ** 2);
   if (W.hop && S.air > 0 && S.flight) { const q = clamp(1 - S.air / S.flight.air, 0, 1); return { lift: 0.3 * Math.sin(Math.PI * q), ln, cast: 1, trick: { ext: Math.max(hump(q, 0, 0.3), 0.7 * hump(q, 0.92, 0.28)), tuck: 0.75 * hump(q, 0.48, 0.34), arms: 0, spread: 0.35 * hump(q, 0.5, 0.45) } }; }
   if (W.set > 0 && !W.sprung && !W.on && !W.off && !(S.air > 0)) return { lift: 0, ln, cast: 1, trick: { absorb: 0.85 * ss((S.time - W.set) / 0.12) } };
-  const a = W.on > 0 ? S.time - W.on : 9; return a < 0.4 ? { lift: 0, ln, cast: 1, trick: { absorb: 0.8 * (1 - ss(a / 0.4)) } } : null;
+  const a = W.on > 0 ? S.time - W.on : 9;
+  if (S.level && W.on > 0 && !W.leap) { const t = clamp(W.tip || 0, -1, 1), k = Math.abs(t); return { lift: 0, ln: 0.95 * t, cast: 1, trick: { absorb: 0.25 + 0.55 * (1 - ss(a / 0.4)), arms: 0, spread: 0.45 + 0.55 * k } }; }
+  return a < 0.4 ? { lift: 0, ln, cast: 1, trick: { absorb: 0.8 * (1 - ss(a / 0.4)) } } : null;
 }
 export const lookUp = S => 0.85 * (S.world.up || 0);
 export function lifted(S, x, y) {

@@ -1,4 +1,5 @@
 import { WIDE } from './slalomhill.js';
+import { levelSunk } from './slalomlevel.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -30,7 +31,8 @@ export function floatStep(S, dt, ev) {
   const P = S.plume || (S.plume = []), last = P[P.length - 1];
   if (!(S.air > 0) && (!last || S.time - last.at > 0.03)) P.push({ x: S.x, y: S.y, at: S.time, a: F.a, k: S.float, v: S.speed });
   while (P.length && S.time - P[0].at > 1.8) P.shift();
-  return FLOAT.sunk + ((w.high || FLOAT.high) - FLOAT.sunk) * S.float;
+  const low = levelSunk(S) ?? FLOAT.sunk;
+  return low + ((w.high || FLOAT.high) - low) * S.float;
 }
 
 export function floatPath(S, y) {

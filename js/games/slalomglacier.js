@@ -2,6 +2,7 @@ import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
 import { LAY as Y, PICS, GATES } from './slalomglacierlay.js';
+import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
 import { flockOf, pottering, flying, takeOff, alight, drawChough } from './slalomchough.js';
 
@@ -15,7 +16,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const PACE = { fast: -8.2, boost: 0.36, gain: 0.2, side: 33, skid: 0.1, ice: 1.2, ramp: 1.5 };
 export const LASTS = { next: { cap: 0.35, back: 1 }, half: { cap: 0.35, back: 0 }, run: { cap: 0.35, back: 0, never: true } };
-export const FALLS = { gentle: { roof: 23.5, heel: 66 }, built: { roof: 26.5, heel: 76 }, exacting: { roof: 29, heel: 84 } };
+export const FALLS = { gentle: { roof: 23.5, heel: 66 }, built: { roof: 24, heel: 76 }, exacting: { roof: 29, heel: 84 } };
 export const BELLS = { all: 10, fast: { eve: 1, fast: 0.006 }, hold: { eve: 1, hold: 0.045 }, ring: {} };
 export const GLACIER = { last: 'half', fall: 'built', bells: 'fast' };
 const LEAP = { up: [0.62, 0.62, 0.62, 0.5], lip: 10, half: 12.5, push: 9, aim: 0.75, out: [0.6, 60] };
@@ -44,16 +45,26 @@ export function holds(W, i, x, y, t) {
 export const roofX = (b, t) => ROOF.x - (b.v ?? FALLS[GLACIER.fall].roof) * (t - b.bang);
 let ORDER = null; const bells = () => ORDER || (ORDER = Y.towers.map((_, i) => i).sort((p, q) => Y.towers[p][1] - Y.towers[q][1]));
 
+export const FLAGS = {
+  on: [[36, 18, 100], [63, 12.5, 172], [37, 11, 219], [63, 11, 265], [37, 11, 312], [63, 12, 360], [32, 18, 446], [60, 13, 520], [35, 12, 568], [61, 13, 618]],
+  first: [[32, 20, 912], [61, 13, 975], [36.5, 11.5, 1024], [62, 11, 1070], [36, 11, 1117], [62, 11.5, 1164], [30, 16, 1222]],
+  thin: [[70, 20, 1546], [52, 16, 1610], [30, 20, 1896]],
+  ramp: [[59, 16, 1978], [38, 13, 2064], [59, 13, 2148], [37, 13, 2232], [65, 13.5, 2330], [50.5, 13, 2436], [33, 14, 2520], [57, 14, 2604]],
+  long: [[66, 20, 2852], [38, 12.5, 2918], [63, 12, 2969], [37, 11.5, 3017], [63, 11.5, 3066], [36, 15, 3118]],
+  off: [[32, 20, 3654], [65, 14, 3732], [39.5, 12, 3783], [65, 11.5, 3831], [41.5, 11.5, 3880], [69.5, 13, 3930], [38, 18, 4006]],
+};
+const KEEP = [[690, 880], [1250, 1500], [1640, 1830], [2640, 2800], [3130, 3600]];
+export const WAY = { safe: wayBy(Y.safe, Object.values(FLAGS).flat(), KEEP), brave: wayBy(Y.way, Object.values(FLAGS).flat(), KEEP, 0.5) };
 export function lay(S, P, L) {
   S.fast = PACE.fast + (P.fast || 0);
   S.world = { kind: 'glacier', led: 1, lip: Y.lip, mo: 0, top: 1, cap: 1, ev: [], ci: 0, hi: 0, bi: 0, rang: -9, peal: 0, rung: 0, lit: [], notes: [], leaps: 0, br: Y.cracks.map(() => ({ bang: null, on: 0, done: 0 })), straight: 0, round: 0, fell: 0 };
   const gate = ([x, w, y]) => L.gate(x, y - L.y, w);
-  L.part('on', 'Onto the ice'); Y.on.forEach(gate);
-  L.part('first', 'The first bridge'); Y.after.slice(0, 5).forEach(gate);
-  L.part('thin', 'The roof and the bend'); Y.after.slice(5).forEach(gate);
-  L.part('ramp', 'The blue ramp'); Y.slope.forEach(gate);
-  L.part('long', 'The long crack'); Y.last.forEach(gate);
-  L.part('off', 'Off the ice'); Y.off.forEach(gate);
+  L.part('on', 'Onto the ice'); FLAGS.on.forEach(gate);
+  L.part('first', 'The first bridge'); FLAGS.first.forEach(gate);
+  L.part('thin', 'The roof and the bend'); FLAGS.thin.forEach(gate);
+  L.part('ramp', 'The blue ramp'); FLAGS.ramp.forEach(gate);
+  L.part('long', 'The long crack'); FLAGS.long.forEach(gate);
+  L.part('off', 'Off the ice'); FLAGS.off.forEach(gate);
   const [a, b] = Y.ice; for (let y = a + 40; y < b - 20; y += 60) S.patches.push({ kind: 'ice', x: 50, y, rx: 76, ry: 52, painted: true });
   S.ramps.push({ x: 50, y: Y.lip, half: 60, air: 0.92, roll: true, lip: true });
   S.ramps.push({ x: Y.roll[0], y: Y.roll[1], half: Y.roll[2], air: 0.42, roll: true });
@@ -115,10 +126,10 @@ export function step(S, dt, ev, down) {
 }
 export const WAIT = 3900;
 export function path(S) {
-  const W = S.world, i = W.ci, c = Y.cracks[i], b = W.br[i], y = S.y + 8 + (S.speed || 40) * 0.1, brave = () => (i === 1 ? overRoof(S, y) : null) ?? pts(Y.way, y);
-  if (S.tight) return i === 1 && !b.on && overRoof(S, y) == null ? pts(Y.safe, y) : brave();
-  const on = c && (b.on || (S.y > lips(c, i === 1 ? 36 : c.bx)[0] - 60 && Math.abs(S.x - pts(Y.way, S.y)) < Math.abs(S.x - pts(Y.safe, S.y)) - 1 && !(i === 1 && overRoof(S, y) == null)));
-  return on ? brave() : pts(Y.safe, y);
+  const W = S.world, i = W.ci, c = Y.cracks[i], b = W.br[i], y = S.y + 8 + (S.speed || 40) * 0.1, brave = () => (i === 1 ? overRoof(S, y) : null) ?? pts(WAY.brave, y);
+  if (S.tight) return i === 1 && !b.on && overRoof(S, y) == null ? pts(WAY.safe, y) : brave();
+  const on = c && (b.on || (S.y > lips(c, i === 1 ? 36 : c.bx)[0] - 60 && Math.abs(S.x - pts(WAY.brave, S.y)) < Math.abs(S.x - pts(WAY.safe, S.y)) - 1 && !(i === 1 && overRoof(S, y) == null)));
+  return on ? brave() : pts(WAY.safe, y);
 }
 export function words(S, g) {
   const W = S.world, i = W.ci, c = Y.cracks[i], e = c && lips(c, i === 1 ? 36 : c.bx);
@@ -320,19 +331,19 @@ function shots(g, S, R, sx, sy, u, top, bottom) {
 
 export const pts = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / Math.max(1, b[1] - a[1]), 0, 1); return a[0] + (b[0] - a[0]) * (q * q * (3 - 2 * q)); };
 export function overRoof(S, y) {
-  const c = Y.cracks[1], b = S.world.br[1], w = pts(Y.way, y); if (b.bang == null || S.world.ci !== 1) return w;
-  const v = Math.max(55, S.speed), ahead = q => roofX(b, S.time + Math.max(0, q - S.y) / v) - 7, a = c.y - c.w - 24; let x = 36; for (let k = 0; k < 3; k++) x = Math.min(pts(Y.way, lips(c, Math.max(c.tip + 2, x))[1]), ahead(lips(c, Math.max(c.tip + 2, x))[1]));
+  const c = Y.cracks[1], b = S.world.br[1], w = pts(WAY.brave, y); if (b.bang == null || S.world.ci !== 1) return w;
+  const v = Math.max(55, S.speed), ahead = q => roofX(b, S.time + Math.max(0, q - S.y) / v) - 7, a = c.y - c.w - 24; let x = 36; for (let k = 0; k < 3; k++) x = Math.min(pts(WAY.brave, lips(c, Math.max(c.tip + 2, x))[1]), ahead(lips(c, Math.max(c.tip + 2, x))[1]));
   if (x < c.tip + 2) return null; const z = lips(c, x)[1] + 3;
-  return y < a ? lerp(w, Math.min(w, x), ss((y - a + 60) / 60)) : y < z ? Math.min(w, x) : lerp(Math.min(pts(Y.way, z), x), w, ss((y - z) / 50));
+  return y < a ? lerp(w, Math.min(w, x), ss((y - a + 60) / 60)) : y < z ? Math.min(w, x) : lerp(Math.min(pts(WAY.brave, z), x), w, ss((y - z) / 50));
 }
 const threadOn = () => LOOK.thread === 'always' || (LOOK.thread === 'first' && !lastLine());
 function thread(g, S, o, R, sx, sy, u, top, bottom) {
   const W = S.world, i = W.ci, c = Y.cracks[i]; if (!threadOn() || o.line || !c || !S.started || S.ended || S.down > 0 || S.air > 0) return;
   const before = [...S.gates].reverse().find(q => q.y < c.y - c.w), after = S.gates.find(q => q.y > c.y + c.w), from = (before ? before.y : c.y - 200) - 60, e = lips(c, i === 1 ? 36 : c.bx); if (S.y < from || S.y > e[1]) return;
   const b = W.br[i], late = i === 1 && !b.on && overRoof(S, e[1]) == null;
-  const gone = !b.on && (late || (S.y > e[0] - 60 && Math.abs(S.x - pts(Y.safe, S.y)) < Math.abs(S.x - pts(Y.way, S.y)) - 1));
+  const gone = !b.on && (late || (S.y > e[0] - 60 && Math.abs(S.x - pts(WAY.safe, S.y)) < Math.abs(S.x - pts(WAY.brave, S.y)) - 1));
   R.sw[i] += ((gone ? 0 : 1) - R.sw[i]) * Math.min(1, R.dt * (gone ? 14 : 9));
-  const sw = ss(R.sw[i]), end = Math.min(bottom, after.y - 4), show = ss((S.y - from) / 26), near = y => ss((y - S.y) / 40), over = y => (i === 1 ? overRoof(S, y) ?? pts(Y.safe, y) : pts(Y.way, y)), px = y => lerp(S.x, lerp(pts(Y.safe, y), over(y), sw), near(y)), L = 5.2, on = 3.3;
+  const sw = ss(R.sw[i]), end = Math.min(bottom, after.y - 4), show = ss((S.y - from) / 26), near = y => ss((y - S.y) / 40), over = y => (i === 1 ? overRoof(S, y) ?? pts(WAY.safe, y) : pts(WAY.brave, y)), px = y => lerp(S.x, lerp(pts(WAY.safe, y), over(y), sw), near(y)), L = 5.2, on = 3.3;
   keep(() => {
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     for (const lit of [0, 1]) {
@@ -366,7 +377,7 @@ let WANDS = null;
 function wandsOf() {
   if (WANDS) return WANDS; WANDS = [];
   Y.cracks.forEach((c, i) => {
-    const y = lips(c, i === 1 ? 40 : c.bx)[0] - (i ? 60 : 74), x = pts(Y.way, y + 40), H = i === 1 ? 10 : Math.min(c.half, 10) + 3.6; for (const s of [-1, 1]) WANDS.push({ x: x + s * H, y, cross: true });
+    const y = lips(c, i === 1 ? 40 : c.bx)[0] - (i ? 60 : 74), x = pts(WAY.brave, y + 40), H = i === 1 ? 10 : Math.min(c.half, 10) + 3.6; for (const s of [-1, 1]) WANDS.push({ x: x + s * H, y, cross: true });
     if (c.long) { for (let q = 0; q < 6; q++) WANDS.push({ x: 2.5 + 1.2 * hash(q), y: c.y - c.w - 8 + q * 66, h: 5.6 }); return; }
     const T = [[x + c.sd * 14, y - 4], [c.tip + c.sd * 15, c.y - 24], [c.tip + c.sd * 16.5, c.y + 4], [c.tip + c.sd * 13, c.y + 32], [c.tip + c.sd * 2, c.y + 64]];
     for (let q = 0; q < 7; q++) { const f = q / 6 * (T.length - 1), a = Math.min(T.length - 2, Math.floor(f)), k = f - a; WANDS.push({ x: clamp(lerp(T[a][0], T[a + 1][0], k), 1.5, 98.5), y: lerp(T[a][1], T[a + 1][1], k), h: 5.6 }); }

@@ -34,7 +34,7 @@ export const SHOTS = {
   kickers: { at: S => firstOf(S.ramps, r => r.y - 8), mode: 'slow', zoom: 1, slow: [8, 70, 0.4], after: 1, words: 'Land in the zone.' },
   lamp: { at: S => gateAt(S, 2), mode: 'real', zoom: 1, after: 2 },
   ridge: { at: S => firstOf(S.ridges, r => r.y0), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.5] },
-  glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 340] },
+  glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
   summit: { mode: 'real', zoom: 1, after: 2 },
   delay: { at: S => firstGate(S, g => g.delay), mode: 'steps', zoom: 1, thumb: true, before: 1, steps: [[-44, 'The next gate is far across.'], [-30, 'Start the turn early.']] },
   bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },

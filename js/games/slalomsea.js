@@ -3,6 +3,7 @@ import { play, loopAt } from '../core/sfx.js';
 import { bell, singing } from './slalomsong.js';
 import { lean } from './slalomdepth.js';
 import { LAY as LAYOUT, PICS, GATES } from './slalomsealay.js';
+import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
 import { ahead as nextBar, arcAt, call, flung, friendStep, borne, layMore, lifted, lineOf, overSea, overShore, pitAt, pitStep, rideMore, rise, rising, seaLine, taps, thawStep, toIce, toSea, BELL, HOT, MORE_CROWDS, RISE, STREAMS, bed } from './slalomseamore.js';
 import { bird, birdShade, friendsSea, friendsStand, friendsStep, onIce, pose, puffin, railOf } from './slalomseafriends.js';
@@ -41,7 +42,7 @@ export function path(S) {
   if (W.st === 'ride') return runX(S.y + 10);
   if (W.st === 'jetty') return 50;
   if (W.st !== 'snow' || S.y > Y.lip) { const F = toFloe(S); return F ? F[0] : S.x; }
-  return along(S.tight || (S.y > Y.fork.y && Math.abs(S.x - Y.chute[0]) < 14) ? Y.way : Y.safe, S.y + 8 + (S.speed || 40) * 0.1);
+  return along(S.tight || (S.y > Y.fork.y && Math.abs(S.x - Y.chute[0]) < 14) ? WAY.brave : WAY.safe, S.y + 8 + (S.speed || 40) * 0.1);
 }
 export function words(S, g) {
   const W = S.world, Y = LAYOUT, side = x => (x < S.x ? 'left' : 'right');
@@ -66,12 +67,15 @@ export const led = (S, y) => y > LAYOUT.lip && y < LAYOUT.jetty[0];
 export const wisp = (S, p) => (p.y > LAYOUT.lip && p.y < LAYOUT.jetty[0] && floeAt(p.x, p.y) < 0 ? ['190,240,255', 1.5] : ['28,96,168', 1.45]);
 export const spot = () => LAYOUT.floes[0][1];
 export function afresh(S) { const W = S.world; delete W.rubAt; delete W.grAt; for (const L of [W.op, W.fr]) for (const k of Object.keys(L)) L[k] = S.time - 9; W.tap = null; }
+export const FLAGS = [[45, -1, 84], [55, 1, 141], [43, -1, 198], [66, 1, 312], [34, -1, 436], [69, 1, 556], [36, -1, 670]];
+const KEEP = [[0, 60], [700, 9999]], bys = FLAGS.map(([pole, pass, y]) => [pole + pass * 6.5, 20, y]);
+export const WAY = { safe: wayBy(LAYOUT.safe, bys, KEEP), brave: wayBy(LAYOUT.way, bys, KEEP, 0.5) };
 export function lay(S, P, L) {
   const Y = LAYOUT;
   S.fast = (S.fast || 0) + (P.fast ?? 8);
   S.world = { kind: 'sea', lip: Y.lip, run: 0.25, top: 1, ev: [], st: 'snow', sunk: 0, sinks: [], n: 0, up: {} }; layMore(S.world);
   L.part('save', 'Save it');
-  for (const [pole, pass, y] of Y.flags) Object.assign(L.gate(pole + pass * 10, y - L.y, 20), { kind: 'single', pole, pass });
+  for (const [pole, pass, y] of FLAGS) Object.assign(L.gate(pole + pass * 10, y - L.y, 20), { kind: 'single', pole, pass });
   L.part('choose', 'Straight, or round the headland');
   const F = Y.fork, q = L.gate(F.brave[0], F.y + 20 - L.y, F.brave[1]); q.alt = { x: F.safe[0], w: F.safe[1] };
   L.part('shore', 'The shore', Y.lip - 40);

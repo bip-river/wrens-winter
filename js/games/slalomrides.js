@@ -2,6 +2,7 @@ import { layWorld } from './slalomworlds.js';
 import { AIR, WIDE, creekY, r1 } from './slalomhill.js';
 import { PIPE } from './slalompipe.js';
 import { bankFoot } from './slalombank.js';
+import { LEVELS } from './slalomlevel.js';
 
 export const RIDE = {
   high: 0.62,
@@ -78,22 +79,22 @@ SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { weave: 1, lane: 1, banks: 1, rail: 'birch', rolls: 0, clearing: 1, big: 0 };
 SETTLED[2] = BIRCH_GLADE;
 
-export const GOLDEN_LARCHES = { world: 'larches' };
+export const GOLDEN_LARCHES = { world: 'larches', level: 'blue' };
 SETTLED[7] = GOLDEN_LARCHES;
 
-export const DOWN_TO_THE_SEA = { world: 'sea', over: [0, 10, 6, 3, -0.1] };
+export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 10, 6, 1.8, -0.1] };
 SETTLED[31] = DOWN_TO_THE_SEA;
 
-export const THE_GLACIER = { world: 'glacier' };
+export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8, 3.5, 0.4, -1.6] };
 SETTLED[19] = THE_GLACIER;
 
 export const METRONOME = { tick: 1, pipe: 7, gates: 1, rolls: 3, quick: 1 };
 SETTLED[3] = METRONOME;
 
-export const POWDER_BOWL = { world: 'bowl' };
+export const POWDER_BOWL = { world: 'bowl', level: 'blue' };
 SETTLED[8] = POWDER_BOWL;
 
-export const THE_GIANTS = { world: 'giants' };
+export const THE_GIANTS = { world: 'giants', level: 'black', over: [0, 8, 3.5, 1.2, 0] };
 SETTLED[14] = THE_GIANTS;
 
 export const FIRST_LIGHT = { sunrise: 1, early: 6, n: 24, flags: 0, swings: 6, leap: 1, open: 4, snow: 1, out: 6 };
@@ -115,7 +116,8 @@ export function layPlan(S, P) {
     part(id, name, y = L.y) { L.parts.push({ id, name, y: r1(y), n: L.gates.length }); },
   };
   S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = []; S.banks = []; S.stands = []; S.dye = []; S.canyons = [];
-  (P.world ? layWorld : LAY[S.course])(S, P, L);
+  if (P.level) { S.level = P.level; S.hitCost = LEVELS[P.level].pole; }
+  (P.lay || (P.world ? layWorld : LAY[S.course]))(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
   S.count = L.gates.length;
   S.gen.y = L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
@@ -427,6 +429,7 @@ function scatter(S, P) {
     if (S.pipes.some(p => y > p.y0 - 14 && y < p.y1 + 16 && Math.abs(x - p.x) < p.half + 9)) return true;
     if (S.pipes.some(p => y > p.y1 - 1 && y < p.y1 + 64 && Math.abs(x - p.x) < p.half + 3)) return true;
     if (S.ramps.some(r => y > r.y - 16 && y < r.y + (r.roll ? 10 : (r.air || AIR) * 60 + 20) && (r.roll || Math.abs(x - r.x) < 26))) return true;
+    if (S.ramps.some(r => r.zone && y > r.y - 40 && y < r.zone.y + 40 && Math.abs(x - r.x - (r.tan || 0) * (y - r.y)) < 27)) return true;
     if (S.creeks.some(c => Math.abs(y - creekY(c, x)) < 13)) return true;
     if (S.lane && y > S.lane.y0 - 6 && y < S.lane.y1 + 8 && Math.abs(x - laneX(S.lane, clamp(y, S.lane.y0, S.lane.y1))) < 25) return true;
     if (S.clearing && y > S.clearing[0] && y < S.clearing[1] && (x > 12 && x < 88)) return true;

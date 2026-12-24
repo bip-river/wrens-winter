@@ -11,6 +11,7 @@ import { tally } from './slalomscore.js';
 import { wildStep } from './slalomwild.js';
 import { foxClear, visitStep } from './slalomvisits.js';
 import { pitchTop, scrubOf, skidStep } from './slalomreal.js';
+import { levelLand, levelPush } from './slalomlevel.js';
 import { quickIce, quickStep, quickTop } from './slalomquick.js';
 import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
@@ -181,7 +182,7 @@ function stepOn(S, dt) {
       if (inZone) S.bonus = Math.round(((S.bonus || 0) + BONUS) * 100) / 100;
       let hard = 0;
       if (z && !inZone && JUMPS.knuckle) {
-        hard = S.y < z.y ? JUMPS.knuckle : JUMPS.knuckle / 2;
+        hard = Math.max(S.y < z.y ? JUMPS.knuckle : JUMPS.knuckle / 2, levelLand(S));
         S.speed *= 1 - hard;
       }
       S.flight = null;
@@ -234,6 +235,7 @@ function stepOn(S, dt) {
       if (Math.abs(S.slip) < 0.05) S.slip = 0;
     }
     S.edgeA = (S.edgeA || 0) + (Math.abs(S.vx - vx0) / dt - (S.edgeA || 0)) * Math.min(1, dt / 0.1);
+    if (S.level) { S.turnV = (S.turnV || 0) + ((S.vx - vx0) / dt - (S.turnV || 0)) * Math.min(1, dt / 0.05); S.turnA = (S.turnA || 0) + (Math.abs(S.turnV) - (S.turnA || 0)) * Math.min(1, dt / 0.1); }
     S.edgeW = glide ? (S.edgeW || 0) + (Math.abs(S.vx - vx0) / dt - (S.edgeW || 0)) * Math.min(1, dt / 0.1) : 0;
     const jerk = S.pwant == null ? 0 : Math.abs(want - S.pwant) / dt * 0.1;
     S.pwant = want;
@@ -315,7 +317,7 @@ function stepOn(S, dt) {
     } else if (onPond(S)) {
       const k = g.speed / POND_REF;
       S.speed -= (POND.drag * k + POND.edge * (glide ? (S.edgeW || 0) : S.edgeA)) * dt;
-    } else S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * bankPush(S) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
+    } else S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * bankPush(S) * levelPush(S, top) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
   }
   if (!flying && S.down === 0 && S.ponds && S.ponds.length) {
     const w = pondAt(S);
