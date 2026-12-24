@@ -50,7 +50,7 @@ const ACTS = {
   cornice: (i, n, t, L, hx, W) => { const k = (t - i * 0.07) / 0.9; return { dx: -(1 - k) * W * 0.5 * (k < 1 ? 1 : 0), dy: k < 1 ? -Math.sin(Math.PI * clamp(k, 0, 1)) * L * 1.5 : 0, a: E(k * 3), dusk: 1 }; },
   glacier: (i, n, t, L) => { const k = t - 0.35 - i * 0.085, q = clamp(k / 0.5, 0, 1); return { dy: -L * 0.42 * (1 - B(q)), r: side(i * 3 + 1) * 0.2 * decay(Math.max(0, k), 0.22) * Math.sin(Math.max(0, k) * 15), a: E((t - i * 0.03) / 0.3), puff: k - 0.1 }; },
   narrows: (i, n, t, L, hx) => ({ dx: hx * 0.9 * (1 - E(t / 1.5)), a: E(t / 0.3), walls: E(t / 1.5) }),
-  kickers: (i, n, t, L) => { const k = (t - i * 0.14) / 0.7, h = 1.6 - i * 0.12; return { dy: -Math.sin(Math.PI * clamp(k, 0, 1)) * L * h, dx: -(1 - O(k)) * L * 1.4, a: E(k * 4) }; },
+  kickers: (i, n, t, L, hx, W) => { const j = n - 1 - i, k = t - 1.05 - j * 0.07; return { dx: -(1 - O(t / 1.15)) * W * 1.15 - j * L * 0.16 * (k < 0 ? 1 : decay(k, 0.1)) + (k > 0 ? L * 0.1 * decay(k, 0.13) * Math.sin(k * 26) : 0), a: E(t / 0.35) }; },
   lamp: (i, n, t) => ({ a: 1, lamp: 1 }),
   ridge: (i, n, t, L) => { const k = O((t - i * 0.07) / 0.7); return { dy: (1 - k) * L * 0.8, a: E(k * 2), ridge: 1 }; },
   summit: (i, n, t) => ({ a: E((t - 0.1) / 1.4), dusk: 1, up: 1, clip: O((t - 0.1) / 1.4) }),

@@ -9,20 +9,21 @@ export const setPick = o => Object.assign(PICK, o);
 export const MERGE = { gates: 2, span: 3, most: 5 };
 export const PIC = { hold: 0.8, lead: 1.2, after: 1.3, ratio: 0.56 };
 
-const MISSED = { bank: ['a bank', '# banks'], fork: ['a narrow way', '# narrow ways'], crest: ['a crest', '# crests'], zone: ['a zone', '# zones'], wide: ['a narrow bridge', '# narrow bridges'], birch: ['a birch', '# birches'] };
+const MISSED = { bank: ['a bank', '# banks'], fork: ['a narrow way', '# narrow ways'], crest: ['a crest', '# crests'], wide: ['a narrow bridge', '# narrow bridges'], birch: ['a birch', '# birches'] };
 const DID = {
   touch: ['touched a flag', 'touched # flags'], bump: ['hit a bump head on', 'hit # bumps head on'], tree: ['brushed a tree', 'brushed # trees'],
   edge: ['touched the edge', 'touched the edge # times'],
   sea: ['went into the sea', 'went into the sea # times'],
   elk: ['bumped an elk', 'bumped into elk # times'], rock: ['touched the rock', 'touched the rock # times'],
+  train: ['fell off the train', 'fell off the train # times'],
   load: ['had snow come down on you', 'had snow come down on you # times'],
   grab: ['got caught in slush', 'got caught in slush # times'], hard: ['came down hard', 'came down hard # times'],
 };
 const ONLY = {
   bank: 'Practice the banks you missed', fork: 'Practice the narrow ways you missed', crest: 'Practice the crests you missed',
-  zone: 'Practice the zones you missed', birch: 'Practice the birches you missed', wide: 'Practice the bridges you missed', touch: 'Practice where you touched flags',
+  birch: 'Practice the birches you missed', wide: 'Practice the bridges you missed', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
-  sea: 'Practice the sea', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
+  sea: 'Practice the sea', train: 'Practice getting on the train', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
 };
 const say1 = ([one, many], n) => (n === 1 ? one : many.replace('#', n));
 export function slipLabel(m, f, c = {}) {

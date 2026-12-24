@@ -109,6 +109,9 @@ SETTLED[5] = GIANT;
 export const FUNNEL = { world: 'funnel', level: 'green', over: [0, 9, 5, 2.5, 0.15] };
 SETTLED[6] = FUNNEL;
 
+export const BIG_AIR = { world: 'train', level: 'double' };
+SETTLED[21] = BIG_AIR;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [],

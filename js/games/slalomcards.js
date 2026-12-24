@@ -31,7 +31,7 @@ export const SHOTS = {
   gully: { at: S => patchOf(S, 'berm'), mode: 'slow', zoom: 1.5, slow: [-4, 28, 0.45], words: 'Ride the bank. Inside is chopped.' },
   cornice: { at: S => firstOf(S.cornices, c => c.y), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.4] },
   narrows: { mode: 'real', zoom: 1.5, after: 2 },
-  kickers: { at: S => firstOf(S.ramps, r => r.y - 8), mode: 'slow', zoom: 1, slow: [8, 70, 0.4], after: 1, words: 'Land in the zone.' },
+  kickers: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
   lamp: { at: S => gateAt(S, 2), mode: 'real', zoom: 1, after: 2 },
   ridge: { at: S => firstOf(S.ridges, r => r.y0), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.5] },
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
