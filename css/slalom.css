@@ -746,7 +746,7 @@ html.sl-night .sl-sc-new { color: #f2d27a; }
 .fin-goals .now i { animation: fin-pop .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--rest, 1.4s) + .35s) both; }
 @keyframes fin-pop { from { opacity: 0; transform: scale(.2); } }
 .fin-week { display: flex; justify-content: center; gap: clamp(8px, 3.2vw, 17px); margin: clamp(11px, 2.2vh, 30px) 0 0; padding-bottom: 6px; }
-.fin-stats.one > div, .snug .fin-stats > div { flex: none; display: flex; align-items: baseline; gap: 9px; } .fin-stats.one dt { font-size: 14px; } .fin-stats.one dd, .snug .fin-stats dd { margin: 0; } .snug .fin-stats > div { gap: 7px; padding-inline: 14px; } .snug .fin-stats dd { font-size: 16px; }
+.fin-stats.one > div, .snug .fin-stats > div { flex: none; display: flex; align-items: baseline; gap: 9px; } .fin-stats.one dt { font-size: 14px; } .fin-stats.one dd, .snug .fin-stats dd { margin: 0; } .snug .fin-stats > div { gap: 7px; padding-inline: 14px; } .snug .fin-stats dd { font-size: 16px; } .snug .fin-stats.few > div { padding-inline: 10px; } .snug .fin-stats.few > div:last-child, .snug .fin-stats.few small { display: none; }
 .snug .fin-near { margin-top: 6px; } .sl-score.fin.snug .sl-sc-sub { margin-top: 7px; } .snug .fin-stats { margin-top: 6px; } .snug .fin-week, .snug .fin-goals { margin-top: 9px; }
 .fin-day { position: relative; display: grid; justify-items: center; gap: 5px; width: 27px; }
 .fin-day i { display: grid; place-items: center; height: 32px; font-style: normal; }

@@ -6,9 +6,11 @@ import * as sea from './slalomsea.js';
 import { tapStep } from './slalomtap.js';
 import * as giants from './slalomgiants.js';
 import * as giantsArt from './slalomgiantsart.js';
+import * as glade from './slalomglade.js';
+import * as gladeArt from './slalomgladeart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 
@@ -41,7 +43,7 @@ export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(W.PICS).s;
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, air: W.light ? W.light(S) : null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, air: W.light ? W.light(S) : null } : null;
 }
 
 const SNOW = '#f6f5f3';

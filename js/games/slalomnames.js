@@ -31,7 +31,7 @@ const side = i => (i % 2 ? 1 : -1);
 
 const ACTS = {
   open: (i, n, t, L, hx) => ({ dx: -hx * (1 - O(t / 1.5)) * 0.85, a: E(t / 0.5) }),
-  birch: (i, n, t) => { const k = O((t - i * 0.09) / 0.7); return { sy: Math.max(0.02, k), a: E(k * 3), up: 1 }; },
+  birch: (i, n, t) => { const k = t - 0.4 - i * 0.085, q = k < 0 ? 1 : decay(k, 0.17) * Math.cos(k * 13); return { r: 1.2 * q, a: E((t - i * 0.03) / 0.35), up: 1 }; },
   rhythm: (i, n, t) => { const k = t - i * 0.2; return { r: side(i) * 0.6 * decay(Math.max(0, k), 0.18) * Math.cos(Math.max(0, k) * 14), a: k > 0 ? 1 : 0, pivot: 1 }; },
   lift: (i, n, t, L, hx, W) => { const k = O(t / 1.7); return { dx: (1 - k) * W * 1.1, r: Math.sin(t * 5 + i * 0.6) * 0.18 * (1 - k), a: E(t / 0.4), hang: 1 }; },
   giant: (i, n, t, L) => { const k = O((t - i * 0.12) / 1.3); return { dx: side(i) * (1 - k) * L * 1.6, dy: -(1 - k) * L * 1.2, sx: 1 + (1 - k) * 0.6, sy: 1 + (1 - k) * 0.6, a: E(k * 2) }; },

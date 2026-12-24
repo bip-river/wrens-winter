@@ -136,7 +136,7 @@ export const FEATURES = {
 };
 export const SIGS = {
   open: { name: 'Wide Open', how: 'The widest gates on the hill. Look ahead and enjoy the speed.' },
-  birch: { name: 'Birch Glade', how: 'Quick turns close in among the birches, a fallen one to ride, then out into the open.' },
+  birch: { name: 'Birch Glade', how: 'Birches bent double under the snow. Pass close to the flags, through their gold leaves, and they spring up and flick you on. Tap to jump up on the fallen one, and ride it to its tip.' },
   rhythm: { name: 'Metronome', how: 'A steady left, right, then the same swing up the walls of a halfpipe. Fly off each side.' },
   lift: { name: 'Lift Line', how: 'Swing from tower to tower under the chairs, then ski up and over the roof of the halfway hut.' },
   giant: { name: 'Giant Slalom', how: 'Race day. Big turns right across the hill, and great banks of snow: the higher she rides them, the faster she goes.' },
@@ -168,7 +168,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 3, 2: 3, 3: 3, 4: 4, 5: 4, 6: 4, 7: 4, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 5, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 3, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 4, 7: 4, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 5, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 3, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -259,7 +259,7 @@ export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.hal
 const SUMMIT = [['moguls', 'flush'], ['fork', 'chute'], ['crest', 'berm'], ['cornice', 'ice'], ['ridge', 'tight'], ['landing', 'single']];
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 15, 2: 17, 3: 22, 4: 24, 5: 26, 6: 22, 7: 31, 8: 23, 9: 22, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 24, 17: 27, 18: 30, 19: 41, 20: 32, 21: 20, 22: 31, 23: 26, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 19, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 15, 2: 14, 3: 22, 4: 24, 5: 26, 6: 22, 7: 31, 8: 23, 9: 22, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 24, 17: 27, 18: 30, 19: 41, 20: 32, 21: 20, 22: 31, 23: 26, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 19, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

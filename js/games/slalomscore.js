@@ -12,6 +12,7 @@ import {
 import { follow, steer, step, total, under } from './slalomski.js';
 import { bankFoot } from './slalombank.js';
 import { freed } from './slalombowl.js';
+import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { buried } from './slalomgiants.js';
 import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js';
 import { planOf } from './slalomrides.js';
@@ -92,6 +93,10 @@ const FREE_LARCHES = {
   text: `Set ${LARCHES.free} larches free`, ok: S => !!S.world && freed(S) >= LARCHES.free,
   limits: { said: S => (S.world && freed(S) ? `You set ${freed(S)} free.` : 'Swing wide beside them.'), slips: () => [] },
 };
+const FREE_BIRCHES = {
+  text: `Set all ${BIRCHES} birches free`, ok: S => !!S.world && S.world.n >= BIRCHES,
+  every: { tick: 'birch', count: S => [S.world ? S.world.n : 0, BIRCHES], said: (n, of, S) => { const at = S && whereBowed(S); return at ? `Still bowed: ${at}.` : `You set ${n} of ${of} free.`; }, slips: stillBowed },
+};
 const RIDE_EAGLE = {
   text: 'Ride the eagle, with no falls', ok: S => !!S.world && S.world.leap === 'ride' && !S.falls,
   limits: { said: S => { const how = S.world && S.world.leap; return [how === 'wing' ? 'You came down on its wing: line up sooner.' : how === 'over' ? (S.world.tap.t == null ? 'You flew past it: tap at the end of the ramp.' : 'It was too far to one side: line up sooner.') : how === 'creek' ? 'You went round the ramp.' : '', FELL(S)].filter(Boolean).join(' '); }, slips: S => (S.world && S.world.leap && S.world.leap !== 'ride' ? [{ k: 'eagle', x: 50, y: S.world.lip - 60 }] : []) },
@@ -120,7 +125,7 @@ const EVERY_ZONE = {
 };
 export const CHALLENGES = {
   open: touchy('No gate missed, no flag touched', (S, T) => !S.missed && !T.touch),
-  birch: NO_TOUCH,
+  birch: FREE_BIRCHES,
   rhythm: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
   lift: NO_TOUCH,
   giant: LIE_FLAT,
@@ -195,7 +200,7 @@ export function challengeSlips(S) {
 const counted = (S, c) => {
   if (!BANK_COUNT.card || !counts(c)) return '';
   const T = S.tally || { berms: [] };
-  if (c.every) { const [n, of] = c.every.count(S, T); return n < of ? ' ' + c.every.said(n, of) : ''; }
+  if (c.every) { const [n, of] = c.every.count(S, T); return n < of ? ' ' + c.every.said(n, of, S) : ''; }
   if (c.limits) { const w = c.limits.said(S, T); return w ? ' ' + w : ''; }
   return '';
 };
@@ -642,7 +647,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'moguls', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'jumps', ridge: 'ridge', delay: 'long way round', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flat: 'flat', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'gap' };
+export const SPOT_THING = { birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'moguls', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'jumps', ridge: 'ridge', delay: 'long way round', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flat: 'flat', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'gap' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -779,6 +784,14 @@ const UPGRADES = [
       }
       st.removeItem('slalom:slalom:line:c' + n);
     }
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(2) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c2' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c2');
   },
 ];
 export const SAVES_V = UPGRADES.length;

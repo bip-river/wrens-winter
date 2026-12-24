@@ -142,7 +142,7 @@ export function fitFin(box) {
   const over = () => last.offsetTop + last.offsetHeight + 6 > n.clientHeight;
   const k0 = parseFloat(getComputedStyle(box).getPropertyValue('--fin-k')) || 1;
   for (const b of box.querySelectorAll('.fin-main .sl-sc-act')) fitWords(b);
-  for (let i = 0; over() && i < 9; i++) if (i) box.style.setProperty('--fin-k', (k0 * (1 - 0.04 * i)).toFixed(3)); else box.classList.add('snug');
+  for (let i = 0; over() && i < 9; i++) if (i) box.style.setProperty('--fin-k', (k0 * (1 - 0.04 * i)).toFixed(3)); else { box.classList.add('snug'); const s = box.querySelector('.fin-stats'), a = s && s.firstElementChild, b = s && s.lastElementChild; if (s && s.children.length > 2 && b.offsetLeft + b.offsetWidth - a.offsetLeft > s.clientWidth) s.classList.add('few'); }
 }
 export function fitWords(b) {
   const t = el('span', { style: 'position:absolute;visibility:hidden;white-space:nowrap', text: b.textContent }), pad = parseFloat(getComputedStyle(b).paddingLeft) || 12, full = parseFloat(getComputedStyle(b).fontSize) || 16.5;

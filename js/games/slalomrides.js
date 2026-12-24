@@ -73,10 +73,10 @@ export const setPlan = (course, o) => { if (o) PLANS[course] = o; else delete PL
 export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S.course])) || null;
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 
-const LAY = { 1: layWideOpen, 2: layBirchGlade, 3: layMetronome, 4: layLiftLine, 5: layGiant, 6: layFunnel, 12: layFirstLight };
+const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 5: layGiant, 6: layFunnel, 12: layFirstLight };
 export const WIDE_OPEN = {};
 SETTLED[1] = WIDE_OPEN;
-export const BIRCH_GLADE = { weave: 1, lane: 1, banks: 1, rail: 'birch', rolls: 0, clearing: 1, big: 0 };
+export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
 SETTLED[2] = BIRCH_GLADE;
 
 export const GOLDEN_LARCHES = { world: 'larches', level: 'blue' };
@@ -124,8 +124,6 @@ export function layPlan(S, P) {
   if (!S.world) scatter(S, P);
 }
 
-const longBank = (S, x, y, side, long, rx = 19) => { S.patches.push({ kind: 'berm', long: true, x: r1(x), y: r1(y), rx, ry: long, side }); };
-
 function layWideOpen(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   L.part('first', 'First turns');
@@ -141,58 +139,6 @@ function layWideOpen(S, P, L) {
   for (const x of [41, 67, 41]) L.gate(x, 56, 16);
 }
 
-function layBirchGlade(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 4);
-  L.part('weave', 'In among the birches');
-  if (P.weave) { L.gate(36, 68, 18); for (const x of [64, 35, 65, 35]) L.gate(x, 51, 17); }
-  else { L.gate(62, 70, 21); for (const x of [36, 62, 42]) L.gate(x, 58, 21); }
-  L.part('lane', 'The birch lane');
-  if (P.lane) {
-    const y0 = r1(L.y + 26), len = 100 + 60 * (P.laneLong ?? 0.5), c = { y0, y1: r1(y0 + len), x0: 46, amp: 12 };
-    S.lane = c;
-    for (let y = y0, i = 0; y <= c.y1; y += 6.5, i++) for (const sd of [-1, 1]) {
-      const v = Math.sin(i * 12.9 + sd * 4.1 + 2) * 43758.5453, h = v - Math.floor(v);
-      S.obs.push({ x: r1(laneX(c, y) + sd * (12.2 + 1.6 * h)), y: r1(y + 2.4 * h), r: 1.6, kind: 'birch', lane: 2 });
-      if (h > 0.35) S.obs.push({ x: r1(laneX(c, y) + sd * (17.5 + 5 * h)), y: r1(y + 3), r: 1.6, kind: 'birch', lane: 2 });
-    }
-    L.gate(laneX(c, y0 + len * 0.3), y0 + len * 0.3 - L.y, 16);
-    L.gate(laneX(c, y0 + len * 0.78), len * 0.48, 16);
-    L.y = c.y1 - 8;
-  } else for (const x of [60, 36, 60]) L.gate(x, 58, 21);
-  L.part('banks', 'The long bank');
-  const nb = P.banks | 0, hl = 40 + 34 * (P.bankLong ?? 0.6);
-  let side = 1;
-  if (nb) for (let i = 0; i < nb; i++) {
-    const g = L.gate(50 + side * 19, i ? hl * 2 + 10 : hl + 30, 24);
-    longBank(S, 50 + side * 13, g.y + 2, side, hl); side = -side;
-  } else for (const x of [36, 62]) L.gate(x, 58, 21);
-  L.part('rail', 'The fallen birch');
-  const sx = nb === 2 ? -1 : 1, a = L.gate(50 - sx * 8, nb ? hl + 40 : 58, 24);
-  if (P.rail) {
-    const len = P.railLong ?? 88, y0 = a.y + 24, x0 = a.x - sx * 2, x1 = x0 + sx * 24;
-    S.rails.push({ x0: r1(x0), y0: r1(y0), x1: r1(x1), y1: r1(y0 + len), kind: P.rail });
-    L.gate(railX(S.rails[0], y0 + len / 2), 24 + len / 2, 16);
-    L.gate(x1 + sx * 6, len / 2 + 46, 20);
-  } else { L.gate(a.x + sx * 26, 58, 21); L.gate(a.x, 58, 21); }
-  L.part('clearing', 'The clearing');
-  let gx = L.gates[L.gates.length - 1].x;
-  if (P.rolls) {
-    for (let i = 0; i < P.rolls; i++) S.ramps.push({ x: 50, y: r1(L.y + 30 + i * 34), half: 60, air: 0.4, roll: true });
-    gx = L.gate(gx < 50 ? gx + 18 : gx - 18, 30 + P.rolls * 34 + 16, 25).x;
-  }
-  if (P.big) {
-    const g = L.gate(50, 62, 30), v = 40 + 28 * S.t + S.fast, fly = v * P.big;
-    S.ramps.push({ x: g.x, y: r1(g.y + 30), half: 12, air: P.big, big: true });
-    S.creeks.push({ x: g.x, y: r1(g.y + 30 + fly * 0.45), amp: 2, ph: 1.1, h: 2.6, bridges: [{ x: 22, half: 9 }, { x: 78, half: 9 }] }); S.creekCount = 1;
-    gx = L.gate(50, 30 + fly + 34, 30).x;
-  }
-  const y0 = L.y + 20;
-  if (P.clearing) { const d = gx < 50 ? 1 : -1; for (const x of [25, -24, 24]) L.gate(50 + d * x, 80, 25); S.clearing = [y0, L.y + 10]; }
-  else for (const x of [62, 38, 60]) L.gate(x, 58, 21);
-  L.part('fin', 'Out of the trees');
-  const e = L.gates[L.gates.length - 1].x < 50 ? 1 : -1;
-  for (const x of [14, -14, 14]) L.gate(50 + e * x, 52, 18);
-}
 function layMetronome(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   L.part('tick', 'Tick, tock');
@@ -410,17 +356,16 @@ export function sunupAt(S) {
   const [a, b] = S.sunup, u = clamp((S.y - a) / (b - a), 0, 1), q = u * u * (3 - 2 * u);
   return { dark: 0.5 * Math.max(0, 1 - q * 1.2), dawn: clamp(q * 1.3 - 0.16, 0, 1) };
 }
-const laneX = (c, y) => c.x0 + c.amp * Math.sin(Math.PI * 2 * (y - c.y0) / (c.y1 - c.y0));
 
 function scatter(S, P) {
-  const wood = S.sig === 'birch', G = S.gates, h = n => { const v = Math.sin(n * 91.7 + S.course * 13.3) * 43758.5453; return v - Math.floor(v); };
+  const G = S.gates, h = n => { const v = Math.sin(n * 91.7 + S.course * 13.3) * 43758.5453; return v - Math.floor(v); };
   const near = (x, y) => {
     for (let i = 0; i <= G.length; i++) {
       const a = G[i - 1] || { x: 50, y: 0 }, b = G[i] || { x: a.x, y: a.y + 60 };
       const dx = b.x - a.x, dy = b.y - a.y, u = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-      if (Math.hypot(x - a.x - u * dx, y - a.y - u * dy) < (wood ? 15.5 : 21)) return true;
+      if (Math.hypot(x - a.x - u * dx, y - a.y - u * dy) < 21) return true;
     }
-    if (S.patches.some(p => Math.abs(x - p.x) < p.rx + (wood ? 5 : 12) && Math.abs(y - p.y) < p.ry + 10)) return true;
+    if (S.patches.some(p => Math.abs(x - p.x) < p.rx + 12 && Math.abs(y - p.y) < p.ry + 10)) return true;
     if (S.rails.some(r => y > r.y0 - 12 && y < r.y1 + 26 && Math.abs(x - railX(r, clamp(y, r.y0, r.y1))) < 17)) return true;
     if (S.roofs.some(r => y > r.y0 - r.drift - 30 && y < r.y1 + r.fly + 24 && Math.abs(x - r.x) < r.half + 9)) return true;
     if (S.stands.some(b => y > b.y0 - 16)) return true;
@@ -431,19 +376,17 @@ function scatter(S, P) {
     if (S.ramps.some(r => y > r.y - 16 && y < r.y + (r.roll ? 10 : (r.air || AIR) * 60 + 20) && (r.roll || Math.abs(x - r.x) < 26))) return true;
     if (S.ramps.some(r => r.zone && y > r.y - 40 && y < r.zone.y + 40 && Math.abs(x - r.x - (r.tan || 0) * (y - r.y)) < 27)) return true;
     if (S.creeks.some(c => Math.abs(y - creekY(c, x)) < 13)) return true;
-    if (S.lane && y > S.lane.y0 - 6 && y < S.lane.y1 + 8 && Math.abs(x - laneX(S.lane, clamp(y, S.lane.y0, S.lane.y1))) < 25) return true;
-    if (S.clearing && y > S.clearing[0] && y < S.clearing[1] && (x > 12 && x < 88)) return true;
     if (S.powders.some(w => y > w.y0 - 6 && y < w.y1 + 6 && (x > 9 && x < 91))) return true;
     if (S.herds.some(w => y > w.come && y < w.y1 + 160)) return true;
     if (S.sig === 'lift' && Math.abs(x - 50) < 9) return true;
-    return S.obs.some(o => Math.hypot(o.x - x, o.y - y) < (wood ? 5 : 9));
+    return S.obs.some(o => Math.hypot(o.x - x, o.y - y) < 9);
   };
   const y1 = G[G.length - 1].y;
-  for (let k = 0; k < y1 / (wood ? 1.6 + 5 * (1 - (P.thick ?? 1)) : 9); k++) {
-    const x = r1(5 + 90 * h(k * 2.1)), y = r1(44 + (y1 - 44) * h(k * 3.7 + 5)), rock = h(k * 1.3 + 9) < (wood ? 0.05 : 0.22);
+  for (let k = 0; k < y1 / 9; k++) {
+    const x = r1(5 + 90 * h(k * 2.1)), y = r1(44 + (y1 - 44) * h(k * 3.7 + 5)), rock = h(k * 1.3 + 9) < 0.22;
     if (near(x, y)) continue;
     if (S.powders.some(w => y > w.y0 - 6 && y < w.y1 + 8)) { if (!S.herds.length) S.obs.push({ x, y, r: 2.6, kind: 'tree', ghost: true }); continue; }
-    S.obs.push({ x, y, r: rock ? 2.4 : wood ? 1.6 : 3.2, kind: rock ? 'rock' : wood ? 'birch' : 'tree' });
+    S.obs.push({ x, y, r: rock ? 2.4 : 3.2, kind: rock ? 'rock' : 'tree' });
   }
   S.obs.sort((p, q) => p.y - q.y);
 }

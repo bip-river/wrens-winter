@@ -3,6 +3,7 @@ import { store } from '../core/store.js';
 import { LAY as LARCH_LAY } from './slalomlarchlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
 import { LAY as BOWL_LAY } from './slalombowllay.js';
+import { LAY as GLADE_LAY } from './slalomgladelay.js';
 import { trackFor } from './slalommusic.js';
 
 export const SONG = { on: true, volume: 1 };
@@ -153,6 +154,7 @@ const nearest = (a, m) => a.reduce((p, q) => (Math.abs(q - m) < Math.abs(p - m) 
 export const LAND = 0.76;
 const MOMENTS = {
   bowl: S => (S.world.leap === 'fly' || S.world.leap === 'low') && S.y < BOWL_LAY.exit[1],
+  glade: S => S.world.leap > 0 && S.y < GLADE_LAY.open[0][2],
   giants: S => S.world.leap > 0 && S.y < GIANTS_LAY.loads[2][1] + 20,
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
   glacier: S => { const W = S.world, b = W.br[3]; if (b.on > 0 && b.gone == null && (!b.done || S.time - b.done < 1.5)) return true; const lit = W.rung + W.leaps >= 10 && W.ev.filter(e => e[1] === 't' || e[1] === 'j')[9]; return !!lit && S.time - lit[0] < 8; },

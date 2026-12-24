@@ -52,7 +52,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
   if (A.sun && now.w > 0.01) for (const x of single ? [q.pole + q.pass * 14] : [q, q.alt, q.alt2].filter(Boolean).map(a => a.x)) {
     g.save(); g.translate(sx(x), sy(q.y)); sunlight(g, A, q, x, single ? 0.7 : 1, u, now.w * (0.95 + 0.05 * Math.sin(t * 1.7))); g.restore();
   }
-  const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y), f, i, m: clothAt(now, q, t, i) }));
+  const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, m: clothAt(now, q, t, i) }));
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
   for (const { x, y, f, m } of posts) { g.save(); g.translate(x, y); pic(g, A, u, SHADE[f < 0 ? 1 : 0] + m, A.sp); g.restore(); }
   g.restore();

@@ -13,7 +13,7 @@ const firstOf = (arr, f) => { const q = arr && arr[0]; return q ? f(q) : null; }
 const patchOf = (S, kind) => { const p = (S.patches || []).find(q => q.kind === kind); return p ? p.y - p.ry : null; };
 export const SHOTS = {
   open: { at: S => gateAt(S, 2), mode: 'real', zoom: 1, after: 2 },
-  birch: { at: S => gateAt(S, 2), mode: 'real', zoom: 1.5, after: 2 },
+  birch: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 205] },
   rhythm: { at: S => firstGate(S, g => g.pipe), mode: 'real', zoom: 1, thumb: true, before: 1, after: 2, words: 'Swing to a wall, fly off its top.' },
   lift: { mode: 'real', zoom: 1, span: [-55, 200], brief: [10, 190] },
   giant: { mode: 'real', zoom: 1, thumb: true, span: [70, 470], brief: [150, 330] },

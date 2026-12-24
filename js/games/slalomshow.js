@@ -1,12 +1,28 @@
 import { el } from '../core/util.js';
 import { store } from '../core/store.js';
-import { newCourse, WIDE } from './slalomhill.js';
+import { newCourse, WIDE, r1 } from './slalomhill.js';
+import { setPlan } from './slalomrides.js';
 import { step, steer, follow, line } from './slalomski.js';
 import { drawScene } from './slalomart.js';
 import { hintLine } from './slalomscore.js';
 
 export const SHOW = { h: 150, from: 40, gates: 8, miss: 2, help: 5.2, fade: 0.55, course: 2, far: 0.72 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const GATES = [36, 64, 35, 65, 35, 64, 36, 65, 35, 62], ROOM = 15.5, APART = 5;
+function wood(S, P, L) {
+  S.fast = 4; L.part('wood', 'In among the birches');
+  GATES.forEach((x, i) => L.gate(x, i ? 51 : 68, i ? 17 : 18));
+  const h = n => { const v = Math.sin(n * 91.7 + 26.6) * 43758.5453; return v - Math.floor(v); }, way = [{ x: 50, y: 0 }, ...L.gates], end = L.y + 60;
+  const near = (x, y) => way.some((a, i) => { const b = way[i + 1] || { x: a.x, y: a.y + 60 }, dx = b.x - a.x, dy = b.y - a.y, u = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - a.x - u * dx, y - a.y - u * dy) < ROOM; });
+  for (let k = 0; k < end / 1.6; k++) {
+    const x = r1(5 + 90 * h(k * 2.1)), y = r1(20 + (end - 20) * h(k * 3.7 + 5));
+    if (!near(x, y) && !S.obs.some(o => Math.hypot(o.x - x, o.y - y) < APART)) S.obs.push({ x, y, r: 1.6, kind: 'birch' });
+  }
+}
+export function showHill() {
+  setPlan(SHOW.course, { lay: wood });
+  try { return structuredClone(newCourse(SHOW.course)); } finally { setPlan(SHOW.course, null); }
+}
 const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function settingsShow() {
@@ -15,7 +31,7 @@ export function settingsShow() {
   const g = c.getContext('2d');
   let S, trail, raf = 0, last = 0, acc = 0, on = true, dead = false, W = 0, H = SHOW.h, dpr = 1, end = null, came = 0, helped = -99, first = true;
   const reset = () => {
-    S = structuredClone(newCourse(SHOW.course));
+    S = showHill();
     S.started = true; S.weather = 'steady'; S.seed = 41;
     trail = []; end = null; came = 0; helped = -99;
     while (S.y < SHOW.from && !S.ended) { steer(S, follow(S)); step(S, 1 / 60); }
