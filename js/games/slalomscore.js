@@ -97,9 +97,10 @@ const FREE_BIRCHES = {
   text: `Set all ${BIRCHES} birches free`, ok: S => !!S.world && S.world.n >= BIRCHES,
   every: { tick: 'birch', count: S => [S.world ? S.world.n : 0, BIRCHES], said: (n, of, S) => { const at = S && whereBowed(S); return at ? `Still bowed: ${at}.` : `You set ${n} of ${of} free.`; }, slips: stillBowed },
 };
+const GIANTS = 5, rounded = S => (S.world && S.world.fly ? S.world.fly.n : 0);
 const RIDE_EAGLE = {
-  text: 'Ride the eagle, with no falls', ok: S => !!S.world && S.world.leap === 'ride' && !S.falls,
-  limits: { said: S => { const how = S.world && S.world.leap; return [how === 'wing' ? 'You came down on its wing: line up sooner.' : how === 'over' ? (S.world.tap.t == null ? 'You flew past it: tap at the end of the ramp.' : 'It was too far to one side: line up sooner.') : how === 'creek' ? 'You went round the ramp.' : '', FELL(S)].filter(Boolean).join(' '); }, slips: S => (S.world && S.world.leap && S.world.leap !== 'ride' ? [{ k: 'eagle', x: 50, y: S.world.lip - 60 }] : []) },
+  text: 'Swing the eagle round all five giants', ok: S => !!S.world && S.world.leap === 'ride' && rounded(S) >= GIANTS,
+  limits: { said: S => { const how = S.world && S.world.leap; return how === 'ride' ? (rounded(S) ? `You went round ${rounded(S)} of ${GIANTS}.` : 'Swing it from side to side, round each giant.') : how === 'wing' ? 'You came down on its wing: line up sooner.' : how === 'over' ? (S.world.tap.t == null ? 'You flew past it: tap at the end of the ramp.' : 'It was too far to one side: line up sooner.') : how === 'creek' ? 'You went round the ramp.' : ''; }, slips: S => (S.world && S.world.leap && S.world.leap !== 'ride' ? [{ k: 'eagle', x: 50, y: S.world.lip - 60 }] : []) },
 };
 const RIDE_WHALE = {
   text: 'Ride the whale through five shoals', ok: S => !!S.world && !!S.world.ride && S.world.ride.whale && S.world.n >= SHOALS,
@@ -806,6 +807,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c21' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c21');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(7) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c7' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c7');
   },
 ];
 export const SAVES_V = UPGRADES.length;

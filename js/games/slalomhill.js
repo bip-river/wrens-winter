@@ -141,7 +141,7 @@ export const SIGS = {
   lift: { name: 'Lift Line', how: 'Swing from tower to tower under the chairs, then ski up and over the roof of the halfway hut.' },
   giant: { name: 'Giant Slalom', how: 'Race day. Big turns right across the hill, and great banks of snow: the higher she rides them, the faster she goes.' },
   narrowing: { name: 'The Funnel', how: 'A boulder rolls down the canyon after you. Go by close to a pillar and the boulder smashes it, and the burst of snow carries you on. Be out through the gap before it.' },
-  larches: { name: 'Golden Larches', how: 'Ski close past the golden trees and their needles fly with you. Off the narrow ramp they become an eagle. Tap to leap onto its back.' },
+  larches: { name: 'Golden Larches', how: 'Ski close past the golden trees and their needles fly with you. Off the narrow ramp they become an eagle. Tap to leap onto its back, then swing it round each giant tree: it flies faster every time.' },
   deep: { name: 'Powder Bowl', how: 'Big, even turns grow the plume of snow behind you. It carries you faster, shakes buried larches gold, and flies you off the lip.' },
   lake: { name: 'Frozen Lake', how: 'One long crossing of ice, with gates on it. Your skis slide wide, so turn early.' },
   tight: { name: 'Twin Pines', how: FEATURES.tight.how },
@@ -168,7 +168,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 4, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 3, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 3, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };

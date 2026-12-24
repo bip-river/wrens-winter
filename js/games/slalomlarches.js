@@ -22,10 +22,11 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const r1 = v => Math.round(v * 10) / 10;
 
-export const LARCH = { zone: 1, run: 'turn', gust: 'harder', soft: 49, stag: [138, 98] };
+export const LARCH = { zone: 1, run: 'turn', gust: 'harder', soft: 47, stag: [138, 98] };
+export const STREAM = { wide: 4.6, up: 4.3, down: 0.8, cap: 19, top: 0.18, push: 26, gold: 0.25, hop: 0.4, settle: 2.4 };
 export const GUSTS = { was: null, harder: { k: 1.47, past: 12, pk: 0.86 }, hardest: { k: 2.13, past: 12, pk: 0.86 } };
 const NEAR3 = 7, YOUNG = 0.95, BENT = [1.5, 0.72, 16], CLOSE = 0.62, FULL3 = 24, ZONE = [2.4, 5.4], SHORT = 0.74, FORD = 14, TIPPED = [30, 1.3], LIFT = [0.8, 1.9, 15, 12];
-export const FLY = { air: 1.5, v: 84, turn: 12, grip: 560, maxv: 130, burn: 5, comb: 3, body: 12.2, long: [30, 38], reach: 21, surge: 9, skew: 0.3, high: 34, glide: 110, lane: 18.6, gap: 85, early: 0 };
+export const FLY = { air: 1.5, v: 74, turn: 12, grip: 560, maxv: 130, burn: 5, comb: 3, body: 12.8, long: [24, 40], reach: 30, surge: 9, skew: 0.3, high: 34, glide: 110, lane: 18.6, gap: 85, early: 0, more: 12, ask: 2, on: 4, count: 0 };
 const MEADOW = 1.24;
 let GTREES = null;
 const giantTrees = () => GTREES || (GTREES = LAYOUT.trees.map((t, i) => [i, t]).filter(([, t]) => t[2] > 10).map(([i]) => i));
@@ -38,10 +39,10 @@ export function path(S) {
 }
 export function words(S, g) {
   const Y = LAYOUT, y = S.y, F = S.world.fly, next = q => q > y && q < g.y + 1;
-  if (F && !F.end && S.air > 0) { const q = Y.giants[F.j]; return q ? ['You’re on the eagle. Steer it round each giant, on the side its gold streams.', { x: skyX(q[2]), y: q[2] }] : ['The eagle sets you down by itself.', { x: 50, y: Y.down }]; }
+  if (F && !F.end && S.air > 0) { const q = Y.giants[F.j]; return q ? ['You’re on the eagle. Swing it round each giant, on the side its gold streams, and it flies faster each time.', { x: skyX(q[2]), y: q[2] }] : ['The eagle sets you down by itself.', { x: 50, y: F.d ? F.d[3] : Y.down }]; }
   if (next(Y.creeks[0].y)) return ['A snow bridge over the creek. Cross it in the middle.', { x: Y.creeks[0].bridges[0].x, y: Y.creeks[0].y }];
   if (next(Y.small[1])) return ['Two ways over the creek: a small ramp, quicker, or the shallow ford on the right, slower and safe.', { x: Y.small[0], y: Y.small[1] }];
-  if (g.y === Y.out[2] && y < Y.lane[2]) return ['Two ways on: straight between the old larches, quicker and full of gold, or round them on the left.', { x: Y.lane[0], y: Math.max(y + 4, Y.lane[1]) }];
+  if (g.y === Y.out[2] && y < Y.lane[2]) return ['Two ways on: straight between the old larches, narrow and quick, or down the stream of gold on the left. Keep to the gold and it carries you faster and faster.', { x: Y.lane[0], y: Math.max(y + 4, Y.lane[1]) }];
   if (next(Y.lip) || (y < Y.lip && g.y > Y.lip)) return ['The narrow ramp. Line up with it, and tap at its end to leap onto the eagle. With no tap you fly over the creek and ski on. Go round the ramp and you’re in the creek.', { x: 50, y: Y.lip }];
   const d = Y.drifts.find(q => q[1] > y && q[1] < g.y + 20 && q[1] < Y.lip - 60);
   if (d) return ['Deep needles lie out wide here. Swing through them and they fly with you.', { x: d[0], y: d[1] }];
@@ -50,7 +51,7 @@ export function words(S, g) {
 }
 export const flown = (S, y) => y > S.world.lip - 2 && y < LAYOUT.down;
 export const keepsThumb = S => { const F = S.world.fly; return !!F && !F.end && !F.down; };
-export const riding = S => { const F = S.world.fly; return !!F && !F.end && S.air > 0; };
+export const riding = S => { const F = S.world.fly; if (!F || F.end || !(S.air > 0)) return false; const q = FLY.count && !F.down && LAYOUT.giants[F.j]; return !q || (S.x - q[0]) * q[1] > 0; };
 export const spot = S => S.gates.filter(g => g.y < S.world.lip).at(-1).y + 1;
 export const from = (S, k) => { const i = S.gates.findIndex(g => g.y > S.world.lip); return i > 0 ? Math.min(k, i) : k; };
 export const WAIT = 3600;
@@ -65,7 +66,7 @@ export const WAY = { safe: wayBy(LAYOUT.safe, mine, KEEP), brave: wayBy(LAYOUT.w
 export function lay(S, P, L) {
   const Y = LAYOUT;
   S.fast = (S.fast || 0) + (P.fast ?? 10);
-  S.world = { kind: 'larches', lip: Y.lip, lane: [Y.lane[1], Y.lane[2]], gold: 0, ev: [], br: {}, dr: {}, ti: 0, gt: 0, was: false, leap: null, tap: askTap('eagle', Y.lip), zone: ZONE[0] };
+  S.world = { kind: 'larches', lip: Y.lip, lane: [Y.lane[1], Y.lane[2]], gold: 0, ev: [], br: {}, dr: {}, ti: 0, gt: 0, run: 0, rt: 0, hop: 0, was: false, leap: null, tap: askTap('eagle', Y.lip), zone: ZONE[0] };
   const single = ([pole, pass, y]) => Object.assign(L.gate(pole + pass * 10, y - L.y, 20), { kind: 'single', pole, pass }), pair = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('avenue', 'The avenue'); Y.sing.forEach(single);
   L.part('bridge', 'The snow bridge'); pair(Y.into); FLAGS.after.forEach(pair);
@@ -79,11 +80,12 @@ export function lay(S, P, L) {
   const GU = GUSTS[LARCH.gust];
   Y.gusts.forEach(([y0, y1, dir, k, pk = 0.5], i) => S.gusts.push(GU && FLAGS.wind[i] ? { y0, y1: FLAGS.wind[i][2] + GU.past, pk: GU.pk, dir, k: GU.k } : { y0, y1, pk, dir, k }));
   S.ramps.push({ x: Y.small[0], y: Y.small[1], half: Y.small[2], air: 0.55, roll: true });
+  S.ramps.push({ x: Y.hop[0], y: Y.hop[1], half: Y.hop[2], air: STREAM.hop, roll: true, hop: true });
   S.ramps.push({ x: 50, y: Y.lip, half: Y.ramp, air: SHORT, roll: true, lip: true });
   for (const [x, y, , k, slim = 1] of Y.trees) if (x > -4 && x < 104 && y > 8 && k >= 0.8) S.obs.push({ x, y, r: r1(2.1 * k * (slim < 1 ? 0.7 : 1)), kind: 'tree', edge: 1 });
   S.obs.sort((a, b) => a.y - b.y);
 }
-const board = S => { const W = S.world; W.fly = { at: W.tap.at, vx: S.vx * 0.5, surge: 0, n: 0, got: W.gold, j: 0, hit: -1 }; };
+const board = S => { const W = S.world; W.fly = { at: W.tap.at, vx: S.vx * 0.5, surge: 0, n: 0, row: 0, got: W.gold, j: 0, hit: -1 }; };
 export function step(S, dt, ev) {
   const W = S.world, Y = LAYOUT;
   if (!S.started || S.ended) return;
@@ -91,6 +93,7 @@ export function step(S, dt, ev) {
   if (down && !W.was) { W.gold = Math.floor(W.gold * 5) / 10; W.ev.push([S.time, 'l', r1(S.x), r1(S.y)]);
     if (S.fall && S.fall.what === 'creek' && S.y > W.lip) { W.lift = S.time; S.fall.t = LIFT[0]; S.fall.up = LIFT[1]; S.down = LIFT[0] + LIFT[1]; S.fall.climb = (S.fall.climb ?? S.y) + LIFT[2]; S.rise = 50; W.ev.push([S.time, 'c']); }
   }
+  if (S.x < Y.soft[1] && S.y > Y.soft[2] - 20 && S.y < Y.soft[3]) { if (down && !W.was) S.rise = along(Y.stream, S.y); else if (S.hold) { S.hold = false; S.tx = along(Y.stream, S.y + 8); } }
   W.was = down;
   if (!flying && !down) {
     while (W.ti < T.length && T[W.ti][1] < S.y - 14) W.ti++;
@@ -109,9 +112,17 @@ export function step(S, dt, ev) {
     }
     const fd = Y.creeks[1], fb = fd.bridges[0];
     if (Math.abs(S.x - fb.x) <= fb.half && Math.abs(S.y - creekY(fd, S.x)) < 8) { if (S.speed > FORD) S.speed = Math.max(FORD, S.speed - 160 * dt); if (!W.ford) { W.ford = 1; W.ev.push([S.time, 'f']); } }
-    const [x0, x1, y0, y1] = Y.soft;
-    if (LARCH.soft && S.x < x1 && S.y > y0 && S.y < y1 && S.speed > LARCH.soft) S.speed = Math.max(LARCH.soft, S.speed - 70 * dt);
+    const [x0, x1, y0, y1] = Y.soft, P = Y.stream, was = W.run;
+    if (S.y > P[0][1] && S.y < P.at(-1)[1] && Math.abs(S.x - along(P, S.y)) < STREAM.wide) {
+      W.run = Math.min(1, W.run + dt / STREAM.up); const most = LARCH.soft + STREAM.cap * W.run;
+      if (S.speed < most) S.speed = Math.min(most, S.speed + STREAM.push * W.run * dt);
+      W.rt += dt; if (W.rt >= 0.3) { W.rt -= 0.3; W.gold += STREAM.gold; W.ev.push([S.time, 'n']); }
+      if (Math.floor(W.run * 4) > Math.floor(was * 4)) W.ev.push([S.time, 'u', Math.floor(W.run * 4)]);
+    } else W.run = Math.max(0, W.run - dt / STREAM.down);
+    if (LARCH.soft && S.x < x1 && S.y > y0 && S.y < y1) { const most = LARCH.soft + STREAM.cap * W.run; if (S.speed > most) S.speed = Math.max(most, S.speed - 70 * dt); }
   }
+  if (flying && S.y > Y.hop[1] - 4 && S.y < Y.hop[1] + 90) { S.vx *= Math.exp(-STREAM.settle * dt); if (!W.hop) { W.hop = 1; W.ev.push([S.time, 'j', r1(S.x)]); } }
+  else if (W.hop === 1 && !flying && !down) { W.hop = 2; W.ev.push([S.time, 'o', r1(S.x)]); }
   const q = clamp(W.gold / FULL3, 0, 1), lip = S.ramps.find(r => r.lip);
   if (lip && !lip.used && S.y < lip.y) { W.zone = lerp(ZONE[0], ZONE[1], q) * LARCH.zone; W.off = S.x - 50 + S.vx * FLY.skew; W.on = Math.abs(W.off) <= W.zone; lip.air = W.on && W.tap.t != null ? FLY.air : SHORT; }
   if (!W.leap && S.y >= W.lip) {
@@ -132,19 +143,19 @@ export function step(S, dt, ev) {
     for (let j = Math.max(0, F.j - 1); j < G.length && j < F.j + 2; j++) {
       const [gx, sd, gy] = G[j], dy = (gy - S.y) / FLY.long[gy > S.y ? 0 : 1]; if (Math.abs(dy) >= 1) continue;
       const r = FLY.body * (1 - dy * dy), d = x - gx;
-      if (Math.abs(d) < r) { const side = Math.sign(S.x - gx) || Math.sign(d) || sd; x = gx + side * r; if (j >= F.j && (S.tx - gx) * side < 1.2) F.hit = j; F.vx = clamp((x - S.x) / Math.max(dt, 1e-3), -FLY.maxv, FLY.maxv); }
+      if (Math.abs(d) < r) { const side = Math.sign(S.x - gx) || Math.sign(d) || sd; x = gx + side * r; if (j >= F.j && (S.tx - gx) * side < FLY.ask) F.hit = j; F.vx = clamp((x - S.x) / Math.max(dt, 1e-3), -FLY.maxv, FLY.maxv); }
     }
     S.x = x; S.vx = 0; if (S.x <= 6 || S.x >= 94) F.vx = 0;
     F.surge = Math.max(0, F.surge - 12 * dt);
-    S.speed += (FLY.v + F.surge - S.speed) * Math.min(1, dt * 1.8);
+    S.speed += (FLY.v + FLY.more * F.row + F.surge - S.speed) * Math.min(1, dt * 2.4);
     if (F.j > 0) W.gold = Math.max(0, W.gold - FLY.burn * dt);
     if (F.j < G.length && S.y >= G[F.j][2]) {
       const j = F.j++, [gx, sd] = G[j], d = (S.x - gx) * sd;
-      if (d > 0 && d <= FLY.reach && F.hit !== j) { W.gold = Math.min(FULL3, W.gold + FLY.comb); F.surge = FLY.surge; F.n++; W.ev.push([S.time, 'k', j]); }
-      else if (F.hit === j) W.ev.push([S.time, 'h', j]);
+      if (d > 0 && d <= FLY.reach && F.hit !== j) { W.gold = Math.min(FULL3, W.gold + FLY.comb); F.surge = FLY.surge; F.n++; F.row++; W.ev.push([S.time, 'k', j]); }
+      else { F.row = 0; if (F.hit === j) W.ev.push([S.time, 'h', j]); }
       if (F.j >= G.length || (FLY.early && W.gold < FLY.burn * FLY.gap / FLY.v)) {
-        const last = F.j >= G.length;
-        F.down = S.time; F.h = 1; F.d = [S.x, S.y, last ? 50 : 50 + sd * FLY.lane, last ? Y.down : S.y + FLY.glide, sd * 2.6];
+        const last = F.j >= G.length, all = F.all = !!FLY.on && F.n === G.length; if (all) W.ev.push([S.time, 'a']);
+        F.down = S.time; F.h = 1; F.d = [S.x, S.y, last ? 50 : 50 + sd * FLY.lane, last ? (all ? Y.fin - FLY.on : Y.down) : S.y + FLY.glide, sd * 2.6];
         W.ev.push([S.time, 'e']);
       }
     }
@@ -152,14 +163,15 @@ export function step(S, dt, ev) {
   } else if (F && flying && !F.end) {
     const [x0, y0, x1, y1] = F.d, p = clamp((S.y - y0) / (y1 - y0), 0, 1), was = S.x;
     F.h = (1 - p ** 1.4) ** 1.8; S.x += clamp(x0 + (x1 - x0) * ss((p - 0.3) / 0.7) + F.d[4] * Math.sin(Math.PI * clamp(p / 0.6, 0, 1)) - S.x, -70 * dt, 70 * dt); F.vx = (S.x - was) / Math.max(dt, 1e-3); S.vx = 0; S.tx = S.x; F.surge = 0;
-    S.speed += (Math.min(S.speed, FLY.v) - S.speed) * Math.min(1, dt * 2);
+    S.speed += (Math.min(S.speed, F.all ? FLY.v + FLY.more * F.row : FLY.v) - S.speed) * Math.min(1, dt * 2);
     if (S.flight) { S.flight.air = FLY.air; S.air = p >= 1 ? 1e-4 : Math.max(1e-4, (FLY.air / Math.PI) * Math.asin(clamp(F.h, 0, 1))); }
   }
   if (F && !flying && !F.end) { F.end = S.time; F.y = S.y; S.vx = 0; S.tx = S.x; S.landAt = null; if (ev) for (const e of ev) if (e.land) { e.soft = true; e.hard = 0; } W.ev.push([S.time, 's']); }
-  W.top = S.y > W.lip + 70 && S.y < Y.fin - 30 ? MEADOW : 1;
+  W.top = S.y > W.lip + 70 && S.y < Y.fin - 30 ? MEADOW : 1 + STREAM.top * W.run;
   if (W.leap === 'wing' && !W.tip && !flying && S.y > W.lip + 12) { W.tip = S.time + TIPPED[1]; S.speed *= 0.45; W.ev.push([S.time, 't']); }
   if (W.tip && S.time < W.tip && S.speed > TIPPED[0]) S.speed = TIPPED[0];
 }
+const burst = (R, x, y, n, k) => { for (let i = 0; i < n; i++) { const h = hash(R.n * 1.3 + i * 3.7), h2 = hash(R.n * 0.7 + i * 7.9), a = h * 6.283; R.spray.push([x + Math.cos(a) * 1.6, y + Math.sin(a), R.t + 0.06 * h2, Math.cos(a) * (8 + 20 * h2) * k, 34 * k + Math.sin(a) * 16 * k, (16 + 22 * hash(i * 2.9 + R.n)) * k, 0.7 + 0.5 * h2, i % 5]); } };
 const goldFrom = (R, t, x, y, n, seed, wide = 9, tall = 17) => {
   for (let j = 0; j < n; j++) { const h = hash(seed * 31 + j * 7.7); R.gold.push({ at: t, x: x + (h - 0.5) * wide, y: y - 3 - tall * hash(j * 3 + seed), lag: 0.06 + 1.1 * Math.pow(hash(j * 11 + seed * 3), 1.25), off: (hash(j * 13 + seed) - 0.5) * 2, ph: hash(j * 17 + seed) * 6.28, c: Math.floor(hash(j * 19 + seed) * 5), go: 0.5 + 0.7 * hash(j * 23 + seed) }); }
   if (R.gold.length > 900) R.gold.splice(0, R.gold.length - 900);
@@ -178,6 +190,10 @@ function larchSee(S, R) {
     else if (k === 'y') { R.brush.set(a, R.now); snd(() => { play('mist', { gain: 1, rate: 1.1 }); play('silk', { gain: 1.2, rate: 0.8, lp: 1800 }); }); }
     else if (k === 'g') { goldFrom(R, R.t, R.x - 16 * Math.sign(gustAt(S) || 1), R.y + 6, PER / 4, R.seen, 22, 6); snd(() => play('mist', { gain: 0.45, rate: 2.1 })); }
     else if (k === 'd') { const [x, y] = LAYOUT.drifts[a]; goldFrom(R, R.t, x, y + 6, 2 * PER, a + 50, 16, 9); snd(() => { play('mist', { gain: 1, rate: 1.4 }); chime('medal', { gain: 0.4, rate: 0.5 * 2 ** (NOTES[Math.min(NOTES.length - 1, n >> 1)] / 12), lp: 5200 }); }); }
+    else if (k === 'n') { if (W.run > 0.2) snd(() => play('mist', { gain: 0.25 + 0.35 * W.run, rate: 1.7 + 0.7 * W.run })); }
+    else if (k === 'u') { goldFrom(R, R.t, R.x, R.y, PER / 2, R.seen, 8, 2); snd(() => { chime('medal', { gain: 0.3 + 0.05 * a, rate: 0.75 * 2 ** (NOTES[Math.min(4, a)] / 12), lp: 5600 }); if (a >= 4) for (const [i, q] of [1, 1.26, 1.5].entries()) chime('medal', { delay: 0.09 + i * 0.09, gain: 0.36, rate: q, lp: 6000 }); }); if (a >= 4) burst(R, R.x, R.y, 46, 1); }
+    else if (k === 'j') { burst(R, R.x, LAYOUT.hop[1], 70, 1.25); snd(() => { play('mist', { gain: 1, rate: 1.2 }); play('silk', { gain: 1.1, rate: 0.7, lp: 1600 }); }); }
+    else if (k === 'o') { burst(R, R.x, R.y, 54, 0.9); snd(() => play('mist', { gain: 0.9, rate: 0.95 })); }
     else if (k === 'l') {
       const keep = Math.ceil(R.gold.length / 2), ci = S.fall && S.fall.what === 'creek' ? (S.creeks || []).findIndex(c => Math.abs(creekY(c, a) - b) < c.h + 14) : -1, lost = R.gold.splice(keep);
       lost.forEach((q, j) => {
@@ -188,8 +204,9 @@ function larchSee(S, R) {
       if (R.fallen.length > 1400) R.fallen.splice(0, R.fallen.length - 1400);
       if (lost.length) snd(() => { play('mist', { gain: 1, rate: 0.8 }); for (const [i, r] of [1.5, 1.19, 0.94, 0.75, 0.56].entries()) chime('medal', { delay: 0.05 + i * 0.075, gain: 0.44 - i * 0.05, rate: r, lp: 4200 }); });
     }
-    else if (k === 'k') { R.brush.set(giantTrees()[a], R.now); R.pops.push([a, R.t]); const m = S.world.fly ? S.world.fly.n : 1; snd(() => { play('mist', { gain: 0.9, rate: 1.9 }); chime('medal', { gain: 0.42, rate: 2 ** (NOTES[Math.min(NOTES.length - 1, 3 + m)] / 12), lp: 6000 }); play('silk', { gain: 1.3, rate: 0.5, lp: 1300 }); }); }
+    else if (k === 'k') { R.brush.set(giantTrees()[a], R.now); const m = S.world.fly ? S.world.fly.row || 1 : 1; R.pops.push([a, R.t, m]); snd(() => { play('mist', { gain: 0.9, rate: 1.9 }); chime('medal', { gain: 0.42, rate: 2 ** (NOTES[Math.min(NOTES.length - 1, 3 + m)] / 12), lp: 6000 }); if (m > 1) chime('medal', { delay: 0.08, gain: 0.3, rate: 2 ** (NOTES[Math.min(NOTES.length - 1, 5 + m)] / 12), lp: 6400 }); play('silk', { gain: 1.3 + 0.1 * m, rate: 0.5 + 0.03 * m, lp: 1300 }); }); }
     else if (k === 'h') { R.brush.set(giantTrees()[a], R.now); snd(() => play('mist', { gain: 0.9, rate: 0.7 })); }
+    else if (k === 'a') snd(() => { for (const [i, q] of [1, 1.26, 1.5, 2, 2.52].entries()) chime('medal', { delay: 0.2 + i * 0.1, gain: 0.46, rate: q, lp: 6400 }); });
     else if (k === 's') snd(() => play('mist', { gain: 0.5, rate: 1.3 }));
     else if (k === 'e') snd(() => play('silk', { gain: 1.2, rate: 0.38, lp: 1000 }));
     else if (k === 'ride') snd(() => { const to = LEAP.land - Math.max(0, S.world.tap.t); play('mist', { delay: to - 0.03, gain: 1.1, rate: 0.6, lp: 1800 }); play('silk', { delay: to, gain: 1, rate: 0.5, lp: 900 }); for (const [i, r] of [1, 1.26, 1.5, 2].entries()) chime('medal', { delay: to + 0.06 + i * 0.12, gain: 0.5, rate: r, lp: 6000 }); });
@@ -197,7 +214,10 @@ function larchSee(S, R) {
     else if (k === 'f') { R.ford = [R.t, R.x, R.y]; snd(() => { play('splash1', { gain: 0.5, rate: 1.25 }); play('carvewater', { gain: 0.7, rate: 1.1, delay: 0.05 }); }); }
     else if (k === 'c') snd(() => { play('silk', { delay: 0.5, gain: 1.5, rate: 0.5, lp: 1200 }); play('silk', { delay: 1.0, gain: 1.5, rate: 0.55, lp: 1200 }); for (const [i, q] of [0.75, 1, 1.26].entries()) chime('medal', { delay: 0.9 + i * 0.16, gain: 0.4, rate: q, lp: 5200 }); });
   }
-  R.got = W.gold;
+  R.got = W.gold; R.sf += R.dt * (24 + 46 * W.run);
+  if (W.run > 0.05 && !(S.air > 0) && !(S.down > 0) && R.dt > 0) for (let i = 0, n = 1 + Math.round(3.4 * W.run); i < n; i++) {
+    const h = hash(R.n * 2.1 + i * 5.3), h2 = hash(R.n * 3.9 + i * 1.7), sd = (R.n + i) % 2 ? 1 : -1, k = 0.45 + 0.75 * W.run; R.spray.push([R.x + sd * (0.8 + 0.8 * h), R.y - 2 * h2, R.t, sd * (5 + 17 * h) * k + 0.3 * S.vx, S.speed * (0.25 + 0.3 * h2), (9 + 17 * h2) * k, 0.55 + 0.35 * h, (R.n + i) % 5]); }
+  if (R.spray.length) { R.spray = R.spray.filter(q => { if (R.t < q[2] + q[6]) return true; if (hash(q[2] * 91 + q[3]) < 0.4) R.fallen.push([q[0] + q[3] * q[6] * 0.8, q[1] + q[4] * q[6], q[3], q[7], R.t, 0, 0, null]); return false; }); if (R.fallen.length > 1400) R.fallen.splice(0, R.fallen.length - 1400); }
   { const d = Math.min(...(S.creeks || []).map(c => Math.abs(c.y - R.y - 20))), k = S.started && !S.ended ? clamp(1 - d / 190, 0, 1) ** 1.5 : 0; if (k > 0.004) snd(() => loopAt('brook', k, 1500 + 5500 * k, 0.4)); }
   if (W.fly && !W.fly.end && S.air > 0 && R.B && R.dt > 0) {
     const hi = up(S), span = 30 * R.B.k;
@@ -212,7 +232,7 @@ const sheet = () => (typeof document === 'undefined' ? null : Object.assign(docu
 let cast3 = null;
 function larchGround(g, S, R, sx, sy, u, top, bottom) {
   goldStep(S, R);
-  waterRuns(g, S, R, sx, sy, u, top, bottom); if (LIVE.glint) snowGlints(g, art(), R.now, sx, sy, u, top, bottom);
+  waterRuns(g, S, R, sx, sy, u, top, bottom); streamRuns(g, S, R, sx, sy, u, top, bottom); if (LIVE.glint) snowGlints(g, art(), R.now, sx, sy, u, top, bottom);
   const L = lastLine();
   if (L && L.length > 8) keep(() => {
     g.save(); g.lineCap = 'round'; g.lineWidth = 0.42 * u; g.strokeStyle = 'rgba(233,172,60,.5)'; g.beginPath();
@@ -243,6 +263,23 @@ function larchGround(g, S, R, sx, sy, u, top, bottom) {
     g.save(); g.globalAlpha = 0.3 * Math.sin(Math.PI * e) ** 0.5; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.translate(sx(x), sy(y)); g.rotate(-dir * 0.5); g.drawImage(C, -50 * s * u, -31 * s * u, 100 * s * u, 62 * s * u); g.restore();
   });
 }
+function streamRuns(g, S, R, sx, sy, u, top, bottom) {
+  const P = LAYOUT.stream, a = P[0][1] + 6, L = P.at(-1)[1] - 10 - a, [, hy] = LAYOUT.hop; if (a > bottom + 4 || a + L < top - 4) return;
+  const lines = [[], [], []], W = S.world, stars = [];
+  for (let i = 0; i < 300; i++) {
+    const h = hash(i * 3.17), h2 = hash(i * 7.31), y = a + ((h * L + R.sf * (0.7 + 0.6 * h2)) % L); if (y < top - 3 || y > bottom + 3 || (y > hy && y < hy + 26)) continue;
+    const d = (along(P, y + 2) - along(P, y - 2)) / 4, o = (hash(i * 1.9) - 0.5 + 0.22 * Math.sin(R.now * 1.7 + i)) * 4.6, x = along(P, y) + o * Math.hypot(1, d), l = (0.7 + 0.9 * h2) * (1 + 0.5 * W.run), w = 0.5 * Math.sin(R.now * 5 + i * 2.3);
+    lines[i % 3].push(x - (d + w) * l, y - l, x + (d + w) * l, y + l);
+    if (i % 6 === 0) { const tw = Math.sin(R.now * (2 + 2 * h) + i * 1.7); if (tw > 0.72) stars.push(x, y, (tw - 0.72) / 0.28); }
+  }
+  keep(() => {
+    g.save(); g.lineCap = 'round';
+    g.strokeStyle = 'rgba(96,52,8,.3)'; g.lineWidth = 0.42 * u; g.beginPath(); for (const b of lines) for (let i = 0; i < b.length; i += 4) { g.moveTo(sx(b[i] + 0.5), sy(b[i + 1] + 0.45)); g.lineTo(sx(b[i + 2] + 0.5), sy(b[i + 3] + 0.45)); } g.stroke();
+    lines.forEach((b, c) => { g.strokeStyle = ['#f6bd49', '#ffdf90', '#fff0bf'][c]; g.lineWidth = (0.36 - 0.03 * c) * u; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(sx(b[i]), sy(b[i + 1])); g.lineTo(sx(b[i + 2]), sy(b[i + 3])); } g.stroke(); });
+    g.fillStyle = '#fffbe8'; for (let i = 0; i < stars.length; i += 3) { const X = sx(stars[i]), Y = sy(stars[i + 1]), q = (0.35 + 0.95 * stars[i + 2]) * u, w = 0.1 * u; g.globalAlpha = 0.9 * stars[i + 2]; g.beginPath(); g.moveTo(X - q, Y); g.lineTo(X, Y - w); g.lineTo(X + q, Y); g.lineTo(X, Y + w); g.closePath(); g.moveTo(X, Y - q); g.lineTo(X + w, Y); g.lineTo(X, Y + q); g.lineTo(X - w, Y); g.closePath(); g.fill(); }
+    g.restore();
+  }, null, []);
+}
 function spillAir(g, S, R, sx, sy, u, top, bottom) {
   const lines = [[], [], [], [], []];
   for (const [x, y, a, c, at, ox, oy, ts, ci] of R.fallen) {
@@ -252,18 +289,26 @@ function spillAir(g, S, R, sx, sy, u, top, bottom) {
     lines[c].push(px - Math.cos(w) * 1.2, py - Math.sin(w) * 1.2, px + Math.cos(w) * 1.2, py + Math.sin(w) * 1.2);
   }
   const B = R.B, G = LAYOUT.giants || [];
-  for (const [j, t0] of R.pops) {
-    const e = (R.t - t0) / 0.55; if (e >= 1 || !B || !G[j]) continue;
+  for (const [j, t0, m = 1] of R.pops) {
+    const e = (R.t - t0) / 0.6; if (e >= 1 || !B || !G[j]) continue;
     const [gx, sd, gy] = G[j];
-    for (let n = 0; n < 54; n++) { const h = hash(j * 7 + n * 3.1), h2 = hash(n * 5.3 + j), q = clamp(e * 1.5 - 0.5 * h, 0, 1); if (q <= 0 || q >= 1) continue; const k = ss(q), px = lerp(gx + sd * (1 + 5 * h), B.x + (h2 - 0.5) * 16, k), py = lerp(gy - FLY.high - 12 + 26 * h2, B.low + 8 * h, k) - 5 * Math.sin(Math.PI * k), w = h * 6.28 + q * 8; lines[n % 5].push(px - Math.cos(w) * 1.3, py - Math.sin(w) * 1.3, px + Math.cos(w) * 1.3, py + Math.sin(w) * 1.3); }
+    for (let n = 0; n < 54 + 34 * m; n++) { const h = hash(j * 7 + n * 3.1), h2 = hash(n * 5.3 + j), q = clamp(e * 1.5 - 0.5 * h, 0, 1); if (q <= 0 || q >= 1) continue; const k = ss(q), px = lerp(gx + sd * (1 + 5 * h), B.x + (h2 - 0.5) * 16, k), py = lerp(gy - FLY.high - 12 + 26 * h2, B.low + 8 * h, k) - 5 * Math.sin(Math.PI * k), w = h * 6.28 + q * 8; lines[n % 5].push(px - Math.cos(w) * 1.3, py - Math.sin(w) * 1.3, px + Math.cos(w) * 1.3, py + Math.sin(w) * 1.3); }
   }
   if (R.pops.length && R.t - R.pops[0][1] > 1) R.pops.shift();
-  if (!lines.some(b => b.length)) return;
-  keep(() => {
-    g.save(); g.lineCap = 'round'; g.lineWidth = 0.46 * u;
-    for (let c = 0; c < 5; c++) { const b = lines[c]; if (!b.length) continue; g.strokeStyle = GOLDS[c]; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(sx(b[i]), sy(b[i + 1])); g.lineTo(sx(b[i + 2]), sy(b[i + 3])); } g.stroke(); }
-    g.restore();
-  }, null, []);
+  goldLines(g, lines, sx, sy, u);
+}
+const goldLines = (g, lines, sx, sy, u) => { if (lines.some(b => b.length)) keep(() => {
+  g.save(); g.lineCap = 'round'; g.lineWidth = 0.46 * u;
+  for (let c = 0; c < 5; c++) { const b = lines[c]; if (!b.length) continue; g.strokeStyle = GOLDS[c]; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(sx(b[i]), sy(b[i + 1])); g.lineTo(sx(b[i + 2]), sy(b[i + 3])); } g.stroke(); }
+  g.restore();
+}, null, []); };
+function sprayAir(g, R, sx, sy, u, top, bottom) {
+  const lines = [[], [], [], [], []];
+  for (const [x, y, t0, vx, vy, vz, life, c] of R.spray) {
+    const e = R.t - t0; if (e < 0 || e > life) continue; const z = Math.max(0, vz * e * (1 - e / life)), px = x + vx * e * (1 - 0.25 * e / life), py = y + vy * e - z, w = vx + e * (9 + 0.4 * vz); if (py < top - 4 || py > bottom + 4) continue;
+    lines[c].push(px - Math.cos(w), py - Math.sin(w), px + Math.cos(w), py + Math.sin(w));
+  }
+  goldLines(g, lines, sx, sy, u);
 }
 export const LIVE = { water: 1, glint: 1, needles: 1, wy: 0, gust: 1 };
 function waterRuns(g, S, R, sx, sy, u, top, bottom) {
@@ -386,7 +431,7 @@ function runOf(S, o, anew) {
   if (!R || t < R.t - 0.05) {
     const W = S.world;
     if (NEXT_LINE) { LAST_LINE = NEXT_LINE; NEXT_LINE = null; }
-    RUNS.set(S, R = { t, dt: 0, lift: new Map(), brush: new Map(), gold: [], path: [], got: W.gold, said: {}, seen: W.ev.length, fallen: [], line: [], sh: [], pops: [] });
+    RUNS.set(S, R = { t, dt: 0, lift: new Map(), brush: new Map(), gold: [], path: [], got: W.gold, said: {}, seen: W.ev.length, fallen: [], line: [], sh: [], pops: [], spray: [], sf: 0 });
     if (W.gold > 0) goldFrom(R, t - 2, S.x, S.y, Math.min(CAP, Math.round(W.gold * PER)), 3, 2, 2);
   }
   if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n = (R.n || 0) + 1; } else if (anew) R.dt = 0;
@@ -404,8 +449,11 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
 }
 
 const drawSpr = (g, s, u, k) => g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
+const onSnow = (S, o) => o.y < S.world.lip - 215;
+const goldTrail = (g, S, R, sx, sy, u, top, bottom) => { goldAir(g, S, R, sx, sy, u); sprayAir(g, R, sx, sy, u, top, bottom); };
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = art(), out = [], T = LAYOUT.trees;
+  if (onSnow(S, o)) out.push({ y: o.y - 0.03, real: g => goldTrail(g, S, R, sx, sy, u, top, bottom) });
   const live = !o.calm, t = R.now;
   for (let i = 0; i < T.length; i++) {
     const [x, y, v, k, slim = 1] = T[i];
@@ -462,7 +510,7 @@ export function stance(S) {
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   const R = runOf(S, o);
-  if (under) goldAir(g, S, R, sx, sy, u);
+  if (under) { if (!onSnow(S, o)) goldTrail(g, S, R, sx, sy, u, top, bottom); }
   else { needlesAir(g, S, R, sx, sy, u, top, bottom); gustAir(g, S, R, sx, sy, u, top, bottom); spillAir(g, S, R, sx, sy, u, top, bottom); }
   if (S.y < S.world.lip) R.lx = R.x - 50;
   if (under === (over(S) > 0) && S.world.leap !== 'over') wingsAir(g, S, R, sx, sy, u);
@@ -509,10 +557,10 @@ function wingsPose(S, R) {
     R.bx += (R.x - R.bx) * Math.min(1, dt * 9); amp = 0.66; w = 8.6; dihedral = 0.16; fan = 1.35; tail = 0.3; load = 0.3 * ss((e2 - LIFT[0]) / 0.3);
     Object.assign(B, { x: R.bx, y, h: h + gap, hold: ss((e2 - LIFT[0] * 0.8) / 0.25), hx: R.x, hy: y - h });
   } else if (Fe || R.broke != null) {
-    const te = Fe ? S.time - Fe.end : 0, lead = Fe ? 7 + 58 * (1 - (1 - clamp(te / 1.6, 0, 1)) ** 2) : 0;
+    const te = Fe ? R.t - Fe.end : 0, lead = Fe ? (Fe.all ? 9 + 105 * te : 7 + 58 * (1 - (1 - clamp(te / 1.6, 0, 1)) ** 2)) : 0;
     const want = Fe ? lerp(R.x, skyX(y + lead), ss(te / 1.4)) : 50; R.bx = R.bx == null ? want : Fe ? want : R.bx + (want - R.bx) * Math.min(1, dt * 2.2);
     amp = R.broke != null ? 0.24 : lerp(0.72, 0.3, ss((te - 0.9) / 1.2)); w = 6.4; dihedral = 0.12;
-    if (Fe) Object.assign(B, { x: R.bx, y: y - LEAP.stand * kk * (1 - ss(te / 0.4)) + lead, h: 2.6 + 24 * ss((te - 0.1) / 1.5) + (R.broke != null ? 26 * ss(go / 1.6) : 0) });
+    if (Fe) Object.assign(B, { x: R.bx, y: y - LEAP.stand * kk * (1 - ss(te / 0.4)) + lead, h: 2.6 + (Fe.all ? 60 * ss(te / 0.9) : 24 * ss((te - 0.1) / 1.5)) + (R.broke != null ? 26 * ss(go / 1.6) : 0) });
     else { const h = lerp(13, LEAP.low, low); Object.assign(B, { x: R.bx, y: y + 34 + go * 62 + h, h }); }
   } else {
     const tap = W.tap.t == null || past ? null : Math.max(LEAP.from, W.tap.t), c = near && tap != null ? clamp((t - tap) / ((wing ? LEAP.wing : LEAP.land) - tap), 0, 1) : 0, wait = lerp(LEAP.ahead, LEAP.wait, ss((t - LEAP.from) / (TAP.late - LEAP.from))) + 14 * left + 34 * left * left;
@@ -542,7 +590,7 @@ function wingsPose(S, R) {
 }
 const LEAN = new WeakMap();
 export const eagleOf = (S, o) => { const R = runOf(S, o, true); R.x = o.x; R.y = o.y; return wingsPose(S, R); };
-export const SLIP = { shut: 17, from: 0.28, open: [2, 19], wide: 28, room: 1.2, other: 0.3, quick: 17, slow: 10 };
+export const SLIP = { shut: 17, from: 0.28, open: [5, 19], wide: 28, room: 1.2, dip: 5, other: 0.3, quick: 17, slow: 22 };
 let SIZES = null;
 export const boughs = ([, , v, k, slim = 1], z) => { SIZES = SIZES || new Map(PICS.spr.map(p => [p[0], p])); const p = SIZES.get('t' + v), tall = -p[3] * k; return z >= tall ? 0 : (p[4] / 2) * k * slim * clamp((tall - Math.max(0, z)) / (0.62 * tall), 0, 1); };
 function drawIn(B, b, vx, k, dt) {
@@ -551,7 +599,7 @@ function drawIn(B, b, vx, k, dt) {
   for (const t of LAYOUT.trees) {
     const dy = t[1] - y; if (dy > from || dy < -open - SLIP.wide) continue;
     const ahead = Math.max(0, dy) / speed, dx = t[0] - B.x - 0.6 * v * ahead, s = Math.sign(t[0] - B.x) || 1, d = Math.max(0, dx * s); if (d > half + 12) continue;
-    const reach = Math.min(d, half), z = B.h + reach * Math.sin(b.dihedral + 0.4 * b.load - 0.35 * b.amp - s * b.roll), r = boughs(t, Math.min(z, B.h)); if (r <= 0) continue;
+    const reach = Math.min(d, half), z = B.h + reach * Math.sin(b.dihedral + 0.4 * b.load - 0.35 * b.amp - s * b.roll), r = boughs(t, Math.min(z, B.h) - SLIP.dip); if (r <= 0) continue;
     const near = ss((from - dy) / (from - SLIP.shut)) * (1 - ss((-dy - open) / SLIP.wide));
     want[s] = Math.max(want[s], near * ss(r / 2) * clamp((half - (d - r - SLIP.room)) / (half - least), 0, 1));
   }
@@ -578,7 +626,7 @@ function wingsGround(g, S, R, sx, sy, u, top, bottom) {
   if (!R.lift.size || away(S)) return;
   const B = R.B = wingsPose(S, R), go = R.broke != null ? R.t - R.broke : 0, low = ss((R.y - (S.world.lip - 60)) / 60);
   let here = 0; for (const n of NEEDLES) { const at = R.lift.get(n.tree); if (at != null && R.t - at - n.late >= n.dur) here++; }
-  const q = here / NEEDLES.length, gone = R.broke != null ? 1 - ss(go / (R.bkw > 1 ? 1.1 : 0.42)) : 1;
+  const q = here / NEEDLES.length, gone = R.broke != null ? 1 - ss(go / (S.world.fly && S.world.fly.all ? 0.5 : R.bkw > 1 ? 1.1 : 0.42)) : 1;
   R.shows = [ss((q - 0.12) / 0.3) * gone, ss((q - 0.36) / 0.34) * gone, ss((q - 0.62) / 0.34) * gone];
   if (R.shows[0] > 0.02 && (cast || (cast = sheet()))) {
     const C = cast, c = C.getContext('2d'), k = 3;
@@ -644,14 +692,21 @@ function wingsAir(g, S, R, sx, sy, u) {
   keep(() => {
     g.save(); g.lineCap = 'round';
     const whole = show[1];
-    if (whole > 0) { const X = sx(B.x), Y = sy(B.low), gr = g.createRadialGradient(X, Y, 0, X, Y, 48 * u); gr.addColorStop(0, `rgba(255,206,104,${0.3 * whole})`); gr.addColorStop(0.5, `rgba(255,214,130,${0.12 * whole})`); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(X - 48 * u, Y - 48 * u, 96 * u, 96 * u); }
+    const row = S.world.fly && !S.world.fly.end ? S.world.fly.row : 0; R.row = lerp(R.row || 0, row, Math.min(1, R.dt * 4));
+    if (whole > 0) { const X = sx(B.x), Y = sy(B.low), gr = g.createRadialGradient(X, Y, 0, X, Y, 48 * u); gr.addColorStop(0, `rgba(255,206,104,${(0.3 + 0.07 * R.row) * whole})`); gr.addColorStop(0.5, `rgba(255,214,130,${(0.12 + 0.04 * R.row) * whole})`); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(X - 48 * u, Y - 48 * u, 96 * u, 96 * u); }
     if (show[0] > 0) { g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; 
       const it = realBird(art().s.skin);
       if (it) { pace(performance.now()); const [[x, y, w, h], W, H] = it.draw(B, show, u * Math.abs(g.getTransform().a)); g.drawImage(it.canvas, 0, 0, W, H, sx(B.x + x), sy(B.low + y), w * u, h * u); } else paintBird(g, B, u, sx, sy, show, art().s);
       if (rideOn(S)) leapUnder(g, S, R, sx, sy, u); g.restore(); }
     for (let c = 0; c < 5; c++) { const b = buckets[c]; if (!b.length) continue; g.strokeStyle = GOLDS[c]; g.lineWidth = (c === 4 ? 0.3 : 0.38) * u; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(sx(b[i] - b[i + 2]), sy(b[i + 1] - b[i + 3])); g.lineTo(sx(b[i] + b[i + 2]), sy(b[i + 1] + b[i + 3])); } g.stroke(); }
     if (B.hold > 0.02) { g.strokeStyle = GOLDS[1]; g.lineWidth = 0.42 * u; g.globalAlpha = B.hold; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(sx(B.x + s * 1.6 * B.k), sy(B.low + 9 * B.k)); g.quadraticCurveTo(sx(B.hx + s * 1.5), sy((B.low + 9 * B.k + B.hy) / 2 + 1), sx(B.hx + s * 0.5), sy(B.hy - 2.4)); } g.stroke(); g.globalAlpha = 1; }
-    if (broke == null && show[2] > 0.5) { g.strokeStyle = GOLDS[3]; g.lineWidth = 0.34 * u; g.beginPath(); for (let i = 0; i < 46; i++) { const T = 1.5 + hash(i) * 1.1, q = ((R.t / T + hash(i * 3)) % 1), s = i % 2 ? 1 : -1, x0 = B.x + s * (14 + 26 * hash(i * 5)), x = x0 + 3 * Math.sin(q * 6 + i), y = B.low - 4 - 58 * q * T * 0.7 + 10 * q, a = q * 7 + i; g.moveTo(sx(x), sy(y)); g.lineTo(sx(x + Math.cos(a) * 1.6 * (1 - q)), sy(y + Math.sin(a) * 1.6 * (1 - q))); } g.stroke(); }
+    if (R.row > 0.05 && broke == null) {
+      for (const c of [0, 1]) { g.strokeStyle = c ? GOLDS[4] : '#fffaf0'; g.lineWidth = (c ? 0.3 : 0.26) * u; g.globalAlpha = Math.min(0.62, 0.16 * R.row); g.beginPath();
+        for (let i = c; i < 12 + 12 * R.row; i += 2) { const h = hash(i * 4.7), T = 0.75 + 0.5 * hash(i * 2.1), q = (R.t / T + h) % 1, sd = i % 4 < 2 ? 1 : -1, x = B.x + sd * (17 + 30 * hash(i * 8.3 + Math.floor(R.t / T + h))), y = B.low + 76 - 190 * q, l = 5 + 3.4 * R.row; g.moveTo(sx(x), sy(y)); g.lineTo(sx(x - sd * 0.5), sy(y - l)); }
+        g.stroke(); }
+      g.globalAlpha = 1;
+    }
+    if (broke == null && show[2] > 0.5) { g.strokeStyle = GOLDS[3]; g.lineWidth = 0.34 * u; g.beginPath(); for (let i = 0, n = 46 + 26 * row; i < n; i++) { const T = 1.5 + hash(i) * 1.1, q = ((R.t / T + hash(i * 3)) % 1), s = i % 2 ? 1 : -1, x0 = B.x + s * (14 + 26 * hash(i * 5)), x = x0 + 3 * Math.sin(q * 6 + i), y = B.low - 4 - 58 * q * T * 0.7 + 10 * q, a = q * 7 + i; g.moveTo(sx(x), sy(y)); g.lineTo(sx(x + Math.cos(a) * 1.6 * (1 - q)), sy(y + Math.sin(a) * 1.6 * (1 - q))); } g.stroke(); }
     g.restore();
   }, null, []);
 }

@@ -79,7 +79,7 @@ SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
 SETTLED[2] = BIRCH_GLADE;
 
-export const GOLDEN_LARCHES = { world: 'larches', level: 'blue' };
+export const GOLDEN_LARCHES = { world: 'larches', level: 'blue', over: [0, 8, 4, 2.2, -0.7] };
 SETTLED[7] = GOLDEN_LARCHES;
 
 export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 10, 6, 1.8, -0.1] };

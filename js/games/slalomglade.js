@@ -59,7 +59,7 @@ export const FEW = 6;
 export const stillBowed = S => { const left = S.world ? BIRCHES.filter(b => b.k !== 'arch' && b.y1 < S.y && !S.world.sp[b.i]) : []; return left.length <= FEW ? left.map(b => ({ k: 'birch', x: b.x1, y: b.y1 })) : []; };
 const WHERE = [[G.lane.y0, 'near the top'], [G.lane.y1 + 30, 'in the lane'], [G.ride.y0, 'on the bank'], [Infinity, 'in the clearing']];
 export const whereBowed = S => { const n = WHERE.map(() => 0); for (const q of stillBowed(S)) n[WHERE.findIndex(w => q.y < w[0])]++; const say = WHERE.flatMap(([, at], i) => (n[i] ? [`${n[i]} ${at}`] : [])); return say.length > 1 ? say.slice(0, -1).join(', ') + ' and ' + say.at(-1) : say[0] || ''; };
-export const tally = (S, most) => ({ label: 'Birches set free', n: S.world.n, text: `${S.world.n} of ${OF}`, best: S.world.n > most });
+export const tally = (S, most = 0) => { const n = S.world.n; return { label: 'Birches set free', n, text: `${n} of ${OF}`, best: !most ? '' : most > n ? 'best ' + most : most === n ? 'your best' : 'new best' }; };
 
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);
 const rub = (S, side, ev, k = 1) => { S.speed *= 1 - 0.24 * k; S.sling = 0; S.stumble = { at: S.time, side }; S.flow = 0; ev.push({ wobble: true, scrape: true }); };
