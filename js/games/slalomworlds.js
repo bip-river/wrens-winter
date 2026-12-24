@@ -84,4 +84,4 @@ export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
 export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);
 export const lifts = S => !!S.world && !!of(S).lifted, lifted = (S, x, y) => (lifts(S) ? of(S).lifted(S, x, y) : 0);
-export const shadow = part('shadow', undefined), floor = part('floor'), stands = part('stands', false), lookUp = (S, o) => (of(S).lookUp ? of(S).lookUp(S, o) : height(S) * 1.28);
+export const shadow = part('shadow', undefined), falls = part('falls', null), floor = part('floor'), stands = part('stands', false), lookUp = (S, o) => (of(S).lookUp ? of(S).lookUp(S, o) : height(S) * 1.28);

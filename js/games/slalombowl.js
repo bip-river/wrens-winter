@@ -14,6 +14,7 @@ export const BOWL = {
 const Y = LAYOUT;
 export const WAIT = 3400;
 export const ownPowder = true;
+export const led = (S, y) => y > LAYOUT.lip && y < LAYOUT.turns.at(-1)[1] + 45;
 export const keepsThumb = () => true;
 export const spot = S => S.gates.filter(g => g.y < S.world.lip).at(-1).y + 1;
 export function afresh(S) { const W = S.world; for (const i in W.gold) W.gold[i] = -9; W.had = Object.keys(W.gold).length; }

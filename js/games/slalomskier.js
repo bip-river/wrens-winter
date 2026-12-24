@@ -812,8 +812,9 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
     });
     shape(P, o);
   }
+  const sun = info.falls;
   g.save();
-  paint(g, u, info.shade, { sx: lift * 2.4 * rise * cast + (info.below || 0) * 0.3, sy: lift * 4.2 * rise * cast + (info.below || 0) * 1.25, shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow,
+  paint(g, u, info.shade, { sx: lift * rise * cast * (sun ? 1.6 * sun[0] : 2.4) + (info.below || 0) * 0.3, sy: lift * rise * cast * (sun ? 1.6 * sun[1] : 4.2) + (info.below || 0) * 1.25, shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow,
    
     lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();

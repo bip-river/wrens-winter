@@ -19,7 +19,7 @@ import { MENUS, menusOn, startMenus, watchWrap, leave, pull, knob, say, muffled,
 
 installPalette();
 
-export const VERSION = '0.90.3';
+export const VERSION = '0.90.4';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');

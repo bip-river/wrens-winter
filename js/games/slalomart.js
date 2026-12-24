@@ -1183,22 +1183,24 @@ export function drawScene(g, view, S, o) {
     if (S.pondHelp > 0 && w.y1 > S.y && !w.sunk) pondLane(g, u, S, w, sx, sy);
   }
 
-  if (S.grooves) {
+  const inPaint = f => (S.world ? keep(f, null, []) : f());
+  if (S.grooves) inPaint(() => {
+    const blue = S.world ? '92,124,210' : '150,172,193';
     g.lineCap = 'round';
     for (const q of S.grooves) {
       const end = Math.min(q.y1, o.y), k = q.y1 > q.y0 ? (end - q.y0) / (q.y1 - q.y0) : 0;
       if (k <= 0) continue;
       const x1 = q.x0 + (q.x1 - q.x0) * k;
-      g.strokeStyle = 'rgba(150,172,193,.28)'; g.lineWidth = 3.6 * u;
+      g.strokeStyle = `rgba(${blue},.28)`; g.lineWidth = 3.6 * u;
       g.beginPath(); g.moveTo(sx(q.x0), sy(q.y0)); g.lineTo(sx(x1), sy(end)); g.stroke();
-      g.strokeStyle = 'rgba(150,172,193,.35)'; g.lineWidth = 0.35 * u;
+      g.strokeStyle = `rgba(${blue},.35)`; g.lineWidth = 0.35 * u;
       for (const off of [-1.4, 1.4]) { g.beginPath(); g.moveTo(sx(q.x0 + off), sy(q.y0)); g.lineTo(sx(x1 + off), sy(end)); g.stroke(); }
     }
-  }
+  });
 
   chuteFloor(g, u, S, sx, sy, top, bottom);
 
-  if (o.line && o.line.length > 1) {
+  if (o.line && o.line.length > 1) inPaint(() => {
     g.save();
     const share = o.lineIn ?? 1, all = (S.pipes && S.pipes.length) || (S.banks && S.banks.length) ? o.line.map(lay) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
     if (o.gapAt && o.gapAt.r > 1) { g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(o.gapAt.x, o.gapAt.y, o.gapAt.r, 0, 7); g.clip('evenodd'); }
@@ -1222,7 +1224,7 @@ export function drawScene(g, view, S, o) {
       g.beginPath(); curve(g, pts); g.stroke();
     }
     g.restore();
-  }
+  });
 
   const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: o.teach.pts.map(lay), all: o.teach.all.map(lay), ghost: o.teach.ghost && lay(o.teach.ghost), roofs: S.roofs } : o.teach) : null;
   if (taught) drawTeach(g, u, taught, sx, sy, o.night);
@@ -1452,7 +1454,7 @@ export function drawScene(g, view, S, o) {
         wet: WD.wet(S), leafy: WD.leafy(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
-        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || over < 0 || !!sunk)), shadow: WD.shadow(S),
+        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || over < 0 || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob,
         fall: S.down > 0 ? f : null, p: f ? Math.max(0, Math.min(1, (e - f.t) / (f.up || TUNE.down))) : 0, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,

@@ -98,26 +98,33 @@ function see(S, R) {
   return B;
 }
 
-const TRENCH = { shade: '#a9c0f2', deep: '#7f9be4', lit: '#fffaf0', heap: '#ffffff', cast: 'rgba(92,126,214,' };
+const TRENCH = { shade: '#abc1f3', deep: '#c2d0f1', lit: '#fffaf0', heap: '#ffffff', cast: 'rgba(92,126,214,' };
+export const wisp = () => ['28,96,168', 1.45];
+export const shadow = () => 'rgba(48,80,178,.54)', falls = () => [1.15, 0.8];
 function trench(g, T, sx, sy, u, top, bottom, a, wide) {
-  let i0 = 0, i1 = T.length; while (i0 < i1 && T[i0].y < top - 6) i0++; while (i1 > i0 && T[i1 - 1].y > bottom + 6) i1--;
+  let i0 = 0, i1 = T.length; while (i0 < i1 && T[i0].y < top - 6) i0++; while (i1 > i0 && T[i1 - 1].y > bottom + 12) i1--;
   const n = i1 - i0; if (n < 4) return;
-  const P = []; for (let i = i0; i < i1; i++) { const q = T[i], b = T[Math.max(i0, i - 2)], c = T[Math.min(i1 - 1, i + 2)], dx = c.x - b.x, dy = c.y - b.y, d = Math.hypot(dx, dy) || 1, k = i - i0; P.push([q.x, q.y, dy / d, -dx / d, wide * (1.5 - 0.4 * (q.f || 0)) * Math.min(1, (k + 1) / 5) * Math.min(1, (n - k) / 4)]); }
-  const at = (p, k, e) => [sx(p[0] + p[2] * (p[4] * k + e)), sy(p[1] + p[3] * (p[4] * k + e))];
+  const P = [], y0 = T[i0].y, y1 = T[i1 - 1].y, round = q => { q = clamp(q, 0, 1); return Math.sqrt(1 - (1 - q) * (1 - q)); };
+  const put = (x, y, f, nx, ny) => { const r = round((y - y0) / 3.6) * round((y1 - y + 0.3) / 2.6); P.push([x, y, nx, ny, wide * (1.5 - 0.4 * f) * r, r]); };
+  for (let i = i0; i < i1; i++) {
+    const q = T[i], b = T[Math.max(i0, i - 2)], c = T[Math.min(i1 - 1, i + 2)], dx = c.x - b.x, dy = c.y - b.y, d = Math.hypot(dx, dy) || 1, z = T[i + 1]; put(q.x, q.y, q.f || 0, dy / d, -dx / d);
+    if (i === i0) for (const k of [0.08, 0.25, 0.55]) put(lerp(q.x, z.x, k), lerp(q.y, z.y, k), q.f || 0, dy / d, -dx / d);
+  }
+  const at = (p, k, e) => [sx(p[0] + p[2] * (p[4] * k + e * p[5])), sy(p[1] + p[3] * (p[4] * k + e * p[5]))];
   const strip = (k0, e0, k1, e1, c, al = 1) => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); for (const p of P) g.lineTo(...at(p, k0, e0)); for (let i = P.length - 1; i >= 0; i--) g.lineTo(...at(P[i], k1, e1)); g.closePath(); g.fill(); };
   strip(1, 0.3, 1, 2.6, TRENCH.cast + '.16)'); strip(1, 0.2, 1, 1.5, TRENCH.cast + '.22)');
-  strip(-1, -1.2, -1, 0.1, TRENCH.heap, 0.9); strip(1, -0.1, 1, 0.95, TRENCH.lit);
-  strip(-1, 0, 1, 0, TRENCH.shade); strip(-1, 0, -0.05, 0, TRENCH.deep, 0.62); strip(-1, 0, -0.55, 0, TRENCH.deep, 0.7);
-  strip(0.35, 0, 1, 0, TRENCH.lit, 0.55); strip(0.7, 0, 1, 0, TRENCH.lit, 0.8);
-  if (a > 0.9) for (const [c, dx, dy, al] of [['#8ea8ea', 0.28, 0.2, 0.55], ['#fffdf8', 0, 0, 1]]) { g.fillStyle = c; g.globalAlpha = al; g.beginPath(); for (const p of P) { const id = Math.round(p[1] * 1.1), h = hash(id * 1.9), h2 = hash(id * 3.7); if (h > 0.62) continue; const k = h > 0.31 ? 1 : -1, d = k * (p[4] + 0.7 + 2.6 * h2 * h2), r = 0.16 + 0.34 * hash(id * 5.1), X = p[0] + p[2] * d + dx, Yy = p[1] + p[3] * d + dy; g.moveTo(sx(X + r), sy(Yy)); g.arc(sx(X), sy(Yy), r * u, 0, TAU); } g.fill(); }
-  g.globalAlpha = a;
+  g.globalCompositeOperation = 'soft-light'; strip(-1, -1.2, -1, 0.1, TRENCH.heap); strip(1, -0.1, 1, 0.95, TRENCH.lit);
+  g.globalCompositeOperation = 'multiply'; strip(-1, 0, 1, 0, TRENCH.shade); strip(-1, 0, -0.05, 0, TRENCH.deep, 0.62); strip(-1, 0, -0.55, 0, TRENCH.deep, 0.7);
+  g.globalCompositeOperation = 'soft-light'; strip(0.35, 0, 1, 0, TRENCH.lit, 0.7); strip(0.7, 0, 1, 0, TRENCH.lit);
+  if (a > 0.9) for (const [c, dx, dy, al, how] of [['#a4b8ee', 0.28, 0.2, 0.7, 'multiply'], ['#fffdf8', 0, 0, 1, 'soft-light']]) { g.globalCompositeOperation = how; g.fillStyle = c; g.globalAlpha = al; g.beginPath(); for (const p of P) { const id = Math.round(p[1] * 1.1), h = hash(id * 1.9), h2 = hash(id * 3.7); if (h > 0.62) continue; const k = h > 0.31 ? 1 : -1, d = k * (p[4] + 0.7 + 2.6 * h2 * h2), r = 0.16 + 0.34 * hash(id * 5.1), X = p[0] + p[2] * d + dx, Yy = p[1] + p[3] * d + dy; g.moveTo(sx(X + r), sy(Yy)); g.arc(sx(X), sy(Yy), r * u, 0, TAU); } g.fill(); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
 }
 function shadowsOf(g, B, R, sx, sy, u, top, bottom) {
   const im = shade();
   for (const q of B.puffs) {
     if (q.id % 2) continue; const v = puffAt(q, R, B); if (!v || v.z < 0.4) continue;
     const x = v.x + v.z * 1.2, y = v.y + v.z * 0.75, r = v.r * 1.5; if (y < top - r || y > bottom + r) continue;
-    g.globalAlpha = Math.min(0.24, 0.2 * v.a); g.drawImage(im, sx(x - r), sy(y - r * 0.8), 2 * r * u, 1.6 * r * u);
+    g.globalAlpha = 0.2 * v.a / (1 + (v.z / 9) ** 2); g.drawImage(im, sx(x - r), sy(y - r * 0.8), 2 * r * u, 1.6 * r * u);
   }
   g.globalAlpha = 1;
 }
@@ -130,14 +137,14 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
     const G = glow();
     for (const i in W.gold) {
       const [x, y, H] = Y.ghosts[i], e = t - W.gold[i]; if (e < 0 || y < top - 20 || y > bottom + 30) continue;
-      const k = ss(e / 0.7), r = H * 0.62; g.globalAlpha = 0.34 * k + 0.5 * k * Math.exp(-e * 2.2); g.drawImage(G, sx(x - r * 0.8), sy(y - r * 0.42), 2 * r * u, r * 1.05 * u);
-      g.globalAlpha = 1; g.lineWidth = Math.max(0.7, 0.2 * u);
+      const k = ss(e / 0.7), r = H * 0.62; g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.6 * k + 0.4 * k * Math.exp(-e * 2.2); g.drawImage(G, sx(x - r * 0.8), sy(y - r * 0.42), 2 * r * u, r * 1.05 * u);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineWidth = Math.max(0.7, 0.2 * u);
       for (let c = 0; c < 3; c++) { g.strokeStyle = GOLDS[c + 1]; g.beginPath(); for (let j = c; j < 60; j += 3) { const h = hash(i * 7.3 + j * 3.1), h2 = hash(i * 3.7 + j * 5.9); if (e < 0.7 + 1.5 * h2) continue; const nx = x + (h - 0.42) * H * 0.95, ny = y + (h2 - 0.3) * H * 0.42, w = h * 19; g.moveTo(sx(nx), sy(ny)); g.lineTo(sx(nx + Math.cos(w) * 0.8), sy(ny + Math.sin(w) * 0.5)); } g.stroke(); }
     }
     const L = LOOK8.last ? lastLine() : null;
-    if (L) { let run = []; const flush = () => { if (run.length > 3) trench(g, run, sx, sy, u, top, bottom, 0.5, 0.92); run = []; }; for (let i = Math.max(0, Math.floor(top / STEP) - 2); i * STEP < bottom + 10 && i < L.length; i++) { if (L[i] == null) flush(); else run.push({ x: L[i], y: (i + 0.5) * STEP, f: 0.6 }); } flush(); }
+    if (L) { let run = []; const flush = () => { if (run.length > 3) trench(g, run, sx, sy, u, top, bottom, 0.5, 0.92); run = []; }; for (let i = Math.max(0, Math.floor(top / STEP) - 2); i * STEP < bottom + 14 && i < L.length; i++) { if (L[i] == null) flush(); else run.push({ x: L[i], y: (i + 0.5) * STEP, f: 0.6 }); } flush(); }
     let run = []; for (const q of B.trail) { if (q.air || q.hard) { if (run.length) trench(g, run, sx, sy, u, top, bottom, 1, 1.25); run = []; } else run.push(q); } if (run.length) { if (!(S.air > 0) && o.y < Y.powder[1]) run.push({ x: o.x, y: o.y + 0.6, f: S.float || 0 }); trench(g, run, sx, sy, u, top, bottom, 1, 1.25); }
-    for (const [t0, x, y] of B.cross) { const e = t - t0; if (e > 1.4 || y < top - 9) continue; g.globalAlpha = (1 - e / 1.4) * 0.8; g.drawImage(G, sx(x - 7), sy(y - 5), 14 * u, 10 * u); }
+    for (const [t0, x, y] of B.cross) { const e = t - t0; if (e > 1.4 || y < top - 9) continue; const k = 1 - e / 1.4, l = (5 + 5 * e) * u, X = sx(x), Yy = sy(y); g.globalCompositeOperation = 'screen'; g.globalAlpha = k * 0.7; g.drawImage(white(), X - l, Yy - l * 0.7, 2 * l, 1.4 * l); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(0.8, 0.2 * u); g.globalAlpha = k; g.beginPath(); for (let j = 0; j < 8; j++) { const w = j * 0.785 + 0.3, r0 = (1.4 + 7 * (1 - k)) * u, r1 = r0 + (j % 2 ? 1 : 2.1) * k * u; g.moveTo(X + Math.cos(w) * r0, Yy + Math.sin(w) * r0 * 0.7); g.lineTo(X + Math.cos(w) * r1, Yy + Math.sin(w) * r1 * 0.7); } g.stroke(); }
     g.globalAlpha = 1;
     shadowsOf(g, B, R, sx, sy, u, top, bottom);
     hares(B, t, top, bottom, (h, at, i) => hareGround(g, openPictures(PICS).s.hareshade, h, t, at, sx, sy, u, i, inShade(h, i, h.go == null ? 0 : t - h.go)));
@@ -212,7 +219,30 @@ function burstThings(S, o, R, B, A, out, sx, sy, u) {
   } });
 }
 
-const CUT = 7;
+const LUMPS = 15;
+const cutOut = (im, w, h, x, y, blobs) => {
+  const c = canvas(Math.ceil(w), Math.ceil(h)), g = c.getContext('2d');
+  keep(() => { for (const [bx, by, r] of blobs) { const q = g.createRadialGradient(bx, by, 0, bx, by, r); q.addColorStop(0, '#000'); q.addColorStop(0.6, 'rgba(0,0,0,.92)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(bx - r, by - r, 2 * r, 2 * r); } }, null, []);
+  g.globalCompositeOperation = 'source-in'; g.drawImage(im, -x, -y); return c;
+};
+function loadOf(s, v) {
+  return blind() ? null : once('load' + v, () => {
+    const im = s.im, W = im.width, d = W / s.w, foot = -s.y * d, L = [];
+    for (let j = 0; j < LUMPS; j++) {
+      const q = (j + 0.5) / LUMPS, down = q ** 0.72, across = 0.5 + ((j % 3) - 1) * 0.27 * down + 0.08 * (hash(j * 3.1 + v) - 0.5), r = W * (0.2 + 0.13 * down), R0 = r * 1.5, cx = W * across, cy = r * 0.4 + (foot - r * 0.7) * down;
+      const b = [[R0, R0, r]]; for (let i = 0; i < 5; i++) { const a = i * 1.257 + 6 * hash(j + v * 7), k = 0.45 + 0.3 * hash(i * 3.7 + j * 1.3); b.push([R0 + Math.cos(a) * r * 0.7, R0 + Math.sin(a) * r * 0.7, r * k]); }
+      L.push({ im: cutOut(im, 2 * R0, 2 * R0, cx - R0, cy - R0, b), x: (cx - R0) / d + s.x, y: (cy - R0) / d + s.y, w: 2 * R0 / d, q, side: across - 0.5 });
+    }
+    const top = foot - 0.62 * W, x0 = -W * 0.16, w = W * 1.32, h = im.height - top, b = [], c = canvas(Math.ceil(w), Math.ceil(h)), g = c.getContext('2d');
+    for (let i = 0; i < 9; i++) { const a = (i + 0.5) / 9; b.push([W * (0.08 + 0.84 * a), h * (0.76 - 0.1 * Math.sin(Math.PI * a)), W * (0.15 + 0.05 * hash(i * 2.3 + v))], [W * a, h * 0.97, W * 0.2]); }
+    g.drawImage(cutOut(im, W, h, 0, top, b), -x0, 0);
+    for (const [a, z, r, j, turn] of [[0.27, 0.2, 0.25, 6, 0.1], [0.74, 0.19, 0.25, 8, -0.15], [0.5, 0.21, 0.31, 7, 0.1], [0.1, 0.08, 0.23, 12, -0.2], [0.9, 0.07, 0.24, 11, 0.2], [0.34, 0.07, 0.3, 9, 0.2], [0.68, 0.05, 0.32, 14, 0.1], [-0.03, -0.03, 0.13, 3, 0.2], [1.02, -0.04, 0.14, 4, -0.2]]) {
+      const q = r * W * (0.9 + 0.3 * hash(j + v * 3 + a)); g.save(); g.translate(W * a - x0, foot - top - z * W); g.scale(1, 0.7); g.rotate(turn + 0.3 * (hash(a * 9 + v) - 0.5)); g.drawImage(L[j].im, -q, -q, 2 * q, 2 * q); g.restore();
+    }
+    return { lumps: L, heap: { im: c, x: x0 / d + s.x, y: top / d + s.y, w: w / d, h: h / d } };
+  });
+}
+const still = (s, load, gone) => { const im = s.im, c = once('still', () => canvas(16, 16)); if (c.width < im.width) c.width = im.width; if (c.height < im.height) c.height = im.height; const g = c.getContext('2d'), d = im.width / s.w; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'destination-out'; for (const [l, a] of gone) { g.globalAlpha = a; g.drawImage(l.im, (l.x - s.x) * d, (l.y - s.y) * d); } return c; };
 function ghostThing(S, o, R, B, A, i, G, sx, sy, u, w, h, live) {
   const [x, y, H, where, v, k] = G, at = S.world.gold[i], e = at == null ? -1 : R.t - at, white_ = A.s['g' + v], gold = A.s['h' + v]; if (!white_ || !gold) return null;
   return { y, real: g => {
@@ -223,12 +253,18 @@ function ghostThing(S, o, R, B, A, i, G, sx, sy, u, w, h, live) {
       spr(g, white_, u, k); g.restore(); return;
     }
     const spring = 1 + 0.10 * Math.exp(-e * 4.2) * Math.cos(e * 15) * ss(e / 0.1) - 0.12 * (1 - ss(e / 0.22)), sway = (live ? 0.012 * Math.sin(t * 1.4 + x * 0.3 + y * 0.05) : 0) + 0.09 * Math.sin(e * 17) * Math.exp(-e * 2.8);
-    if (e < 1.5) { g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.75 * ss(e / 0.12) * (1 - ss((e - 0.25) / 1.25)); const r = H * 0.95; keep(() => g.drawImage(glow(), -r * u, (-H * 0.5 - r) * u, 2 * r * u, 2 * r * u), null, []); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    if (e < 1.5) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.75 * ss(e / 0.12) * (1 - ss((e - 0.25) / 1.25)); const r = H * 0.95; keep(() => g.drawImage(glow(), -r * u, (-H * 0.5 - r) * u, 2 * r * u, 2 * r * u), null, []); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     g.save(); g.transform(1, 0, sway, spring, 0, 0); g.globalAlpha = ss(e / 0.08 + 0.4); spr(g, gold, u, k); g.restore();
-    if (e < 1) {
-      const im = white_.im, sh = im.height / CUT, dh = white_.h * k * u / CUT;
-      for (let c = 0; c < CUT; c++) { const f = e - 0.03 - 0.055 * c; if (f <= 0) { g.globalAlpha = 1; g.drawImage(im, 0, c * sh, im.width, sh + 1, white_.x * k * u, white_.y * k * u + c * dh, white_.w * k * u, dh + 0.7); continue; } const fall = 78 * f * f, foot = (white_.y + white_.h * (c + 0.5) / CUT) * k + fall, al = (1 - ss(f / 0.42)) * (1 - ss((foot + 2) / 4)); if (al <= 0.01) continue; g.globalAlpha = al; const wd = 1 + 0.35 * f; g.drawImage(im, 0, c * sh, im.width, sh, white_.x * k * u * wd, white_.y * k * u + c * dh + fall * u, white_.w * k * u * wd, dh * (1 + 0.6 * f)); }
-      g.globalAlpha = 1;
+    const load = loadOf(white_, v);
+    if (load) {
+      spr(g, load.heap, u, k);
+      if (e < 0.9) {
+        const K = k * u, gone = [], falling = [];
+        for (const l of load.lumps) { const f = e - 0.02 - 0.3 * l.q; if (f <= 0) continue; gone.push([l, ss(f / 0.05)]); if (f < 0.42) falling.push([l, f]); }
+        if (e < 0.5) { g.globalAlpha = 1 - ss((e - 0.3) / 0.2); const c = still(white_, load, gone), im = white_.im; g.drawImage(c, 0, 0, im.width, im.height, white_.x * K, white_.y * K, white_.w * K, white_.h * K); }
+        for (const [l, f] of falling) { const fall = 78 * f * f, z = -(l.y + l.w * 0.6) * k - fall, al = (1 - ss((f - 0.08) / 0.34)) * ss((z + 3) / 5); if (al < 0.02) continue; const w = l.w * K * (1 + 0.5 * f); g.save(); g.globalAlpha = al; g.translate((l.x + l.w / 2 + l.side * 22 * f) * K, (l.y + l.w / 2) * K + fall * u); g.rotate(l.side * 2.4 * f); g.drawImage(l.im, -w / 2, -w / 2, w, w); g.restore(); }
+        g.globalAlpha = 1;
+      }
     }
     if (e < 2.1) {
       const big = H / 30, n = where === 'old' ? 40 : 24;
@@ -271,6 +307,7 @@ const hares = (B, t, top, bottom, f) => { for (const [i, [x, y]] of SIT.entries(
 
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = openPictures(PICS), out = [], B = see(S, R), live = !o.calm, t = R.now;
+  if (live && !blind()) { const v = [0, 1, 2, 3, 4, 5, 6, 7].find(v => !made['load' + v] && A.s['g' + v]); if (v != null) loadOf(A.s['g' + v], v); }
   for (let i = 0; i < Y.trees.length; i++) {
     const [x, y, v, k] = Y.trees[i]; if (y < top - 3 || y > bottom + 40) continue; const s = A.s[v]; if (!s) continue;
     out.push({ y, real: g => { g.translate(sx(x), sy(y)); if (live) { lean(g, sx(x), sy(y), w, h); g.transform(1, 0, (v[0] === 'l' ? 0.014 : 0.006) * Math.sin(t * 1.3 + x * 0.3 + y * 0.05), 1, 0, 0); } spr(g, s, u, k); } });
