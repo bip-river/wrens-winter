@@ -175,7 +175,7 @@ export function moreSee(S, R, k, E, { spray, ring, snd }) {
   else if (k === 'ford') { spray(R, a, b, 44, 20, 10, 0.9); ring(R, a, b, 9, 1.2); snd(() => { play('splash1', { gain: 0.85, rate: 0.9 }); play('slush', { gain: 0.5, rate: 0.8 }); }); }
   else if (k === 'splash') { spray(R, a, b + 1, 9, 13, 5, 0.5); snd(() => play('slush', { gain: 0.22, rate: 1.2 })); }
   else if (k === 'shelf') snd(() => { play('ice', { gain: 1, rate: 0.6 }); play('snowfall', { gain: 1, rate: 0.7, delay: 0.1 }); play('swash', { gain: 0.8, rate: 0.7, delay: 0.5 }); });
-  else if (k === 'breachup') { spray(R, a, b, 80, 26, 18, 1.1); ring(R, a, b, 26, 2); R.dive = b; snd(() => { play('swash', { gain: 1, rate: 0.9 }); play('whale', { gain: 0.55, rate: 1.15 }); }); }
+  else if (k === 'breachup') { const q = 0.35 + 0.65 * (c ?? 1); spray(R, a, b, Math.round(80 * q), 26 * q, 18 * q, 1.1); ring(R, a, b, 26 * q, 2); R.dive = b; snd(() => { play('swash', { gain: q, rate: 0.9 }); play('whale', { gain: 0.55 * q, rate: 1.15 }); }); }
   else if (k === 'over') snd(() => { note(d + 1, 0.5); note(d + 3, 0.36, 0.09); });
   else if (k === 'bump') { spray(R, b, c, 60, 34, 10, 0.9); snd(() => { play('ice', { gain: 1, rate: 0.7 }); play('thud2', { gain: 0.7 }); play('splash1', { gain: 0.6 }); }); }
   else if (k === 'panhop') { spray(R, a, b, 30, 18, 8, 0.8); snd(() => { play('bark', { gain: 0.7 }); play('splash1', { gain: 0.5 }); }); }

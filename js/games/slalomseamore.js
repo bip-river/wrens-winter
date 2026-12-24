@@ -159,7 +159,10 @@ export function borne(W, dt) { if (W.due != null) { W.v += (Math.max(W.v, RISE.v
 const apart = (S, W, F, i) => { const L = W.apart || (W.apart = {}); if (!L[i]) L[i] = [S.time, Math.sign(F[0] - W.x) || 1]; };
 
 export const ARC = { len: 124, h: 23, lead: 30, least: 14 };
-export const arcAt = (R, y) => { let h = 0; for (const [y0, len, H, t0] of R.arcs || []) if (y > y0 && y < y0 + len) h = Math.max(h, H * Math.sin(Math.PI * (y - y0) / len) ** 0.9 * (t0 == null ? 1 : ss((R.t - t0) / 0.24))); return h; };
+const DOWN = [2286, 2342];
+export const arcAt = (R, y) => { if (y >= DOWN[1]) return 0; let h = 0; for (const [y0, len, H, t0] of R.arcs || []) if (y > y0 && y < y0 + len) h = Math.max(h, H * Math.sin(Math.PI * (y - y0) / len) ** 0.9 * (t0 == null ? 1 : ss((R.t - t0) / 0.24))); return h * (1 - ss((y - DOWN[0]) / (DOWN[1] - DOWN[0]))); };
+export const downAt = (y0, len) => Math.min(y0 + len, DOWN[1] - 6);
+export const share = (y0, len, H) => { let h = 0; for (let y = y0; y < y0 + len; y += 4) h = Math.max(h, arcAt({ arcs: [[y0, len, H]] }, y)); return h / H; };
 const inWay = (W, from, to) => {
   const near = y => y > W.y + from && y < W.y + to, L = BARS.filter(near); LAYOUT.floes.forEach((F, i) => { if (!(W.apart && W.apart[i]) && near(F[1]) && Math.abs(W.x - F[0]) < F[2] + 8) L.push(F[1]); });
   return L.length ? Math.min(...L) : null;
@@ -172,7 +175,7 @@ function whaleLeap(S, W) {
   if (!R.whale) { if (!(R.popAt > S.time - 0.7)) { R.popAt = S.time; leap(W.y + 6, 60, 8); R.surge = Math.max(R.surge, 8); say(W, S, 'panhop', r1(W.x), r1(W.y)); } return true; }
   if (W.y > 2286) { if (!R.fling) { R.fling = { at: S.time, y: W.y }; say(W, S, 'fling'); } return true; }
   if (S.time - R.at < 0.7 || (last && y0 < last[0] + last[1] - 12)) { R.wantLeap = S.time; return true; }
-  leap(y0, ARC.len, ARC.h); R.leaps = (R.leaps || 0) + 1; R.surge = Math.max(R.surge, 15); say(W, S, 'breachup', r1(W.x), r1(y0)); return true;
+  leap(y0, ARC.len, ARC.h); R.leaps = (R.leaps || 0) + 1; R.surge = Math.max(R.surge, 15); say(W, S, 'breachup', r1(W.x), r1(y0), +share(y0, ARC.len, ARC.h).toFixed(2)); return true;
 }
 export function rideMore(S, W, dt) {
   const R = W.ride; R.t = S.time; if (R.off) return;

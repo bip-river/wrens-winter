@@ -5,7 +5,7 @@ import { lean } from './slalomdepth.js';
 import { LAY as LAYOUT, PICS, GATES } from './slalomsealay.js';
 import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
-import { ahead as nextBar, arcAt, call, flung, friendStep, borne, layMore, lifted, lineOf, overSea, overShore, pitAt, pitStep, rideMore, rise, rising, seaLine, taps, thawStep, toIce, toSea, BELL, HOT, MORE_CROWDS, RISE, STREAMS, bed } from './slalomseamore.js';
+import { ahead as nextBar, arcAt, call, downAt, share, flung, friendStep, borne, layMore, lifted, lineOf, overSea, overShore, pitAt, pitStep, rideMore, rise, rising, seaLine, taps, thawStep, toIce, toSea, BELL, HOT, MORE_CROWDS, RISE, STREAMS, bed } from './slalomseamore.js';
 import { bird, birdShade, friendsSea, friendsStand, friendsStep, onIce, pose, puffin, railOf } from './slalomseafriends.js';
 import { carriedBy, moreAir, moreGround, moreIce, moreSea, moreSee, breathNet, shoved } from './slalomseamoreart.js';
 
@@ -432,9 +432,9 @@ function whale(g, S, R, sx, sy, u, under) {
     g.restore();
   };
   if (arcs && !under) shade(g, dy => cx(dy), dy => y + dy, hi, sx, sy, u);
-  const beat = Math.sin(t * 2.6), arm = 13, root = 6.2;
-  if (under !== hi(arm - HY) > 1.2) for (const sd of [1, -1]) at(g, sx(cx(arm - HY)), sy(y + arm - HY + 2) - hi(arm - HY) * u, () => { const z = hi(arm - HY) > 1.2; g.globalAlpha = seen * 0.95; g.rotate(sl * -0.7); g.translate(sd * root * u, 0); g.scale(sd, 1); g.rotate(0.12 + 0.12 * Math.sin(t * 1.5 + 0.6) + 0.22 * sd * sl - (z ? 0.35 : 0)); spr(g, z && A.finA || A.finU, u, 1.02); });
-  if (under !== hi(-34 - HY) > 1.2) at(g, sx(cx(-34 - HY)), sy(y - 34 - HY) - hi(-34 - HY) * u, () => { g.globalAlpha = seen; g.rotate(clamp((cx(-34 - HY) - cx(-26 - HY)) * 0.12, -0.6, 0.6)); g.scale(1, 0.72 + 0.28 * beat); spr(g, hi(-34 - HY) > 1.2 && A.flA || A.flU, u, 1.02); });
+  const beat = Math.sin(t * 2.6), arm = 13, root = 6.2, dry = dy => ss((hi(dy) - 0.4) / 2.6), part = dy => (under ? 1 - ss(2 * dry(dy) - 1) : ss(2 * dry(dy))), aq = part(arm - HY), fq = part(-34 - HY);
+  if (aq > 0.01) for (const sd of [1, -1]) at(g, sx(cx(arm - HY)), sy(y + arm - HY + 2) - hi(arm - HY) * u, () => { g.globalAlpha = seen * 0.95 * aq; g.rotate(sl * -0.7); g.translate(sd * root * u, 0); g.scale(sd, 1); g.rotate(0.12 + 0.12 * Math.sin(t * 1.5 + 0.6) + 0.22 * sd * sl - 0.35 * ss(hi(arm - HY) / 9)); spr(g, !under && A.finA || A.finU, u, 1.02); });
+  if (fq > 0.01) at(g, sx(cx(-34 - HY)), sy(y - 34 - HY) - hi(-34 - HY) * u, () => { g.globalAlpha = seen * fq; g.rotate(clamp((cx(-34 - HY) - cx(-26 - HY)) * 0.12, -0.6, 0.6)); g.scale(1, 0.72 + 0.28 * beat); spr(g, !under && A.flA || A.flU, u, 1.02); });
   R.body = Q.off ? null : { y, cx, hi, nose: 27, tail: -40, wide: 8, soft: 30 };
   if (under) { slices(A.whU, seen, 0, arcs ? -1 : 0); return; }
   if (arcs) slices(A.whA || A.whD, seen, 0, 1);
@@ -446,7 +446,7 @@ function whale(g, S, R, sx, sy, u, under) {
       g.lineCap = 'butt'; g.lineWidth = 0.7 * u;
       for (const sd of [-1, 1]) for (let i = 0; i < 42; i++) { const at_ = k => { const dy = 22 - k * 98 / 42; return [cx(dy) + sd * (5 + k * 24.5 / 42), dy]; }, [xa, da] = at_(i), [xb, db] = at_(i + 1), a = 0.32 * up * sinkA * (1 - ss((hi(da) - 0.2) / 2.5)) * ss(i / 6); if (a <= 0.01) continue; g.globalAlpha = a; g.beginPath(); g.moveTo(sx(xa), sy(y + da)); g.lineTo(sx(xb), sy(y + db)); g.stroke(); }
       g.lineCap = 'round';
-      if (arcs) for (const [y0, len] of Q.arcs) for (const [ey, k0] of [[y0, 0.7], [y0 + len, 1.15]]) { const dy = ey - y, k = k0 * ss((30 - dy) / 6) * ss((dy + 46) / 14); if (k <= 0.02) continue; for (let i = 0; i < 110; i++) { const h = hash(i * 3.7 + R.n * 0.31), h2 = hash(i * 9.1 + R.n * 0.17), a = i * 2.4, rr = (3 + 11 * h) * k; const px = sx(cx(dy) + rr * Math.cos(a)), py = sy(ey + rr * 0.55 * Math.sin(a) - 7 * h2 * k * (1 - h)), M = mist(); if (M && i % 3) { const r = (1.6 + 3 * h2) * u; g.globalAlpha = 0.6 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.drawImage(M, px - r, py - r * 0.8, r * 2, r * 1.6); } else { g.globalAlpha = 0.9 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.beginPath(); g.ellipse(px, py, (0.25 + 0.7 * h2) * u, (0.22 + 0.5 * h2) * u, 0, 0, 6.283); g.fill(); } } }
+      if (arcs) for (const [y0, len, H] of Q.arcs) for (const [ey, k0] of [[y0, 0.7], [downAt(y0, len), 1.15 * Math.min(1, 0.3 + share(y0, len, H))]]) { const dy = ey - y, k = k0 * ss((30 - dy) / 6) * ss((dy + 46) / 14); if (k <= 0.02) continue; for (let i = 0; i < 110; i++) { const h = hash(i * 3.7 + R.n * 0.31), h2 = hash(i * 9.1 + R.n * 0.17), a = i * 2.4, rr = (3 + 11 * h) * k; const px = sx(cx(dy) + rr * Math.cos(a)), py = sy(ey + rr * 0.55 * Math.sin(a) - 7 * h2 * k * (1 - h)), M = mist(); if (M && i % 3) { const r = (1.6 + 3 * h2) * u; g.globalAlpha = 0.6 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.drawImage(M, px - r, py - r * 0.8, r * 2, r * 1.6); } else { g.globalAlpha = 0.9 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.beginPath(); g.ellipse(px, py, (0.25 + 0.7 * h2) * u, (0.22 + 0.5 * h2) * u, 0, 0, 6.283); g.fill(); } } }
       g.restore();
     }, null, []);
   }
