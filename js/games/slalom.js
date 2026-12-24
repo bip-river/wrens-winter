@@ -2,8 +2,6 @@
 import { pipeTouch } from './slalompipe.js';
 import { powderAt } from './slalomfloat.js';
 import { bankFoot } from './slalombank.js';
-import { rockFoot } from './slalomcanyon.js';
-import { CARVED } from './slalomcanyonart.js';
 import { el, fmtNum, clamp, randomSeed, reducedMotion } from '../core/util.js';
 import { store, stats } from '../core/store.js';
 import { lastOn, endingOf, endWords, Evening } from './slalomlast.js';
@@ -172,7 +170,6 @@ export function aheadWords(S, out = null) {
   else if ((S.powders || []).some(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)) { at = band(S.powders.find(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)); say = 'Deep powder: big, round turns float you up on it, faster and faster. Go straight and you sink and slow.'; }
   else if ((S.ramps || []).some(r => r.roll && !r.used && between(r))) { const r = S.ramps.find(q => q.roll && !q.used && between(q)); at = band({ y0: r.y }); say = 'A roll: a wave of snow right across the hill, and she hops off it wherever you cross. Point at the next gate before the top.'; }
   else if ((S.banks || []).some(b => b.y1 - 60 > S.y && b.y0 < g.y)) { const b = S.banks.find(q => q.y1 - 60 > S.y && q.y0 < g.y), y = Math.max(S.y + 4, b.y0 + 20); at = { x: bankFoot(b, y), y }; say = `A high bank: a curved wall of snow. Push out to the ${b.side < 0 ? 'left' : 'right'}, up toward its top, and hold there. The higher she rides, the faster she goes.`; }
-  else if ((S.canyons || []).some(c => c.gap[0] - 90 < g.y && c.gap[1] > g.y)) { const c = S.canyons.find(q => q.gap[0] - 90 < g.y && q.gap[1] > g.y), y = Math.max(S.y + 4, c.gap[0]); at = { x: (rockFoot(c, y, -1) + rockFoot(c, y, 1)) / 2, y }; say = 'A narrow gap between two walls of rock. Look for the next bend, and start each turn as soon as you see it. Brush the rock and you slow. Ski straight into it and you fall.'; }
   else if ((S.roofs || []).some(r => between({ y: r.y1 }))) { const r = S.roofs.find(q => between({ y: q.y1 })); at = { x: r.x, y: Math.max(S.y + 4, r.y0 - r.drift * 0.5) }; say = 'A hut, with snow drifted right up to its roof. Ski up the drift and along the top, and she flies off the front, over everybody on the deck. Or go round it: the clock doesn’t mind.'; }
   else if ((S.ramps || []).some(r => !r.used && !r.zone && !r.side && between(r))) { at = pt(S.ramps.find(r => !r.used && !r.zone && !r.side && between(r))); say = 'Line up with the ramp before you reach it. It carries you over the log, and you can’t steer in the air.'; }
   else if ((S.cornices || []).some(c => !c.used && between(c))) { at = band({ y0: S.cornices.find(c => !c.used && between(c)).y }); say = 'A cornice is coming. You fly wherever you cross it, so point at the next gate before the edge.'; }
@@ -236,7 +233,6 @@ export default class Slalom {
     this.stage = ctx.stage;
     this.S = null;
     this.dead = false;
-    CARVED.late = () => { if (this.lateDraw || typeof requestAnimationFrame !== 'function') return; this.lateDraw = true; requestAnimationFrame(() => { this.lateDraw = false; if (!this.dead && this.S && this.loop && this.loop.held) this.draw(0); }); };
     setFalling(store.get('opt:slalom:snowfall', true) !== false);
     const mode = store.get('opt:slalom:mode', 'course');
     this.mode = mode === 'open' || mode === 'daily' ? mode : 'course';
@@ -642,7 +638,8 @@ export default class Slalom {
     if (pts.length < 2) return;
     if (/^Flat/.test(c)) pts.forEach(p => { if (onFlat(S, p.y)) p.x += (Math.floor(p.t / 0.33) % 2 ? 1 : -1) * 1.3; });
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-    this.teach = { pts, at, t0: S.time, end: pts[pts.length - 1].y, from: now, kind: c.split(':')[0] };
+    const was = this.teach && this.teach.seen > S.y ? this.teach : null;
+    this.teach = { pts, at, t0: S.time, end: pts[pts.length - 1].y, from: now, kind: c.split(':')[0], had: was ? { y: was.seen, a: was.alpha } : null };
     if (TEACH.ring && at) this.mark = { x: at.x, y: at.y, from: now, until: now + 2.4, spot: false };
     const words = TEACH.words === 'word' ? this.teach.kind : TEACH.words === 'short' ? c : '';
     if (words && at && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(words, 'sign', at, readSecs(words));
@@ -667,9 +664,14 @@ export default class Slalom {
     if (!T || S.ended) return null;
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, t = now - T.from;
     if (S.y > T.end || t > 12) { this.teachDone(T); return null; }
-    const left = T.end - S.y, fade = Math.min(1, t / 0.2) * Math.min(1, left / 6);
+    const left = T.end - S.y, fade = Math.max(T.had ? T.had.a : 0, Math.min(1, t / 0.2)) * Math.min(1, left / 6);
     const grow = TEACH.draw > 0 ? Math.min(1, t / TEACH.draw) : 1, tEnd = T.pts[0].t + (T.pts[T.pts.length - 1].t - T.pts[0].t) * grow;
-    const pts = [{ x: S.x, y: S.y, t: S.time }, ...T.pts.filter(p => p.y > S.y + 0.5 && p.t <= tEnd)];
+    const way = T.pts.filter(p => p.y > S.y + 0.5 && (p.t <= tEnd || (T.had && p.y <= T.had.y))), near = way[0], off = near ? S.x - near.x : 0, reach = Math.min(40, 2.2 * Math.abs(off));
+    const pts = [{ x: S.x, y: S.y, t: S.time }, ...way.map(p => {
+      const f = reach > 1 ? Math.min(1, (p.y - S.y) / reach) : 1;
+      return f < 1 ? { ...p, x: p.x + off * (1 - f * f * (3 - 2 * f)) } : p;
+    })];
+    T.seen = way.length ? way[way.length - 1].y : 0; T.alpha = fade;
     let ghost = null;
     if (TEACH.look === 'ghost') {
       const gt = S.time + TEACH.lead, i = T.pts.findIndex(p => p.t >= gt);
@@ -1826,6 +1828,7 @@ export default class Slalom {
     }
     const cam = drawScene(this.g, { w: this.w, h: this.h, dpr: this.dpr, unit: this.unit }, S, {
       x, y, trail: this.trail, stop,
+      back: moving && !stop ? Math.max(0, 1 - alpha) / 60 : 0,
       at,
       calm: this.calm, live: true,
       idle: (this.counting || (setoffOn() && !S.started && this.goAt != null && performance.now() / 1000 - this.goAt < 0.3)) && this.countAt != null && typeof performance !== 'undefined' ? performance.now() / 1000 - this.countAt : this.startScr && this.startScr.idle != null ? this.startScr.idle : this.rideNow(S) ? this.ride.t || 0 : null,

@@ -22,7 +22,6 @@ import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeStep, pipeTurn } from './slalompipe.js';
 import { roofAim, roofStep, roofTall } from './slalomroof.js';
-import { canyonAim, canyonHold, canyonKeep, canyonPump, canyonRound, canyonStep } from './slalomcanyon.js';
 import { bankAim, bankPump, bankPush, bankStep, bankTurn } from './slalombank.js';
 import { RIDE, railAhead, railCatch, railStep, railX, sunupAt } from './slalomrides.js';
 
@@ -33,7 +32,7 @@ export function clearX(S, y = S.y) {
   if (!b) return S.x;
   const a = S.next > 0 ? S.gates[S.next - 1] : { x: WIDE / 2, y: 0 };
   const u = clamp((y - a.y) / ((b.y - a.y) || 1), 0, 1);
-  return clamp(S.canyons && S.canyons.length ? canyonAim(S, y, a.x + (b.x - a.x) * u) : a.x + (b.x - a.x) * u, EDGE, WIDE - EDGE);
+  return clamp(a.x + (b.x - a.x) * u, EDGE, WIDE - EDGE);
 }
 export function laneX(S, y) {
   if (S.herds && S.herds.length) { const w = herdPath(S, y); if (w != null) return w; }
@@ -109,15 +108,13 @@ export function rising(S, dt, ev = []) {
     const k = e / f.t, p = k * (2 - k);
     S.y = f.y + f.dist * p;
     S.x = clamp(f.x + f.dx * f.dist * p, EDGE, WIDE - EDGE);
-    if (S.canyons && S.canyons.length) S.x = canyonKeep(S, S.x, S.y);
     return ev;
   }
   if (S.rise == null && f) S.rise = S.herds && S.herds.length && herdPath(S, S.y) != null ? laneX(S, S.y) : clearX(S);
   if (S.rise != null) {
     if (f) {
       const p = clamp((e - f.t) / (f.up || TUNE.down), 0, 1), q = clamp((p - 0.55) / 0.45, 0, 1);
-      if (f.from == null) { f.from = S.x; if (S.canyons && S.canyons.length) { const y = canyonRound(S, S.x, S.rise); if (y != null) { f.y0 = S.y; f.round = y; } } }
-      if (f.round != null) { const r = clamp((p - 0.3) / 0.32, 0, 1); S.y = f.y0 + (f.round - f.y0) * r * r * (3 - 2 * r); }
+      if (f.from == null) f.from = S.x;
       S.x = f.from + (S.rise - f.from) * q * q * (3 - 2 * q);
     } else S.x += (S.rise - S.x) * Math.min(1, dt * 6);
     if (f && f.climb != null) {
@@ -201,7 +198,6 @@ function stepOn(S, dt) {
     if (S.hold && S.time < S.hold) S.tx = clamp(laneX(S, S.y + 3), EDGE, WIDE - EDGE);
     else S.hold = false;
     if (S.lead) { if (S.time < S.lead && !(S.down > 0)) S.tx = clamp(follow(S), EDGE, WIDE - EDGE); else S.lead = 0; }
-    if (S.canyons && S.canyons.length) canyonHold(S);
     const on = under(S);
     const want = clamp((S.tx - S.x) * TUNE.follow, -TUNE.maxv, TUNE.maxv);
     const d = on === 'moguls' ? dip(S) : 1;
@@ -298,7 +294,7 @@ function stepOn(S, dt) {
     } else if (S.mrow != null) { S.mrow = null; S.flow = 0; }
     const flow = on === 'moguls' && MOGULS.flow ? 1 + MOGULS.flow * Math.min(1, (S.flow || 0) / 5) : 1;
     const steep = onWall(S) ? WALL.steep : 1, scrub = steep > 1 ? WALL.scrub : scrubOf(S, TUNE.scrub) * (on === 'powder' || inPipe ? 0.3 : 1 - 0.7 * (S.run || 0));
-    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * bankPump(S) * canyonPump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (S.quick ? quickTop(S) : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
+    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * bankPump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (S.quick ? quickTop(S) : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
     if (onFlat(S)) {
       const K = S.sk || (S.sk = { x: S.tx, t: S.time, px: S.tx, dir: 0, last: -9 });
       const mv = S.tx - K.px; K.px = S.tx;
@@ -345,10 +341,6 @@ function stepOn(S, dt) {
   if (!S.rail) S.y += S.speed * dt;
   if (S.rails && !flying && S.down === 0 && !S.rail) railCatch(S, y0, ev);
   if (S.banks && S.banks.length) bankStep(S, dt, ev);
-  if (S.canyons && S.canyons.length) {
-    const w = canyonStep(S, dt, ev);
-    if (w) { goDown(S, 'rock', w.from, null, w.fall); ev.push({ fall: w.from, hit: w.fall.hit }); return felled(S, ev, dt); }
-  }
   if (S.roofs && S.roofs.length && S.down === 0) roofStep(S, y0, dt, g.speed, ev);
 
   const cg = S.gates[S.next];
@@ -689,7 +681,6 @@ export function follow(S) {
     const q = S.gates.find(v => v.y > S.y && v.y - ahead < 10 && v.y > ba.b.y0); if (q && q.kind == null) on += (clamp(on, q.x - q.w / 2 + 4, q.x + q.w / 2 - 4) - on) * clamp((ahead - q.y + 22) / 14, 0, 1);
     if (S.banking && k) return clamp(on + (on - S.x) * 0.3, EDGE, WIDE - EDGE);
   }
-  if (S.canyons && S.canyons.length) on = canyonAim(S, ahead, on);
   const ra = S.roofs ? roofAim(S, ahead) : null;
   if (ra) on += (ra.x - on) * ra.k;
   const rl = railAhead(S);

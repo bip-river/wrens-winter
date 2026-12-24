@@ -16,6 +16,7 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'brook', 'wing1', 'wing2',
   'waves', 'swash', 'blow', 'whale', 'bark', 'puffin', 'wings', 'breach', 'fish', 'ice', 'bubbles', 'gulls',
   'barkbrush', 'barkscrape',
+  'boulder', 'stonebreak',
   'song3', 'song2', 'song1', 'songgo', 'songgom', 'songend'];
 export const LATER = ['green', 'black', 'double', 'back', 'spring'].flatMap(r => ['3', '2', '1', 'go', 'end'].map(n => `count-${r}-${n}`));
 export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
@@ -23,7 +24,7 @@ export function setVary(o = {}) { Object.assign(VARY, o); }
 export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, miss: 0.119, fall: 0.139, jump: 0.1, land: 0.127, tick: 0.072,
   body1: 0.139, body2: 0.139, body3: 0.139, tumble: 0.12, slide: 0.1, clatter1: 0.09, clatter2: 0.09, poletick: 0.08,
   trunk1: 0.12, trunk2: 0.12, trunk3: 0.12, treehit: 0.11, needles: 0.09, shake: 0.09, twigs: 0.08, snap: 0.09, plop1: 0.1, plop2: 0.1,
-  scrape: 0.08, rock1: 0.11, rock2: 0.11, log1: 0.11, log2: 0.11, thud1: 0.13, thud2: 0.13, thud3: 0.13, grunt: 0.09, hooves: 0.1,
+  boulder: 0.04, stonebreak: 0.12, scrape: 0.08, rock1: 0.11, rock2: 0.11, log1: 0.11, log2: 0.11, thud1: 0.13, thud2: 0.13, thud3: 0.13, grunt: 0.09, hooves: 0.1,
   splash1: 0.1, slush: 0.09, skid: 0.07,
   plunge1: 0.11, plunge2: 0.11, carveice: 0.08, carveslush: 0.08, carvewater: 0.08,
   rush: 0.07, crowd: 0.05, cowbell: 0.035, cheer: 0.07, ohh: 0.06,

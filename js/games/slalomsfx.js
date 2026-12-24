@@ -11,7 +11,6 @@ import { skims } from './slalomworlds.js';
 import { BODY as WREN, bodyOn } from './slalombody.js';
 import { RISE } from './slalomposes.js';
 import { linesOf } from './slalombankcrowd.js';
-import { RAMS } from './slalomcanyon.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SPEED = { slow: 10, fast: 60 };
@@ -116,11 +115,6 @@ function fallSound(S, e, o) {
 export function actionSound(e, S, ctx) {
   const mode = VARY.mode, side = x => ctx.side(x);
   crowdSound(e, S);
-  if (e.rub) { play('scrape', { gain: 0.35 + 0.5 * e.hard, rate: 0.95 + 0.15 * Math.random(), pan: e.rub * 0.5 }); play('plop1', { gain: 0.35 + 0.3 * e.hard, rate: 0.9, pan: e.rub * 0.5, delay: 0.16 }); }
-  if (e.corner) play('swish', { gain: 0.5, rate: 0.58, lp: 1500, pan: e.corner * 0.55 });
-  if (e.under) play('swish', { gain: 0.95, rate: 0.44, lp: 900 });
-  if (e.rams) for (let i = 0; i < e.rams.n; i++) { const t = RAMS.wait + i * RAMS.gap + 0.3, r = 0.95 + 0.1 * (i % 3); for (const [d, g, pan] of [[-0.12, 0.2, -0.6], [0, 0.34, -0.5], [RAMS.fly, 0.42, 0.45], [RAMS.fly + 0.12, 0.24, 0.6]]) play('plop1', { gain: g, rate: r, pan: pan * -e.rams.side, delay: Math.max(0, t + d) }); }
-  if (e.gapOut) play('swish', { gain: 0.8, rate: 0.7, lp: 4200 });
   if (e.roofOff) play('plop1', { gain: 0.4, rate: 0.85, pan: e.side * 0.3 });
   if (mode === 'fixed') return fixed(e, S, ctx);
   const sp = fast(S.speed);

@@ -92,7 +92,6 @@ export function edgeLines(S) {
     const wl = EDGES.wander * (0.5 + 0.5 * n1(y / 70, sd)), wr = EDGES.wander * (0.5 + 0.5 * n1(y / 70, sd + 3));
     L[i] = Math.min(EDGES.deep, lo - EDGES.margin - wl); R[i] = Math.max(WIDE - EDGES.deep, hi + EDGES.margin + wr);
     for (const w of S.powders || []) if (y > w.y0 + (w.lip ? 34 : -20) && y < w.y1 + 10) { L[i] = Math.min(L[i], 1 - wl * 0.7); R[i] = Math.max(R[i], WIDE - 1 + wr * 0.7); }
-    for (const c of S.canyons || []) if (y > c.y1 - 20) { const k = 1 - smooth((y - c.y1 - 60) / 170); L[i] += (Math.min(L[i], -8) - L[i]) * k; R[i] += (Math.max(R[i], WIDE + 8) - R[i]) * k; }
     for (const h of S.herds || []) { const k = smooth((y - h.y0 + 100) / 80) * smooth((h.y1 + 240 - y) / 80); if (k > 0) { L[i] += (Math.min(L[i], 1 - wl * 0.8) - L[i]) * k; R[i] += (Math.max(R[i], WIDE - 1 + wr * 0.8) - R[i]) * k; } }
     for (const p of S.pipes || []) if (y > p.y0 - 24 && y < p.y1 + 20) { L[i] = Math.min(L[i], p.x - p.half - 10 - wl * 0.5); R[i] = Math.max(R[i], p.x + p.half + 10 + wr * 0.5); }
   }
@@ -134,7 +133,6 @@ export function plantEdges(S, ski = null, path = null) {
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const [ox, oy, d] of cells.get(key(i, j)) || []) if (Math.abs(oy - y) < d && Math.abs(ox - x) < d) return true;
     return false;
   };
-  if (S.canyons && S.canyons.length) return 0;
   for (const side of [-1, 1]) {
     for (let y = -76, k = 0; y < E.y0 + E.n * E.step - 30; k++) {
       const [l, r] = edgeAt(S, y), e = side < 0 ? l : r;

@@ -7,7 +7,6 @@ import { WIDE, EDGE, SKIER } from './slalomhill.js';
 import { planKey, planned, warmPlan, planNow, openPlan, warmCourse, keepPlan } from './slalomcollectplan.js';
 import { LAID } from './slalomlaid.js';
 import { GREAT, bankFoot, bankHigh } from './slalombank.js';
-import { rockFoot } from './slalomcanyon.js';
 
 export const COLLECT = {
   on: true, many: 'some', reach: 'some', fall: 'half',
@@ -78,13 +77,7 @@ function use(C, P, S) {
     for (let j = 0; j < 10; j++) { const y = b.y0 + (b.y1 - b.y0) * (0.3 + 0.058 * j), x = bankFoot(b, y) + b.side * b.wide * 0.74; C.items.push({ x, y, x0: x, lift: bankHigh(b, x, y) * GREAT.tilt, kind: 'ribbon', s: 910 + k, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
     C.items.sort((a, b) => a.y - b.y);
   });
-  for (const c of S.canyons || []) {
-    C.items = C.items.filter(it => it.y < c.gap[0] - 24 || it.y > c.gap[1] + 24);
-    const A = c.at.filter(q => q[0] > c.gap[0] && q[0] < c.gap[1]);
-    for (let i = 0; i + 1 < A.length; i += 2) for (let j = 0; j < 5; j++) { const y = A[i][0] + (A[i + 1][0] - A[i][0]) * (0.2 + 0.15 * j), x = (rockFoot(c, y, -1) + rockFoot(c, y, 1)) / 2; C.items.push({ x, y, x0: x, kind: 'ribbon', s: 890 + i, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
-    C.items.sort((a, b) => a.y - b.y);
-  }
-  if ((S.canyons || []).length || (S.banks || []).length || (S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length || (S.herds || []).length) C.all = C.items.length;
+  if ((S.banks || []).length || (S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length || (S.herds || []).length) C.all = C.items.length;
   C.ready = true;
   if (browser()) CAME.set(C, performance.now() / 1000);
 }

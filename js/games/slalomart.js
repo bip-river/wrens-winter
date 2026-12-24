@@ -3,7 +3,6 @@ import { drawBig, drawRail, drawRoll } from './slalomridesart.js';
 import { drawHerdShadows, drawHerdTracks, herdStepLook, herdSun, herdThings, warmHerd } from './slalomherdart.js';
 import { roofFly, roofLift } from './slalomroof.js';
 import { bankLift, bankUp, greatAt } from './slalombank.js';
-import { drawCanyons, drawOver, warmCanyons } from './slalomcanyonart.js';
 import { drawBanks, drawDye, warmBanks } from './slalombankart.js';
 import { drawFans, warmFans } from './slalombankcrowd.js';
 import { drawRoofs, roofLights, roofThings, warmRoofs } from './slalomroofart.js';
@@ -1019,7 +1018,6 @@ function warmAhead(S, u, dpr, top, bottom) {
   if (S.pipes && S.pipes.length) warmPipe(S, u, dpr, bottom);
   if (S.roofs && S.roofs.length) warmRoofs(S, u, dpr, bottom);
   if (S.banks && S.banks.length) { warmBanks(S, u, dpr, bottom, top); if (S.banks.some(b => b.race)) warmFans(u, dpr); }
-  if (S.canyons && S.canyons.length) warmCanyons(S, u, dpr, bottom, top);
   if (S.herds && S.herds.some(h => h.come < bottom + 500 && (h.y1 > top || !h.band))) warmHerd(u, dpr);
 }
 const SWAP = { left: 'right', right: 'left', start: 'end', end: 'start' };
@@ -1117,7 +1115,6 @@ export function drawScene(g, view, S, o) {
   for (const p of S.pipes || []) drawPipe(g, u, S, p, sx, sy, top, bottom, dpr);
   if (S.dye && S.dye.length) keep(drawDye, null, [g, u, S, sx, sy, top, bottom]);
   if (S.banks && S.banks.length) drawBanks(g, u, S, sx, sy, top, bottom, dpr);
-  if (S.canyons && S.canyons.length) drawCanyons(g, u, S, sx, sy, top, bottom, dpr);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) drawPowder(g, u, S, sx, sy, top, bottom, X0, X1);
   for (const r of S.world ? [] : S.ramps || []) if (r.roll && r.y > top - 26 && r.y < bottom + 16) drawRoll(g, u, r, sx, sy, X0, X1);
   if (S.roofs && S.roofs.length) drawRoofs(g, u, S, sx, sy, top, bottom, dpr, shadowsAt(S, o, 50, S.roofs[0].y1));
@@ -1259,7 +1256,7 @@ export function drawScene(g, view, S, o) {
   if (company) for (const v of CO.things(S, sx, sy, u, top, bottom)) things.push(v);
   for (const v of HE.heartThings(S, sx, sy, u, top, bottom)) things.push({ y: v.y, visit: { draw: v.draw } });
   const night = darkOf(S, o);
-  if (REAL.clouds.on && !S.world && !night && !(S.canyons || []).length && (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3)))) {
+  if (REAL.clouds.on && !S.world && !night && (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3)))) {
     const W = windOf(S, S.time || 0);
     RA.drawClouds(g, w, h, u, S, top, bottom, sx, sy, S.time || 0, REAL.clouds.every, W ? W.x : 1);
   }
@@ -1285,7 +1282,7 @@ export function drawScene(g, view, S, o) {
   for (const l of S.lifts || []) for (const end of ['top', 'bottom']) if (l[end] != null && l[end] > top - 24 && l[end] < bottom + 22) things.push({ y: l[end], station: end, l });
   for (const q of S.gates) if (q.alt && q.y > top - 30 && q.y < bottom + 30) for (const sg of forkSigns(q)) things.push({ y: sg.y, sign: sg });
   if (S.collect) {
-    const W = windOf(S, S.time || 0), wind = W && W.x < 0 ? -1 : 1;
+    const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
     for (const v of collectThings(S, sx, sy, u, top, bottom, wind)) things.push(v);
     if (!o.calm) {
       const up = S.world && S.air > 0 ? WD.up(S) : 0, on = up ? WD.over(S) : 0;
@@ -1523,7 +1520,6 @@ export function drawScene(g, view, S, o) {
     g.save(); g.beginPath(); g.rect(-1e4, sy(Math.max(top, a)), 2e4, sy(Math.min(bottom, b)) - sy(Math.max(top, a))); g.clip();
     P.chairs(g, u, sx, sy, top, bottom, S.time + (o.stop ? o.stop.t : 0), cable, l.look ? { seats: LF.seatsOf(l.look.kind), up: l.look.up } : undefined, dpr, S.roofs && S.roofs.length && S.roofs[0].joy ? { k: S.roofs[0].joy.k, y: o.y } : null, passing); g.restore();
   }
-  if (S.canyons && S.canyons.length) drawOver(g, u, S, { x: o.x, y: o.y }, sx, sy, top, bottom, dpr);
   if (o.fin && finFont) {
     const live = (S.time || 0) + (o.stop ? o.stop.t : 0), her = { x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0) };
     drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);

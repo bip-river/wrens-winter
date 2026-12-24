@@ -102,7 +102,7 @@ export function drawNear(g, W, H, u, S, y, Ys, t, snowing, dark) {
   };
   g.save();
   g.imageSmoothingEnabled = true;
-  if (N.wisp > 0 && !(S.canyons || []).length) pass(1.25, 140, (j, Y) => {
+  if (N.wisp > 0) pass(1.25, 140, (j, Y) => {
     if (hash(j * 3.9 + seed) > N.wisp) return;
     const sp = soft('wisp'), cx = W * (hash(j * 2.3 + seed) * 1.4 - 0.2) + Math.sin(t * 0.15 + j) * 12 * u, rw = W * 0.45, rh = 4.5 * u;
     g.globalAlpha = 0.13 + (N.night - 0.13) * smooth(dark);

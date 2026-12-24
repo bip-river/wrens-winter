@@ -57,7 +57,6 @@ function floor(c, S, side, y0, x0, top, u) {
   c.beginPath(); c.rect(-1e4, (y0 - top) * u, 2e4, WOOD * u);
   for (const w of pws) { const a = Math.max(y0, w.y0), b = Math.min(y0 + WOOD, w.y1); c.rect(-1e4, (a - top) * u, 2e4, (b - a) * u); }
   c.clip('evenodd');
-  if ((S.canyons || []).some(w => y0 + WOOD > w.y0 && y0 < w.y1)) { c.restore(); return; }
   if (EDGES.floor > 0) {
     c.beginPath(); c.moveTo(side ? (130 - x0) * u : (-30 - x0) * u, Y(i0));
     for (let i = i0; i <= i1; i++) c.lineTo(X(i, sd * 1.5), Y(i));

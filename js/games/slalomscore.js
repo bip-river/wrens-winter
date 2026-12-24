@@ -29,7 +29,6 @@ export function tally(S, ev, dt) {
     if (e.pole) { T.touch++; at('touch'); }
     if (e.wobble) { T.wobble++; if (!e.grab) at('bump'); if (e.mogul && Math.abs(e.vx) < MOGUL_HIT.straight) { T.square = (T.square || 0) + 1; at('square'); } }
     if (e.animal && herdOf(S)) { T.elk = (T.elk || 0) + 1; at('elk'); }
-    if (e.rub || (e.fall && e.fall.wall)) { T.rock = (T.rock || 0) + 1; at('rock'); }
     if (e.grab) { T.grab = (T.grab || 0) + 1; at('grab'); }
     if (e.sink) { T.sink = (T.sink || 0) + 1; if (e.fall && e.fall.y0 != null) (T.sankIn || (T.sankIn = [])).push(e.fall.y0); }
     if (e.stumble) { T.stumble++; at('tree'); }
@@ -84,9 +83,10 @@ const LIE_FLAT = {
   every: { tick: 'great', count: S => [greats(S).filter(flat).length, greats(S).length], said: (n, of) => (n ? `You lay flat round ${n} of ${of}.` : 'Hold her up near the top.'),
     slips: S => greats(S).filter(b => passedBy(S, b.y1) && !flat(b)).map(b => ({ k: 'great', x: bankFoot(b, b.y0), y: b.y0 })) },
 };
+const rubbed = S => (S.world ? S.world.rubs || 0 : 0);
 const CLEAR_OF_ROCK = {
-  text: 'Slip through the gap without touching the rock', ok: (S, T) => !T.rock && (S.canyons || []).some(c => c.out),
-  limits: { said: (S, T) => (T.rock ? `You touched the rock ${times(T.rock, 'once', '# times')}.` : ''), slips: (S, T) => spots(T, 'rock') },
+  text: 'Slip through the gap without touching the rock', ok: S => !!S.world && !rubbed(S) && !!S.world.sun && !S.world.past,
+  limits: { said: S => (S.world && S.world.past ? 'The boulder got there before you.' : rubbed(S) ? `You touched the rock ${times(rubbed(S), 'once', '# times')}.` : ''), slips: S => (S.world ? S.world.ev.filter(e => e[1] === 'rub').map(e => ({ k: 'rock', x: e[3], y: e[4] })) : []) },
 };
 export const LARCHES = { free: 30 };
 const FREE_LARCHES = {
@@ -435,7 +435,6 @@ export function thingY(S) {
   if (herdOf(S)) return herdOf(S).y0;
   if ((S.roofs || []).length) return S.roofs[0].y0 - S.roofs[0].drift;
   const star = (S.banks || []).find(b => b.star); if (star) return star.y0;
-  if ((S.canyons || []).length) return S.canyons[0].gap[0];
   const ys = [];
   const add = (arr, f) => { for (const q of arr || []) { const y = f(q); if (y != null && y > 20) { ys.push(y); break; } } };
   add(S.patches, p => p.y - p.ry); add(S.ramps, r => r.y - 8); add(S.crests, c => c.y); add(S.cornices, c => c.y);
@@ -647,7 +646,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'moguls', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'jumps', ridge: 'ridge', delay: 'long way round', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flat: 'flat', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'gap' };
+export const SPOT_THING = { birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'moguls', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'jumps', ridge: 'ridge', delay: 'long way round', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flat: 'flat', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -792,6 +791,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c2' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c2');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(6) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c6' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c6');
   },
 ];
 export const SAVES_V = UPGRADES.length;

@@ -8,9 +8,11 @@ import * as giants from './slalomgiants.js';
 import * as giantsArt from './slalomgiantsart.js';
 import * as glade from './slalomglade.js';
 import * as gladeArt from './slalomgladeart.js';
+import * as funnel from './slalomfunnel.js';
+import * as funnelArt from './slalomfunnelart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 

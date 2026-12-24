@@ -1,27 +1,29 @@
 import { keep } from './slalompalette.js';
 import { inLight } from './slalompictures.js';
 
-const RISE = 14, FLY = 48, FPS = 24, LIFT = 0.62, FALL = 1.15, DRAG = 0.55;
+const RISE = 14, FLY = 48, FPS = 24, LIFT = 0.62, FALL = 1.15, DRAG = 0.55, OVER = 0.3;
 const CLOTH = 2, SHADE = [CLOTH + RISE + FLY, CLOTH + 2 * (RISE + FLY)];
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 export function gateNow(S, q) {
-  const t = S.time || 0, next = q === S.gates[S.next] && q.state === 0 && !S.ended, was = next && S.gates[S.next - 1];
-  const age = next ? Math.max(0, t - ((was && was.at) || 0)) : 0, gone = q.state && q.at != null ? Math.max(0, t - q.at) : null;
-  return { next, age, gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
+  const t = S.time || 0, i = S.gates.indexOf(q), was = S.gates[i - 1], next = i === S.next && q.state === 0 && !S.ended;
+  const since = (was && was.at) || 0, age = next ? Math.max(0, t - since) : 0, gone = q.state && q.at != null ? Math.max(0, t - q.at) : null;
+  return { next, age, gone, flown: gone == null ? age : Math.max(0, q.at - since) + gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
 }
 export function postsOf(q) {
   if (q.kind === 'single') return [[q.pole, q.y, q.pass]];
   if (q.kind === 'closed') return [[q.x, q.y + q.h / 2, 1], [q.x, q.y - q.h / 2, 1]];
   return [q, q.alt, q.alt2].filter(Boolean).flatMap(a => [[a.x - a.w / 2, q.y, 1], [a.x + a.w / 2, q.y, 1]]);
 }
+const flying = (now, i, a = now.flown - i * 0.09) => (a < LIFT ? Math.min(RISE - 1, Math.floor(ease(a / LIFT) * RISE)) : RISE + Math.floor((a - LIFT) * FPS * (i % 2 ? 1.07 : 1)) % FLY);
+const falling = (now, q) => (now.gone == null ? -1 : now.gone - (q.state === 1 ? DRAG : 0));
 export function clothAt(now, q, t, i) {
-  const fly = s => RISE + Math.floor(s * FPS + i * 5) % FLY, still = Math.round(0.9 + 0.9 * Math.sin(t * 1.3 + q.n * 1.7 + i));
-  if (now.next) { const a = now.age - i * 0.09; return a <= 0 ? still : a < LIFT ? Math.min(RISE - 1, Math.floor(ease(a / LIFT) * RISE)) : fly(a - LIFT); }
-  if (now.gone == null) return still;
-  const s = now.gone - (q.state === 1 ? DRAG : 0);
-  return s < 0 ? fly(now.gone + 1) : s < FALL ? Math.floor((1 - ease(s / FALL)) * (RISE - 1)) : still;
+  const s = falling(now, q), up = now.flown - i * 0.09 - Math.max(0, s), still = Math.round(0.9 + 0.9 * Math.sin(t * 1.3 + q.n * 1.7 + i));
+  if (!now.next && now.gone == null) return still;
+  if (s < 0) return Math.max(still, flying(now, i));
+  return s < FALL ? Math.max(Math.min(still, 1), Math.floor((1 - ease(s / FALL)) * (up < LIFT ? RISE * ease(up / LIFT) : RISE - 1))) : still;
 }
+export function clothWas(now, q, i) { const s = falling(now, q); return s < 0 || s >= OVER || now.flown - s - i * 0.09 < LIFT ? null : [flying(now, i), 1 - ease(s / OVER)]; }
 
 const MADE = new WeakMap();
 const once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
@@ -52,19 +54,20 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
   if (A.sun && now.w > 0.01) for (const x of single ? [q.pole + q.pass * 14] : [q, q.alt, q.alt2].filter(Boolean).map(a => a.x)) {
     g.save(); g.translate(sx(x), sy(q.y)); sunlight(g, A, q, x, single ? 0.7 : 1, u, now.w * (0.95 + 0.05 * Math.sin(t * 1.7))); g.restore();
   }
-  const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, m: clothAt(now, q, t, i) }));
+  const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, m: clothAt(now, q, t, i), was: clothWas(now, q, i) }));
+  const cloth = (m, was, at, p, im) => { if (!was) return pic(g, A, u, at + m, p, im); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
-  for (const { x, y, f, m } of posts) { g.save(); g.translate(x, y); pic(g, A, u, SHADE[f < 0 ? 1 : 0] + m, A.sp); g.restore(); }
+  for (const { x, y, f, m, was } of posts) { g.save(); g.translate(x, y); cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp); g.restore(); }
   g.restore();
-  for (const { x, y, f, i, m } of posts) {
+  for (const { x, y, f, i, m, was } of posts) {
     g.save(); g.translate(x, y); if (tilt) tilt(x, y);
     const a = lean(i);
     if (a) { const tx = Math.sin(a.ax), ty = Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
     if (f < 0) g.scale(-1, 1);
     pic(g, A, u, i % 2, A.p, inLight(A.im, A.air));
     if (A.sun) { const hx = 1.4 * u, hy = -11.2 * u; g.translate(hx, hy); g.rotate(-now.w * (0.07 + 0.12 * Math.sin(t * 2.3 - i * 0.7))); g.translate(-hx, -hy); }
-    pic(g, A, u, CLOTH + m, A.p);
-    if (A.sun && now.w > 0.01) { g.globalAlpha *= now.w; pic(g, A, u, CLOTH + m, A.p, lit(A.im)); }
+    cloth(m, was, CLOTH, A.p);
+    if (A.sun && now.w > 0.01) { g.globalAlpha *= now.w; cloth(m, was, CLOTH, A.p, lit(A.im)); }
     g.restore();
   }
   g.restore();

@@ -17,7 +17,7 @@ export const SHOTS = {
   rhythm: { at: S => firstGate(S, g => g.pipe), mode: 'real', zoom: 1, thumb: true, before: 1, after: 2, words: 'Swing to a wall, fly off its top.' },
   lift: { mode: 'real', zoom: 1, span: [-55, 200], brief: [10, 190] },
   giant: { mode: 'real', zoom: 1, thumb: true, span: [70, 470], brief: [150, 330] },
-  narrowing: { mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 300] },
+  narrowing: { at: S => thingY(S), mode: 'real', zoom: 1, thumb: true, span: [-20, 340], brief: [30, 250] },
   larches: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },
   deep: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-420, 240], brief: [-230, 50] },
   lake: { at: S => patchOf(S, 'ice'), mode: 'slow', zoom: 1.5, thumb: true, slow: [-8, 28, 0.4], words: 'Turn early. Your skis slide wide on ice.' },

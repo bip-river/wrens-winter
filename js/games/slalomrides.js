@@ -73,7 +73,7 @@ export const setPlan = (course, o) => { if (o) PLANS[course] = o; else delete PL
 export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S.course])) || null;
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 
-const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 5: layGiant, 6: layFunnel, 12: layFirstLight };
+const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 5: layGiant, 12: layFirstLight };
 export const WIDE_OPEN = {};
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
@@ -106,7 +106,7 @@ SETTLED[4] = LIFT_LINE;
 export const GIANT = { banks: 1, great: 2, long: 1, big: 1, race: 1, high: 0.5 };
 SETTLED[5] = GIANT;
 
-export const FUNNEL = { tight: 0.5, bends: 8, pace: 0.5, knock: 1, towers: 1, arch: 1, rams: 1 };
+export const FUNNEL = { world: 'funnel', level: 'green', over: [0, 9, 5, 2.5, 0.15] };
 SETTLED[6] = FUNNEL;
 
 export function layPlan(S, P) {
@@ -115,7 +115,7 @@ export function layPlan(S, P) {
     gate(x, dy, w = 27.5) { L.y += dy; const q = { n: L.gates.length + 1, x: r1(x), y: r1(L.y), w, state: 0 }; L.gates.push(q); return q; },
     part(id, name, y = L.y) { L.parts.push({ id, name, y: r1(y), n: L.gates.length }); },
   };
-  S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = []; S.banks = []; S.stands = []; S.dye = []; S.canyons = [];
+  S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = []; S.banks = []; S.stands = []; S.dye = [];
   if (P.level) { S.level = P.level; S.hitCost = LEVELS[P.level].pole; }
   (P.lay || (P.world ? layWorld : LAY[S.course]))(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
@@ -251,58 +251,6 @@ export const GS_LINE = {
   plain: [[24, 92, 22], [21, 84, 22], [19, 76, 21], [17, 70, 20]],
   home: [[20, 88, 21], [19, 88, 21], [18.5, 84, 20.5], [17.5, 80, 20], [16.5, 76, 20]],
 };
-function layFunnel(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 2.5);
-  const F = FN_LINE, M = WIDE / 2, half = 11.6 - 4.4 * ((P.tight ?? 0.5) - 0.5), n = P.bends ?? 8, at = [], towers = [];
-  let sd = -1;
-  const turn = ([w, dy, wide, r, kind]) => {
-    const g = L.gate(M + sd * w, dy, wide);
-    if (r && P.towers) towers.push({ x: r1(M + sd * (w - wide / 2 - r - 4.6)), y: r1(g.y + F.lead), r, kind });
-    sd = -sd; return g;
-  };
-  const beside = (g, near, tall) => { const s = Math.sign(g.x - M), o = Math.abs(g.x - M) + g.w / 2 + 5, i = o * near; at.push([g.y, r1(M - (s < 0 ? o : i)), r1(M + (s < 0 ? i : o)), r1(tall), r1(tall)]); };
-  L.part('towers', 'The red towers');
-  at.push([-60, 12, 88, 17, 17]);
-  F.towers.forEach((t, i) => beside(turn(t), 0.84 - 0.05 * i, 17));
-  L.part('close', 'Closing in');
-  F.close.forEach((t, i) => beside(turn(t), 0.64 - 0.42 * i / (F.close.length - 1), 18 + i));
-  const g7 = L.gates[F.lookout[0] - 1], lookout = P.rams ? { x: r1(g7.x + F.lookout[1]), y: r1(g7.y + F.lookout[2]), z: F.lookout[3] } : null;
-  L.part('gap', 'The gap');
-  const a = r1(L.y + 30), waist = Math.round(n * 0.62); let leap = null;
-  for (let i = 0; i < n; i++) {
-    const near = Math.exp(-(((i - waist + 0.5) / 2.2) ** 2)), h = half + 0.9 - 1.8 * near, g = L.gate(M + sd * F.gap[0], F.gap[1] - F.gap[2] * near + (i ? 0 : 4), r1(h * 2 - 8.4));
-    const low = P.rams && i >= waist - 2 && i <= waist - 1;
-    if (P.rams && i === waist - 1) leap = { y: r1((at[at.length - 1][0] + g.y) / 2), side: -1, n: 3 };
-    at.push([g.y, r1(g.x - h), r1(g.x + h), low ? 15 : 23, low ? 15 : 23]);
-    sd = -sd;
-  }
-  const [y, l, r] = at[at.length - 1], b = r1(y + 20), stands = [];
-  at.push([r1(y + 16), r1(l - (sd < 0 ? 9 : 2)), r1(r + (sd < 0 ? 2 : 9)), 24, 24]);
-  L.part('out', 'Out into the sun');
-  const bridge = P.arch ? { y: r1(y + 44) } : null;
-  at.push([r1(y + 50), 9, 91, 24, 24]);
-  F.out.forEach((t, i) => { const g = turn(t); if (i) beside(g, 0.52 + 0.05 * i, 20); });
-  at.push([r1(L.y + 8), 7, 93, 19, 19], [r1(L.y + 36), -20, 120, 18, 18]);
-  if (P.arch) {
-    const [i, k] = F.alone, p = L.gates[i - 1], q = L.gates[i], x = r1((p.x + q.x) / 2), ay = r1((p.y + q.y) / 2); stands.push({ kind: 'freestanding', x, y: ay, s: k });
-    for (const s of [-1, 1]) towers.push({ x: r1(x + s * 12.8 * k), y: ay, r: r1(4.4 * k) });
-    const w = L.gates[F.windows[0] - 1]; stands.push({ kind: 'windows', x: r1(w.x + F.windows[1]), y: r1(w.y + F.windows[2]), z: F.windows[3], s: F.windows[4] });
-    stands.push({ kind: 'ribbon', x: M + 1, y: r1(L.y + F.ribbon), s: 1 });
-  }
-  if (P.towers) for (const [x, dy, r, kind] of F.far) towers.push({ x, y: r1(L.y + dy), r, kind });
-  S.canyons.push({
-    n: 1, y0: -60, y1: r1(L.y + 36), gap: [a, b], pace: r1((P.pace ?? 0.5) * 32) / 100, knock: !!P.knock, at, towers, stands, ...(bridge ? { bridge } : {}), ...(leap ? { rams: leap, lookout } : {}),
-  });
-}
-export const FN_LINE = {
-  lead: 1,
-  towers: [[25, 82, 22, 5, 'toadstools'], [28, 98, 22, 6.5, 'hoodoos'], [27.5, 100, 21.5, 7.5, 'beehive'], [26.5, 94, 21, 6, 'balanced']],
-  close: [[24.5, 88, 20], [22, 82, 18.5], [20, 76, 17.5], [18, 70, 16.5], [16, 66, 15]],
-  gap: [13.5, 63, 7],
-  out: [[19, 84, 18], [25, 98, 20, 6.5, 'spire'], [28, 112, 21, 8.5, 'mitten'], [29, 122, 22, 9.5, 'sisters'], [28, 118, 23]],
-  alone: [5, 1.1], windows: [15, 45, 14, 23, 0.78], ribbon: 26, lookout: [9, 46, 14, 22.6],
-  far: [[14, 112, 9, 'hat'], [86, 146, 13, 'castle'], [24, 198, 9.5, 'pipes'], [80, 246, 10, 'sail']],
-};
 function layFirstLight(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   let sd = 1;
@@ -369,7 +317,6 @@ function scatter(S, P) {
     if (S.rails.some(r => y > r.y0 - 12 && y < r.y1 + 26 && Math.abs(x - railX(r, clamp(y, r.y0, r.y1))) < 17)) return true;
     if (S.roofs.some(r => y > r.y0 - r.drift - 30 && y < r.y1 + r.fly + 24 && Math.abs(x - r.x) < r.half + 9)) return true;
     if (S.stands.some(b => y > b.y0 - 16)) return true;
-    if (S.canyons.some(c => y > c.y0 - 20 && y < c.y1 + 30)) return true;
     if (S.banks.some(b => y > b.y0 - 20 && y < b.y1 + 30 && (x - bankFoot(b, y)) * b.side > -16)) return true;
     if (S.pipes.some(p => y > p.y0 - 14 && y < p.y1 + 16 && Math.abs(x - p.x) < p.half + 9)) return true;
     if (S.pipes.some(p => y > p.y1 - 1 && y < p.y1 + 64 && Math.abs(x - p.x) < p.half + 3)) return true;
