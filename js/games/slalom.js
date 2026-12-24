@@ -1274,6 +1274,8 @@ export default class Slalom {
     const c = this.combo;
     if (!c) return;
     const on = FLOW.chrome === 'full' && measureOn(S) && S.started && !S.ended && !this.mapEl && !this.wordsWait;
+    c.classList.toggle('by', on && (S.mirror ? 100 - S.x : S.x) > (c.classList.contains('by') ? 64 : 68));
+    for (const n of [c, this.take]) if (n) n.classList.toggle('lit', on && worldInky(S));
     let st = on ? chainOf(S) : null; const row = on ? worldRow(S) : 0;
     if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), `${row} in a row`] };
     const sea = on && FLOW.season === 'play' ? farText(skiedLive(S)) : null;
