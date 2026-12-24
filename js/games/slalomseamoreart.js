@@ -115,8 +115,12 @@ function swells(g, S, R, sx, sy, u, top, bottom) {
   });
 }
 function bar(g, S, R, A, i, y, sx, sy, u) {
-  const W = S.world, m = W.ride && W.ride.met && W.ride.met['b' + i], t = R.now, e = m === 2 ? Math.min(1, (S.time - (R['bar' + i] || S.time)) / 1.1) : 0;
-  for (let k = 0; k < 17; k++) { const h = hash(k * 3.1 + i * 11), h2 = hash(k * 7.7 + i * 5), x = -8 + k * 7.4 + rag(k + i, 1.8), yy = y + (k % 2 ? 4.6 : -3.4) + rag(k * 1.7 + i, 1.6) + 0.35 * Math.sin(t * 1.2 + k * 1.7), dx = x - (R.brokeX || 50), push = e * 20 * Math.exp(-((dx / 15) ** 2)); at(g, sx(x + Math.sign(dx || 1) * push), sy(yy + push * 0.3), () => { g.rotate(rag(k * 2.7, 0.2) + e * rag(k * 1.3, 1.2) * Math.exp(-((dx / 18) ** 2)) + 0.02 * Math.sin(t + k)); spr(g, A.s['fs' + (Math.floor(h * 4) % 4)], u, 0.62 + 0.42 * h2); }); }
+  const t = R.now, B = S.world.ride && R.body, D = (R.barred || (R.barred = {}))[i] || (R.barred[i] = []);
+  for (let k = 0; k < 17; k++) {
+    const h = hash(k * 3.1 + i * 11), h2 = hash(k * 7.7 + i * 5), size = 0.62 + 0.42 * h2, x = -8 + k * 7.4 + rag(k + i, 1.8), yy = y + (k % 2 ? 4.6 : -3.4) + rag(k * 1.7 + i, 1.6) + 0.35 * Math.sin(t * 1.2 + k * 1.7);
+    if (B && Math.abs(yy - B.y) < 46) { const dy = yy - B.y, mid = B.cx(clamp(dy, B.tail, B.nose)), d = x + (D[k] || 0) - mid, sd = D[k] ? Math.sign(D[k]) : Math.sign(d) || 1, room = (B.wide + 5.5 * size) * ss((B.nose + 16 - dy) / B.soft) * ss((dy - B.tail + 6) / 14) * (1 - ss(B.hi(dy) / 5)); if (sd * d < room) D[k] = (D[k] || 0) + sd * (room - sd * d); }
+    const off = D[k] || 0; at(g, sx(x + off), sy(yy + 0.12 * Math.abs(off)), () => { g.rotate(rag(k * 2.7, 0.2) + clamp(off * 0.05, -0.8, 0.8) + 0.02 * Math.sin(t + k)); spr(g, A.s['fs' + (Math.floor(h * 4) % 4)], u, size); });
+  }
 }
 const PALE = 0.3;
 export function under(g, S, R, A, sx, sy, u) {
@@ -173,7 +177,7 @@ export function moreSee(S, R, k, E, { spray, ring, snd }) {
   else if (k === 'shelf') snd(() => { play('ice', { gain: 1, rate: 0.6 }); play('snowfall', { gain: 1, rate: 0.7, delay: 0.1 }); play('swash', { gain: 0.8, rate: 0.7, delay: 0.5 }); });
   else if (k === 'breachup') { spray(R, a, b, 80, 26, 18, 1.1); ring(R, a, b, 26, 2); R.dive = b; snd(() => { play('swash', { gain: 1, rate: 0.9 }); play('whale', { gain: 0.55, rate: 1.15 }); }); }
   else if (k === 'over') snd(() => { note(d + 1, 0.5); note(d + 3, 0.36, 0.09); });
-  else if (k === 'bump') { R[a.replace('b', 'bar')] = S.time; R.brokeX = b; spray(R, b, c, 60, 34, 10, 0.9); snd(() => { play('ice', { gain: 1, rate: 0.7 }); play('thud2', { gain: 0.7 }); play('splash1', { gain: 0.6 }); }); }
+  else if (k === 'bump') { spray(R, b, c, 60, 34, 10, 0.9); snd(() => { play('ice', { gain: 1, rate: 0.7 }); play('thud2', { gain: 0.7 }); play('splash1', { gain: 0.6 }); }); }
   else if (k === 'panhop') { spray(R, a, b, 30, 18, 8, 0.8); snd(() => { play('bark', { gain: 0.7 }); play('splash1', { gain: 0.5 }); }); }
   else if (k === 'fling') snd(() => play('blow', { gain: 0.8 }));
   else if (k === 'toss') { spray(R, 50, LAYOUT.jetty[0] - 4, 70, 30, 16, 1.1); snd(() => { play('swash', { gain: 1 }); play('whale', { gain: 0.8, rate: 1.25 }); play('jump', { gain: 0.7 }); }); }

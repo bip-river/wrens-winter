@@ -31,7 +31,7 @@ export const CROWDS = [[77, 806, 6], [90, 858, 7], [76, 908, 6], ...MORE_CROWDS]
 const ICE = [[80, 1150, 'fs0', 'up'], [16, 1236, 'fs2', 'rest'], [88, 1262, 'fs1', null], [27, 1330, 'fs3', null], [30, 1392, 'fs0', 'bark'], [86, 1410, 'fs2', 'up'], [66, 1466, 'fs1', null], [76, 1520, 'fs1', 'rest'], [90, 1575, 'fs3', null], [10, 1660, 'fs0', null], [92, 1760, 'fs1', null], [8, 1900, 'fs3', null], [94, 2030, 'fs0', null], [9, 2150, 'fs1', null]];
 const LIE = [0, 1, 4, 5, 7];
 const floeAt = (x, y, grow = 1) => LAYOUT.floes.findIndex(([fx, fy, a, b]) => ((x - fx) / (a * grow)) ** 2 + ((y - fy) / (b * grow)) ** 2 < 0.92);
-const land = (x, y) => { const L = LAYOUT.land, r = L[Math.round((y - 2) / 4)]; return r ? r[clamp(Math.round((x - 2) / 4), 0, r.length - 1)] : '.'; };
+export const land = (x, y) => { const L = LAYOUT.land, r = L[Math.round((y - 2) / 4)]; return r ? r[clamp(Math.round((x - 2) / 4), 0, r.length - 1)] : '.'; };
 export const runX = y => { const P = LAYOUT.swim; let i = 0; while (i < P.length - 2 && y > P[i + 1][1]) i++; const [x0, y0] = P[i], [x1, y1] = P[i + 1]; return x0 + (x1 - x0) * ss((y - y0) / (y1 - y0)); };
 
 export const WAIT = 5800;
@@ -225,10 +225,10 @@ const RUNS = new WeakMap(), LINE = 'slalom:world:sea:last', DRY = 'slalom:world:
 const kept = k => { try { return localStorage.getItem(k); } catch { return null; } }, keepIt = (k, v) => { try { localStorage.setItem(k, v); } catch {  } };
 export const beenDry = () => kept(DRY) === '1';
 const lineKey = S => LINE + (S.remix ? ':r' : '');
-function runOf(S, o) {
+function runOf(S, o, anew) {
   const t = (S.time || 0) + (o && o.stop ? o.stop.t : 0); let R = RUNS.get(S);
   if (!R || t < R.t - 0.05) { let old = null; try { old = JSON.parse(kept(lineKey(S)) || 'null'); } catch {  } RUNS.set(S, R = { t, dt: 0, n: 0, seen: 0, path: [], birds: [], rings: [], said: {}, line: [], blows: [], hits: {}, spray: [], fish: [], old, dry: beenDry() }); }
-  if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; }
+  if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; } else if (anew) R.dt = 0;
   R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0; R.stop = o && o.stop ? o.stop.t : 0;
   return R;
 }
@@ -237,19 +237,21 @@ const snd = f => { if (!HUSH) try { f(); } catch {  } };
 const NOTES = [0, 4, 7, 12, 16, 19];
 const spray = (R, x, y, n, wide, tall, life = 0.8, up = 0) => { for (let i = 0; i < n; i++) { const h = hash(i * 3.7 + R.n), h2 = hash(i * 7.9 + R.n * 1.3); R.spray.push([x + (h - 0.5) * wide * 0.7, y + (h2 - 0.5) * wide * 0.4, (h - 0.5) * wide * 1.5, tall * (0.3 + 0.7 * hash(i * 2.9 + R.n)), R.t + 0.18 * hash(i * 4.3), life * (0.6 + 0.6 * h2), 0.22 + 0.6 * hash(i * 1.7) ** 2, up]); } if (R.spray.length > 420) R.spray.splice(0, R.spray.length - 420); };
 const ring = (R, x, y, big = 9, life = 1.6) => { R.rings.push([x, y, R.t, big, life]); if (R.rings.length > 40) R.rings.shift(); };
+const fly = (R, i) => { if (R['up' + i] == null) { upPuffins(R, i); snd(() => { play('wings', { gain: 1 }); play('puffin', { gain: 0.8, delay: 0.1 }); }); } };
 function see(S, R) {
   if (R.did === R.n && R.did !== undefined && R.t === R.dt0) return; R.did = R.n; R.dt0 = R.t;
   const W = S.world, E = W.ev, P = R.path;
   if (!P.length || R.t > P[P.length - 1][2]) { P.push([R.x, R.y, R.t, W.run]); if (P.length > 200) P.shift(); }
+  if (S.started && !S.ended && W.st === 'snow') for (let i = 0; i < CROWDS.length; i++) { const [x, y] = CROWDS[i], d = y - R.y; if (d > 0 && d < 46 && Math.abs(R.x + (S.vx || 0) * d / Math.max(40, S.speed) * 0.5 - x) < 12) fly(R, i); }
   if (S.started && !(S.down > 0) && R.y > 0) R.line[Math.floor(R.y / 16)] = r1(R.x);
   if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length && E[R.seen][0] <= S.time + 0.01; R.seen++) {
     const [t0, k, a, b] = E[R.seen];
-    if (S.time - t0 > 0.4) { if (k === 'puffins') { upPuffins(R, a, t0); } else if (k === 'leap') R.up9 = t0; else if (k === 'shoal') R.hits[a] = t0; continue; }
+    if (S.time - t0 > 0.4) { if (k === 'puffins') upPuffins(R, a, t0); else if (k === 'leap') R.up9 = t0; else if (k === 'shoal') R.hits[a] = t0; continue; }
     if (k === 'rub') snd(() => { play('scrape', { gain: 0.5, rate: 1.1 }); play('mist', { gain: 0.7, rate: 1.5 }); });
     else if (k === 'grass') snd(() => play('slush', { gain: 0.5, rate: 1.3 }));
     else if (k === 'wade') { spray(R, R.x, R.y + 2, 12, 9, 5, 0.6); snd(() => play('splash1', { gain: 0.45, rate: 1.4 })); }
-    else if (k === 'puffins') { upPuffins(R, a); snd(() => { play('wings', { gain: 1 }); play('puffin', { gain: 0.8, delay: 0.1 }); bell(a, { vel: 0.4 }) || play('medal', { gain: 0.3, rate: 2 ** (NOTES[a] / 12), lp: 5200 }); }); }
+    else if (k === 'puffins') { fly(R, a); snd(() => { bell(a, { vel: 0.4 }) || play('medal', { gain: 0.3, rate: 2 ** (NOTES[a] / 12), lp: 5200 }); }); }
     else if (k === 'leap') { upPuffins(R, 9); snd(() => { play('wings', { gain: 0.9, delay: 0.1 }); play('gulls', { gain: 0.7, delay: 0.2 }); }); }
     else if (k === 'touch') { spray(R, a, b, 46, 26, 11, 0.95); ring(R, a, b, 14); snd(() => { play('splash1', { gain: 0.8 }); play('swash', { gain: 0.8 }); }); }
     else if (k === 'floe') { spray(R, R.x, R.y, 14, 14, 5, 0.6); snd(() => { play('land', { gain: 0.6 }); play('ice', { gain: 0.8, rate: 0.94 + 0.05 * a }); }); }
@@ -270,6 +272,7 @@ function see(S, R) {
   const near = clamp((R.y - 560) / 500, 0, 1) * (S.started ? 1 : 0); if (near > 0.004) snd(() => loopAt('waves', near ** 1.4 * (W.st === 'ride' ? 0.8 : 1), 1200 + 6000 * near, 0.5));
   for (const c of ICE) if (c[3] && c[3] !== 'rest' && !R.said['b' + c[1]] && R.y > c[1] - 60 && R.y < c[1]) { R.said['b' + c[1]] = R.t; if (SEA.silly) snd(() => play('bark', { gain: 0.42, rate: 0.95 + 0.2 * hash(c[1]), pan: (c[0] - 50) / 60 })); }
   if (!HUSH && typeof document !== 'undefined') { const wet = inky(S), c = document.documentElement.classList; if (c.contains('sl-sea') !== wet) c.toggle('sl-sea', wet); }
+  R.drift = R.drift || (n => (R.aside || {})[LIE[n]] || 0);
   finale(S, R); friendsStep(S, R, { spray, ring, snd, live: !HUSH });
   if (HUSH) return;
   if (W.ride && !W.sunk && !R.across) { R.across = true; if (!beenDry()) keepIt(DRY, '1'); }
@@ -292,9 +295,11 @@ export function view(S, o, tall) {
   const z = lerp(1, lerp(LOOKS.sea[0], LOOKS.ride[0], ride), e); return { e, z, top: y - tall / z * lerp(LOOKS.sea[1], LOOKS.ride[1], ride) };
 }
 const risen = S => { const W = S.world, R = W.ride; if (!R) return 0; const a = ss((S.time - R.at - 0.1) / 0.75); return R.off ? a * (1 - ss((S.time - R.off) / 0.55)) : a; };
-const arc = S => { const R = S.world.ride; return R && R.arcs && !R.off ? arcAt(R, S.world.y) : 0; };
+const drawnAt = S => { const y = S.world.y, R = RUNS.get(S); return R && Math.abs(R.y - y) < 3 ? R.y : y; };
+const arc = S => { const R = S.world.ride; return R && R.arcs && !R.off ? arcAt(R, drawnAt(S)) : 0; };
 export const aloft = S => (arc(S) > 1 || S.world.pit ? 1 : 0);
-export const carried = S => { const W = S.world, R = W.ride; if (R) return risen(S) * (R.whale ? BACK : 1.6) + (R.whale ? 0.5 * Math.sin(S.time * 2.3) * risen(S) : 0) + arc(S); if (W.pit) return carriedBy(pitAt(S)); if (W.st === 'sunk') return 0; return W.fl >= 0 && W.st === 'sea' ? 1.6 : 0; };
+export const carried = S => { const W = S.world, R = W.ride; if (R) return risen(S) * (R.whale ? BACK : 1.6) + (R.whale ? 0.5 * Math.sin(S.time * 2.3) * risen(S) : 0) + arc(S); if (W.pit) return carriedBy(pitAt(S)); if (W.st === 'sunk') return 0; return W.fl >= 0 && W.st === 'sea' ? 1.6 * ss((S.time - (W.flAt ?? -9)) / 0.1) : 0; };
+export const up = S => { const W = S.world; return !(S.air > 0) ? 0 : W.ride && W.ride.off ? carried(S) : W.hop && W.hop.ice ? 1.6 * (1 - ss((S.time - W.hop.at) / 0.25)) : 0; };
 export const wet = S => !!S.world.wet || !!S.world.pit || !!(S.world.hop && S.world.hop.over && S.air > 0), skims = S => S.world.st === 'sea' && !!S.world.wet && !(S.air > 0);
 export const yours = true;
 export const tally = (S, most = 0) => { const n = S.world.best || 0; return n > 1 ? { label: 'Leaps', n, text: n + ' in a row', best: most > n ? 'best ' + most : most === n ? 'your best' : most ? 'new best' : '' } : null; };
@@ -308,7 +313,7 @@ export function beside(S, G, p) {
 export const inky = S => !!S.started && !S.ended && S.y > 1030;
 export const row = S => { const W = S.world; if (!(W.chain > 1) || W.ride) return 0; for (let i = W.ev.length - 1; i >= 0 && S.time - W.ev[i][0] < 1.9; i--) if (W.ev[i][1] === 'hop') return W.chain; return 0; };
 export const dusky = () => true;
-const deep = S => { const W = S.world; if (W.st !== 'sunk') return 0; const e = S.time - W.sink.at; return e < UNDER ? ss(e / 0.62) : 1 - 0.62 * ss((e - UNDER) / 0.3); };
+export const deep = S => { const W = S.world; if (W.st !== 'sunk') return 0; const e = S.time - W.sink.at; return e < UNDER ? ss(e / 0.62) : 1 - 0.62 * ss((e - UNDER) / 0.3); };
 export function dress(g, u, S) {
   const P = pitAt(S); if (P) { if (P.under) { g.beginPath(); g.rect(0, 0, 0, 0); g.clip(); } else if (!P.out) { const s = 1 - 0.42 * P.fall ** 1.6; g.scale(s, s); } return; }
   const W = S.world, low = W.st === 'sea' && W.wet && !(S.air > 0) ? Math.max(0.2 * (W.dig || 0), 0.24 * (1 - ss((W.v - RULE.sink) / 24))) : 0, d = deep(S) || low;
@@ -380,6 +385,7 @@ function floes(g, S, R, sx, sy, u, top, bottom) {
   const D = R.aside || (R.aside = {}), whale = W.ride ? W.st === 'ride' && W.ride.whale : rising(S) > 0;
   ICE.forEach(([x, y, f], i) => {
     if (y < top - 16 || y > bottom + 16) return;
+    if (!whale && (W.st === 'sea' || W.st === 'sunk' || W.ride)) { const dy = y - R.y, d = x + (D[i] || 0) - R.x, sd = D[i] ? Math.sign(D[i]) : Math.sign(d) || 1, room = (W.ride || W.st === 'sunk' ? 16 : 11.5) * ss((52 - dy) / 36) * ss((dy + 34) / 14); if (room > 0 && sd * d < room) D[i] = (D[i] || 0) + sd * (room - sd * d); }
     if (whale && Math.abs(y - R.y - 4) < 44) { const d = x + (D[i] || 0) - R.x, k = 1 - Math.abs(d) / 30; if (k > 0) D[i] = (D[i] || 0) + (D[i] ? Math.sign(D[i]) : Math.sign(d) || 1) * (26 + 70 * k) * R.dt; }
     at(g, sx(x + (D[i] || 0)), sy(y + 0.5 * Math.sin(t * 1.2 + x)), () => { g.rotate(0.02 * Math.sin(t * 0.9 + y)); spr(g, A[f], u); });
   });
@@ -413,7 +419,7 @@ function silver(g, S, R, sx, sy, u, top, bottom) {
   }, null, []);
 }
 const HY = 8.45;
-function whale(g, S, R, sx, sy, u) {
+function whale(g, S, R, sx, sy, u, under) {
   const W = S.world, Q = W.ride; if (!Q || !Q.whale) return;
   const A = ART().s, e = S.time - Q.at, off = Q.off ? S.time - Q.off : 0, up = risen(S), y = Q.off ? DOCK + 6 * ss(off / 0.8) - 10 * ss((off - 0.6) / 1.5) : R.y, sinkA = Q.off ? 1 - ss((off - 0.9) / 1.3) : 1;
   if (sinkA <= 0) return; const seen = Math.max(ss(e / 0.5), W.due != null ? 0.95 : 0) * sinkA, t = S.time + R.stop, v = Math.max(20, S.speed), sl = Q.off ? 0 : clamp(W.vx / v, -1.1, 1.1);
@@ -425,27 +431,41 @@ function whale(g, S, R, sx, sy, u) {
     for (let i = 0; i < n; i++) { const ly = s.y + i * h, dy = ly - HY, z0 = hi(dy), z1 = hi(dy + h); if (which && (Math.max(z0, z1) > 1.2) !== (which > 0)) continue; const x0 = cx(dy), x1 = cx(dy + h), k = (x1 - x0) / h, tall = Math.max(0.12, 1 - (z1 - z0) / h); g.save(); g.transform(1, 0, k, tall, sx(x0), sy(y + dy) - (lift + z0) * u); g.drawImage(s.im, 0, i * ih, s.im.width, Math.min(ih + 1, s.im.height - i * ih), s.x * u, 0, s.w * u, h * u + 0.8 / tall); g.restore(); }
     g.restore();
   };
-  if (arcs) keep(() => { g.save(); g.fillStyle = 'rgba(3,22,40,.34)'; g.beginPath(); const L = [], P = []; for (let dy = -40; dy <= 30; dy += 3) { const z = hi(dy), w = 6.6 * Math.sin(Math.PI * clamp((dy + 42) / 74, 0, 1)) ** 0.7 * ss(z / 5); L.push([cx(dy) + 1.15 * z - w, y + dy + 0.8 * z]); P.unshift([cx(dy) + 1.15 * z + w, y + dy + 0.8 * z]); } for (const [px, py] of [...L, ...P]) g.lineTo(sx(px), sy(py)); g.fill(); g.restore(); }, null, []);
+  if (arcs && !under) shade(g, dy => cx(dy), dy => y + dy, hi, sx, sy, u);
   const beat = Math.sin(t * 2.6), arm = 13, root = 6.2;
-  for (const sd of [1, -1]) at(g, sx(cx(arm - HY)), sy(y + arm - HY + 2) - hi(arm - HY) * u, () => { const z = hi(arm - HY) > 1.2; g.globalAlpha = seen * 0.95; g.rotate(sl * -0.7); g.translate(sd * root * u, 0); g.scale(sd, 1); g.rotate(0.12 + 0.12 * Math.sin(t * 1.5 + 0.6) + 0.22 * sd * sl - (z ? 0.35 : 0)); spr(g, z && A.finA || A.finU, u, 1.02); });
-  at(g, sx(cx(-34 - HY)), sy(y - 34 - HY) - hi(-34 - HY) * u, () => { g.globalAlpha = seen; g.rotate(clamp((cx(-34 - HY) - cx(-26 - HY)) * 0.12, -0.6, 0.6)); g.scale(1, 0.72 + 0.28 * beat); spr(g, hi(-34 - HY) > 1.2 && A.flA || A.flU, u, 1.02); });
-  slices(A.whU, seen, 0, arcs ? -1 : 0); if (arcs) slices(A.whA || A.whD, seen, 0, 1);
+  if (under !== hi(arm - HY) > 1.2) for (const sd of [1, -1]) at(g, sx(cx(arm - HY)), sy(y + arm - HY + 2) - hi(arm - HY) * u, () => { const z = hi(arm - HY) > 1.2; g.globalAlpha = seen * 0.95; g.rotate(sl * -0.7); g.translate(sd * root * u, 0); g.scale(sd, 1); g.rotate(0.12 + 0.12 * Math.sin(t * 1.5 + 0.6) + 0.22 * sd * sl - (z ? 0.35 : 0)); spr(g, z && A.finA || A.finU, u, 1.02); });
+  if (under !== hi(-34 - HY) > 1.2) at(g, sx(cx(-34 - HY)), sy(y - 34 - HY) - hi(-34 - HY) * u, () => { g.globalAlpha = seen; g.rotate(clamp((cx(-34 - HY) - cx(-26 - HY)) * 0.12, -0.6, 0.6)); g.scale(1, 0.72 + 0.28 * beat); spr(g, hi(-34 - HY) > 1.2 && A.flA || A.flU, u, 1.02); });
+  R.body = Q.off ? null : { y, cx, hi, nose: 27, tail: -40, wide: 8, soft: 30 };
+  if (under) { slices(A.whU, seen, 0, arcs ? -1 : 0); return; }
+  if (arcs) slices(A.whA || A.whD, seen, 0, 1);
   if (up > 0) {
     slices(A.whD, up, up * 0.8, arcs ? -1 : 0);
     keep(() => {
       g.save(); g.strokeStyle = '#f2fdff'; g.lineCap = 'round';
       g.fillStyle = '#f2fdff'; for (const sd of [-1, 1]) for (let i = 0; i < 46; i++) { const h = hash(i * 3.1 + sd), h2 = hash(i * 7.7 + sd), q = ((i / 46 - t * 0.35 * (0.6 + 0.4 * h)) % 1 + 1) % 1, dy = 28 - 47 * q, w = 7.2 * Math.sin(Math.PI * clamp(0.12 + 0.8 * (1 - q), 0, 1)) ** 0.6, x = cx(dy) + sd * (w + 1.7 * h2 * (0.4 + q)); if (hi(dy) > 1.2) continue; g.globalAlpha = up * sinkA * (0.35 + 0.6 * h) * Math.min(1, (1 - q) * 4); g.beginPath(); g.ellipse(sx(x), sy(y + dy), (0.4 + 0.8 * h2) * u, (0.5 + 1.1 * h) * u, sd * -0.2, 0, 6.283); g.fill(); }
-      for (const sd of [-1, 1]) { g.beginPath(); for (let i = 0; i <= 14; i++) { const dy = 22 - i * 7, x = cx(dy) + sd * (5 + i * 1.75); if (i) g.lineTo(sx(x), sy(y + dy)); else g.moveTo(sx(x), sy(y + dy)); } g.globalAlpha = 0.32 * up * sinkA; g.lineWidth = 0.7 * u; g.stroke(); }
+      g.lineCap = 'butt'; g.lineWidth = 0.7 * u;
+      for (const sd of [-1, 1]) for (let i = 0; i < 42; i++) { const at_ = k => { const dy = 22 - k * 98 / 42; return [cx(dy) + sd * (5 + k * 24.5 / 42), dy]; }, [xa, da] = at_(i), [xb, db] = at_(i + 1), a = 0.32 * up * sinkA * (1 - ss((hi(da) - 0.2) / 2.5)) * ss(i / 6); if (a <= 0.01) continue; g.globalAlpha = a; g.beginPath(); g.moveTo(sx(xa), sy(y + da)); g.lineTo(sx(xb), sy(y + db)); g.stroke(); }
+      g.lineCap = 'round';
       if (arcs) for (const [y0, len] of Q.arcs) for (const [ey, k0] of [[y0, 0.7], [y0 + len, 1.15]]) { const dy = ey - y, k = k0 * ss((30 - dy) / 6) * ss((dy + 46) / 14); if (k <= 0.02) continue; for (let i = 0; i < 110; i++) { const h = hash(i * 3.7 + R.n * 0.31), h2 = hash(i * 9.1 + R.n * 0.17), a = i * 2.4, rr = (3 + 11 * h) * k; const px = sx(cx(dy) + rr * Math.cos(a)), py = sy(ey + rr * 0.55 * Math.sin(a) - 7 * h2 * k * (1 - h)), M = mist(); if (M && i % 3) { const r = (1.6 + 3 * h2) * u; g.globalAlpha = 0.6 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.drawImage(M, px - r, py - r * 0.8, r * 2, r * 1.6); } else { g.globalAlpha = 0.9 * (1 - h * 0.6) * Math.min(1, k * 1.5); g.beginPath(); g.ellipse(px, py, (0.25 + 0.7 * h2) * u, (0.22 + 0.5 * h2) * u, 0, 0, 6.283); g.fill(); } } }
       g.restore();
     }, null, []);
   }
 }
+function shade(g, cx, cy, hi, sx, sy, u) {
+  const spot = (dy, w) => { const z = hi(dy); return [sx(cx(dy) + 1.15 * z + w), sy(cy(dy) + 0.8 * z)]; }, L = [], P = [], n = 30;
+  for (let i = 0; i <= n; i++) { const q = i / n, dy = -42 + 73.5 * q, w = 6.6 * Math.min(1, 1.9 * q) ** 0.8 * Math.sqrt(Math.max(0, 1 - Math.max(0, (q - 0.8) / 0.2) ** 2)) * ss(hi(dy) / 5); L.push(spot(dy, -w)); P.unshift(spot(dy, w)); }
+  keep(() => {
+    g.save(); g.fillStyle = 'rgba(3,22,40,.34)'; g.beginPath(); for (const q of [...L, ...P]) g.lineTo(...q); g.closePath();
+    const arm = 13 - HY, k = ss(hi(arm) / 5); if (k > 0.05) for (const sd of [1, -1]) { const [x, y] = spot(arm, sd * 13); g.moveTo(x + 9 * k * u, y); g.ellipse(x, y, 9 * k * u, 1.9 * k * u, 0, 0, 6.283); }
+    g.fill(); g.restore();
+  }, null, []);
+}
 let GHOSTLY = null; const LIGHT = new Map();
 const pale = s => { let c = LIGHT.get(s); if (!c) { const im = Object.assign(document.createElement('canvas'), { width: s.im.width, height: s.im.height }), x = im.getContext('2d'); x.drawImage(s.im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(206,244,255,.72)'; x.fillRect(0, 0, im.width, im.height); LIGHT.set(s, c = { ...s, im }); } return c; };
 function spirit(g, S, p, sx, sy, u) {
   const G = p && p.of, w = G && G.w; if (!w || !w.whale || p.show <= 0.01 || p.y < w.y || typeof document === 'undefined') return; const A = ART().s; if (!A.whU || !A.finU || !A.flU) return;
-  const k = 0.42 * p.show * ss((p.y - w.y) / 30) * (1 - ss((p.y - DOCK) / 26)), y = Math.min(p.y, DOCK); if (k <= 0.01) return;
+  const Q = S.world.ride, mine = (Q ? Q.whale : rising(S) > 0) ? ss((Math.hypot((p.x - S.x) / 26, (p.y - S.y) / 78) - 0.92) / 0.25) : 1;
+  const k = 0.42 * mine * p.show * ss((p.y - w.y) / 30) * (1 - ss((p.y - DOCK) / 26)), y = Math.min(p.y, DOCK); if (k <= 0.01) return;
   let i = G.y.length - 1; while (i > 0 && G.y[i] > y) i--; let j = i;
   const way = dy => { const q = y + dy; while (j > 0 && G.y[j] > q) j--; while (j < G.y.length - 2 && G.y[j + 1] <= q) j++; const d = G.y[j + 1] - G.y[j]; return d > 0 ? lerp(G.x[j], G.x[j + 1], clamp((q - G.y[j]) / d, 0, 1)) : G.x[j]; }, cx = dy => way(clamp(dy, -60, 12)) - p.x;
   const z = 1.6 * u, X = 34, Y0 = 62, H = 104, C = GHOSTLY || (GHOSTLY = document.createElement('canvas')), cw = Math.ceil(2 * X * z), ch = Math.ceil(H * z); if (C.width !== cw || C.height !== ch) { C.width = cw; C.height = ch; } const c = C.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.translate(X * z, Y0 * z); smooth(c);
@@ -499,7 +519,7 @@ function lightWay(g, S, R, sx, sy, u, asked) {
 }
 const ASIDE = 22;
 export function ground(g, S, o, top, bottom, sx, sy, u) {
-  const R = runOf(S, o), A = ART(), M = A.M; R.x = o.x; R.y = o.y; HUSH = !o.live; see(S, R);
+  const R = runOf(S, o, true), A = ART(), M = A.M; R.x = o.x; R.y = o.y; HUSH = !o.live; see(S, R);
   if (bottom > 800) {
     g.save(); smooth(g);
     for (let i = Math.max(0, Math.floor((top - M.y0) / M.strip)); i < M.n; i++) {
@@ -509,11 +529,15 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
     }
     g.restore();
   }
+  {
+    const im = A.g[M.n - 1], end = im ? M.y0 + (M.n - 1) * M.strip + im.height / M.p : 1e9, H = Math.min(60, bottom - end + 1);
+    if (H > 0) { g.save(); smooth(g); g.translate(sx(M.x0), sy(end) - 0.4); g.scale(1, -1); g.drawImage(im, 0, im.height - H * M.p, im.width, H * M.p, 0, -H * u, im.width / M.p * u, H * u); g.restore(); }
+  }
   moreGround(g, S, R, A, sx, sy, u, top, bottom);
   streams(g, S, R, sx, sy, u, top, bottom); if (o.live) oldLine(g, R, sx, sy, u, top, bottom);
   water(g, S, R, sx, sy, u, top, bottom); silver(g, S, R, sx, sy, u, top, bottom); moreSea(g, S, R, A, sx, sy, u, top, bottom); breathNet(g, S, R, sx, sy, u); wake(g, S, R, sx, sy, u);
-  friendsSea(g, S, R, A.s, sx, sy, u, top, bottom, false); moreIce(g, S, R, A, sx, sy, u, top, bottom);
-  floes(g, S, R, sx, sy, u, top, bottom); lightWay(g, S, R, sx, sy, u, !!o.line); if (o.live) oldSinks(g, R, sx, sy, u, top, bottom); friendsSea(g, S, R, A.s, sx, sy, u, top, bottom, true); spirit(g, S, o.ghost, sx, sy, u); whale(g, S, R, sx, sy, u); pan(g, S, R, sx, sy, u);
+  friendsSea(g, S, R, A.s, sx, sy, u, top, bottom, false); R.body = S.world.ride && !S.world.ride.whale && !S.world.ride.off ? { y: R.y, cx: dy => (dy < 0 ? pathX(R, R.y + dy) : R.x), hi: () => arc(S), nose: 14, tail: -18, wide: 9.5, soft: 16 } : null; whale(g, S, R, sx, sy, u, true); moreIce(g, S, R, A, sx, sy, u, top, bottom);
+  floes(g, S, R, sx, sy, u, top, bottom); lightWay(g, S, R, sx, sy, u, !!o.line); if (o.live) oldSinks(g, R, sx, sy, u, top, bottom); friendsSea(g, S, R, A.s, sx, sy, u, top, bottom, true); spirit(g, S, o.ghost, sx, sy, u); whale(g, S, R, sx, sy, u, false); pan(g, S, R, sx, sy, u);
 }
 function streams(g, S, R, sx, sy, u, top, bottom) {
   if (bottom < 380 || top > 1040) return; const t = R.now;
@@ -532,12 +556,28 @@ function oldSinks(g, R, sx, sy, u, top, bottom) {
   keep(() => { g.save(); g.strokeStyle = '#ffe2b0'; g.lineWidth = 0.35 * u; for (const [x, y] of L) if (y > top - 8 && y < bottom + 8) for (let i = 0; i < 3; i++) { const q = ((R.now * 0.35 + i / 3) % 1); g.globalAlpha = 0.6 * (1 - q); g.beginPath(); g.ellipse(sx(x), sy(y), (1 + 7 * q) * u, (0.6 + 4 * q) * u, 0, 0, 6.283); g.stroke(); } g.restore(); }, null, []);
 }
 
-const perch = (i, j, C = CROWDS) => [C[i][0] + (hash(i * 9 + j * 3.1) - 0.5) * 13, C[i][1] + (hash(i * 5 + j * 7.7) - 0.5) * 13];
+const STAND = [];
+export const perch = (i, j) => {
+  if (!STAND[i]) {
+    const [x0, y0, n] = CROWDS[i], L = STAND[i] = [], free = (x, y) => x > 4 && x < 96 && [0.25, 0.5, 0.75].every(q => land(lerp(x0, x, q), lerp(y0, y, q)) !== 'r') && [[0, 0], [2.4, 0], [-2.4, 0], [0, 2], [0, -2]].every(([a, b]) => land(x + a, y + b) === '.') && !LAYOUT.trees.some(([a, b]) => Math.hypot(a - x, b - y) < 4.5) && !LAYOUT.rills.some(L => y > L[0][1] - 3 && y < L[L.length - 1][1] + 3 && Math.abs(along(L, y) - x) < 4);
+    for (const [gap, way] of [[4.8, 6.5], [4.4, 5], [3.6, 0]]) for (let k = 0; k < 170 && L.length < n; k++) { const a = k * 2.4 + i * 1.7, r = 1.15 * Math.sqrt(k + 0.5), x = x0 + r * 1.15 * Math.cos(a), y = y0 + r * Math.sin(a); if (free(x, y) && Math.abs(x - along(LAYOUT.safe, y)) >= way && L.every(([a, b]) => Math.hypot(a - x, b - y) >= gap)) L.push([x, y]); }
+    while (L.length < n) L.push([x0 + 2.2 * (L.length - n / 2), y0]);
+  }
+  return STAND[i][j];
+};
 const CLIFF = [[10, 1061], [14, 1062], [12, 1058], [19, 1056], [21.5, 1057], [84, 1062], [88, 1063], [86, 1059], [78, 1052], [80.5, 1053]];
 function upPuffins(R, i, when = R.t) {
-  const n = i === 9 ? CLIFF.length : CROWDS[i][2];
-  for (let j = 0; j < n; j++) { const [x, y] = i === 9 ? CLIFF[j] : perch(i, j), h = hash(i * 13 + j * 5.7), h2 = hash(i * 3 + j * 11.3); R.birds.push({ x, y, at: when + 0.05 * j * (i === 9 ? 1.6 : 1), ox: (h - 0.5) * 74, oy: 14 + 62 * h2, k: 0.95 + 0.25 * h, ph: h2 * 6.28, off: 4.2 + 3.4 * h, sd: h < 0.5 ? -1 : 1, id: i * 7 + j, f: i !== 9 && j < 3 ? [i, j] : null }); }
+  if (R['up' + i] != null) return; const n = i === 9 ? CLIFF.length : CROWDS[i][2];
+  for (let j = 0; j < n; j++) { const [x, y] = i === 9 ? CLIFF[j] : perch(i, j), h = hash(i * 13 + j * 5.7), h2 = hash(i * 3 + j * 11.3), wait = i === 9 ? 0.08 * j : clamp((y - CROWDS[i][1] + 7) * 0.012, 0, 0.17) + 0.05 * h2; R.birds.push({ x, y, at: when + wait, ox: (h - 0.5) * 74, oy: 14 + 62 * h2, k: 0.95 + 0.25 * h, ph: h2 * 6.28, off: 4.2 + 3.4 * h, sd: h < 0.5 ? -1 : 1, id: i * 7 + j, f: i !== 9 && j < 3 ? [i, j] : null }); }
   R['up' + i] = when;
+}
+export function clear(b, x, y, S, R, q = 1, keepTo = 0) {
+  const dx = x - R.x, side = keepTo || (dx < 0 ? -1 : 1); if (b.s == null) { b.s = b.m = side; b.o = 0; }
+  const py = y + 66 * ss(b.o) * q, dy = py - (R.y - carried(S) - 4), free = dy > 36 || dy < -28, wrong = side !== b.s && Math.abs(dx) > 3; if (wrong && free) b.s = side;
+  b.m += clamp(b.s - b.m, -4 * R.dt, 4 * R.dt); b.o = clamp(b.o + (wrong || Math.abs(b.m - b.s) > 0.1 ? 1.5 : -0.6) * R.dt, 0, 1);
+  const k = q * Math.max(dy > 0 ? 1 - ss((dy - 14) / 24) : 1 - ss((-dy - 16) / 14), dy > 0 ? 0.62 * (1 - ss((dy - 64) / 24)) : 0), n = 11 * k;
+  const to = lerp(x, R.x + b.m * (n + Math.abs(dx) * Math.max(0.4, 1 - n / 45)), ss(k / 0.35));
+  b.w = b.w == null ? to : b.w + clamp(to - b.w, -150 * R.dt, 150 * R.dt); return [b.w, py];
 }
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = ART().s, out = [], T = LAYOUT.trees, live = !o.calm, t = R.now;
@@ -608,24 +648,28 @@ function kelp(g, S, R, sx, sy, u) {
   at(g, sx(hx), sy(hy), () => { g.rotate(fly * 3); g.globalAlpha = 1 - fly; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = -2.6 + i * 1.02, s = Math.sin(R.t * 9 + i); g.strokeStyle = i % 2 ? '#5d6f1e' : '#83902f'; g.lineWidth = 0.75 * u; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(a) * 1.8 * u, (Math.sin(a) * 1.2 - 0.6) * u, (Math.cos(a) * 3 + 0.3 * s) * u, (Math.sin(a) * 1.4 + 1.5) * u); g.stroke(); } g.fillStyle = '#6b7a26'; g.beginPath(); g.ellipse(0, 0, 1.7 * u, 1 * u, 0, 0, 6.283); g.fill(); });
 }
 function gulls(g, S, R, sx, sy, u, top, bottom) {
-  const A = ART().s, t = R.now;
+  const A = ART().s, t = R.now, M = R.gulls || (R.gulls = {});
   LAYOUT.shoals.forEach(([x, y], j) => { if (y < top - 60 || y > bottom + 60 || (!S.world.ride && y < LAYOUT.rise - 60)) return; const e = R.hits[j] == null ? 0 : R.t - R.hits[j];
-    for (let i = 0; i < 4; i++) { const a = i * 1.571 + t * (0.75 + 0.1 * i) + j, r = 15 + 4 * Math.sin(i * 5 + j) + 46 * e, px = x + r * Math.cos(a), py = y - 15 - 5 * i + r * 0.5 * Math.sin(a) - 22 * e, f = !e && Math.sin(t * 1.3 + i * 2) > 0.2 ? 3 : t * 22 + i * 5; if (py < top - 12 || py > bottom + 8) continue; at(g, sx(px), sy(py), () => { g.rotate(Math.PI + Math.atan2(0.5 * Math.cos(a), -Math.sin(a)) - Math.PI / 2 + Math.PI); g.globalAlpha = clamp(1.6 - e, 0, 1); pose(g, A, 'gulF', f, u, 1.05); }); } });
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + t * (0.75 + 0.1 * i) + j, r = 15 + 4 * Math.sin(i * 5 + j) + 46 * e, [px, py] = clear(M[j * 4 + i] || (M[j * 4 + i] = {}), x + r * Math.cos(a), y - 15 - 5 * i + r * 0.5 * Math.sin(a) - 22 * e, S, R, 1, i % 2 ? 1 : -1), f = !e && Math.sin(t * 1.3 + i * 2) > 0.2 ? 3 : t * 22 + i * 5; if (py < top - 12 || py > bottom + 8) continue; at(g, sx(px), sy(py), () => { g.rotate(Math.PI + Math.atan2(0.5 * Math.cos(a), -Math.sin(a)) - Math.PI / 2 + Math.PI); g.globalAlpha = clamp(1.6 - e, 0, 1); pose(g, A, 'gulF', f, u, 1.05); }); } });
 }
-function flock(g, S, R, A, b, e, sx, sy, u, top, bottom) {
+export function flock(S, R, b, e) {
   const [i, j] = b.f, up = ss(e / 1.3), side = ss((e - 1.5 - 0.2 * j) / 1.5), h = hash(b.id * 3.1), [px, py] = railOf(i, j); if (R.y > 2368 + j * 5 + i * 3 && !b.down) b.down = R.t;
   const w = 1.4 * Math.sin(e * 1.9 + b.ph), k = i * 3 + j, sd = k % 2 ? 1 : -1, n = k >> 1, lane = lerp(R.x + sd * 15, sd > 0 ? 101 : -1, (n + 0.3 + 0.5 * h) / 8.5), fx = lerp(lerp(50, R.x, 0.5) + b.ox, lane, side) + 1.6 * w, fy = R.y + lerp(b.oy, -24 + 60 * ((n * 0.618 + 0.3 * (k % 2)) % 1), side) + w, d = b.down ? ss((R.t - b.down) / 1.25) : 0;
-  if (!b.down) { b.lx = fx; b.ly = fy; } const x = lerp(lerp(b.x, fx, up), px, d), y = lerp(lerp(b.y, fy, up), py - 1.6, d) - 9 * Math.sin(Math.PI * Math.min(1, e / 1.3)) - 5 * Math.sin(Math.PI * d); if (y > bottom + 10 || y < top - 10) return;
-  if (d >= 1) { at(g, sx(px), sy(py - 1.6), () => puffin(g, A, b.id, R.now, u, 0.95)); return; }
-  birdShade(g, sx(x + 4 * up * (1 - d)), sy(y + 9 * up * (1 - d)), u, b.k); at(g, sx(x), sy(y), () => { g.rotate(-0.13 * Math.cos(e * 1.9 + b.ph) * (1 - d)); smooth(g); bird(g, A, e, b.id, u, b.k * (1 + 0.15 * up * (1 - d))); });
+  if (!b.down) { b.lx = fx; b.ly = fy; } if (d >= 1) return { b, x: px, y: py - 1.6, sat: 0.95 };
+  const [x, y] = clear(b, lerp(lerp(b.x, fx, up), px, d), lerp(lerp(b.y, fy, up), py - 1.6, d) - 9 * Math.sin(Math.PI * Math.min(1, e / 1.3)) - 5 * Math.sin(Math.PI * d), S, R, ss(e / 0.25) * (1 - d));
+  return { b, e, x, y, up: up * (1 - d), turn: -0.13 * Math.cos(e * 1.9 + b.ph) * (1 - d) };
+}
+function stray(S, R, b, e) {
+  const q = ss(e / 1.3), away = Math.max(0, e - b.off), [x, y] = clear(b, lerp(b.x, lerp(50, R.x, 0.5) + b.ox + 2 * Math.sin(e * 2 + b.ph), q) + b.sd * away * away * 15, lerp(b.y, R.y + b.oy, q) - 9 * Math.sin(Math.PI * Math.min(1, e / 1.3)) + away * 26, S, R, ss(e / 0.25));
+  return x < -12 || x > 112 ? null : { b, e, x, y, up: q, turn: -b.sd * Math.min(0.9, away * 0.5) - 0.16 * Math.cos(e * 2 + b.ph) };
 }
 function puffinsFly(g, S, R, sx, sy, u, top, bottom) {
   const A = ART().s, B = R.birds; if (!B.length) return;
-  for (const b of B) {
-    const e = R.t - b.at; if (e < 0) { at(g, sx(b.x), sy(b.y), () => puffin(g, A, b.id, R.now, u, 1.1, 1)); continue; }
-    if (b.f) { flock(g, S, R, A, b, e, sx, sy, u, top, bottom); continue; }
-    const q = ss(e / 1.3), away = Math.max(0, e - b.off), x = lerp(b.x, lerp(50, R.x, 0.5) + b.ox + 2 * Math.sin(e * 2 + b.ph), q) + b.sd * away * away * 15, y = lerp(b.y, R.y + b.oy, q) - 9 * Math.sin(Math.PI * Math.min(1, e / 1.3)) + away * 26; if (x < -12 || x > 112 || y > bottom + 10 || y < top - 10) continue;
-    birdShade(g, sx(x + 4 * q), sy(y + 9 * q), u, b.k); at(g, sx(x), sy(y), () => { g.rotate(-b.sd * Math.min(0.9, away * 0.5) - 0.16 * Math.cos(e * 2 + b.ph)); smooth(g); bird(g, A, e, b.id, u, b.k * (1 + 0.15 * q)); });
+  const L = B.map(b => { const e = R.t - b.at; return e < 0 ? { b, x: b.x, y: b.y, sat: 1.1, wary: 1 } : b.f ? flock(S, R, b, e) : stray(S, R, b, e); }).filter(q => q);
+  for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const p = L[i], q = L[j]; if (p.sat || q.sat) continue; const dx = Math.abs(p.x - q.x), dy = p.y - q.y; if (dx > 7 || Math.abs(dy) > 6) continue; const k = 0.5 * (6 - Math.abs(dy)) * (1 - ss((dx - 4) / 3)) * Math.min(1, p.e, q.e) * (dy < 0 ? -1 : 1); p.y += k; q.y -= k; }
+  for (const { b, x, y, e, sat, wary, up, turn } of L) {
+    if (y > bottom + 10 || y < top - 10) continue; if (sat) { at(g, sx(x), sy(y), () => puffin(g, A, b.id, R.now, u, sat, wary)); continue; }
+    birdShade(g, sx(x + 4 * up), sy(y + 9 * up), u, b.k); at(g, sx(x), sy(y), () => { g.rotate(turn); smooth(g); bird(g, A, e, b.id, u, b.k * (1 + 0.15 * up)); });
   }
   while (B.length && !B[0].f && R.t - B[0].at > 12) B.shift();
   if (SEA.silly === 2 && S.world.puffed !== false && B.length + (R.rider || 0) && S.world.st !== 'snow' && S.world.st !== 'sunk') { R.rider = 1; at(g, sx(R.x), sy(R.y - 9.4 - carried(S)), () => puffin(g, A, 99, R.now, u, 0.9)); }

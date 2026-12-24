@@ -127,7 +127,7 @@ export const crestY = (k, x, S) => { const b = CRESTS[k], t = S.time - (S.world.
 const iceEnd = (F, x) => F[1] + F[3] * Math.sqrt(Math.max(0.05, 0.92 - ((x - F[0]) / F[2]) ** 2));
 const crestIn = (S, W) => { for (let k = W.crest; k < CRESTS.length; k++) { const d = crestY(k, W.x + W.vx * 0.05, S) - W.y; if (d > -9) return { k, d }; } return null; };
 function skip(S, W, what) {
-  if (what === 'ice') { const d = iceEnd(LAYOUT.floes[W.ice[0]], W.x) - W.y, q = d < 14 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 14 : 8)); up(S, q === 2 ? 0.86 : 0.78, q, true); W.fl = -1; W.ice = null; aimed(S, W.hop.line, W.x, W.y, W.v); call(W, q); good(S, W, q, 'ice'); return; }
+  if (what === 'ice') { const d = iceEnd(LAYOUT.floes[W.ice[0]], W.x) - W.y, q = d < 14 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 14 : 8)); up(S, q === 2 ? 0.86 : 0.78, q, true); W.hop.ice = true; W.fl = -1; W.ice = null; aimed(S, W.hop.line, W.x, W.y, W.v); call(W, q); good(S, W, q, 'ice'); return; }
   const C = crestIn(S, W); if (what !== 'swell' || !C || C.d > 32) return;
   const q = Math.abs(C.d - 5) < 7 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 13 : 7)); W.crest = Math.max(W.crest, C.k + 1); up(S, q === 2 ? 0.68 : 0.6, q, true); aimed(S, W.hop.line, W.x, W.y, W.v); call(W, q); good(S, W, q, 'swell');
 }

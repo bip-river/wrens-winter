@@ -82,7 +82,7 @@ const HARBOR = 2300;
 export function friendsStep(S, R, { spray, ring, snd, live }) {
   const W = S.world, F = R.fr || (R.fr = { in: {}, home: kept(), birds: [] }), t = R.t, dt = R.dt;
   for (const [id, at] of Object.entries(W.fr)) if (!F.in[id] && S.time >= at) {
-    const f = FRIENDS.find(q => q.id === id), [x, y] = friendAt(f, R.y); F.in[id] = { f, at, C: [] }; const late = S.time - at > 0.6;
+    const f = FRIENDS.find(q => q.id === id), [x0, y] = friendAt(f, R.y), x = x0 + (f.kind === 'lion' && R.drift ? R.drift(f.n) : 0); F.in[id] = { f, at, C: [] }; const late = S.time - at > 0.6;
     if (f.kind === 'lion') { const c = beast('lion', f.n + 1, x, y); c.wait = late ? 0 : 0.34; c.side = Math.sign(x - R.x) || 1; F.in[id].C.push(c); }
     if (f.kind === 'pod') for (let i = 0; i < 3; i++) { const c = (F.pod || [])[i] || beast('dolphin', 20 + i, x + (i - 1) * 7, y - 6 * (i % 2), 1 - 0.12 * (i === 2)); F.in[id].C.push(c); }
     if (f.kind === 'calf') { const c = F.calf || beast('calf', 50, x, y); c.side = Math.sign(x - R.x) || 1; F.in[id].C.push(c); }
@@ -92,7 +92,7 @@ export function friendsStep(S, R, { spray, ring, snd, live }) {
   for (const q of Object.values(F.in)) q.C.forEach((c, i) => {
     if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { c.vx = -c.side * 14; c.vy = 34; c.L = [c.y - 1, 24, 6]; if (live) snd(() => play('splash1', { gain: 0.4, rate: 1.3, delay: 0.5 })); } return; }
     const whale = W.st === 'ride' && W.ride.whale, v = Math.max(24, S.speed); let tx, ty;
-    if (c.kind === 'lion') { const s = slot++; c.sd = c.sd || (s % 2 ? -(R.sd0 || 1) : (R.sd0 = R.sd0 || c.side)); tx = R.x + c.sd * (whale ? 17 + 3 * (s >> 1) : 13 + 4 * (s >> 1)) + 2 * Math.sin(t * 0.9 + c.id); ty = R.y + (whale ? 17 - 16 * (s >> 1) : 3 - 9 * (s >> 1)) + 4 * Math.sin(t * 0.7 + c.id * 2); }
+    if (c.kind === 'lion') { const s = slot++; c.sd = c.sd || (s % 2 ? -(R.sd0 || 1) : (R.sd0 = R.sd0 || c.side)); const edge = R.x + c.sd * 20, sd = edge > 100 || edge < 0 ? -c.sd : c.sd, round = (c.x - R.x) * sd < 8; tx = R.x + sd * (whale || W.ride ? 17 + 3 * (s >> 1) : (W.st === 'sunk' ? 18 : 13) + 4 * (s >> 1)) + 2 * Math.sin(t * 0.9 + c.id); ty = R.y + (whale ? 17 - 16 * (s >> 1) : 3 - 9 * (s >> 1)) + 4 * Math.sin(t * 0.7 + c.id * 2) - (round ? 26 : 0); }
     else if (c.kind === 'calf') { tx = R.x + c.side * 21 + 2 * Math.sin(t * 0.6); ty = R.y - 9 + 5 * Math.sin(t * 0.5); breathe(R, c, t); }
     else { tx = R.x + (i - 1) * 9.5 + (W.vx || 0) * 0.3 + 1.6 * Math.sin(t * 1.3 + i * 2); ty = R.y + (whale ? 39 : 24) + 7 * Math.sin(t * 0.8 + i * 2.1); }
     if (home) { const b = c.kind === 'lion' ? BERTH[q.f.n] : c.kind === 'calf' ? [70 + 3 * Math.sin(t * 0.4), 2392 + 4 * Math.sin(t * 0.33)] : [18 + i * 10, 2372 + 6 * i]; tx = b[0]; ty = b[1] - (c.kind === 'lion' ? 6 : 0); c.home = c.home || t; }

@@ -254,9 +254,9 @@ export function drawRibbonScreen(g, u, S, SX, SY) {
 export function drawTail(g, u, S, o, sx, sy) {
   const C = S.collect;
   if (!C || C.held <= 0 || S.down > 0 || S.ended) return;
-  const tr = o.trail || [];
+  const tr = o.way || o.trail || [];
   const cap = COLLECT.open || 25, one = COLLECT_LOOK.look === 'one';
-  const t = S.time || 0, n = one ? Math.min(5, 1 + Math.floor(C.held * 5 / (cap + 1))) : Math.min(5, 1 + Math.floor(C.held / 3)), L = (o.long || 1) * (one ? 4 + Math.min(C.held, cap) / cap * 19 : 4 + Math.min(C.held, 24) * 0.75);
+  const t = S.time || 0, n = one ? Math.min(5, 1 + Math.floor(C.held * 5 / (cap + 1))) : Math.min(5, 1 + Math.floor(C.held / 3)), L = (o.long || 1) * (1 - 0.85 * (o.deep || 0)) * (one ? 4 + Math.min(C.held, cap) / cap * 19 : 4 + Math.min(C.held, 24) * 0.75);
   const armed = one && S.mode === 'open' && !S.free && COLLECT.shield && C.held >= COLLECT.shield;
   const pts = [{ x: o.x, y: o.y - 0.9 }];
   for (let i = tr.length - 1; i >= 0 && pts.length < 40; i--) { const p = tr[i]; if (p.gap) break; if (p.y < o.y - 0.9) pts.push({ x: p.x, y: p.y }); }

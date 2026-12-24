@@ -1034,6 +1034,12 @@ export function flipWords(g) {
   g.flipWords = f;
   return f;
 }
+export function heldUp(S, x) {
+  const ride = S.air > 0 && S.world ? WD.up(S) : 0, over = S.air > 0 ? roofFly(S) || ride : S.world ? WD.carried(S) : 0, held = S.world ? WD.stance(S) : null;
+  const near = (ride && !WD.carried(S)) || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, x, S.y) + 0.7 * bankLift(S, x, S.y));
+  return { over, near, held, tip: (held && held.tip) || 0, q: near ? 1 + 0.011 * near : 1 };
+}
+export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.tip) g.rotate(H.tip); if (H.near) g.scale(H.q, H.q); }
 export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
@@ -1161,7 +1167,7 @@ export function drawScene(g, view, S, o) {
   const lay = p => { const d = lies(p.x, p.y); return d ? { ...p, y: p.y + d, low: d } : p; };
   if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies);
   const low = shaped ? { ...o, y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)), trail: (o.trail || []).map(lay) } : o;
-  const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], long: 1.9 } : low;
+  const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, y: o.y } : low;
   N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, setoffOn() && (S.mode !== 'open' || opensOn()) ? 0 : null);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) { drawTrench(g, u, S, o.trail, o, sx, sy, top); drawPlumes(g, u, S, sx, sy); }
   for (const q of S.pipes && S.pipes.length ? S.gates : []) if (q.pipe && q.y > top - 20 && q.y < bottom + 20) {
@@ -1285,9 +1291,14 @@ export function drawScene(g, view, S, o) {
     const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
     for (const v of collectThings(S, sx, sy, u, top, bottom, wind)) things.push(v);
     if (!o.calm) {
-      const up = S.world && S.air > 0 ? WD.up(S) : 0, on = up ? WD.over(S) : 0;
-      things.push({ y: o.y + on - 0.02, real: gg => { if (up) gg.translate(0, -up * u); drawTail(gg, u, S, bodyOn() && !lofty ? { ...worn, tie: motionOf(S).tie } : worn, sx, sy); } });
-      things.push({ y: o.y + on + 0.02, real: gg => { if (up) gg.translate(0, -up * u); drawPops(gg, u, S, sx, sy); drawTies(gg, u, S, worn, sx, sy); } });
+      const on = S.world ? WD.over(S) : 0, H = S.world ? heldUp(S, o.x) : null, M = motionOf(S), body = bodyOn() && !lofty, hop = body && S.air > 0 && M.tie && M.aloft ? { x: M.aloft.x - M.tie.x, y: M.aloft.y - M.tie.y } : null;
+      const far = (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * wv.e : far);
+      const withHer = gg => { if (H) { gg.translate(sx(o.x), sy(o.y)); raise(gg, uk, H); WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
+      const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
+      if (!under) {
+        things.push({ y: o.y + on - 0.02, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
+        things.push({ y: o.y + on + 0.02, real: gg => { withHer(gg); drawPops(gg, u, S, sx, sy); drawTies(gg, u, S, worn, sx, sy); } });
+      }
     }
   }
   if (herd) for (const v of herdThings(S, u, dpr, sx, sy, top, bottom)) things.push({ y: v.y, real: v.draw });
@@ -1423,7 +1434,7 @@ export function drawScene(g, view, S, o) {
       if (S.grabAt != null) slushSplat(g, u, S);
       if (S.down === 0 && Math.abs(S.slip || 0) > 1.5 && under(S) === 'ice') iceSpray(g, u, S);
       if (S.started && S.down === 0 && !S.ended && onFlat(S, o.y)) skateCue(g, u, S);
-      const held = S.world ? WD.stance(S) : null;
+      const H = heldUp(S, mx), { over, near, held } = H;
       const air = held ? held.lift : S.air > 0 ? Math.sin(Math.PI * Math.min(1, S.air / (S.flight ? S.flight.air : 0.6))) : Math.max((S.bump || 0) * 0.12, S.down > 0 ? 0 : S.rail ? 0.42 : C.floatAt(S.crests, o.y));
       const motion = skierStep(S, motionOf(S)), pipe = S.pipes && S.pipes.length && !(S.down > 0) ? pipeAt(S) : null;
       if (pipe) { motion.skid = 0; if (!(S.air > 0)) motion.ln += (-Math.sign(S.x - pipe.x) * pipeUp(S) - motion.ln * pipeUp(S)); }
@@ -1432,11 +1443,7 @@ export function drawScene(g, view, S, o) {
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
       g.save(); if (sunk && !sunk.hide) { sunk.clip(g); g.scale(sunk.k, sunk.k); }
       const up = pipeUp(S), piped = S.flight && S.flight.pipe; if (up || piped) { const q = 1 + 0.1 * (piped ? 1 : up); g.scale(q, q); }
-      const ride = S.air > 0 && S.world ? WD.up(S) : 0;
-      const over = S.air > 0 ? roofFly(S) || ride : S.world ? WD.carried(S) : 0, near = ride || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, mx, S.y) + 0.7 * bankLift(S, mx, S.y));
-      if (over) g.translate(0, -over * u);
-      if (held && held.tip) g.rotate(held.tip);
-      if (near) { const q = 1 + 0.011 * near; g.scale(q, q); }
+      raise(g, u, H);
       const land = S.landAt != null ? S.time - S.landAt : 9;
       if (land < 0.3) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }

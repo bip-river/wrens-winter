@@ -74,6 +74,7 @@ export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : 
 export const ownPowder = S => !!S.world && !!of(S).ownPowder;
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null);
+export const deep = part('deep');
 export const wet = part('wet', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
 export const worldInky = part('inky', false), worldRow = part('row', 0);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);

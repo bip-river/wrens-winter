@@ -380,7 +380,7 @@ function streamThings(S, R, out, sx, sy, u, top, bottom) {
     }, null, []) });
   }
 }
-function runOf(S, o) {
+function runOf(S, o, anew) {
   const t = (S.time || 0) + (o && o.stop ? o.stop.t : 0);
   let R = RUNS.get(S);
   if (!R || t < R.t - 0.05) {
@@ -389,14 +389,14 @@ function runOf(S, o) {
     RUNS.set(S, R = { t, dt: 0, lift: new Map(), brush: new Map(), gold: [], path: [], got: W.gold, said: {}, seen: W.ev.length, fallen: [], line: [], sh: [], pops: [] });
     if (W.gold > 0) goldFrom(R, t - 2, S.x, S.y, Math.min(CAP, Math.round(W.gold * PER)), 3, 2, 2);
   }
-  if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n = (R.n || 0) + 1; }
+  if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n = (R.n || 0) + 1; } else if (anew) R.dt = 0;
   R.now = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
   return R;
 }
 const once = (R, k, f) => { if (!R.said[k]) { R.said[k] = true; try { f(); } catch {  } } };
 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
-  const R = runOf(S, o);
+  const R = runOf(S, o, true);
   R.x = o.x; R.y = o.y;
   larchGround(g, S, R, sx, sy, u, top, bottom);
   stagStep(S, R); if (LAYOUT.stag[1] > top - 24 && LAYOUT.stag[1] < bottom + 32) keep(() => stagGround(g, art().s.stagshade, R.stag, R.t, LAYOUT.stag, sx, sy, u), null, []);
@@ -541,12 +541,12 @@ function wingsPose(S, R) {
   return flap(B);
 }
 const LEAN = new WeakMap();
-export const eagleOf = (S, o) => { const R = runOf(S, o); R.x = o.x; R.y = o.y; return wingsPose(S, R); };
+export const eagleOf = (S, o) => { const R = runOf(S, o, true); R.x = o.x; R.y = o.y; return wingsPose(S, R); };
 export const SLIP = { shut: 17, from: 0.28, open: [2, 19], wide: 28, room: 1.2, other: 0.3, quick: 17, slow: 10 };
 let SIZES = null;
 export const boughs = ([, , v, k, slim = 1], z) => { SIZES = SIZES || new Map(PICS.spr.map(p => [p[0], p])); const p = SIZES.get('t' + v), tall = -p[3] * k; return z >= tall ? 0 : (p[4] / 2) * k * slim * clamp((tall - Math.max(0, z)) / (0.62 * tall), 0, 1); };
 function drawIn(B, b, vx, k, dt) {
-  const was = b.was || [B.x, B.y], own = dt > 0 ? [(B.x - was[0]) / dt, (B.y - was[1]) / dt] : b.own || [0, 80]; b.was = [B.x, B.y]; b.own = own;
+  const was = b.was || [B.x, B.y], own = dt > 0 ? [(B.x - was[0]) / dt, (B.y - was[1]) / dt] : b.own || [0, 80]; if (dt > 0 || !b.was) b.was = [B.x, B.y]; b.own = own;
   const want = { [-1]: 0, 1: 0 }, v = vx ?? clamp(own[0], -90, 90), speed = clamp(own[1], 60, 260), y = B.y + LEAP.stand * k, from = SLIP.shut + SLIP.from * speed, half = 49 * k * Math.cos(b.roll), least = 7.4 * k, open = SLIP.open[0] + SLIP.open[1] * k;
   for (const t of LAYOUT.trees) {
     const dy = t[1] - y; if (dy > from || dy < -open - SLIP.wide) continue;

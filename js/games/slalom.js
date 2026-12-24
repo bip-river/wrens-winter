@@ -240,7 +240,7 @@ export default class Slalom {
     this.remix = store.get('opt:slalom:remix', false) === true;
     this.ghostMode = paceMode();
     this.practiceAt = 0;
-    this.trail = [];
+    this.trail = []; this.way = [];
     this.lineTo = 0;
     this.keys = 0;
     this.drag = null;
@@ -464,6 +464,7 @@ export default class Slalom {
       { text: nameOf(S.mode, S.course, S.remix).toUpperCase(), size: 2.6, color: '#ffd54a' },
       { text: statsOf(S.mode, S.course, S.remix).bestTime != null ? `BEST ${fmtRun(statsOf(S.mode, S.course, S.remix).bestTime)}` : 'NO TIME YET', size: 3.4, color: '#ffffff' },
     ] } : null;
+    this.way = [];
     this.trail = S.started || S.practice || (S.mode === 'open' && !opensOn()) ? [] : tracksIn(S, S.gates[0] && S.gates[0].x > S.x ? -1 : 1);
     this.lineTo = 0;
     this.hintSay = null;
@@ -1123,6 +1124,7 @@ export default class Slalom {
       if (setoffOn() && last && last.set && S.y < last.y + STEP_OFF) {  } else if (!last || last.gap || S.y - last.y > 1.4) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });
     }
     while (this.trail.length && this.trail[0].y < S.y - 60) this.trail.shift();
+    { const W = this.way, b = W[W.length - 1]; if (S.down > 0 || (b && (S.y < b.y || Math.hypot(S.x - b.x, S.y - b.y) > 8))) W.length = 0; else if (!b || S.y - b.y > 1.2) { W.push({ x: S.x, y: S.y }); if (W.length > 40) W.shift(); } }
     if (this.tape) while (this.tape.x.length * GHOST_STEP <= S.time) { this.tape.x.push(Math.round(S.x * 10) / 10); this.tape.y.push(Math.round(S.y * 10) / 10); }
     const felt = events.length ? feelsOf(events) : [];
     const met = companyOn(S) && S.started && !S.ended ? companyStep(S, dt).filter(e => (FREE_RIDE.ticks || []).includes(e.tick)) : [];
@@ -1827,7 +1829,7 @@ export default class Slalom {
       else { this.settleAt = null; if (!stop) { this.canvas.style.scale = this.canvas.style.transformOrigin = ''; this.zoomed = false; } }
     }
     const cam = drawScene(this.g, { w: this.w, h: this.h, dpr: this.dpr, unit: this.unit }, S, {
-      x, y, trail: this.trail, stop,
+      x, y, trail: this.trail, way: this.way, stop,
       back: moving && !stop ? Math.max(0, 1 - alpha) / 60 : 0,
       at,
       calm: this.calm, live: true,
