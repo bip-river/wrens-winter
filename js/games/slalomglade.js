@@ -28,7 +28,7 @@ export const heapAt = (y, d) => { const y0 = G.ride.y0; return y < y0 - 28 || y 
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 4);
-  S.world = { kind: 'glade', lip: G.ride.y1, lane: [G.ride.y0, G.ride.y1], rows: [G.lane.y0, G.lane.y1], ev: [], sp: {}, at: {}, row: 0, n: 0, up: 0, tap: askTap('birch', G.ride.y0 - 26, TRUNK.tap), set: 0, hop: 0, on: 0, off: 0, leap: 0, land: 0, heap: 0, bend: 0, lag: 0, lagV: 0, top: 1 };
+  S.world = { kind: 'glade', lip: G.ride.y1, lane: [G.ride.y0, G.ride.y1], rows: [G.lane.y0, G.lane.y1], ev: [], sp: {}, at: {}, row: 0, n: 0, up: 0, tap: askTap('birch', G.ride.y0 - 26, TRUNK.tap), set: 0, hop: 0, on: 0, off: 0, leap: 0, land: 0, heap: 0, bend: 0, lag: 0, lagV: 0, eye: 0, eyeV: 0, top: 1 };
   const pair = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('in', 'In among the birches'); G.in.forEach(pair);
   L.part('lane', 'The birch lane'); pair(G.mouth);
@@ -90,6 +90,7 @@ export function step(S, dt, ev = []) {
     } else if (W.up && !W.on) { W.up = 0; W.lean = 0; if (W.leap && !W.land) { W.land = S.time; push(S, 6, 0.2); say(W, S, 'land', r1(S.x), r1(S.y)); } }
   }
   { const k = W.whip && S.time - W.whip[0] < 0.4 ? W.whip[1] : 0, w = k ? 7 : 2.6; W.lagV += (w * w * (k - W.lag) - 2 * w * W.lagV) * dt; W.lag += W.lagV * dt; }
+  { const w = 13; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
   W.top = W.on ? lerp(1.02, TRUNK.pace, ss((S.y - R.y0) / (R.y1 - R.y0))) : 1;
 }
 

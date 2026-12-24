@@ -1278,7 +1278,7 @@ export function drawScene(g, view, S, o) {
   if (S.bear && S.bear.y > top - 10 && S.bear.y < bottom + 10) things.push({ y: S.bear.y, bear: S.bear });
   for (const F of o.flags || []) if (F.x != null && F.y > top - 4 && F.y < bottom + 12) things.push({ y: F.y, real: gg => drawFlag(gg, u, sx(F.x), sy(F.y), F.t, { e: F.e, whip: F.whip || 0, dark, a: F.a ?? 1, k: 1.2 }) });
   for (const t of S.obs) if (!t.edge && t.kind !== 'block' && t.y > top - 6 && t.y < bottom + 12) things.push({ y: (t.bend && S.time - t.bend.at < 0.7) || (S.down > 0 && S.fall && S.fall.o === t) ? Math.min(t.y, o.y - 0.02) : t.y, t });
-  for (const gate of S.gates) if (gate.y > top - 4 && gate.y < bottom + 8) things.push({ y: gate.y, gate });
+  for (const gate of S.gates) if (gate.y > top - 4 && gate.y < bottom + (S.world && WD.lifts(S) ? 22 : 8)) things.push({ y: gate.y, gate });
   if (o.ghost && o.ghost.show > 0.01 && o.ghost.y > top - 6 && o.ghost.y < bottom + 6) things.push({ y: o.ghost.y - 0.01, ghost: true });
   for (const c of S.cornices || []) if (c.y > top - 24 && c.y < bottom + 6) things.push({ y: c.y, edge: c });
   for (const c of S.crests || []) if (c.y > top - 4 && c.y < bottom + 2) things.push({ y: c.y, post: c });
@@ -1445,7 +1445,7 @@ export function drawScene(g, view, S, o) {
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
       if (!sunk || !sunk.hide) drawSkier(g, u * 1.4, {
-        wet: WD.wet(S),
+        wet: WD.wet(S), leafy: WD.leafy(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || over < 0 || !!sunk)), shadow: WD.shadow(S),

@@ -793,10 +793,10 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
   if (off && s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
   if (here) {
-    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet, wall: info.wall && !down ? info.wall : null });
+    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy, wall: info.wall && !down ? info.wall : null });
     if (f && s.thud !== f.at) { s.thud = f.at; burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
     if (f && s.thud2 !== f.at && t - f.at > 0.26) { s.thud2 = f.at; burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
-    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && t - s.land < 0.1) burst(s, [here[0], here[1] + 0.6], 26, 0.9, vel); }
+    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && t - s.land < 0.1) burst(s, [here[0], here[1] + 0.6], 26, 0.9, vel); }
     if (off) setoffSnow(s, info, here, out, vel);
     if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
   }
