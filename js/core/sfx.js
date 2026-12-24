@@ -17,6 +17,7 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'waves', 'swash', 'blow', 'whale', 'bark', 'puffin', 'wings', 'breach', 'fish', 'ice', 'bubbles', 'gulls',
   'barkbrush', 'barkscrape',
   'song3', 'song2', 'song1', 'songgo', 'songgom', 'songend'];
+export const LATER = ['green', 'black', 'double', 'back', 'spring'].flatMap(r => ['3', '2', '1', 'go', 'end'].map(n => `count-${r}-${n}`));
 export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
 export function setVary(o = {}) { Object.assign(VARY, o); }
 export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, miss: 0.119, fall: 0.139, jump: 0.1, land: 0.127, tick: 0.072,
@@ -47,6 +48,7 @@ export const NAMES = { gate: 'swish', gatemiss: 'miss', brush: 'thwack', spill: 
 
 const URL_OF = name => { try { return new URL('../../assets/sounds/sfx/' + name + '.mp3', import.meta.url).href; } catch { return 'assets/sounds/sfx/' + name + '.mp3'; } };
 const bufs = new Map();
+for (const k of LATER) LEVEL[k] = LEVEL['song' + k.split('-')[2]];
 export const heard = {};
 let loading = null;
 
@@ -55,19 +57,26 @@ export function load() {
   if (loading || typeof fetch === 'undefined') return loading;
   const o = sound.toyOut();
   if (!o) return null;
-  loading = Promise.all(SFX.concat(VARIED).map(async name => {
-    try {
-      const r = await fetch(URL_OF(name));
-      if (!r.ok) return;
-      const a = await r.arrayBuffer();
-      const b = await new Promise((ok, no) => { const p = o.ac.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no); });
-      bufs.set(name, b);
-    } catch {  }
-  })).catch(() => {});
+  loading = Promise.all(SFX.concat(VARIED).map(name => fetched(name, o.ac))).catch(() => {});
   return loading;
 }
+async function fetched(name, ac) {
+  try {
+    const r = await fetch(URL_OF(name));
+    if (!r.ok) return;
+    const a = await r.arrayBuffer();
+    bufs.set(name, await new Promise((ok, no) => { const p = ac.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no); }));
+  } catch {  }
+}
+const asked = new Set();
+export function want(names) {
+  const Off = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+  if (!Off || typeof fetch === 'undefined') return;
+  for (const n of names) if (!bufs.has(n) && !asked.has(n)) { asked.add(n); fetched(n, new Off(1, 1, 44100)).then(() => asked.delete(n)); }
+}
+export const ready = names => names.every(n => bufs.has(n));
 
-const ALWAYS = new Set(['song3', 'song2', 'song1', 'songgo', 'songgom', 'songend', 'miss', 'tick']);
+const ALWAYS = new Set(['song3', 'song2', 'song1', 'songgo', 'songgom', 'songend', ...LATER, 'miss', 'tick']);
 let recent = [];
 let panSide = 1;
 export const setPanFlip = on => { panSide = on ? -1 : 1; };

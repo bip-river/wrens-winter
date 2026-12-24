@@ -1,5 +1,5 @@
 
-const VERSION = '0.87.1';
+const VERSION = '0.87.2';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -139,6 +139,31 @@ const FILES = [
   'assets/sounds/sfx/cheer.mp3',
   'assets/sounds/sfx/clatter1.mp3',
   'assets/sounds/sfx/clatter2.mp3',
+  'assets/sounds/sfx/count-back-1.mp3',
+  'assets/sounds/sfx/count-back-2.mp3',
+  'assets/sounds/sfx/count-back-3.mp3',
+  'assets/sounds/sfx/count-back-end.mp3',
+  'assets/sounds/sfx/count-back-go.mp3',
+  'assets/sounds/sfx/count-black-1.mp3',
+  'assets/sounds/sfx/count-black-2.mp3',
+  'assets/sounds/sfx/count-black-3.mp3',
+  'assets/sounds/sfx/count-black-end.mp3',
+  'assets/sounds/sfx/count-black-go.mp3',
+  'assets/sounds/sfx/count-double-1.mp3',
+  'assets/sounds/sfx/count-double-2.mp3',
+  'assets/sounds/sfx/count-double-3.mp3',
+  'assets/sounds/sfx/count-double-end.mp3',
+  'assets/sounds/sfx/count-double-go.mp3',
+  'assets/sounds/sfx/count-green-1.mp3',
+  'assets/sounds/sfx/count-green-2.mp3',
+  'assets/sounds/sfx/count-green-3.mp3',
+  'assets/sounds/sfx/count-green-end.mp3',
+  'assets/sounds/sfx/count-green-go.mp3',
+  'assets/sounds/sfx/count-spring-1.mp3',
+  'assets/sounds/sfx/count-spring-2.mp3',
+  'assets/sounds/sfx/count-spring-3.mp3',
+  'assets/sounds/sfx/count-spring-end.mp3',
+  'assets/sounds/sfx/count-spring-go.mp3',
   'assets/sounds/sfx/cowbell.mp3',
   'assets/sounds/sfx/crowd.mp3',
   'assets/sounds/sfx/edge.mp3',

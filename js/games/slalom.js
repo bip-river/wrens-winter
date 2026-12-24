@@ -16,7 +16,7 @@ import { music } from '../core/music.js';
 import { play as sfx, carveAt, load as sfxLoad, setPanFlip, loopAt } from '../core/sfx.js';
 import { actionSound, surfaceOf, placeSound, silkSound, medalSound, mistSound, crowdAfter, plantSound, pastFlagSound } from './slalomsfx.js';
 import { trackFor } from './slalommusic.js';
-import { countSound, lineSound } from './slalomcount.js';
+import { countAhead, countSound, lineSound } from './slalomcount.js';
 import { playing, singing } from './slalomsong.js';
 import { haptics } from '../core/haptics.js';
 import { feelOf } from '../core/feel.js';
@@ -339,7 +339,7 @@ export default class Slalom {
     upgradeSaves();
     const saved = store.get('save:slalom');
     if (valid(saved) && !saved.ended && (saved.mode !== 'daily' || saved.day === dayOf())) {
-      this.S = saved;
+      this.S = saved; countAhead(saved);
       this.mode = saved.mode;
       if (saved.mode === 'course') { this.course = saved.course; this.remix = !!saved.remix; }
       this.tape = null;
@@ -431,6 +431,7 @@ export default class Slalom {
     sharpSettle();
     this.S = this.mode === 'course' ? newCourse(this.course, this.remix && remixOpen(this.course)) : this.mode === 'daily' ? newDaily(dayOf()) : newRun('open', 0, randomSeed(), freeOn() ? { free: true, cap: freePace() } : { from: this.openFrom() });
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
+    countAhead(this.S);
     attachQuick(this.S);
     attachCollect(this.S);
     countJumps(this.S);
