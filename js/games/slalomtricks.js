@@ -1,0 +1,170 @@
+import { clamp } from '../core/util.js';
+import { store } from '../core/store.js';
+
+export const TRICKS = { on: true, hang: 1.15, names: true, seen: 3, learn: true };
+export const setTricks = o => Object.assign(TRICKS, o);
+
+export const KINDS = {
+  spin: { dur: 0.42, ribbons: 2, word: '360' },
+  grab: { dur: 0.36, ribbons: 1, word: 'Grab' },
+  daffy: { dur: 0.36, ribbons: 1, word: 'Daffy' },
+  spread: { dur: 0.36, ribbons: 1, word: 'Spread eagle' },
+  spin7: { dur: 0.48, ribbons: 3, word: '720' },
+  cross: { dur: 0.38, ribbons: 2, word: 'Iron cross' },
+};
+export const ORDER = ['spin', 'grab'];
+export const LEARN = [{ kind: 'daffy', at: 10 }, { kind: 'spread', at: 20 }, { kind: 'spin7', at: 30 }, { kind: 'cross', at: 40 }];
+const CLEAN = { spin: 0.86, grab: 0.45, daffy: 0.45, spread: 0.45, spin7: 0.88, cross: 0.45 };
+
+const SEEN = 'tricks:seen', LANDED = 'tricks:landed';
+const seen = () => store.get(SEEN, 0) || 0;
+export const landedEver = () => store.get(LANDED, 0) || 0;
+export const listNow = (n = landedEver()) => [...ORDER, ...(TRICKS.learn ? LEARN.filter(l => n >= l.at).map(l => l.kind) : [])];
+
+export const PIPED = 3;
+export function countJumps(S) {
+  S.kicks = TRICKS.on && S.mode !== 'open' && !S.practice ? (S.ramps || []).filter(r => !r.roll).length + PIPED * (S.pipes || []).length : 0;
+}
+
+function tr(S) { return S.tr || (S.tr = { cur: null, flight: [], n: 0, next: 0, hung: false }); }
+
+function start(S, dir) {
+  const T = tr(S);
+  if (!(S.air > 0) || T.cur) return false;
+  const list = S.sim ? ORDER : listNow(), first = list.length > ORDER.length ? list.length - 1 : 0, kind = list[(first + T.next) % list.length];
+  const piped = !!(S.flight && S.flight.pipe);
+  if (piped && S.air < KINDS[kind].dur + 0.03) return false;
+  T.next++;
+  T.side = !!(S.flight && S.flight.jump);
+  T.cur = { kind, dir: dir || (T.next % 2 ? 1 : -1), at: S.time, dur: KINDS[kind].dur };
+  if (TRICKS.hang > 1 && !T.hung && !piped) {
+    T.hung = true;
+    const add = S.air * (TRICKS.hang - 1);
+    S.air += add; if (S.flight) S.flight.air += add;
+  }
+  if (!S.sim && seen() < TRICKS.seen) store.set(SEEN, seen() + 1);
+  return true;
+}
+
+export function trickTouch(S, g) {
+  if (!TRICKS.on || !S || S.ended || S.down > 0 || !S.started || !(S.air > 0)) return false;
+  if (S.world && S.world.leap) return false;
+  if (!g.flick && !g.tap) return false;
+  return start(S, g.flick ? Math.sign(g.flick.dx) || 1 : 0);
+}
+
+export function trickStep(S) {
+  const T = S.tr;
+  if (!T || !T.cur) return;
+  if (S.time - T.cur.at >= T.cur.dur) { T.flight.push(T.cur); T.cur = null; }
+}
+
+export function trickLand(S) {
+  const T = S.tr;
+  if (!T) return null;
+  const c = T.cur;
+  let sketchy = false;
+  if (c) {
+    if (clamp((S.time - c.at) / c.dur, 0, 1) >= CLEAN[c.kind]) T.flight.push(c);
+    else sketchy = true;
+  }
+  const side = T.side;
+  T.sk = sketchy ? { at: S.time, kind: c.kind, dir: c.dir || 1, rem: rest(c, S.time), v: shapeOf(c, S.time) } : null;
+  T.cur = null; T.hung = false; T.side = false;
+  const landed = T.flight.slice();
+  T.flight = [];
+  if (sketchy) {
+    S.speed *= 0.85;
+    const side = Math.sign(S.vx) || 1;
+    S.wob = { at: S.time, dur: 0.8, amp: 1, side, style: 'rock', what: 'trick' };
+    S.stumble = { at: S.time, side };
+    return { sketchy: true };
+  }
+  if (!landed.length) return null;
+  T.n += landed.length;
+  if (side) T.styled = (T.styled || 0) + 1;
+  if (!S.sim) store.set(LANDED, landedEver() + landed.length);
+  const n = landed.reduce((a, q) => a + KINDS[q.kind].ribbons, 0) + (landed.length > 1 ? landed.length : 0);
+  const C = S.collect;
+  if (C) {
+    C.held += n;
+    const F = C.flies || (C.flies = []);
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + S.time; F.push({ x: S.x + Math.cos(a) * 7, y: S.y - 4 + Math.sin(a) * 5, at: S.time + i * 0.05, ph: i * 1.7 }); }
+  }
+  const word = landed.map(q => KINDS[q.kind].word).join(' + ');
+  if (!T.best || n > T.best.n) T.best = { word, n };
+  return { landed: landed.map(q => q.kind), n, word };
+}
+
+const ss = p => p * p * (3 - 2 * p);
+const TURN = { spin: 2 * Math.PI, spin7: 4 * Math.PI };
+const spinAt = (c, p) => (c.dir || 1) * TURN[c.kind] * ss(Math.pow(p, 1.15));
+const progress = (c, t) => clamp((t - c.at) / c.dur, 0, 1);
+function rest(c, t) {
+  if (!TURN[c.kind]) return 0;
+  const left = (c.dir || 1) * TURN[c.kind] - spinAt(c, progress(c, t));
+  return Math.sign(left) * (Math.abs(left) % (2 * Math.PI));
+}
+const shapeOf = (c, t) => Math.sin(Math.PI * progress(c, t)) ** 0.6;
+const TUCK = { spin: 0.45, spin7: 0.6, grab: 1, daffy: 0, spread: 0, cross: 0.35 };
+
+export function trickPose(S) {
+  const T = S.tr, c = T && T.cur, out = {};
+  if (S.air > 0) {
+    const gone = S.flight && S.flight.air ? S.flight.air - S.air : 1;
+    const pop = gone < 0.16 ? 1 - ss(gone / 0.16) : 0, reach = S.air < 0.15 ? ss(1 - S.air / 0.15) : 0;
+    if (pop) out.ext = pop;
+    if (reach) { out.ext = Math.max(out.ext || 0, reach); out.reach = reach; }
+    if (c) {
+      const p = progress(c, S.time), q = shapeOf(c, S.time), dir = c.dir || 1;
+      out.dir = dir;
+      out.tuck = TUCK[c.kind] * q * (1 - (out.reach || 0));
+      if (TURN[c.kind]) {
+        out.spin = spinAt(c, p);
+        out.lead = dir * (c.kind === 'spin7' ? 0.7 : 0.55) * Math.sin(Math.PI * Math.min(1, p * 1.1)) ** 0.8;
+        out.arms = Math.sin(Math.PI * clamp(p * 1.15, 0, 1)) ** 0.5;
+        const spot = ss(clamp((p - 0.5) / 0.3, 0, 1));
+        if (spot) out.look = clamp(dir * TURN[c.kind] - out.spin - out.lead, -1.3, 1.3) * spot;
+      } else if (c.kind === 'cross') { out.cross = q; out.spread = q * 0.7; }
+      else { out[c.kind] = q; if (c.kind !== 'grab') out.ext = Math.max(out.ext || 0, q * 0.8); }
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  const e = S.landAt != null ? S.time - S.landAt : 9;
+  const sk = T && T.sk && T.sk.at === S.landAt ? T.sk : null;
+  if (sk && e < 0.9) {
+    const dur = 0.3 + 0.12 * Math.abs(sk.rem);
+    if (sk.rem && e < dur) { out.skiA = -sk.rem * (1 - ss(e / dur)) ** 1.4; out.lead = -out.skiA * 0.65; out.skid = 1 - e / dur; }
+    if (sk.v && e < 0.22) { const v = sk.v * (1 - e / 0.22); if (sk.kind === 'cross') { out.cross = v; out.spread = v * 0.7; } else if (!TURN[sk.kind]) out[sk.kind] = v; out.dir = sk.dir; }
+    out.mill = { e, a: (1 - e / 0.9) ** 1.2, dir: sk.dir };
+    out.absorb = e < 0.35 ? Math.sin(Math.PI * Math.min(1, e / 0.35)) : 0;
+    return out;
+  }
+  if (e < 0.4) {
+    const a = e < 0.07 ? ss(e / 0.07) : 1 - ss((e - 0.07) / 0.33);
+    return a > 0.01 ? { absorb: a } : null;
+  }
+  return null;
+}
+
+export function ghostOn(S) {
+  if (!TRICKS.on || !(S.air > 0) || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.leap)) return null;
+  if (seen() >= TRICKS.seen) return null;
+  return { how: 'any', k: S.flight && S.flight.air ? clamp((S.flight.air - S.air) / 0.12, 0, 1) : 1 };
+}
+export const ghostReset = () => store.set(SEEN, 0);
+
+export function flickOf(pts, now) {
+  const n = pts.length;
+  if (n < 2) return null;
+  const b = pts[n - 1], c = pts[n - 2], ux = b.x - c.x, uy = b.y - c.y;
+  let a = c;
+  for (let i = n - 2; i >= 0; i--) {
+    const p = pts[i], q = pts[i + 1];
+    if (now - p.t > 100) break;
+    if ((q.x - p.x) * ux + (q.y - p.y) * uy < 0) break;
+    a = p;
+  }
+  const dt = Math.max(1, b.t - a.t), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  return d >= 22 && d / dt >= 0.55 ? { dx, dy } : null;
+}

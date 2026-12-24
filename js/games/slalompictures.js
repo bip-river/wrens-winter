@@ -1,0 +1,147 @@
+import { keep } from './slalompalette.js';
+
+export const PICTURES = {
+  store: 'slalom.courses',
+  run: 600,
+  see: [70, 140],
+  top: 4,
+  near: [1, 4],
+  once: 6,
+  again: [600, 2500],
+  late: 20000,
+};
+const HERE = new Map(), KEPT = new Set();
+const urlOf = (P, f) => new URL(`../../courses/${P.dir}/${f}`, import.meta.url).href;
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+const shelf = async () => { try { return typeof caches === 'undefined' ? null : await caches.open(PICTURES.store); } catch { return null; } };
+
+export function openPictures(P) {
+  let A = HERE.get(P.dir);
+  if (!A) HERE.set(P.dir, A = {
+    P, M: { ...P, n: P.g.length }, g: [], s: {}, blob: new Map(), going: new Set(), at: 0, asks: [], lost: false, open: false,
+    todo: [...P.g.map((f, i) => ({ f, i })), ...P.spr.map(q => ({ f: q[1], q }))],
+  });
+  return A;
+}
+const unpack = async b => {
+  try { return await createImageBitmap(b); } catch {  }
+  const I = new Image(); I.src = URL.createObjectURL(b);
+  await new Promise(ok => { I.onload = I.onerror = ok; });
+  return I;
+};
+const close = q => { if (q && q.close) q.close(); };
+
+const LIGHT = new WeakMap();
+export function inLight(im, color) {
+  if (!color) return im;
+  let q = LIGHT.get(im);
+  if (!q || q.color !== color) {
+    const c = q ? q.c : document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height;
+    keep(() => { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); }, null, []);
+    LIGHT.set(im, q = { color, c });
+  }
+  return q.c;
+}
+
+async function get(P, f) {
+  const url = urlOf(P, f), box = await shelf();
+  try { const q = box && await box.match(url); if (q) return await q.blob(); } catch {  }
+  for (let k = 0; ; k++) {
+    const stop = typeof AbortController === 'undefined' ? null : new AbortController(), late = stop && setTimeout(() => stop.abort(), PICTURES.late);
+    try {
+      const r = await fetch(url, stop ? { signal: stop.signal } : {});
+      if (!r.ok) throw new Error(String(r.status));
+      const b = await r.blob();
+      if (box) try { await box.put(url, new Response(b, { headers: { 'content-type': 'image/webp' } })); } catch {  }
+      return b;
+    } catch (e) { if (k >= PICTURES.again.length) throw e; await wait(PICTURES.again[k]); } finally { clearTimeout(late); }
+  }
+}
+const rank = (A, t) => { if (t.q) return 260; const y = A.M.y0 + t.i * A.M.strip - A.at; return y > -PICTURES.see[0] - A.M.strip ? y : 1e6 - y; };
+function pump(A) {
+  while (A.going.size < PICTURES.once && A.todo.length) {
+    let k = 0; for (let i = 1; i < A.todo.length; i++) if (rank(A, A.todo[i]) < rank(A, A.todo[k])) k = i;
+    const [t] = A.todo.splice(k, 1); A.going.add(t);
+    get(A.P, t.f).then(async b => {
+      A.blob.set(t.f, b);
+      if (t.q && A.open) await stand(A, t.q);
+    }, () => { A.lost = true; A.todo.push(t); }).then(() => { A.going.delete(t); if (A.lost) { if (!A.going.size) tell(A); } else { pump(A); tell(A); } });
+  }
+}
+async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name]) return; const im = await unpack(b); if (A.open) A.s[name] = { im, x, y, w, h }; else close(im); }
+const stripAt = (A, y) => Math.min(A.M.n - 1, Math.max(0, Math.floor((y - A.M.y0) / A.M.strip)));
+function strip(A, i) {
+  const q = A.g[i]; if (q !== undefined) return;
+  const b = A.blob.get(A.P.g[i]); if (!b) return;
+  A.g[i] = null;
+  unpack(b).then(im => { if (A.g[i] === null && A.open) A.g[i] = im; else close(im); tell(A); });
+}
+const unpackFrom = (A, y) => { for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) strip(A, i); };
+const readyAt = (A, y) => {
+  if (!A.open || A.P.spr.some(q => !A.s[q[0]])) return false;
+  for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.run); i++) if (!A.blob.has(A.P.g[i])) return false;
+  for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) if (!A.g[i]) return false;
+  return true;
+};
+function tell(A) {
+  if (!A.todo.length && !A.going.size) KEPT.add(A.P.dir);
+  if (A.open) for (const { y, all } of A.asks) if (!all) for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) strip(A, i);
+  A.asks = A.asks.filter(({ y, all, ok }) => {
+    if (!all && A.open) unpackFrom(A, y);
+    if (all ? !A.todo.length && !A.going.size : readyAt(A, y)) { ok(true); return false; }
+    if (A.lost && !A.going.size) { ok(false); return false; }
+    return true;
+  });
+}
+export function shareHere(P, y = 0) {
+  const A = HERE.get(P.dir); if (!A) return 0;
+  const want = [...P.spr.map(q => q[1]), ...P.g.slice(stripAt(A, y - PICTURES.see[0]), stripAt(A, y + PICTURES.run) + 1)];
+  return want.filter(f => A.blob.has(f)).length / want.length;
+}
+export const picturesReady = (P, y = 0) => { const A = HERE.get(P.dir); return !!A && readyAt(A, y); };
+export function bringPictures(P, y = 0) {
+  const A = openPictures(P);
+  A.open = true; A.lost = false; A.at = y;
+  for (const q of P.spr) stand(A, q).then(() => tell(A));
+  unpackFrom(A, y);
+  return new Promise(ok => { A.asks.push({ y, ok }); pump(A); tell(A); });
+}
+export function storePictures(P) {
+  const A = openPictures(P);
+  A.lost = false;
+  return new Promise(ok => { A.asks.push({ all: true, ok }); pump(A); tell(A); });
+}
+export function nearPictures(A, top, bottom) {
+  if (!A.open) return;
+  const a = stripAt(A, top) - PICTURES.near[0], b = stripAt(A, bottom) + PICTURES.near[1];
+  for (let i = Math.max(0, a); i <= Math.min(A.M.n - 1, b); i++) strip(A, i);
+  for (let i = PICTURES.top; i < A.g.length; i++) if (A.g[i] && (i < a - 1 || i > b + 2)) { close(A.g[i]); delete A.g[i]; }
+  A.at = top;
+  if (A.lost && !A.going.size && Date.now() - (A.tried || 0) > 4000) { A.tried = Date.now(); A.lost = false; pump(A); }
+}
+export function restPictures(P = null) {
+  for (const A of HERE.values()) {
+    if ((P && A.P.dir === P.dir) || !A.open) continue;
+    A.open = false;
+    for (const q of A.g) close(q);
+    for (const q of Object.values(A.s)) close(q.im);
+    A.g = []; A.s = {};
+    if (KEPT.has(A.P.dir) && !A.asks.length) HERE.delete(A.P.dir);
+  }
+}
+
+export const hasPictures = P => KEPT.has(P.dir);
+export async function lookStored(list) {
+  const box = await shelf(); if (!box) return;
+  try {
+    const got = new Set((await box.keys()).map(r => r.url));
+    for (const P of list) if ([...P.g, ...P.spr.map(q => q[1])].every(f => got.has(urlOf(P, f)))) KEPT.add(P.dir); else if (!HERE.has(P.dir)) KEPT.delete(P.dir);
+  } catch {  }
+}
+export async function tidyPictures(list) {
+  const box = await shelf(); if (!box) return 0;
+  const used = new Set(list.flatMap(P => [...P.g, ...P.spr.map(q => q[1])].map(f => urlOf(P, f))));
+  let n = 0;
+  try { for (const r of await box.keys()) if (!used.has(r.url)) { await box.delete(r); n++; } } catch {  }
+  return n;
+}

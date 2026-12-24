@@ -1,0 +1,240 @@
+
+import { LIFE } from './slalomlife.js';
+import { PUSH, setoffOn } from './slalomsetoff.js';
+import { BODY, pose, mix, face, facing, qm, qaxis, qrot, turn, add, ease } from './slalombody.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, q) => a + (b - a) * q;
+const hump = q => (q <= 0 || q >= 1 ? 0 : Math.sin(q * Math.PI));
+const PLANT = 0.32;
+
+export function skiing(info, s, i) {
+  let TK = info.trick || null;
+  if (!TK && info.pipe) { const h = Math.sqrt(hump(clamp(info.pipe.q, 0.02, 0.98))); TK = { tuck: 0.6 * h, lead: info.pipe.side * 0.5 * h, look: info.pipe.side * 0.45 * h }; }
+  const t = info.time || 0, D = i.deep || 0, stp = i.stop, wk = i.wk, L = LIFE;
+  const idle = L.act.wait && info.idle != null ? info.idle : null, WT = idle != null && info.wait ? info.wait : null;
+  const lift = info.lift || 0, air = lift > 0.04 ? Math.min(1, lift * 2.2) : 0;
+  const speed = info.speed || 0, fast = clamp(speed / 65, 0, 1);
+  const off = setoffOn(), pushT = off ? PUSH.long : 0.95, push = info.push != null && info.push < pushT ? info.push / pushT : -1;
+  const sk = L.move.skate && s.skate && t - s.skate.at < 0.46 && t >= s.skate.at ? { q: (t - s.skate.at) / 0.46, dir: s.skate.dir || 1 } : null;
+  const wl = info.wall && !stp && !wk ? info.wall : null, wq = wl ? clamp(wl.q, 0, 1) : 0;
+  const se = sk ? hump(sk.q) * (off ? 1 - 0.6 * Math.min(1, Math.abs(s.ln || 0)) : 1) : 0, m = i.m * (1 - 0.75 * se) * (1 - wq);
+  const skid = !stp ? s.skid || 0 : 0;
+  const sK = stp ? stp.k : 0, sV = stp ? stp.v : 0, sUp = stp && stp.t > stp.T * 0.55 ? 1 - ease((stp.t - stp.T * 0.55) / 0.6) : 1;
+  const skidA = stp ? stp.side * 1.45 * sK : skid * 0.55 * (s.skidSide || 0);
+  let ins = idle != null ? 0 : stp ? stp.side * sK * (0.35 + 0.75 * sV) * sUp : (s.ln || 0) * BODY.lean * (1 - 0.85 * air) * (1 - 0.3 * D);
+  if (wl) ins += (wl.dir * 1.45 - ins) * wq;
+  const hard = Math.abs(ins);
+  const fl = stp ? 0.8 * sK * sUp : (s.flex || 0) * (1 - air);
+  const pushK = push >= 0 ? hump(Math.min(1, push / 0.7)) : 0;
+  const tuck = TK && TK.tuck || 0, ext = TK && TK.ext || 0, absorb = TK && TK.absorb || 0;
+  const spring = off && push >= 0 ? hump(push / 0.42) : 0, set = WT && WT.set || 0, heel = WT && WT.back || 0;
+  const bob = WT && WT.bob ? WT.bob : 0, breath = idle != null ? 0.05 * Math.sin(idle * Math.PI * 2 * 0.55) : 0;
+
+  const skis = i.head - skidA, bodyA = skis + i.body + (stp ? stp.side * 1.45 * sK * 0.72 : 0);
+  const P = pose({});
+  let half = lerp(lerp(1.15, 0.8, fast), 0.62, m); half += (0.62 - half) * air; half += (0.5 - half) * tuck + 0.18 * ext + 0.12 * absorb; half += (0.55 - half) * D;
+  const out = -ins * 0.95 * (1 - 0.7 * m), lead = (1 - m) * 0.75;
+  const roll = clamp(ins * (0.62 + 0.25 * hard) + (stp ? 0 : skid * 0.35 * (s.skidSide || 0)), -0.95, 0.95);
+  const feet = [-1, 1].map(sd => {
+    let x = out + sd * (half + 0.12 * hard), y = lead * Math.max(0, ins * sd) - 0.1, z = 0, yaw = 0, pitch = 0, r = roll * (sd * ins > 0 ? 1.05 : 0.95);
+    if (idle != null && idle < 2.2 && !(WT && WT.set != null)) y += 0.6 * Math.sin(idle * Math.PI * 2 * 1.35 + (sd > 0 ? Math.PI : 0)) * Math.max(0, 1 - idle / 2.2);
+    if (WT && WT.skis) y += WT.skis[sd > 0 ? 1 : 0];
+    if (WT && WT.lift) { const q = WT.lift[sd > 0 ? 1 : 0]; z += 1.15 * q; y += 0.3 * q; pitch -= 0.13 * q; }
+    if (set) y += (sd > 0 ? 0.3 : -0.3) * set;
+    if (sk && sd === -sk.dir) { yaw = -sd * 0.42 * se; x += sd * 0.75 * se; z = 0.75 * se; y -= 0.55 * se; pitch = -0.1 * se; }
+    if (sk && sd === sk.dir) r += sk.dir * 0.12 * se;
+    if (TK) {
+      if (TK.daffy) { const f = sd * TK.dir; y += f * 2.0 * TK.daffy; z += (f > 0 ? 0.9 : 0.8) * TK.daffy; pitch += (f > 0 ? 0.75 : -0.7) * TK.daffy; }
+      if (TK.spread) { yaw += -sd * 0.5 * TK.spread; x += sd * 1.15 * TK.spread; z += 0.3 * TK.spread; r += -sd * 0.25 * TK.spread; }
+      if (TK.grab) { const own = sd === (TK.dir || 1); yaw += sd * (own ? 0.24 : 0.12) * TK.grab; y -= 0.5 * TK.grab; z += (own ? 1.35 : 0.9) * TK.grab; pitch += 0.22 * TK.grab; r += -sd * 0.3 * TK.grab; }
+      if (TK.cross) { yaw = sd * 0.46 * TK.cross; y += 0.7 * TK.cross; z += (0.4 + (sd > 0 ? 0.22 : 0)) * TK.cross; pitch += 0.3 * TK.cross; }
+      z += 1.25 * tuck; pitch += 0.1 * tuck;
+    }
+    if (air && !TK) { z += 0.35 * air; pitch += 0.06 * air; }
+    if (wk && wk.style === 'ski' && sd === -wk.side) { const k = Math.min(1, wk.e / 0.1) * wk.a; x += sd * 1.4 * k; y += 0.3 * k; z += 0.9 * k; yaw += -sd * 0.62 * k; r += -sd * 0.35 * k; }
+    if (wk && wk.style === 'back') { pitch += 0.22 * wk.a; }
+    if (D) { const w = Math.sin(t * 5.2); pitch += D * (0.13 + 0.05 * w); z += D * 0.12 * w; r *= 1 - 0.35 * D; }
+    return { x, y, z, yaw, pitch, r };
+  });
+  P.foot = feet.map(f => turn([f.x, f.y, f.z], skis));
+  P.ski = feet.map(f => qm(face(skis + f.yaw, f.r), qaxis(1, 0, 0, f.pitch)));
+  P.arc = feet.map(f => ins * 0.42 * (1 - m) * (1 - air) * (1 - skid) * (stp ? 0 : 1));
+
+  const rise = 0.35 * clamp(1 - fl * 2.2, 0, 1) * clamp(speed / 25, 0, 1);
+  let z = idle != null ? 3.85 + breath - 0.75 * bob : 3.42 + rise - 0.62 * fl;
+  z = lerp(z, 2.55, m); z += 0.45 * spring; z -= 0.75 * pushK; z += 0.45 * air * (1 - tuck) + 0.35 * ext - 0.9 * absorb - 0.35 * tuck;
+  let px = ins * 1.35 * (1 - 0.6 * m) + (WT && WT.x || 0) + (sk ? sk.dir * 0.6 * se : 0), py = lerp(-0.35 - 0.3 * fl, -1.05, m) - 0.45 * pushK - 0.55 * absorb - (idle != null ? -0.15 : 0) - 0.7 * heel + 0.55 * spring;
+  if (D) { py -= 0.3 * D; z += D * (0.12 + 0.18 * Math.sin(t * 5.2 - 0.9)); }
+  if (stp) py -= 0.2 * sK;
+  if (wk && wk.style === 'back') { py -= 1.1 * wk.h; z -= 0.75 * Math.max(0, wk.h); }
+  if (wk && wk.style === 'hand') { px += wk.side * 1.0 * Math.max(0, wk.h); z -= 0.9 * Math.max(0, wk.h); }
+  if (wk && wk.style === 'ski') px -= wk.side * -0.5 * wk.a;
+  if (stp) { z -= 0.55 * sK * sUp; z += (3.9 - z) * (1 - sUp); py += 0.35 * (1 - sUp); }
+  if (wl) { px += wl.dir * 0.55 * wq; z -= 0.95 * wq; }
+  P.p = turn([px, py, z], bodyA); P.p[2] = z;
+  const nod = (1 - 0.6 * (1 - sUp)) * lerp(idle != null ? 0.36 + 0.25 * bob : 0.62 + 0.12 * fast + 0.2 * fl, 1.3, m) + 0.55 * pushK + 0.5 * absorb + 0.3 * tuck - 0.12 * ext - 0.12 * air * (1 - tuck) + 0.42 * set - 0.2 * spring;
+  const tall = 0.22 * D;
+  let tip = ins * 0.3 * (1 - m), back = -ins * 0.42 * (1 - m), twist = 0;
+  if (sk) { tip += sk.dir * 0.12 * se; }
+  if (TK && TK.lead) twist += TK.lead; if (WT && WT.turn) twist += WT.turn;
+  let nodP = (nod - tall) * 0.55, nodC = (nod - tall) * 0.5;
+  if (wk && wk.style === 'back') { nodP -= 0.55 * wk.h; nodC += 0.25 * wk.h; }
+  if (wk && wk.style === 'hand') { tip += wk.side * 0.45 * Math.max(0, wk.h); }
+  if (wl) { tip += wl.dir * 0.42 * wq; back += wl.dir * 0.2 * wq; twist += wl.dir * -0.22 * wq; }
+  if (wk && wk.style === 'rock') { back += wk.side * 0.3 * Math.sin(wk.e * Math.PI * 2 * (3.2 - 1.2 * wk.q)) * wk.a; }
+  P.q = face(lerp(skis, bodyA, 0.45), tip, nodP);
+  P.chest = [(bodyA - skis) * 0.55 + twist, back, nodC];
+  let look = 0, gl = 0;
+  if (L.look.head && s.look != null && idle == null) look = clamp(s.look - bodyA, -1.1, 1.1) * L.look.head;
+  if (idle != null) look = (s.look != null ? clamp(s.look - i.head, -0.8, 0.8) : 0) * (idle < 1.1 ? 1 : 0.4) + (idle > 1.1 && idle < 2.3 ? -0.55 * Math.sin((idle - 1.1) / 1.2 * Math.PI) : 0);
+  if (WT) look = WT.look || 0;
+  if (L.act.glance && s.glance) { const e = t - s.glance.at; if (e >= 0 && e < 0.8) { gl = Math.sin(e / 0.8 * Math.PI) * s.glance.k; look = look * (1 - gl) - s.glance.side * 2.0 * gl; } }
+  if (gl) P.chest[0] -= s.glance.side * 0.35 * gl;
+  if (TK && TK.look) look += TK.look;
+  if (wk && wk.style === 'quiver') look += Math.sin(wk.e * 30) * 0.12 * wk.a;
+  P.head = [look, -(tip + back) * 0.8, -nod - lerp(0.22, 0.1, m) + 0.12 * absorb + (WT && WT.bob ? 0.1 * WT.bob : 0) - (idle != null ? 0.32 : 0)];
+
+  const tips = s.tips || null, plant = i.plant, hz = z + lerp(0.15, 0.05, m);
+  const ox = px, oy = py;
+  [-1, 1].forEach((sd, n) => {
+    let hx = sd * lerp(1.95, 0.42, m), hy = lerp(2.15 + 0.2 * fast, 3.35, m), h = hz, tx, ty, tz = 0.1;
+    if (tips) { tx = tips[n][0]; ty = tips[n][1]; } else { tx = sd * 3.1; ty = -2.6; }
+    const set = plant && plant.side === sd;
+    tz = set ? 0 : lerp(0.35, 0.05, clamp(ty / 3, 0, 1));
+    hy += (1 - m) * 0.42 * clamp(ty / 3, -0.6, 1.3); h += (1 - m) * 0.2 * clamp(ty / 3, -0.4, 1);
+    hy += (1 - m) * 0.35 * ins * sd; h += (1 - m) * 0.3 * ins * sd;
+    tx = lerp(tx, sd * 1.5, m); ty = lerp(ty, -2.3, m); tz = lerp(tz, 2.6, m);
+    if (D) { hx += sd * 0.35 * D; h += 0.5 * D; }
+    if (idle != null) { hx = sd * 1.95; hy = 1.65; h = z - 0.1; tx = sd * 2.7; ty = 3.1; tz = 0; }
+    if (WT) {
+      if (WT.x) tx -= WT.x;
+      if (WT.both) { const q = WT.both; hx += (sd * q.x - hx) * q.k; hy += (q.y - hy) * q.k; h += (z + 0.5 - h) * q.k; tx += (sd * q.px - tx) * q.k; ty += (q.py - ty) * q.k; tz += (q.pz - tz) * q.k; }
+      if (set) { hx += (sd * 1.5 - hx) * set; hy += (2.75 - hy) * set; h += (z + 0.55 - h) * set; tx += (sd * 1.95 - tx) * set; ty += (4.1 - ty) * set; tz *= 1 - set; hy += 0.35 * heel; }
+      if (WT.hand && WT.hand.side === sd) {
+        const q = WT.hand, high = clamp((1.7 - Math.abs(q.x)) / 0.8, 0, 1);
+        hx += (sd * q.x - hx) * q.k; hy += (q.y + 0.6 - hy) * q.k; h += (lerp(h + 0.6, z + 2.1, high) - h) * q.k; tx += (sd * q.px - tx) * q.k; ty += (q.py - ty) * q.k; if (high > 0.5) tz = lerp(tz, 1.5, q.k);
+      }
+    }
+    if (pushK > 0 || (push >= 0 && push < 0.25)) {
+      const q = Math.max(0, push), g = clamp((q - 0.2) / 0.5, 0, 1);
+      hx = sd * 1.35; hy = lerp(3.0, -0.6, ease(g)); h = lerp(z + 1.1, z - 0.6, ease(Math.min(1, q / 0.55))); tx = sd * 1.8; ty = q < 0.2 ? 3.6 : 3.6 - 7.4 * g; tz = 0;
+    }
+    if (air) { hx += (sd * 2.7 - hx) * air; hy += (1.35 - hy) * air; h += (z + 1.1 - h) * air; tx += (sd * 4.3 - tx) * air; ty += (-1.8 - ty) * air; tz += (z - 1.2 - tz) * air; }
+    if (sk) { if (sd === sk.dir) { hy += 0.9 * se; h += 0.3 * se; } else { hx += sd * 0.5 * se; hy -= 1.5 * se; h -= 0.2 * se; } }
+    if (TK) {
+      const go = (q, a, b) => { hx += (a[0] - hx) * q; hy += (a[1] - hy) * q; h += (a[2] - h) * q; tx += (b[0] - tx) * q; ty += (b[1] - ty) * q; tz += (b[2] - tz) * q; };
+      if (TK.arms) go(TK.arms, [sd * 0.75, 1.5, z + 1.2], [sd * 1.5, -3.2, z + 0.4]);
+      if (TK.grab) { if (sd === (TK.dir || 1)) go(TK.grab, [sd * 0.95, -1.7, z - 1.4], [sd * 2.4, -5.4, z - 0.4]); else go(TK.grab, [sd * 3.0, 1.0, z + 2.0], [sd * 5.6, -1.2, z + 2.6]); }
+      if (TK.spread) go(TK.spread, [sd * 3.0, 0.7, z + 1.9], [sd * 6.4, -0.8, z + 1.6]);
+      if (TK.daffy) { const f = sd * TK.dir; go(TK.daffy, [sd * 1.9, f > 0 ? -0.4 : 2.8, z + 1.2], [sd * 2.6, f > 0 ? -4.4 : 5.4, z + 0.6]); }
+      if (TK.reach) go(TK.reach, [sd * 2.2, 2.4, z + 0.4], [sd * 3.3, -2.4, z - 2]);
+      if (absorb) go(absorb, [sd * 2.1, 2.7, z + 0.4], [sd * 3.0, -2.6, 0.9]);
+      if (TK.mill) {
+        const M = TK.mill, ph = M.e * (13 - 5 * M.e) * M.dir + (sd > 0 ? 0 : Math.PI * 0.85), a = [sd * (2.3 + 0.5 * Math.cos(ph)), 1.0 + 1.6 * Math.sin(ph), z + 1.4 + 1.1 * Math.cos(ph)];
+        go(M.a, a, [a[0] + sd * 3, a[1] + 2.2 * Math.sin(ph), a[2] + 1.5 * Math.cos(ph)]);
+      }
+    }
+    if (wk && wk.style !== 'quiver' && !(TK && TK.mill)) {
+      const o2 = Math.min(1, wk.a * 1.6) * (wk.style === 'hand' && sd === wk.side ? 0 : 1);
+      const [ax, ay] = wk.style === 'back' ? [sd * 2.1, 3.1] : [sd * (2.7 + 0.3 * Math.sin(wk.e * 17 + sd)), 1.1 + 0.8 * Math.sin(wk.e * 11 + sd * 2)];
+      hx += (ax - hx) * o2; hy += (ay - hy) * o2; h += (z + 1.2 + 0.7 * Math.sin(wk.e * 13 + sd * 1.4) - h) * o2;
+      tx += (sd * 5.4 - tx) * o2; ty += (ay - 0.6 - ty) * o2; tz += (z + 0.6 - tz) * o2;
+      if (wk.style === 'hand' && sd === wk.side) { const q = clamp(wk.h * 1.4, 0, 1); hx += (sd * 2.9 - hx) * q; hy += (1.2 - hy) * q; h += (0.35 - h) * q; tx += (sd * 4.5 - tx) * q; ty += (-3 - ty) * q; tz += (0.5 - tz) * q; }
+    }
+    if (wl && !TK) {
+      const inside = sd === wl.dir, [ax, ay, az, bx, by, bz] = inside ? [sd * 2.55, 0.1, 0.3, sd * 2.9, -4.4, 0.35] : [sd * 2.5, 1.5, z + 1.15, sd * 4.6, -1.6, z + 0.9];
+      hx += (ax - hx) * wq; hy += (ay - hy) * wq; h += (az - h) * wq; tx += (bx - tx) * wq; ty += (by - ty) * wq; tz += (bz - tz) * wq;
+    }
+    P.hand[n] = turn([hx + ox, hy + oy, h], bodyA); P.tip[n] = turn([tx + ox, ty + oy * 0.5, tz], bodyA);
+    P.hand[n][2] = h; P.tip[n][2] = tz;
+  });
+  P.elbow = [1, lerp(-0.5, 0.1, m), lerp(-0.55, -0.9, m)];
+  return P;
+}
+
+const board = (yaw, roll = 0, pitch = 0) => qm(face(yaw, roll), qaxis(1, 0, 0, pitch));
+const both = f => [f(-1), f(1)];
+function flip(P) {
+  const v = a => [-a[0], a[1], a[2]], q = a => [a[0], a[1], -a[2], -a[3]], sw = (a, f) => [f(a[1]), f(a[0])], id = a => a;
+  return { p: v(P.p), q: q(P.q), chest: [-P.chest[0], -P.chest[1], P.chest[2]], head: [-P.head[0], -P.head[1], P.head[2]], hand: sw(P.hand, v), foot: sw(P.foot, v), ski: sw(P.ski, q), on: sw(P.on, id), held: sw(P.held, id), tip: sw(P.tip, v), arc: [-P.arc[1], -P.arc[0]], elbow: P.elbow };
+}
+export function spun(P, a) {
+  const r = v => turn(v, a), z = qaxis(0, 0, 1, a), two = (x, f) => [f(x[0]), f(x[1])];
+  return { ...P, p: r(P.p), q: qm(z, P.q), hand: two(P.hand, r), foot: two(P.foot, r), ski: two(P.ski, q => qm(z, q)), tip: two(P.tip, r) };
+}
+
+const THROWN = {
+  bounce: () => pose({ p: [0, -1.0, 2.7], q: facing([0, 1, 0.2], [0, -0.3, 0.95]), chest: [0, 0, 0.55], head: [0, 0, 0.1], foot: [[-0.8, 1.3, 0.35], [0.8, 1.3, 0.35]], ski: [board(0.12, 0, 0.3), board(-0.12, 0, 0.3)], hand: [[-2.3, 1.5, 4.9], [2.3, 1.5, 4.9]], tip: [[-5, 3.5, 6.5], [5, 3.5, 6.5]] }),
+  sit: () => pose({ p: [-0.4, -0.8, 2.3], q: facing([0.4, 0.9, 0.1], [-0.25, -0.2, 0.95]), chest: [0, 0.2, 0.4], head: [-0.2, 0, -0.2], foot: [[0.1, 1.1, 0], [0.7, 0.3, 0]], ski: [board(-0.8, -0.3), board(-0.8, -0.3)], hand: [[-2.6, 0.1, 3.6], [2.4, 1.6, 4.6]], tip: [[-6, -2, 3], [5.6, 3.4, 6]] }),
+  side: () => pose({ p: [-0.5, -0.3, 2.0], q: facing([0.3, 0.9, 0.2], [-0.72, -0.25, 0.65]), chest: [0.2, 0.25, 0.3], head: [-0.3, 0.3, -0.3], foot: [[1.3, 1.5, 0], [1.9, 0.6, 0.35]], ski: [board(-0.95, 0.7), board(-0.85, 0.75)], hand: [[-3.2, -0.6, 1.2], [0.5, 1.2, 5.2]], tip: [[-7, -3, 1.5], [3.5, 3.4, 8]] }),
+  face: () => pose({ p: [0, 0.2, 3.1], q: facing([0, 0.35, -0.95], [0.08, 0.92, 0.4]), chest: [0, 0, -0.2], head: [0.1, 0, -0.75], foot: [[-0.7, -2.6, 2.2], [0.75, -2.2, 1.9]], ski: [board(0.18, 0, -0.95), board(-0.22, 0, -0.8)], hand: [[-1.5, 4.3, 2.6], [1.6, 4.5, 2.4]], tip: [[-5, 6, 4], [5.4, 6.4, 3.6]] }),
+};
+THROWN.spin = THROWN.side;
+const DOWN = {
+  bounce: () => pose({ p: [0, -1.2, 0.85], q: facing([0, 1, 0.3], [0.06, -0.42, 0.9]), chest: [0.05, 0, 0.42], head: [0.12, 0, 0.1], foot: [[-1.0, 1.15, 0], [1.05, 1.0, 0]], ski: [board(0.34, -0.12, 0.12), board(-0.3, 0.14, 0.12)], hand: [[-1.8, -2.3, 0.4], [1.8, -2.4, 0.4]], tip: [[-6.2, -4.3, 0.15], [6.3, -4.0, 0.15]], elbow: [0.8, -0.8, 0.2] }),
+  sit: () => pose({ p: [-0.5, -1.0, 0.85], q: facing([0.55, 0.85, 0.1], [-0.18, -0.3, 0.93]), chest: [0.05, 0.05, 0.4], head: [0.15, 0, -0.15], foot: [[0.55, 1.75, 0], [0.65, 0.8, 0]], ski: [board(-1.42, 0.22), board(-1.36, 0.22)], hand: [[-2.4, -2.0, 0.4], [1.5, 0.6, 2.3]], tip: [[-6.6, -3.6, 0.15], [4.9, 3.5, 0.6]], elbow: [0.9, -0.6, 0] }),
+  side: () => pose({ p: [0, -0.3, 0.78], q: facing([0.25, 0.8, 0.55], [-0.82, -0.5, 0.2]), chest: [0.1, 0.25, 0.25], head: [0, 0.25, -0.25], foot: [[2.2, 2.1, 0.05], [2.6, 1.2, 0.35]], ski: [board(-1.28, 0.75), board(-1.18, 0.7)], hand: [[-3.7, -2.9, 0.35], [-0.7, 1.7, 1.9]], tip: [[-7.6, -5.8, 0.15], [3.6, 3.9, 2.4]], elbow: [0.7, -0.3, 0.6] }),
+  face: () => pose({ p: [0, -0.7, 0.72], q: facing([0, 0.1, -1], [0.1, 0.99, 0.06]), chest: [0, 0.06, -0.2], head: [0.3, 0, -0.62], foot: [[-1.1, -4.0, 0.25], [1.05, -4.2, 0.25]], ski: [facing([-0.92, -0.4, -0.05], [-0.25, 0.75, 0.6]), facing([0.92, -0.45, -0.05], [0.25, 0.75, 0.6])], hand: [[-1.9, 3.7, 0.35], [1.6, 4.3, 0.35]], tip: [[-6.2, 5.6, 0.15], [5.6, 6.6, 0.15]], elbow: [1, 0, 0.1] }),
+  tumble: () => pose({ p: [0, 0.2, 0.74], q: facing([0.05, 0.12, 1], [0.3, -0.95, 0.04]), chest: [0, 0.08, 0.08], head: [0.3, 0, 0.12], foot: [[-1.35, 3.9, 0.3], [1.1, 3.7, 0.3]], ski: [facing([-0.5, 0.25, 0.8], [0.1, -1, 0.15]), facing([0.6, 0.25, 0.75], [-0.1, -1, 0.15])], hand: [[-2.1, -3.4, 0.35], [3.2, -2.4, 0.35]], tip: [[-6.4, -5.6, 0.15], [7.8, -4.4, 0.15]], elbow: [0.8, 0.2, 0.3] }),
+};
+DOWN.spin = DOWN.side;
+
+const ACROSS = -1.5;
+const UP = {
+  knees: () => pose({ p: [-0.35, -0.5, 1.45], q: facing([0.85, 0.5, -0.15], [0.3, 0.15, 0.93]), chest: [0.1, 0.1, 0.55], head: [0.1, 0, -0.35], foot: both(sd => add([0.2, 0.75, 0], turn([sd * 0.5, 0, 0], ACROSS))), ski: [board(ACROSS, 0.28), board(ACROSS, 0.28)], hand: [[1.5, 1.6, 1.9], [-0.9, -2.3, 0.4]], tip: [[2.0, 3.0, 0], [-5.4, -3.8, 0.15]], elbow: [0.6, -0.4, -0.7] }),
+  push: () => pose({ p: [-0.1, -0.15, 2.35], q: facing([0.85, 0.35, -0.35], [0.45, 0.08, 0.88]), chest: [0.05, 0, 0.6], head: [0, 0, -0.5], foot: both(sd => add([0.1, 0.4, 0], turn([sd * 0.55, 0, 0], ACROSS))), ski: [board(ACROSS, 0.2), board(ACROSS, 0.2)], hand: both(sd => { const v = turn([sd * 1.05, 2.0, 0], ACROSS); return [v[0], v[1] + 0.15, 3.3]; }), tip: both(sd => turn([sd * 1.7, 1.5, 0], ACROSS)), elbow: [0.3, -0.5, -1] }),
+};
+const upright = (yaw, l, r, zl, zr) => pose({ p: [0, -0.15, 3.5], q: face(yaw * 0.9, 0, 0.34), chest: [-yaw * 0.12, 0, 0.3], head: [-yaw * 0.35, 0, -0.55], foot: both(sd => { const v = turn([sd * 0.78, -0.05, 0], yaw); return [v[0], v[1], sd < 0 ? zl : zr]; }), ski: [board(l, Math.sin(l) * -0.16), board(r, Math.sin(r) * -0.16)],
+  hand: both(sd => { const v = turn([sd * 1.95, 1.75, 0], yaw); return [v[0], v[1], 3.6]; }), tip: both(sd => { const v = turn([sd * 2.9, -1.9, 0], yaw); return [v[0], v[1], 0.35]; }) });
+
+function roll(th, e, q, sd) {
+  const spin = qm(qaxis(0, 0, 1, sd * 0.5 * Math.sin(th * 0.5) * (1 - q)), qaxis(1, 0, 0, -th)), fly = (1 - q) * 0.9;
+  const c = [0.3 * sd * Math.sin(th * 0.5), 0, 1.55 + fly * Math.abs(Math.sin(th * 0.5 + 0.4))], up = qrot(spin, [0, 0, 1]);
+  const at = v => { const w = add(add(c, up, -0.9), qrot(spin, v)); return [w[0], w[1], Math.max(0.3, w[2])]; }, W = Math.sin;
+  const foot = both(s => at([s * (0.75 + 0.35 * W(e * 15 + s)), 1.5 + 0.5 * W(e * 12 + s * 2), -1.7 + 0.4 * W(e * 17 - s)]));
+  return pose({ p: at([0, 0, 0]), q: spin, chest: [0.15 * W(e * 9), 0, 0.65], head: [0.2 * W(e * 11), 0, 0.35], foot, ski: both(s => qm(spin, board(-s * 0.35 + 0.2 * W(e * 13 + s), 0, 0.45 + 0.3 * W(e * 14 + s * 2)))),
+    hand: both(s => at([s * (1.8 + 0.5 * W(e * 13 + s * 2)), 1.6 + 0.9 * W(e * 10 + s), 2.6 + 0.9 * W(e * 16 - s)])), tip: both(s => at([s * 6, 3 + 2 * W(e * 9 + s), 4 * W(e * 8 + s)])) });
+}
+
+export function lost(f) {
+  const out = [null, null, null, null];
+  for (const q of f.gear || []) { const o = q.what === 'ski' ? 0 : 2; let i = q.off > 0 ? 1 : 0; if (out[o + i]) i = 1 - i; out[o + i] = q; }
+  return out;
+}
+const LAND = [0.13, 0.36];
+export const RISE = { rest: 0.16, knees: 0.4, push: 0.56, stand: 0.7, clip: 0.44 };
+
+export function falling(info, s) {
+  const f = info.fall, how = DOWN[f.how] ? f.how : f.hard ? 'face' : 'sit', sd = Math.sign(f.dx || f.vx) || 1, e = info.time - f.at, slid = info.slid ?? 1, p = info.p || 0, left = 1 - slid;
+  const own = P => (sd < 0 ? flip(P) : P), from = s.last || upright(0, 0, 0, 0, 0);
+  let P = own(DOWN[how]());
+  if (left > 0) {
+    const j = Math.sin(e * 27) * 0.5 + Math.sin(e * 41) * 0.5;
+    P.p[2] += 0.1 * Math.abs(j) * left; P.chest[1] += 0.09 * j * left; P.head[0] += 0.1 * Math.sin(e * 19) * left;
+    for (const i of [0, 1]) { P.hand[i][1] -= 0.9 * left * (how === 'face' ? 0.6 : 1); P.hand[i][2] += 0.35 * left * Math.abs(Math.sin(e * 23 + i)); P.foot[i][2] += 0.18 * left * Math.abs(Math.sin(e * 21 + i * 2)); }
+  } else {
+    const still = e - (f.t || 0);
+    P.chest[2] += 0.03 * Math.sin(info.time * 5); P.p[2] += 0.1 * Math.exp(-still * 7) * Math.sin(still * 22);
+    if (how === 'bounce') P.head[0] += 0.3 * Math.sin(still * 17) * Math.max(0, 1 - still / 0.6);
+  }
+  if (how === 'tumble') {
+    const all = Math.PI * 1.5 + ((f.t || 0) > 0.75 ? Math.PI * 2 : 0), q = f.t > 0 ? Math.min(1, slid / 0.86) : Math.min(1, e / 0.5), th = 0.5 + (all - 0.5) * (1 - (1 - q) ** 1.6);
+    P = mix(roll(th, e, q, sd), P, ease((q - 0.74) / 0.26));
+  } else if (how === 'spin' && left > 0) P = spun(P, Math.sign(f.spin || sd) * Math.PI * 2 * Math.max(1, Math.round(Math.abs(f.spin || 0) / 6.283)) * -(left * left));
+  if (how !== 'tumble' && e < LAND[1]) P = mix(own(THROWN[how]()), P, ease((e - LAND[0]) / (LAND[1] - LAND[0])));
+  if (e < LAND[0]) P = mix(from, P, 1 - (1 - e / LAND[0]) ** 2);
+  if (p > RISE.rest) {
+    const go = Math.abs(info.go || 0) > 1.2 ? Math.sign(info.go) : sd, own2 = Q => (go < 0 ? flip(Q) : Q), R = RISE;
+    if (p < R.knees) P = mix(P, own2(UP.knees()), ease((p - R.rest) / (R.knees - R.rest)));
+    else if (p < R.push) P = mix(own2(UP.knees()), own2(UP.push()), ease((p - R.knees) / (R.push - R.knees)));
+    else {
+      const q = clamp((p - R.stand) / (0.985 - R.stand), 0, 1), w = a => clamp((q - a) / 0.31, 0, 1);
+      const low = go > 0 ? 0 : 1, yaw = go * ACROSS, a = i => { const k = i === low ? [0, 0.46] : [0.23, 0.69]; return [yaw * (1 - 0.5 * ease(w(k[0])) - 0.5 * ease(w(k[1]))), 0.55 * (hump(w(k[0])) + hump(w(k[1])))]; };
+      const [l, zl] = a(0), [r, zr] = a(1), U = upright((l + r) / 2, l, r, zl, zr);
+      P = p < R.stand ? mix(own2(UP.push()), U, ease((p - R.push) / (R.stand - R.push))) : U;
+    }
+  }
+  lost(f).forEach((q, i) => { if (q && slid >= q.at && p < RISE.clip) (i < 2 ? P.on : P.held)[i % 2] = 0; });
+  return P;
+}

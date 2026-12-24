@@ -1,0 +1,40 @@
+.slf-lead { position: absolute; left: 50%; width: 300px; height: 64px; margin-left: -150px; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .3s ease, top .45s cubic-bezier(.3, .1, .3, 1); }
+.slf-lead.on { opacity: 1; transition: opacity .45s ease, top .45s cubic-bezier(.3, .1, .3, 1); }
+.slf-lead .slc-track { left: 12px; right: 12px; top: 10px; height: 22px; }
+.slf-lead .slc-chev { top: 13px; animation: none; opacity: .28; transition: opacity .25s ease; }
+.slf-lead.left .slc-chev.l, .slf-lead.right .slc-chev.r { opacity: 1; }
+.slf-dot { position: absolute; left: 50%; top: 18px; will-change: transform; }
+.slf-dot .slc-dot { width: 42px; height: 42px; margin: -21px 0 0 -21px; background: #ffffffe0; }
+.slf-dot .slc-dot::after { inset: 14px; }
+.slf-tail { position: absolute; left: 0; top: -15px; width: 74px; height: 30px; border-radius: 15px; transform-origin: 0 50%; transform: scaleX(calc(var(--v, 0) * -1)); background: linear-gradient(90deg, #ffffffd9, #ffffff00); opacity: .9; }
+html.sl-night .slf-tail { background: linear-gradient(90deg, #ffffff59, #ffffff00); }
+.sl-score.fin .slf-means { margin: 5px 0 0; text-align: center; font-size: 14.5px; line-height: 20px; color: color-mix(in srgb, var(--sc-ink) 80%, transparent); }
+.slf-way { position: absolute; inset: 0; z-index: 3; opacity: 0; transition: opacity .5s ease; -webkit-user-select: none; user-select: none; }
+.slf-way.on { opacity: 1; }
+.slf-way .wt-hill { position: absolute; left: 0; top: 0; pointer-events: none; }
+.slf-cap { position: absolute; left: 24px; right: 24px; top: 70%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--sc-ink); }
+.slf-cap b { font: 500 29px/1.15 Jost, system-ui, sans-serif; letter-spacing: .005em; }
+.slf-cap span { font-size: clamp(14.5px, 4.35vw, 17px); line-height: 23px; color: color-mix(in srgb, var(--sc-ink) 76%, transparent); }
+.slf-way .slf-cap > * { opacity: 0; transform: translateY(7px); }
+.slf-way.on .slf-cap > * { opacity: 1; transform: none; transition: opacity .55s ease 1.05s, transform .7s cubic-bezier(.2, .7, .3, 1) 1.05s; }
+.slf-way.on .slf-cap > span { transition-delay: 2.3s; }
+.slf-way.on.run .slf-cap > span { transition-delay: 1.4s; }
+.slf-way.on.calm .slf-cap > * { transition: opacity .4s ease; }
+.sl-score.fin.way .sl-sc-in, .sl-score.fin.way .fin-acts { opacity: 0; pointer-events: none; transition: opacity .28s ease; animation: none; }
+.sl-score.fin.way .fin-sky { opacity: 0; transition: opacity .6s ease .1s; }
+.sl-score.fin.way.parting .slf-way { opacity: 0; transition: opacity .3s ease; }
+.sl-score.fin.way.parting .slf-way .wt-hill { transform: scale(1.06); transition: transform .8s ease-out; }
+.slf-resume { position: absolute; z-index: 62; left: calc(var(--sal, 0px) + 74px); bottom: calc(var(--sab, 0px) + 16px); display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 700 16.5px/1 Jost, system-ui, sans-serif; color: #0f1d2e; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; isolation: isolate; -webkit-tap-highlight-color: transparent; }
+.slf-resume::before { content: ""; position: absolute; inset: -4px -10px; z-index: -1; border-radius: 999px; background: radial-gradient(closest-side, #f7fafde6 0 56%, #f7fafd00 100%); }
+.slf-resume.on { opacity: 1; transform: none; pointer-events: auto; }
+.slf-resume:active { transform: scale(.96); }
+.slf-resume:focus-visible { outline: 3px solid #2d5f86; outline-offset: 2px; }
+html.sl-night .slf-resume { color: #fff; }
+html.sl-night .slf-resume::before { background: radial-gradient(closest-side, #0b1524d9 0 56%, #0b152400 100%); }
+html.mn .sl-wrap:has(> .mn-shade.on) > .slf-resume, body.sl-mapped .slf-resume { opacity: 0; pointer-events: none; }
+.slf-keep { margin: 18px 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 7px; text-align: center; font-size: 15px; line-height: 20px; color: var(--sc-ink); animation: fin-in .6s ease both; }
+.slf-keep b { font-weight: 600; }
+.slf-keep em { font-style: normal; color: color-mix(in srgb, var(--sc-ink) 72%, transparent); }
+.slf-step { display: inline-flex; align-items: center; gap: 5px; }
+.slf-step i { display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .slf-tail { display: none; } .slf-resume { transition: opacity .2s; transform: none; } .slf-way .slf-cap > * { transform: none; } }

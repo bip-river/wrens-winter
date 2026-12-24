@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" class="sl-boot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Wren’s Winter</title>
+<meta name="description" content="Wren’s Winter: slalom skiing. Ski the gates down the mountain. Works offline once loaded.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#f7f9fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wren’s Winter">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/libre-caslon-text-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>try { var c = JSON.parse(localStorage.getItem('slalom:launch')); if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--boot', c); var f = JSON.parse(sessionStorage.getItem('slalom:fresh')); if (f && f.large) { document.documentElement.dataset.season = f.large; document.documentElement.style.setProperty('--season-ink', f.ink); } } catch (e) {  }</script>
+<style>html.sl-boot, html.sl-boot body { background: var(--boot, #c7d3e9); } html.sl-boot #app, html.sl-boot .sl-statusshade { visibility: hidden; }</style>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/core/backup.js">
+<link rel="modulepreload" href="js/core/band.js">
+<link rel="modulepreload" href="js/core/dragtick.js">
+<link rel="modulepreload" href="js/core/feel.js">
+<link rel="modulepreload" href="js/core/framemeter.js">
+<link rel="modulepreload" href="js/core/haptics.js">
+<link rel="modulepreload" href="js/core/music.js">
+<link rel="modulepreload" href="js/core/musicsets.js">
+<link rel="modulepreload" href="js/core/realtime.js">
+<link rel="modulepreload" href="js/core/settings.js">
+<link rel="modulepreload" href="js/core/sfx.js">
+<link rel="modulepreload" href="js/core/sound.js">
+<link rel="modulepreload" href="js/core/store.js">
+<link rel="modulepreload" href="js/core/switches.js">
+<link rel="modulepreload" href="js/core/topcolor.js">
+<link rel="modulepreload" href="js/core/util.js">
+<link rel="modulepreload" href="js/games/slalom.js">
+<link rel="modulepreload" href="js/games/slalomalbum.js">
+<link rel="modulepreload" href="js/games/slalomart.js">
+<link rel="modulepreload" href="js/games/slalomback.js">
+<link rel="modulepreload" href="js/games/slalombank.js">
+<link rel="modulepreload" href="js/games/slalombankart.js">
+<link rel="modulepreload" href="js/games/slalombankcrowd.js">
+<link rel="modulepreload" href="js/games/slalombeast.js">
+<link rel="modulepreload" href="js/games/slalombody.js">
+<link rel="modulepreload" href="js/games/slalombowl.js">
+<link rel="modulepreload" href="js/games/slalombowlart.js">
+<link rel="modulepreload" href="js/games/slalombowllay.js">
+<link rel="modulepreload" href="js/games/slalomcanyon.js">
+<link rel="modulepreload" href="js/games/slalomcanyonart.js">
+<link rel="modulepreload" href="js/games/slalomcardart.js">
+<link rel="modulepreload" href="js/games/slalomcards.js">
+<link rel="modulepreload" href="js/games/slalomchairs.js">
+<link rel="modulepreload" href="js/games/slalomchough.js">
+<link rel="modulepreload" href="js/games/slalomchoughlay.js">
+<link rel="modulepreload" href="js/games/slalomclear.js">
+<link rel="modulepreload" href="js/games/slalomcollect.js">
+<link rel="modulepreload" href="js/games/slalomcollectart.js">
+<link rel="modulepreload" href="js/games/slalomcollectfx.js">
+<link rel="modulepreload" href="js/games/slalomcollectplan.js">
+<link rel="modulepreload" href="js/games/slalomcompany.js">
+<link rel="modulepreload" href="js/games/slalomcount.js">
+<link rel="modulepreload" href="js/games/slalomcrest.js">
+<link rel="modulepreload" href="js/games/slalomdecor.js">
+<link rel="modulepreload" href="js/games/slalomdepth.js">
+<link rel="modulepreload" href="js/games/slalomeagle.js">
+<link rel="modulepreload" href="js/games/slalomeagle3.js">
+<link rel="modulepreload" href="js/games/slalomedges.js">
+<link rel="modulepreload" href="js/games/slalomfauna.js">
+<link rel="modulepreload" href="js/games/slalomfinish.js">
+<link rel="modulepreload" href="js/games/slalomfirst.js">
+<link rel="modulepreload" href="js/games/slalomfloat.js">
+<link rel="modulepreload" href="js/games/slalomfloatart.js">
+<link rel="modulepreload" href="js/games/slalomflow.js">
+<link rel="modulepreload" href="js/games/slalomgates.js">
+<link rel="modulepreload" href="js/games/slalomgetting.js">
+<link rel="modulepreload" href="js/games/slalomgiants.js">
+<link rel="modulepreload" href="js/games/slalomgiantsart.js">
+<link rel="modulepreload" href="js/games/slalomgiantslay.js">
+<link rel="modulepreload" href="js/games/slalomglacier.js">
+<link rel="modulepreload" href="js/games/slalomglacierlay.js">
+<link rel="modulepreload" href="js/games/slalomglints.js">
+<link rel="modulepreload" href="js/games/slalomguide.js">
+<link rel="modulepreload" href="js/games/slalomhares.js">
+<link rel="modulepreload" href="js/games/slalomheadshow.js">
+<link rel="modulepreload" href="js/games/slalomheart.js">
+<link rel="modulepreload" href="js/games/slalomherd.js">
+<link rel="modulepreload" href="js/games/slalomherdart.js">
+<link rel="modulepreload" href="js/games/slalomhername.js">
+<link rel="modulepreload" href="js/games/slalomhill.js">
+<link rel="modulepreload" href="js/games/slalomimpact.js">
+<link rel="modulepreload" href="js/games/slalomkeep.js">
+<link rel="modulepreload" href="js/games/slalomkit.js">
+<link rel="modulepreload" href="js/games/slalomlaid.js">
+<link rel="modulepreload" href="js/games/slalomlarches.js">
+<link rel="modulepreload" href="js/games/slalomlarchlay.js">
+<link rel="modulepreload" href="js/games/slalomlast.js">
+<link rel="modulepreload" href="js/games/slalomlife.js">
+<link rel="modulepreload" href="js/games/slalomlift.js">
+<link rel="modulepreload" href="js/games/slalomline.js">
+<link rel="modulepreload" href="js/games/slalomlines.js">
+<link rel="modulepreload" href="js/games/slalommap.js">
+<link rel="modulepreload" href="js/games/slalommeasure.js">
+<link rel="modulepreload" href="js/games/slalommenu.js">
+<link rel="modulepreload" href="js/games/slalommusic.js">
+<link rel="modulepreload" href="js/games/slalomnames.js">
+<link rel="modulepreload" href="js/games/slalomnature.js">
+<link rel="modulepreload" href="js/games/slalomopen.js">
+<link rel="modulepreload" href="js/games/slalompalette.js">
+<link rel="modulepreload" href="js/games/slalompaper.js">
+<link rel="modulepreload" href="js/games/slalompictures.js">
+<link rel="modulepreload" href="js/games/slalompipe.js">
+<link rel="modulepreload" href="js/games/slalompipeart.js">
+<link rel="modulepreload" href="js/games/slalomposes.js">
+<link rel="modulepreload" href="js/games/slalompractice.js">
+<link rel="modulepreload" href="js/games/slalomquick.js">
+<link rel="modulepreload" href="js/games/slalomquickart.js">
+<link rel="modulepreload" href="js/games/slalomquicks.js">
+<link rel="modulepreload" href="js/games/slalomreal.js">
+<link rel="modulepreload" href="js/games/slalomrealart.js">
+<link rel="modulepreload" href="js/games/slalomrides.js">
+<link rel="modulepreload" href="js/games/slalomridesart.js">
+<link rel="modulepreload" href="js/games/slalomrig.js">
+<link rel="modulepreload" href="js/games/slalomrocks.js">
+<link rel="modulepreload" href="js/games/slalomroof.js">
+<link rel="modulepreload" href="js/games/slalomroofart.js">
+<link rel="modulepreload" href="js/games/slalomscore.js">
+<link rel="modulepreload" href="js/games/slalomsea.js">
+<link rel="modulepreload" href="js/games/slalomseafriends.js">
+<link rel="modulepreload" href="js/games/slalomsealay.js">
+<link rel="modulepreload" href="js/games/slalomseamore.js">
+<link rel="modulepreload" href="js/games/slalomseamoreart.js">
+<link rel="modulepreload" href="js/games/slalomseason.js">
+<link rel="modulepreload" href="js/games/slalomsetoff.js">
+<link rel="modulepreload" href="js/games/slalomsfx.js">
+<link rel="modulepreload" href="js/games/slalomsharp.js">
+<link rel="modulepreload" href="js/games/slalomshow.js">
+<link rel="modulepreload" href="js/games/slalomski.js">
+<link rel="modulepreload" href="js/games/slalomskier.js">
+<link rel="modulepreload" href="js/games/slalomsnow.js">
+<link rel="modulepreload" href="js/games/slalomsong.js">
+<link rel="modulepreload" href="js/games/slalomspray.js">
+<link rel="modulepreload" href="js/games/slalomstag.js">
+<link rel="modulepreload" href="js/games/slalomstart.js">
+<link rel="modulepreload" href="js/games/slalomsummit.js">
+<link rel="modulepreload" href="js/games/slalomtap.js">
+<link rel="modulepreload" href="js/games/slalomterrain.js">
+<link rel="modulepreload" href="js/games/slalomthings.js">
+<link rel="modulepreload" href="js/games/slalomtidy.js">
+<link rel="modulepreload" href="js/games/slalomtopo.js">
+<link rel="modulepreload" href="js/games/slalomtopoart.js">
+<link rel="modulepreload" href="js/games/slalomtrees.js">
+<link rel="modulepreload" href="js/games/slalomtricks.js">
+<link rel="modulepreload" href="js/games/slalomtricksart.js">
+<link rel="modulepreload" href="js/games/slalomvisitart.js">
+<link rel="modulepreload" href="js/games/slalomvisits.js">
+<link rel="modulepreload" href="js/games/slalomwaits.js">
+<link rel="modulepreload" href="js/games/slalomweek.js">
+<link rel="modulepreload" href="js/games/slalomwild.js">
+<link rel="modulepreload" href="js/games/slalomwildart.js">
+<link rel="modulepreload" href="js/games/slalomwildlife.js">
+<link rel="modulepreload" href="js/games/slalomwildsound.js">
+<link rel="modulepreload" href="js/games/slalomwinter.js">
+<link rel="modulepreload" href="js/games/slalomwork.js">
+<link rel="modulepreload" href="js/games/slalomworlds.js">
+<link rel="modulepreload" href="js/games/slalomwren.js">
+<link rel="modulepreload" href="js/games/slalomwrenart.js">
+<link rel="modulepreload" href="js/games/slalomwrenface.js">
+<link rel="modulepreload" href="js/games/slalomwrengrain.js">
+<link rel="modulepreload" href="js/games/slalomwrenlive.js">
+<link rel="modulepreload" href="js/games/slalomwrenpost.js">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/slalom.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/album.css">
+<link rel="stylesheet" href="css/first.css">
+</head>
+<body>
+<canvas id="boot" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99"></canvas>
+<script>
+(function () {
+  var c = document.getElementById('boot'), g = c.getContext('2d'), t0 = performance.now(), last = t0, p = 0, tail = 0, out = 0, seen = 0, up = 0, need = document.querySelectorAll('link[rel=modulepreload],link[rel=stylesheet],link[rel=preload]').length + 1;
+  var gone = function () { c.remove(); };
+  if (/"boot":"none"/.test(decodeURIComponent('')) || document.documentElement.dataset.season) return gone();
+  var K = [[-.2, .7], [-.04, .655], [.13, .585], [.33, .51], [.56, .485], [.75, .425], [.74, .33], [.55, .285], [.36, .33], [.36, .43], [.54, .475], [.74, .41], [.87, .29], [.97, .17], [1.12, .06], [1.4, -.08]], M = [224, 162, 58], L = [193, 122, 38], Hi = [255, 236, 190];
+  var at = function (s) { var q = Math.max(0, Math.min(.9999, s)) * (K.length - 3), i = Math.floor(q), f = q - i, a = K[i], b = K[i + 1], d = K[i + 2], e = K[i + 3]; return [0, 1].map(function (j) { return .5 * (2 * b[j] + (d[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * f * f + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * f * f * f); }); };
+  function draw(now) {
+    if (!c.isConnected) return;
+    var dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000, cl = document.documentElement.classList, on; last = now;
+    if (!cl.contains('sl-boot')) up += dt;
+    on = !cl.contains('sl-lit') && up < 4;
+    if (!seen && (!on || up > 0) && t < 1.2) return gone();
+    if (t < .7) return requestAnimationFrame(draw);
+    seen = 1;
+    var got = 0; try { got = performance.getEntriesByType('resource').length / need; } catch (e) {}
+    if (on || !cl.contains('sl-short')) p += ((on ? .12 + .7 * Math.min(1, got) : 1.02) - p) * Math.min(1, dt * (on ? 1.6 : 5)); if (on) p = Math.min(.84, p + dt * .006);
+    if (!on && cl.contains('sl-short')) { out += dt; if (out > .28) return gone(); }
+    else if (!on) { out += dt; tail += (1.02 - tail) * Math.min(1, dt * 4.2 * out * 2.4); if (tail > .97 || out > 1.6) return gone(); }
+    var W = innerWidth, H = innerHeight, q = Math.min(2, devicePixelRatio || 1), R = Math.min(W, H * .75), n = 130, P = [], i;
+    if (c.width !== Math.round(W * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
+    g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); c.style.opacity = Math.min(1, (t - .7) / .6) * (!on && cl.contains('sl-short') ? Math.max(0, 1 - out / .28) : 1);
+    for (i = 0; i <= n; i++) { var s = tail + (p - tail) * i / n, a = at(s); P.push([W / 2 + (a[0] - .5) * R, a[1] * H, s, i / n]); }
+    var E = P.map(function (v, i) {
+      var b = P[Math.max(0, i - 1)], d = P[Math.min(n, i + 1)], dx = d[0] - b[0], dy = d[1] - b[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, s = v[2];
+      var end = Math.min(1, (1 - v[3]) * 14 + .1, v[3] * 10 + (tail > .02 ? 0 : 1)), turn = .6 + s * 21 + .5 * Math.sin(s * 23 - t * 1.9), w = R / 390 * 7.2 * end, k = Math.cos(turn) + .35 * Math.sin(turn) * ny, o = R / 390 * 5 * Math.sin(s * 30 - t * 2.6) * end;
+      return [v[0] + nx * o, v[1] + ny * o, nx * w * k, ny * w * k, turn, k];
+    });
+    g.lineWidth = .6;
+    for (i = 0; i < n; i++) {
+      var A = E[i], B = E[i + 1], front = A[5] >= 0, sh = Math.pow(Math.max(0, Math.cos(A[4] - .5)), 8) * .8, f = Math.min(1, Math.abs(A[5])), C = M.map(function (m, j) { var x = L[j] * (front ? 1 : .86) + (m - L[j] * (front ? 1 : .86)) * (front ? .3 + .7 * f : .3 * f); return ((x + (Hi[j] - x) * (front ? sh : sh * .25)) / 255).toFixed(3); });
+      g.fillStyle = g.strokeStyle = 'color(srgb ' + C.join(' ') + ')'; g.beginPath(); g.moveTo(A[0] + A[2], A[1] + A[3]); g.lineTo(B[0] + B[2], B[1] + B[3]); g.lineTo(B[0] - B[2], B[1] - B[3]); g.lineTo(A[0] - A[2], A[1] - A[3]); g.closePath(); g.fill(); g.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+<div id="app">
+  <section id="play" class="play">
+    <header class="bar">
+      <button id="btn-settings" class="bar-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/><circle cx="12" cy="12" r="6.4"/></g></svg>
+      </button>
+      <h1 id="play-title" class="bar-title">Slalom</h1>
+      <button id="btn-menu" class="bar-btn" aria-label="Game options">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></svg>
+      </button>
+    </header>
+    <div id="status" class="status" aria-live="off"></div>
+    <div id="stage" class="stage"></div>
+    <footer id="tools" class="tools"></footer>
+  </section>
+</div>
+<div id="overlay"></div>
+<noscript><p style="padding:24px;color:#fff">Wren’s Winter needs JavaScript turned on.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

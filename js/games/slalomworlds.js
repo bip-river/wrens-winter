@@ -1,0 +1,82 @@
+import * as larches from './slalomlarches.js';
+import * as bowl from './slalombowl.js';
+import * as bowlArt from './slalombowlart.js';
+import * as glacier from './slalomglacier.js';
+import * as sea from './slalomsea.js';
+import { tapStep } from './slalomtap.js';
+import * as giants from './slalomgiants.js';
+import * as giantsArt from './slalomgiantsart.js';
+import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
+
+export const WORLDS = { larches, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea };
+export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
+const of = S => WORLDS[S.world.kind];
+
+export const layWorld = (S, P, L) => WORLDS[P.world].lay(S, P, L);
+export const worldStep = (S, dt, ev, down) => { tapStep(S); of(S).step(S, dt, ev, down); };
+export const worldPath = S => (of(S).path ? of(S).path(S) : null);
+export const worldWait = S => of(S).WAIT || 2600;
+export const worldWords = (S, g) => (of(S).words ? of(S).words(S, g) : null);
+export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
+export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
+export const worldGaps = (S, y0, y1) => (of(S).gaps ? of(S).gaps(S, y0, y1) : worldFlown(S, y0) || worldFlown(S, y1));
+export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
+export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
+export const worldHoles = S => !!of(S).hole;
+export const worldTape = S => (S.world && of(S).tape ? of(S).tape(S) : null);
+export const worldBeside = (S, G, p) => (S && S.world && of(S).beside ? of(S).beside(S, G, p) : null);
+export const worldYours = S => !!(S.world && of(S).yours);
+export const worldSpot = S => (of(S).spot ? of(S).spot(S) : null);
+export const worldFrom = (S, k) => (of(S).from ? of(S).from(S, k) : k);
+export function worldAfresh(S) { if (S.world.ev) S.world.ev = []; if (of(S).afresh) of(S).afresh(S); }
+export const worldTally = (S, most) => (S.world && of(S).tally ? of(S).tally(S, most) : null);
+export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThumb(S));
+
+export const worldBring = S => bringPictures(of(S).PICS, S.y);
+export const worldReady = S => picturesReady(of(S).PICS, S.y);
+export const worldShare = S => shareHere(of(S).PICS, S.y);
+export const worldRest = S => restPictures(S && S.world ? of(S).PICS : null);
+export const worldStore = kind => storePictures(WORLDS[kind].PICS);
+export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
+
+export function gateArt(S) {
+  const W = S.world && of(S), s = W && W.GATES && openPictures(W.PICS).s;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, air: W.light ? W.light(S) : null } : null;
+}
+
+const SNOW = '#f6f5f3';
+export function ground(g, S, o, top, bottom, sx, sy, u) {
+  const W = of(S), A = openPictures(W.PICS), M = A.M;
+  nearPictures(A, top, bottom);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (top < M.y0) { g.fillStyle = SNOW; g.fillRect(sx(M.x0), sy(top) - 2, sx(M.x1) - sx(M.x0), sy(M.y0) - sy(top) + 4); }
+  for (let i = Math.max(0, Math.floor((top - M.y0) / M.strip)); i < M.n; i++) {
+    const y = M.y0 + i * M.strip; if (y > bottom) break;
+    const im = A.g[i], x = sx(M.x0), w = (M.x1 - M.x0) * u;
+    if (im) g.drawImage(im, x, sy(y), w, im.height / M.p * u + 0.8);
+    else { g.fillStyle = SNOW; g.fillRect(x, sy(y), w, M.strip * u + 0.8); }
+  }
+  if (top < M.y0) {
+    const f = g.createLinearGradient(0, sy(M.y0), 0, sy(M.y0 + 18)); f.addColorStop(0, SNOW); f.addColorStop(1, 'rgba(246,245,243,0)');
+    g.fillStyle = f; g.fillRect(sx(M.x0), sy(M.y0) - 1, sx(M.x1) - sx(M.x0), 18 * u + 1);
+  }
+  g.restore();
+  W.ground(g, S, o, top, bottom, sx, sy, u);
+}
+export const things = (S, ...q) => of(S).things(S, ...q);
+export const air = (g, S, ...q) => of(S).air(g, S, ...q);
+const STILL = { z: 1, at: 0 };
+export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : STILL);
+export const ownPowder = S => !!S.world && !!of(S).ownPowder;
+const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
+export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null);
+export const wet = part('wet', false), skims = part('skims', false), dusky = part('dusky', false);
+export const worldInky = part('inky', false), worldRow = part('row', 0);
+export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);
+export const dress = (g, u, S) => { const f = of(S).dress; if (f) f(g, u, S); };
+export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);
+export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
+export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
+export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);
+export const lifts = S => !!S.world && !!of(S).lifted, lifted = (S, x, y) => (lifts(S) ? of(S).lifted(S, x, y) : 0);
+export const shadow = part('shadow', undefined), floor = part('floor'), stands = part('stands', false), lookUp = S => (of(S).lookUp ? of(S).lookUp(S) : height(S) * 1.28);

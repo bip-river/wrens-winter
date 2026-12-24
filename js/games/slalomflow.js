@@ -1,0 +1,173 @@
+import { el } from '../core/util.js';
+
+export const FLOW_V1 = { start: 'card', finish: 'card', after: 'same', cue: 'off', cueRuns: 3, details: 'tap', look: 'hud', teach: 'off', teachIn: 'all', coach: false, chrome: 'bars', lead: 0, point: 'none', pin: 'clock', ui: 'glass', house: 'on', board: 'on', medals: 'on', talk: 'all', season: 'off' };
+export const FLOW_HUD = { start: 'hud', finish: 'hud', after: 'none', cue: 'ahead', cueRuns: 3, details: 'score', look: 'race', teach: 'show', teachIn: 'courses', coach: true, chrome: 'full', lead: 1.2, point: 'spot', pin: 'snow', ui: 'bare', house: 'off', board: 'off', medals: 'off', talk: 'special', season: 'stats' };
+export const RACE = { start: null, fin: null, open: null };
+export const TEACH = { look: 'thread', words: 'none', ring: false, draw: 0.6, past: 12, gates: 2, lead: 0.8, again: true };
+export const TEACH_LOOKS = ['thread', 'glow', 'tracks', 'ghost', 'arrows'];
+export function setTeach(o = {}) { for (const k of Object.keys(o)) if (k in TEACH) TEACH[k] = o[k]; }
+export const readSecs = text => 1.4 + 0.3 * String(text).split(/\s+/).length;
+export const FLOW = { ...FLOW_HUD };
+export function setFlow(o = {}) { for (const k of Object.keys(o)) if (k in FLOW_V1) FLOW[k] = o[k]; }
+
+const CUES = [
+  [/^A snow bridge/, () => 'Snow bridge: cross it in the middle'],
+  [/^Two ways over/, () => 'Ramp or ford: the small ramp is quicker'],
+  [/^Two ways on/, () => 'Two ways: between the old trees is quicker'],
+  [/^Deep needles/, () => 'Deep needles: swing out wide through them'],
+  [/^The narrow ramp/, () => 'Eagle: line up, then tap to ride'],
+  [/^Two ways to the shore/, () => 'Two ways: leap the gap, or go round'],
+  [/^Snow ghosts/, () => 'Snow ghosts: turn wide just past them'],
+  [/^The lip/, () => 'The lip: a tall plume flies you further'],
+  [/^The bowl/, () => 'No gates here: three great turns'],
+  [/^A pillow/, () => 'Pillow: ease off over its top'],
+  [/^A giant, in a bowl/, () => 'Giant: ride close round it, and off you go faster'],
+  [/^A hollow giant/, () => 'Hollow giant: straight through is quicker'],
+  [/^A fallen giant/, () => 'Fallen giant: through the door in the middle'],
+  [/^A giant lying/, () => 'Giant: tap to jump up on to its back'],
+  [/^You’re up on the giant/, () => 'Ride its back, and leap off its roots'],
+  [/^The trees are letting/, () => 'Falling snow: go round each dark shadow'],
+  [/^A halfpipe/, () => 'Halfpipe: swing up a wall and fly off its top'],
+  [/^A sideways gate/, () => 'Sideways gate: cross between the flags'],
+  [/^A squall/, () => 'Gust: the blowing snow pushes you, so aim into it'],
+  [/far across the hill/, () => 'Far gate: start turning early'],
+  [/^A pond/, s => (/be on your line/.test(s) ? 'Pond: be on your line before the water' : 'Pond: finish turning before the water')],
+  [/^Slush/, () => 'Slush: steer smooth and round'],
+  [/^A flat/, () => 'Flat: flick left, right, left to skate'],
+  [/^The wall/, () => 'Steep wall: turn early'],
+  [/off-camber/, () => 'Sidehill: come in high, turn early'],
+  [/^A creek/, () => 'Creek: cross on the narrow bridge'],
+  [/^Line up with the ramp/, () => 'Ramp: line up before it'],
+  [/^A roll/, () => 'Roll: point at the next gate before the top'],
+  [/^A cornice/, () => 'Cornice: point at the next gate'],
+  [/^A ridge/, () => 'Ridge: stay in the middle'],
+  [/three-way fork/, () => 'Fork: the middle way is quickest'],
+  [/lift tower/, () => 'Lift tower: swing wide'],
+  [/^On the ice/, () => 'Ice: start each turn early'],
+  [/^A high bank/, () => 'High bank: ride up it and hold her near the top'],
+  [/^A narrow gap/, () => 'Rock gap: turn as soon as you see each bend'],
+  [/^A hut, with snow/, () => 'Roof: up the drift, along the top, and off the front'],
+  [/^A herd/, () => 'Elk: stay between them, behind the bull'],
+  [/^Deep powder/, () => 'Powder: big, round turns carry you faster'],
+  [/ramp is angled/, () => 'Angled ramp: come in the way it points'],
+  [/straight at the ramp/, () => 'Ramp: go straight at it'],
+  [/crest/, () => 'Crest: drift the way its sign points before the top'],
+  [/narrow lane/, () => 'Narrow lane: steer gently'],
+  [/^Moguls/, () => 'Moguls: turn in the dips'],
+  [/split by trees/, () => 'Split gate: the narrow side is quicker'],
+  [/bank/, () => 'Bank: swing wide and ride it'],
+  [/^Pass the next flag on its/, () => 'One flag: pass where it points'],
+];
+export function cueOf(words) {
+  if (!words) return null;
+  for (const [re, f] of CUES) if (re.test(words)) return f(words);
+  return null;
+}
+
+export function makeHud(parent) {
+  const root = el('div', { class: 'sl-hud', 'aria-live': 'polite' });
+  const cue = el('div', { class: 'sl-hud-cue' });
+  const mid = el('div', { class: 'sl-hud-mid' });
+  const pills = el('div', { class: 'sl-hud-pills' });
+  const notes = el('div', { class: 'sl-hud-notes' });
+  const pinLayer = el('div', { class: 'sl-hud-pins' });
+  root.append(cue, mid, pills, notes, pinLayer);
+  let pinned = [];
+  parent.append(root);
+  let cueT = 0, cueUntil = 0;
+  const pill = (p, i) => {
+    const b = el('button', { type: 'button', class: 'sl-hud-pill' + (p.primary ? ' primary' : '') + (p.quiet ? ' quiet' : '') }, p.label);
+    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    b.addEventListener('click', () => p.onTap());
+    b.style.setProperty('--i', i);
+    return b;
+  };
+  return {
+    root,
+    start({ name, goal, note, how, race, coach }) {
+      root.className = 'sl-hud on start' + (race ? ' race' : '');
+      const bits = name ? [el('div', { class: 'sl-hud-name', text: name })] : [];
+      if (goal) bits.push(el('div', { class: 'sl-hud-goal', text: goal }));
+      if (note) bits.push(el('div', { class: 'sl-hud-note', text: note }));
+      if (how) bits.push(el('div', { class: 'sl-hud-how', text: how }));
+      if (coach) bits.push(coachThumb());
+      mid.replaceChildren(...bits);
+      pills.replaceChildren();
+    },
+    finish({ time, vs, vsCls, medal, head, next, how, list, onTime, race }) {
+      root.className = 'sl-hud on finish' + (race ? ' race' : '');
+      for (const n of notes.children) n.classList.add('out');
+      for (const p of pinned) p.until = 0;
+      if (race) { mid.replaceChildren(...(how ? [el('div', { class: 'sl-hud-how', text: how })] : [])); pills.replaceChildren(...list.map(pill)); return; }
+      const t = el(onTime ? 'button' : 'div', { class: 'sl-hud-time', text: time });
+      if (onTime) {
+        t.type = 'button';
+        t.setAttribute('aria-label', `${time}. Details`);
+        for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) t.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+        t.addEventListener('click', onTime);
+      }
+      const bits = [];
+      if (medal) bits.push(el('div', { class: 'sl-hud-medal' }, el('span', { class: 'sl-ldisc m' + medal })));
+      if (head) bits.push(el('div', { class: 'sl-hud-head', text: head }));
+      bits.push(t);
+      if (vs) bits.push(el('div', { class: 'sl-hud-vs ' + (vsCls || ''), text: vs }));
+      if (next) bits.push(el('div', { class: 'sl-hud-next', text: next }));
+      if (how) bits.push(el('div', { class: 'sl-hud-how', text: how }));
+      mid.replaceChildren(...bits);
+      pills.replaceChildren(...list.map(pill));
+    },
+    cue(text, secs = 2.8, slow = false) {
+      clearTimeout(cueT);
+      for (const n of notes.children) n.classList.add('out');
+      cueUntil = Date.now() + secs * 1000;
+      cue.textContent = text;
+      cue.classList.toggle('slow', slow);
+      cue.classList.remove('on'); void cue.offsetWidth; cue.classList.add('on');
+      cueT = setTimeout(() => cue.classList.remove('on'), secs * 1000);
+    },
+    clear(keepCue = false) {
+      root.className = 'sl-hud';
+      mid.replaceChildren();
+      pills.replaceChildren();
+      if (!keepCue) { clearTimeout(cueT); cue.classList.remove('on'); cueUntil = 0; }
+    },
+    note(text, tone = 'good', secs = 2.6) {
+      const wait = cueUntil - Date.now();
+      if (wait > 0) { setTimeout(() => this.note(text, tone, secs), wait + 150); return; }
+      const n = el('div', { class: 'sl-ping ' + tone, text });
+      notes.append(n);
+      while (notes.children.length > 2) notes.firstElementChild.remove();
+      setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 400); }, secs * 1000);
+    },
+    pin(text, kind, at, secs = 2.4) {
+      const n = el('div', { class: 'sl-pin ' + kind }, el('span', { text }));
+      pinLayer.append(n);
+      const p = { n, at, until: Date.now() + secs * 1000 };
+      pinned.push(p);
+      if (kind === 'sign') for (const q of pinned) if (q !== p && q.n.classList.contains('sign')) q.until = 0;
+      return p;
+    },
+    place(project) {
+      const now = Date.now();
+      pinned = pinned.filter(p => {
+        const q = project(p.at.x, p.at.y);
+        const gone = now > p.until || !q || q.y < -40;
+        if (gone) { if (!p.out) { p.out = true; p.n.classList.add('out'); setTimeout(() => p.n.remove(), 400); } return false; }
+        p.n.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
+        if (p.sw == null) p.sw = p.n.firstChild.offsetWidth || 160;
+        const side = q.x + 40 + p.sw <= q.w - 8 ? '' : q.x - 40 - p.sw >= 8 ? 'left' : 'under';
+        if (p.side !== side) { p.n.classList.remove('left', 'under'); if (side) p.n.classList.add(side); p.side = side; }
+        return true;
+      });
+    },
+    unpin() { for (const p of pinned) p.n.remove(); pinned = []; },
+    get up() { return root.classList.contains('on'); },
+  };
+}
+
+export function coachThumb() {
+  const d = el('div', { class: 'sl-coach', 'aria-label': 'Slide your thumb left and right to steer', role: 'img' });
+  d.innerHTML = '<div class="slc-track"></div><i class="slc-chev l"></i><i class="slc-chev r"></i>'
+    + '<div class="slc-x"><div class="slc-y"><div class="slc-dot"><span class="slc-ring"></span></div></div></div>';
+  return d;
+}
