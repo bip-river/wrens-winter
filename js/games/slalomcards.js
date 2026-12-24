@@ -40,7 +40,7 @@ export const SHOTS = {
   bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },
   camber: { at: S => patchOf(S, 'camber'), mode: 'slow', zoom: 1.5, thumb: true, slow: [-4, 26, 0.4], words: 'Aim high. The skis slide out.' },
   wall: { at: S => firstOf(S.walls, w => w.y0), mode: 'slow', zoom: 1, slow: [-4, 40, 0.5], words: 'Steep and fast: start each turn early.' },
-  flat: { at: S => firstOf(S.flats, w => w.y0), mode: 'steps', zoom: 1.5, thumb: true, steps: [[-2, 'It flattens out and slows you.'], [6, 'Flick your thumb left, right, left, right.']] },
+  flowers: { at: S => (S.world ? S.world.p.y : null), mode: 'real', zoom: 1, thumb: true, span: [-70, 420], brief: [-40, 180] },
   slush: { at: S => firstOf(S.slush, w => w.y0), mode: 'slow', zoom: 1.5, thumb: true, slow: [-4, 28, 0.45], words: 'Steer smooth and round. No sudden swings.' },
   sea: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },
   gust: { at: S => firstOf(S.gusts, b => b.y0), mode: 'slow', zoom: 1.5, thumb: true, slow: [-4, 30, 0.45], words: 'Watch the blowing snow. Aim into the wind.' },

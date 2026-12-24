@@ -18,6 +18,7 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'barkbrush', 'barkscrape',
   'boulder', 'stonebreak',
   'whistle', 'whistlelong', 'chuff', 'trainroll', 'steamjet',
+  'marmot',
   'song3', 'song2', 'song1', 'songgo', 'songgom', 'songend'];
 export const LATER = ['green', 'black', 'double', 'back', 'spring'].flatMap(r => ['3', '2', '1', 'go', 'end'].map(n => `count-${r}-${n}`));
 export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
@@ -34,6 +35,7 @@ export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, mis
   waves: 0.07, swash: 0.09, blow: 0.1, whale: 0.1, bark: 0.075, puffin: 0.055, wings: 0.09, breach: 0.14, fish: 0.08, ice: 0.08, bubbles: 0.08, gulls: 0.045,
   barkbrush: 0.07, barkscrape: 0.12,
   whistle: 0.085, whistlelong: 0.085, chuff: 0.09, trainroll: 0.1, steamjet: 0.1,
+  marmot: 0.045,
   song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
 export const EASE = { settle: { after: 4, over: 10, low: 0.55 }, top: 6500, most: 4, within: 0.25 };
 export const CARVE = { from: 4, full: 60, quiet: 0.12, low: 900, high: 4000, tau: 0.12 };

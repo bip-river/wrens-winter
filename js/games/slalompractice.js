@@ -16,6 +16,7 @@ const DID = {
   sea: ['went into the sea', 'went into the sea # times'],
   elk: ['bumped an elk', 'bumped into elk # times'], rock: ['touched the rock', 'touched the rock # times'],
   train: ['fell off the train', 'fell off the train # times'],
+  melt: ['ran out of snow', 'ran out of snow # times'],
   load: ['had snow come down on you', 'had snow come down on you # times'],
   grab: ['got caught in slush', 'got caught in slush # times'], hard: ['came down hard', 'came down hard # times'],
 };
@@ -23,7 +24,7 @@ const ONLY = {
   bank: 'Practice the banks you missed', fork: 'Practice the narrow ways you missed', crest: 'Practice the crests you missed',
   birch: 'Practice the birches you missed', wide: 'Practice the bridges you missed', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
-  sea: 'Practice the sea', train: 'Practice getting on the train', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
+  sea: 'Practice the sea', train: 'Practice getting on the train', melt: 'Practice keeping your patch', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
 };
 const say1 = ([one, many], n) => (n === 1 ? one : many.replace('#', n));
 export function slipLabel(m, f, c = {}) {

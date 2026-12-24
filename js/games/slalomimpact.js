@@ -32,8 +32,15 @@ const fract = v => v - Math.floor(v);
 const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
 const dice = (S, x, y, k = 0) => hash((S.seed || 1) * 0.0131 + x * 7.13 + y * 0.317 + k * 3.7 + (S.falls || 0) * 0.71);
 
+export const BEND_LOOK = { long: 2.4, flat: 1.25, spring: 1.7, settle: 2.6 };
+export function bentAt(B, e) {
+  const L = BEND_LOOK, hold = 0.16 + 0.12 * B.size, a = L.flat * B.amp, q = e - hold;
+  return e < 0.07 ? (e / 0.07) * a : q < 0 ? a : a * Math.exp(-q * L.settle) * Math.cos(q * Math.PI * 2 * L.spring * (1.1 - 0.3 * B.size));
+}
+
 
 export function bendable(S, o) {
+  if (IMPACT.bend.on && o.young != null) return { kind: 'fir', size: o.young, tall: IMPACT.bend.tall };
   if (!IMPACT.bend.on || o.big || o.edge || (o.kind !== 'tree' && o.kind !== 'birch')) return null;
   const st = standOf(S, o);
   if (!IMPACT.bend.kinds.includes(st.kind)) return null;
@@ -105,7 +112,7 @@ export function hitThing(S, o, ev, r) {
     S.vx += (Math.sign(S.x - o.x) || 1) * 6 * b.size * (1 - k);
     const style = stagger(S, m, sev * IMPACT.fall / 0.62 * 0.9, what, o.x, o.y, b.size < 0.2);
     o.bend = { at: S.time, dx: S.vx / (Math.hypot(S.vx, S.speed) || 1), amp: 0.55 + 0.45 * k, size: b.size, sev };
-    (S.bent || (S.bent = [])).push(o);
+    if (!o.bare) (S.bent || (S.bent = [])).push(o);
     const hit = hitOf('sapling', m, sev, 'bend', { size: b.size });
     hit.style = style;
     ev.push({ bend: o, hit, wobble: sev > 0.25 });

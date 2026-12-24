@@ -156,7 +156,7 @@ export function drawSkier(g, u, info) {
   const stp = LIFE.act.stop && info.stop && !info.down ? info.stop : null;
   const TK = info.trick || null;
   const head = -Math.atan2(info.vx, Math.max(info.floor || 20, info.speed)) * k.heading * (stp ? 1 - stp.k : 1) + (TK && TK.spin ? TK.spin : 0) + (TK && TK.skiA ? TK.skiA : 0);
-  if (stp) stopMarks(g, u, stp, head);
+  if (stp && !info.green) stopMarks(g, u, stp, head);
   if (bodyOn()) return drawReal(g, u, info, { head, stp, TK, lift, rise, cast });
   const sh = info.shade === undefined ? null : info.shade;
   if ((!sh || sh.alpha > 0.02) && !info.noCast) {
@@ -776,7 +776,8 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   else if (off && s.stood) { if (!down && info.push != null && info.push < 0.13) P = mix(s.stood, P, smooth(info.push / 0.13)); else s.stood = null; }
   const hill = 1.4 * k.size * (LIFE.look.size || 1), slide = stp ? stopAt(stp, stp.t) : { x: 0, y: 0 }, here = s.px == null ? null : [(s.px + slide.x) / hill, (s.py + slide.y) / hill];
   const o = { jacket: k.jacket, helmet: k.helmet, braid: here ? at => tress(s, info.idle != null ? info.idle - 1000 : t + (stp ? stp.t : 0), here, { ...at, over: info.idle != null }, Math.hypot(s.wx || 0, s.wy || 0) / hill) : null };
-  if (LIFE.act.snowy) {
+  if (f && s.fellOn !== f.at) { s.fellOn = f.at; s.grassy = !!info.green; }
+  if (LIFE.act.snowy && !s.grassy) {
     const e = f ? -1 : s.snow ? t - s.snow.at : 99, hit = f ? clamp((t - f.at - 0.2) / 0.3, 0, 1) * Math.min(1, 0.4 + f.v / 55) : s.snow ? s.snow.k : 0, seed = f ? f.at : s.snow ? s.snowOf || s.snow.at : 0;
     if (f) s.snowOf = f.at;
     if (hit > 0 && e < 5) o.snow = Array.from({ length: Math.round(3 + 8 * hit) }, (_, i) => {
@@ -793,12 +794,12 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
   if (off && s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
   if (here) {
-    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy, wall: info.wall && !down ? info.wall : null });
-    if (f && s.thud !== f.at) { s.thud = f.at; burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
-    if (f && s.thud2 !== f.at && t - f.at > 0.26) { s.thud2 = f.at; burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
-    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && t - s.land < 0.1) burst(s, [here[0], here[1] + 0.6], 26, 0.9, vel); }
+    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green, wall: info.wall && !down ? info.wall : null });
+    if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
+    if (f && s.thud2 !== f.at && t - f.at > 0.26) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
+    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) burst(s, [here[0], here[1] + 0.6], 26, 0.9, vel); }
     if (off) setoffSnow(s, info, here, out, vel);
-    if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
+    if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
   }
   if (here) drawSpray(g, u, s, here, false);
   if (f && f.gear && f.gear.length && (info.p || 0) < RISE.clip) {

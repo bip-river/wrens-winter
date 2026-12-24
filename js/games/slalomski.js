@@ -17,7 +17,7 @@ import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickStep } from './slalomtricks.js';
-import { worldFlown, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
+import { worldAboard, worldFlown, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeStep, pipeTurn } from './slalompipe.js';
@@ -441,7 +441,7 @@ function stepOn(S, dt) {
       break;
     }
   }
-  if (!(S.air > 0) && !S.rail && S.down === 0) {
+  if (!(S.air > 0) && !S.rail && S.down === 0 && !(S.world && worldAboard(S))) {
     const sorted = sortedObs(S.obs);
     for (let i = nearFrom(S.obs, S.y - 6); i < S.obs.length; i++) {
       const o = S.obs[i];

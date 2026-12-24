@@ -58,7 +58,7 @@ const ACTS = {
   bridge: (i, n, t, L, hx, W) => { const k = O((t - i * 0.12) / 0.5); return { dx: -(1 - k) * L * 2.2, dy: -Math.abs(Math.sin(k * Math.PI)) * L * 0.2, a: E(k * 3), creek: 1 }; },
   camber: (i, n, t, L, hx) => { const k = E((t - 0.6) / 0.9); return { r: -0.22 * (1 - k), dy: hx * 0.22 * (1 - k), dx: L * 0.6 * Math.sin(Math.min(1, t / 0.6) * Math.PI) * (1 - k), a: E(t / 0.4), whole: 1 }; },
   wall: (i, n, t, L) => { const k = (t - i * 0.05) / 0.5; return { dy: -(1 - I(clamp(k, 0, 1))) * L * 4 * (k < 1 ? 1 : 0), a: E(k * 3) }; },
-  flat: (i, n, t, L, hx, W) => { const p = Math.min(3, t / 0.45), push = Math.floor(p) + O(p % 1); return { dx: -(1 - push / 3) * W * 0.6, dy: Math.sin(p * Math.PI) * L * 0.08 * side(Math.floor(p)), a: E(t / 0.3) }; },
+  flowers: (i, n, t, L) => { const k = t - ((i * 5) % n) * 0.09, q = clamp(k / 0.55, 0, 1), o = B(q), s = 0.25 + 0.75 * o; return { dy: (1 - o) * L * 0.55, sx: s, sy: s, r: side(i) * 0.16 * decay(Math.max(0, k - 0.3), 0.45) * Math.sin(Math.max(0, k) * 6), a: E(k / 0.2), pivot: 1 }; },
   slush: (i, n, t) => { const k = Math.max(0, t - i * 0.06), w = Math.cos(k * 10) * decay(k, 0.35); return { sy: 1 - 0.35 * w, sx: 1 + 0.25 * w, a: E(k / 0.2), up: 1 }; },
   sea: (i, n, t, L) => { const u = (t - i * 0.05) / 1.7, k = O(u), away = 1 - k, w = t * 4.6 - i * 0.75; return { dx: -away * L * 1.6, dy: (Math.sin(w) * 0.6 - 0.25) * L * away, r: Math.cos(w) * 0.3 * away, a: E(u * 3), reflect: 1, ripple: k }; },
   gust: (i, n, t, L, hx, W) => { const k = O((t - i * 0.03) / 0.9); return { dx: -(1 - k) * W * 1.2, dy: Math.sin(t * 23 + i) * L * 0.06 * (1 - k), r: Math.sin(t * 17 + i * 2) * 0.12 * (1 - k), a: E(k * 2), wind: 1 - k }; },

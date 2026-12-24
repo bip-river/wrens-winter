@@ -163,12 +163,12 @@ export const SIGS = {
   bridge: { name: 'Creek Crossing', how: FEATURES.bridge.how },
   camber: { name: 'Sidehill', how: FEATURES.camber.how },
   wall: { name: 'The Wall', how: FEATURES.wall.how },
-  flat: { name: 'Skate Meadow', how: FEATURES.flat.how },
+  flowers: { name: 'First Flowers', how: 'The last snow of the winter, down a hill of flowers. Tap at the edge of each patch to leap to the next. The last one slides off with you on it: ride it home before it melts, and gather the snow left in the shade.' },
   slush: { name: 'Mashed Potatoes', how: FEATURES.slush.how },
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 3, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 4, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 6, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -202,7 +202,7 @@ SPECS[25] = { t: 0.7, gates: 21, feat: ['delay'], sig: 'delay' };
 SPECS[26] = { t: 0.75, gates: 20, feat: ['bridge'], sig: 'bridge', p: 0.6 };
 SPECS[27] = { t: 0.8, gates: 22, feat: ['camber'], sig: 'camber', p: 0.6 };
 SPECS[28] = { t: 0.85, gates: 22, feat: ['wall'], sig: 'wall', p: 0.6 };
-SPECS[29] = { t: 0.8, gates: 22, feat: ['flat'], sig: 'flat', p: 0.6 };
+SPECS[29] = { t: 0.8, gates: 22, feat: ['flat'], sig: 'flowers', p: 0.6 };
 SPECS[30] = { t: 0.85, gates: 22, feat: ['slush'], sig: 'slush', p: 0.6 };
 SPECS[31] = { t: 0.35, gates: 7, feat: ['single'], sig: 'sea' };
 SPECS[32] = { t: 0.85, gates: 22, feat: ['gust'], sig: 'gust', p: 0.6 };
@@ -259,7 +259,7 @@ export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.hal
 const SUMMIT = [['moguls', 'flush'], ['fork', 'chute'], ['crest', 'berm'], ['cornice', 'ice'], ['ridge', 'tight'], ['landing', 'single']];
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 15, 2: 14, 3: 22, 4: 24, 5: 26, 6: 18, 7: 31, 8: 23, 9: 22, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 24, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 31, 23: 26, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 19, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 15, 2: 14, 3: 22, 4: 24, 5: 26, 6: 18, 7: 31, 8: 23, 9: 22, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 24, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 31, 23: 26, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

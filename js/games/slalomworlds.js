@@ -12,9 +12,11 @@ import * as funnel from './slalomfunnel.js';
 import * as funnelArt from './slalomfunnelart.js';
 import * as train from './slalomtrain.js';
 import * as trainArt from './slalomtrainart.js';
+import * as flowers from './slalomflowers.js';
+import * as flowersArt from './slalomflowersart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, flowers: { ...flowers, ...flowersArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 
@@ -27,6 +29,7 @@ export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
 export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
 export const worldGaps = (S, y0, y1) => (of(S).gaps ? of(S).gaps(S, y0, y1) : worldFlown(S, y0) || worldFlown(S, y1));
 export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
+export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
 export const worldHoles = S => !!of(S).hole;
 export const worldTape = S => (S.world && of(S).tape ? of(S).tape(S) : null);
@@ -77,8 +80,10 @@ export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null);
 export const deep = part('deep');
+export const green = part('green', false);
 export const wet = part('wet', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
 export const worldInky = part('inky', false), worldRow = part('row', 0);
+export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);
 export const dress = (g, u, S) => { const f = of(S).dress; if (f) f(g, u, S); };
 export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);

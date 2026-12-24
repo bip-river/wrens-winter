@@ -165,7 +165,7 @@ export function lifeStep(S, near, on = null) {
     }
   }
   if (LIFE.shake) for (const o of near) {
-    if (o.shook || (o.kind && o.kind !== 'tree')) continue;
+    if (o.shook || o.bare || (o.kind && o.kind !== 'tree')) continue;
     if (Math.abs(o.y - S.y) < 2 && Math.abs(o.x - S.x) < 7) {
       o.shook = S.time;
       for (let i = 0; i < 14; i++) bits.push({ x: o.x + (Math.random() - 0.5) * 4, y: o.y - 2 + (Math.random() - 0.5) * 2, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, z: 4 + Math.random() * 5, vz: -2 - Math.random() * 3, life: 0.9 + Math.random() * 0.5, r: 0.2 + Math.random() * 0.35 });

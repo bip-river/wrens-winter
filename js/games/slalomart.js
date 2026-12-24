@@ -43,6 +43,7 @@ import { WILD, wakeOf, crouchOf, leapOf, auroraOf } from './slalomwild.js';
 export { GROUND, setGround } from './slalomsnow.js';
 import { drawSkier, skierStep, skierState } from './slalomskier.js';
 import { bodyOn } from './slalombody.js';
+import { BEND_LOOK, bentAt } from './slalomimpact.js';
 import { trickPose } from './slalomtricks.js';
 import { drawGhost } from './slalomtricksart.js';
 import { tapAsk } from './slalomtap.js';
@@ -1354,7 +1355,7 @@ export function drawScene(g, view, S, o) {
       if (tilt) tilt(sx(WIDE_ / 2), sy(it.y));
       LF.drawStation(g, u * 1.3, P.LIFT.scale, it.station, it.l.look, it.station === 'top' ? it.l.work : it.l.look.up, dpr);
     } else if (it.gate && ownGates && !it.gate.pipe) {
-      drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) });
+      drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => WD.bends(S, it.gate, i) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) });
     } else if (it.gate) {
       const q = it.gate, y = sy(q.y), G = GATES, missed = q.state === 2, limp = missed ? Math.min(1, (S.time - (q.at || 0)) / 0.5) : 0;
       const lit = q === nextGate && q.state === 0 && !S.ended ? (night ? PAL.accentNight : PAL.accent) : null;
@@ -1451,7 +1452,7 @@ export function drawScene(g, view, S, o) {
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
       if (!sunk || !sunk.hide) drawSkier(g, u * 1.4, {
-        wet: WD.wet(S), leafy: WD.leafy(S),
+        wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || over < 0 || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
@@ -1662,7 +1663,7 @@ export function drawScene(g, view, S, o) {
   return { top, z: Z, ox };
 }
 
-export const BEND_LOOK = { long: 2.4, flat: 1.25, spring: 1.7, settle: 2.6 };
+export { BEND_LOOK };
 function shedSnow(g, u, t) {
   const B = t.bend, n = t.x * 7.3 + t.y * 1.9, r = 1.2 + 1.6 * B.size;
   g.fillStyle = 'rgba(255,255,255,.9)';
@@ -1675,12 +1676,7 @@ function shedSnow(g, u, t) {
   g.beginPath(); g.ellipse(B.dx * 0.9 * r * u, 1.2 * r * 0.7 * u, r * 1.1 * u, r * 0.55 * u, 0, 0, 7); g.fill();
 }
 function bentTree(g, u, S, t, dpr, sway) {
-  const B = t.bend, e = S.time - B.at, L = BEND_LOOK;
-  const hold = 0.16 + 0.12 * B.size;
-  let a;
-  if (e < 0.07) a = (e / 0.07) * L.flat * B.amp;
-  else if (e < hold) a = L.flat * B.amp;
-  else { const q = e - hold; a = L.flat * B.amp * Math.exp(-q * L.settle) * Math.cos(q * Math.PI * 2 * L.spring * (1.1 - 0.3 * B.size)); }
+  const B = t.bend, a = bentAt(B, S.time - B.at);
   g.rotate(B.dx * 0.6 * Math.sin(a) + sway);
   g.scale(1 - 0.1 * Math.abs(Math.sin(a)), Math.max(0.12, Math.cos(a)) * (a < 0 ? 1.04 : 1));
   TR.drawTree(g, u, S, t, t.big ? 1.75 : 1.3, 0, dpr, 0);
