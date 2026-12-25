@@ -24,7 +24,7 @@ export const SHOTS = {
   tight: { at: S => firstGate(S, (g, i) => S.gates[i + 1] && S.gates[i + 1].y - g.y < 24), mode: 'slow', zoom: 1.5, slow: [-6, 26, 0.45], after: 2 },
   jump: { at: S => firstOf(S.ramps, r => r.y - 8), mode: 'slow', zoom: 1.5, slow: [0, 34, 0.4] },
   dawn: { at: S => firstOf(S.herds, h => h.y0), mode: 'real', zoom: 1, thumb: true, span: [40, 400] },
-  field: { at: S => patchOf(S, 'moguls'), mode: 'slow', zoom: 1.5, slow: [-2, 26, 0.45], words: 'Turn in the dips, between the bumps.' },
+  field: { at: S => (S.world ? 972 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
   giants: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 250] },
   fork3: { at: S => firstGate(S, g => g.alt), mode: 'steps', zoom: 1, steps: [[-34, 'Narrow, middle or wide.'], [-12, 'The narrow way is quickest.']] },
   rollers: { at: S => firstOf(S.crests, c => c.y), mode: 'slow', zoom: 1.5, slow: [-8, 22, 0.4], words: 'Over the top, trust the arrow.' },

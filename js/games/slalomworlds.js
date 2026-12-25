@@ -14,9 +14,11 @@ import * as train from './slalomtrain.js';
 import * as trainArt from './slalomtrainart.js';
 import * as flowers from './slalomflowers.js';
 import * as flowersArt from './slalomflowersart.js';
+import * as pillows from './slalompillows.js';
+import * as pillowsArt from './slalompillowsart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, flowers: { ...flowers, ...flowersArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 

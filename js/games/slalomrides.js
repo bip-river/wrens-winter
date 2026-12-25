@@ -115,6 +115,9 @@ SETTLED[21] = BIG_AIR;
 export const FIRST_FLOWERS = { world: 'flowers', level: 'blue', over: [0, 8.5, 4.5, 1.6, -0.3] };
 SETTLED[29] = FIRST_FLOWERS;
 
+export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
+SETTLED[16] = THE_PILLOWS;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [],

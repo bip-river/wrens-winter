@@ -101,7 +101,7 @@ function see(S, R) {
 const TRENCH = { shade: '#abc1f3', deep: '#c2d0f1', lit: '#fffaf0', heap: '#ffffff', cast: 'rgba(92,126,214,' };
 export const wisp = () => ['28,96,168', 1.45];
 export const shadow = () => 'rgba(48,80,178,.54)', falls = () => [1.15, 0.8];
-function trench(g, T, sx, sy, u, top, bottom, a, wide) {
+export function trench(g, T, sx, sy, u, top, bottom, a, wide) {
   let i0 = 0, i1 = T.length; while (i0 < i1 && T[i0].y < top - 6) i0++; while (i1 > i0 && T[i1 - 1].y > bottom + 12) i1--;
   const n = i1 - i0; if (n < 4) return;
   const P = [], y0 = T[i0].y, y1 = T[i1 - 1].y, round = q => { q = clamp(q, 0, 1); return Math.sqrt(1 - (1 - q) * (1 - q)); };

@@ -991,7 +991,7 @@ function warmWater(S, view, sr, wr = [], fr = []) {
   WARMED.set(S, sig);
   const add = (what, y, fn) => job(`paint:${what}:${y.toFixed(2)}:${sig}`, () => T.prepJob(fn), y);
   for (const p of S.patches || []) if (p.kind === 'ice' && !p.painted) add('ice' + p.x, p.y - p.ry, () => T.prep.ice(u, p, dpr));
-  for (const p of S.patches || []) if (p.kind === 'moguls') job(`paint:moguls${p.x}:${(p.y - p.ry).toFixed(2)}:${sig}`, function* () { const sh = T.prep.mogulShade(p, MOGULS, WIDE_); if (sh) yield* sh; yield* T.prepJob(() => T.prep.moguls(u, p, dpr, MOGULS, WIDE_)); }, p.y - p.ry);
+  for (const p of S.patches || []) if (p.kind === 'moguls' && !p.painted) job(`paint:moguls${p.x}:${(p.y - p.ry).toFixed(2)}:${sig}`, function* () { const sh = T.prep.mogulShade(p, MOGULS, WIDE_); if (sh) yield* sh; yield* T.prepJob(() => T.prep.moguls(u, p, dpr, MOGULS, WIDE_)); }, p.y - p.ry);
   for (const p of S.patches || []) if (p.kind === 'camber') add('camber' + p.x, p.y - p.ry, () => T.prep.camber(u, p, dpr));
   for (const r of S.ridges || []) add('ridge' + r.x0, r.y0, () => T.prep.ridge(u, r, w, dpr));
   for (const c of S.cornices || []) add('cornice', c.y, () => T.prep.cornice(u, c, w, 5 * E.EDGES.wall * (c.size || 1) * u, dpr));
@@ -1087,7 +1087,7 @@ export function drawScene(g, view, S, o) {
     if (p.y + ry < top || p.y - ry > bottom) continue;
     g.save();
     if (p.cut) { g.beginPath(); g.rect(-1e4, -1e4, sx(p.cut[0]) + 1e4, 2e4); g.rect(sx(p.cut[1]), -1e4, 2e4, 2e4); g.clip(); }
-    if (p.kind === 'moguls') T.drawMoguls(g, u, p, sx, sy, dpr, MOGULS, WIDE_);
+    if (p.kind === 'moguls') p.painted || T.drawMoguls(g, u, p, sx, sy, dpr, MOGULS, WIDE_);
     else if (p.kind === 'camber') T.drawCamber(g, u, p, sx, sy, dpr);
     else if (p.kind === 'ice') p.painted || T.drawIce(g, u, p, sx, sy, S.time || 0, dpr);
     else if (p.kind === 'berm') { g.translate(sx(p.x), sy(p.y)); bermWall(g, u, p); }
@@ -1308,7 +1308,7 @@ export function drawScene(g, view, S, o) {
   if (S.roofs && S.roofs.length) for (const v of roofThings(S, u, sx, sy, top, bottom, dpr, !!o.calm, (S.started ? S.time : o.idle || 0) + (o.stop ? o.stop.t : 0))) things.push({ y: v.y, real: v.draw });
   if (S.world) { for (const v of WD.things(S, o, u, sx, sy, top, bottom, w, h)) things.push(v); things.push({ y: o.y + WD.under(S), real: gg => WD.air(gg, S, o, u, sx, sy, top, bottom, true) }); }
   things.push({ y: o.y + (S.flight && (S.flight.pipe || S.flight.roof) && S.air > 0 ? 24 : 0) + (S.world ? WD.over(S) : 0), me: true });
-  if (low !== o && !o.calm) things.push({ y: o.y - 0.015, real: gg => drawDust(gg, u, S, low, sx, sy) });
+  if (low !== o && !o.calm && !WD.ownPowder(S)) things.push({ y: o.y - 0.015, real: gg => drawDust(gg, u, S, low, sx, sy) });
   if (S.puffs) things.push({ y: o.y - 0.01, real: gg => drawPuffs(gg, u, S, sx, sy) });
   for (const t of S.powders && S.powders.length && !WD.ownPowder(S) ? S.obs : []) if (t.burst != null && S.time - t.burst < 1.7 && t.y > top - 6) things.push({ y: Math.max(t.y, o.y) + 0.02, real: gg => { gg.translate(sx(t.x), sy(t.y)); drawGhostFall(gg, u, t, S.time - t.burst); } });
   if (S.plume && S.plume.length && !(S.down > 0) && !WD.ownPowder(S)) things.push({ y: o.y + 0.01, real: gg => drawPlumes(gg, u, S, sx, sy, true) });
@@ -1491,7 +1491,7 @@ export function drawScene(g, view, S, o) {
         skimSpray(g, u, S, k * u, -Math.atan2(S.vx, Math.max(20, S.speed)) * SKIER.heading, Math.max(0, Math.min(1, (S.speed / (S.sinkAt || POND.sink) - 1) / 0.8)));
       }
       if (S.down === 0 && onSlush(S, o.y)) inSlush(g, u, S, k * u, -Math.atan2(S.vx, Math.max(20, S.speed)) * SKIER.heading);
-      if (S.down === 0 && !(S.air > 0) && under(S) === 'powder') { drawInPowder(g, k * u, S, -Math.atan2(S.vx, Math.max(20, S.speed)) * SKIER.heading); }
+      if (S.down === 0 && !(S.air > 0) && under(S) === 'powder') { g.save(); raise(g, u, H); drawInPowder(g, k * u, S, -Math.atan2(S.vx, Math.max(20, S.speed)) * SKIER.heading); g.restore(); }
       else if (S.down === 0 && S.powder != null && S.time - S.powder < 0.05) {
         const head = -Math.atan2(S.vx, Math.max(20, S.speed)) * SKIER.heading;
         g.save(); g.rotate(head);
