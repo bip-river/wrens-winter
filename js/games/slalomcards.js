@@ -15,7 +15,7 @@ export const SHOTS = {
   open: { at: S => (S.world ? S.world.last : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 260], brief: [-40, 110] },
   birch: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 205] },
   rhythm: { at: S => firstGate(S, g => g.pipe), mode: 'real', zoom: 1, thumb: true, before: 1, after: 2, words: 'Swing to a wall, fly off its top.' },
-  lift: { mode: 'real', zoom: 1, span: [-55, 200], brief: [10, 190] },
+  lift: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 270], brief: [-20, 130] },
   giant: { at: S => (S.world ? S.gates.find(g => g.bank === 'great').y : null), mode: 'real', zoom: 1, thumb: true, span: [-130, 330], brief: [-20, 200] },
   narrowing: { at: S => thingY(S), mode: 'real', zoom: 1, thumb: true, span: [-20, 340], brief: [30, 250] },
   larches: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },

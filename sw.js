@@ -1,5 +1,5 @@
 
-const VERSION = '0.98.0';
+const VERSION = '0.99.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -133,6 +133,7 @@ const FILES = [
   'assets/sounds/sfx/snap.mp3',
   'assets/sounds/sfx/snort1.mp3',
   'assets/sounds/sfx/snort2.mp3',
+  'assets/sounds/sfx/snowcat.mp3',
   'assets/sounds/sfx/snowfall.mp3',
   'assets/sounds/sfx/song1.mp3',
   'assets/sounds/sfx/song2.mp3',
@@ -151,6 +152,7 @@ const FILES = [
   'assets/sounds/sfx/thud3.mp3',
   'assets/sounds/sfx/thwack.mp3',
   'assets/sounds/sfx/tick.mp3',
+  'assets/sounds/sfx/toot.mp3',
   'assets/sounds/sfx/torch.mp3',
   'assets/sounds/sfx/trainroll.mp3',
   'assets/sounds/sfx/treehit.mp3',
@@ -288,6 +290,9 @@ const FILES = [
   'js/games/slalomlevel.js',
   'js/games/slalomlife.js',
   'js/games/slalomlift.js',
+  'js/games/slalomliftline.js',
+  'js/games/slalomliftlineart.js',
+  'js/games/slalomliftlinelay.js',
   'js/games/slalomline.js',
   'js/games/slalomlines.js',
   'js/games/slalomlongway.js',

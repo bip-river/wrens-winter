@@ -1132,7 +1132,6 @@ export function drawScene(g, view, S, o) {
   for (const l of S.landings || []) if (l.how !== 'in' && l.y > top - 4 && l.y < bottom + 4) { g.save(); g.translate(sx(l.x), sy(l.y)); landGouge(g, u, l); g.restore(); }
 
   const cable = [50 - 3.6 * 1.3 * P.LIFT.scale, 50 + 3.6 * 1.3 * P.LIFT.scale];
-  if (S.sig === 'lift' && !(S.lifts && S.lifts.length)) P.chairShadows(g, u, sx, sy, top, bottom, S.time, cable, undefined, oneSun(shadowsAt(S, o, 50, o.y)), dpr);
   for (const l of S.lifts || []) {
     const a = l.top != null ? l.top - 4 : l.y0, b = l.bottom != null ? l.bottom + 4 : l.y1;
     if (b <= top || a >= bottom) continue;
@@ -1521,7 +1520,6 @@ export function drawScene(g, view, S, o) {
   const passing = [];
   if (S.started) passing.push({ x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0), rx: 8, ry: 12 });
   if (o.cname && o.cname.word) passing.push({ x: o.cname.x, y: o.cname.y, rx: 46, ry: 15, k: 1.1 * clamp01((o.cname.t || 0) / 0.7) * (o.cname.alpha ?? 1) * (o.cname.blow ? 1 - clamp01(o.cname.blow.t / 1.4) : 1) });
-  if (S.sig === 'lift' && !(S.lifts && S.lifts.length)) P.chairs(g, u, sx, sy, top, bottom, S.time, cable, undefined, dpr, null, passing);
   for (const l of S.lifts || []) {
     const a = l.top != null ? l.top - LF.wheelUp : l.y0, b = l.bottom != null ? l.bottom - LF.wheelUp : l.y1;
     if (b <= top || a >= bottom) continue;

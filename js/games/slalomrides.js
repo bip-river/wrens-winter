@@ -75,7 +75,7 @@ export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
-const LAY = { 3: layMetronome, 4: layLiftLine, 12: layFirstLight };
+const LAY = { 3: layMetronome, 12: layFirstLight };
 export const WIDE_OPEN = { world: 'open', fast: 3, level: 'green' };
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
@@ -105,7 +105,7 @@ SETTLED[14] = THE_GIANTS;
 export const FIRST_LIGHT = { sunrise: 1, early: 6, n: 24, flags: 0, swings: 6, leap: 1, open: 4, snow: 1, out: 6 };
 SETTLED[12] = FIRST_LIGHT;
 
-export const LIFT_LINE = { towers: 1, roof: 1, hut: 'half', air: 1.25, sweeps: 1, home: 6, station: 1, sky: 'late' };
+export const LIFT_LINE = { world: 'lift', fast: -5, level: 'green' };
 SETTLED[4] = LIFT_LINE;
 
 export const GIANT = { world: 'race', level: 'green', over: [0, 10, 6, 3, 0.2] };
@@ -165,43 +165,6 @@ function layMetronome(S, P, L) {
   if (P.quick) for (let i = 0; i < 6; i++) beat(14, i ? 45 : 57, 17);
   else for (let i = 0; i < 4; i++) beat(14, 58, 18);
 }
-function layLiftLine(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 2);
-  const M = WIDE / 2, T = LL_LINE, tower = y => S.obs.push({ kind: 'tower', x: M, y: r1(y), r: 2 });
-  const wide = 0.75 + 0.5 * (P.wide ?? 0.5);
-  L.part('towers', 'Tower to tower');
-  let sd = -1;
-  for (const [w, dy, only] of P.towers ? T.towers : T.same) { const g = L.gate(M + sd * w * wide, dy, 19); if (!only) tower(g.y); sd = -sd; }
-  sd = -1;
-  if (P.roof) {
-    L.part('roof', P.hut === 'cabin' ? 'Over the cabin' : 'Over the halfway hut');
-    const x = 19, half = 15, drift = 36, deep = 40, v = 40 + 28 * S.t + S.fast, air = P.air ?? 1.25;
-    const g = L.gate(x + 8, 74, 22), y0 = r1(g.y + 24 + drift), y1 = r1(y0 + deep), fly = v * 1.03 * air;
-    tower(g.y - 6);
-    const r = { n: 1, x, y0, y1, half, drift, hut: P.hut || 'half', fly: r1(fly) };
-    S.roofs.push(r);
-    S.ramps.push({ x, y: y1, half: half + 0.6, air, big: true, roof: r.n });
-    tower(y1 + 12);
-    sd = 1; L.y = y1 + fly;
-    L.gate(M + 11, Math.max(52, 100 - fly * 0.35), 23); sd = 1;
-  } else { L.gate(M - 17, 66, 21); tower(L.y); L.gate(M + 17, 66, 21); sd = 1; }
-  if (P.sweeps) {
-    L.part('sweeps', 'Out wide');
-    for (const [x, dy, w, t] of T.sweeps) { const g = L.gate(M + (x - M) * (0.9 + 0.2 * (P.wide ?? 0.5)), dy, w); if (t) tower(g.y + t); }
-    sd = Math.sign(M - T.sweeps[T.sweeps.length - 1][0]);
-  } else for (let i = 0; i < 4; i++) { sd = -sd; const g = L.gate(M + sd * 17, 64, 20); tower(g.y); if (i === 3) sd = -sd; }
-  L.part('fin', 'Home');
-  T.home.slice(0, P.home ?? 6).forEach(([w, dy, wd], i) => { const g = L.gate(M + sd * w, dy, wd); if (i % 2) tower(g.y); sd = -sd; });
-  const foot = r1(L.y + 45 + 78);
-  S.lifts = [{ n: 1, whole: true, y0: -400, y: -400, y1: foot, top: null, bottom: P.station ? foot : null, look: { kind: 'double', paint: 1, hut: 0, up: -1 }, work: -1 }];
-  if (P.sky === 'late') { S.light = 'cycle'; S.sundown = [0, r1(L.y + 45)]; Object.assign(S, sunupAt(S)); } else if (P.sky !== 'clear') S.weather = 'flurries';
-}
-export const LL_LINE = {
-  towers: [[15, 72], [16, 58], [18.5, 66], [21, 80], [22, 88], [17, 66], [14.5, 52], [14, 50]],
-  same: [[24, 70], [16, 58, 1], [24, 62], [22, 56, 1], [24, 62], [16, 58, 1], [24, 62], [22, 58, 1]],
-  sweeps: [[84, 76, 22, 8], [56, 74, 20, -26], [31, 82, 18, -18], [12.6, 72, 18, 6], [42, 78, 20, -24], [69, 84, 18, -18], [87.4, 70, 18, 6], [58, 76, 20, -26]],
-  home: [[16, 78, 20], [17, 66, 19], [16, 59, 19], [15, 53, 18], [14.5, 48, 17], [14, 45, 17]],
-};
 function layFirstLight(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   let sd = 1;
@@ -274,7 +237,6 @@ function scatter(S, P) {
     if (S.creeks.some(c => Math.abs(y - creekY(c, x)) < 13)) return true;
     if (S.powders.some(w => y > w.y0 - 6 && y < w.y1 + 6 && (x > 9 && x < 91))) return true;
     if (S.herds.some(w => y > w.come && y < w.y1 + 160)) return true;
-    if (S.sig === 'lift' && Math.abs(x - 50) < 9) return true;
     return S.obs.some(o => Math.hypot(o.x - x, o.y - y) < 9);
   };
   const y1 = G[G.length - 1].y;

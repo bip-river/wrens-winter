@@ -13,6 +13,7 @@ import { follow, steer, step, total, under } from './slalomski.js';
 import { GREATS, heldRound, footAt } from './slalomrace.js';
 import { freed } from './slalombowl.js';
 import { HORSES, WALLS, apart, together } from './slalomwideopen.js';
+import { TURNS, kept, missed } from './slalomliftline.js';
 import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { buried } from './slalomgiants.js';
 import { broken, whole } from './slalompillows.js';
@@ -99,6 +100,10 @@ const LEAP_TOGETHER = {
   text: `Leap all three walls with all three horses`, ok: S => !!S.world && together(S) >= WALLS.length,
   every: { tick: 'wall', count: S => [S.world ? together(S) : 0, WALLS.length], said: (n, of, S) => (n ? `You all leaped ${n} of ${of}.` : S && S.world && S.world.leapt.some(l => /leap|clean/.test(l)) ? `Swing closer by the fence, so all ${HORSES === 3 ? 'three' : HORSES} come.` : 'Tap as you come to a wall.'), slips: apart },
 };
+const FRESH_SNOW = {
+  text: 'Ski all four turns on the fresh snow', ok: S => !!S.world && kept(S) >= TURNS,
+  every: { tick: 'fresh', count: S => [S.world ? kept(S) : 0, TURNS], said: (n, of) => (n ? `You kept to it for ${n} of ${of}.` : 'Keep to the ribbed snow behind the snowcat.'), slips: S => (S.world ? missed(S).map(e => ({ k: 'wide', x: e[2], y: e[3] })) : []) },
+};
 const FREE_BIRCHES = {
   text: `Set all ${BIRCHES} birches free`, ok: S => !!S.world && S.world.n >= BIRCHES,
   every: { tick: 'birch', count: S => [S.world ? S.world.n : 0, BIRCHES], said: (n, of, S) => { const at = S && whereBowed(S); return at ? `Still bowed: ${at}.` : `You set ${n} of ${of} free.`; }, slips: stillBowed },
@@ -149,7 +154,7 @@ export const CHALLENGES = {
   open: LEAP_TOGETHER,
   birch: FREE_BIRCHES,
   rhythm: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
-  lift: NO_TOUCH,
+  lift: FRESH_SNOW,
   giant: LIE_FLAT,
   narrowing: CLEAR_OF_ROCK,
   larches: RIDE_EAGLE,
@@ -673,7 +678,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -890,6 +895,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c1' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c1');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(4) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c4' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c4');
   },
 ];
 export const SAVES_V = UPGRADES.length;
