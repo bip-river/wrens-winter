@@ -47,14 +47,15 @@ HER.lost = 0; HER.ease = 0;
 export const herHead = HER;
 
 const EASE = [[1, 0], [0.75, 0], [0.6, 1000 / 20], [0.5, 1000 / 12]]; let ease = 0;
-export function lateness({ least = 21, over = 900 } = {}) {
+export function pictures({ over = 900 } = {}) {
   let was = 0, sum = 0, n = 0, most = 0; const again = () => { sum = n = most = 0; };
   return now => {
-    const d = now - was; was = now; if (d <= 0 || d > 2000) { again(); return false; }
-    sum += d; n++; most = Math.max(most, d); if (sum < over || n < 3) return false;
-    const rate = (n - 1) / (sum - most) * 1000; again(); return rate < least;
+    const d = now - was; was = now; if (d <= 0 || d > 2000) { again(); return 0; }
+    sum += d; n++; most = Math.max(most, d); if (sum < over || n < 3) return 0;
+    const rate = (n - 1) / (sum - most) * 1000; again(); return rate;
   };
 }
+export function lateness({ least = 21, over = 900 } = {}) { const rate = pictures({ over }); return now => { const r = rate(now); return r > 0 && r < least; }; }
 
 export function headIn(node, sky = {}) {
   const env = lightOn(sky.kind, sky.sun), it = { state: 'wait', wait: () => EASE[ease][1] }; let follow = null, was = 0, W = 0, H = 0, big = 0, sharp = 0, heard = {};

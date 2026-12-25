@@ -18,7 +18,7 @@ export function tapStep(S) {
   if (!q) return;
   if (q.at == null && S.down > 0) q.t = null;
   if (q.at == null && S.y >= q.y) q.at = S.time;
-  if (!S.hand && q.t == null && open(S, q)) q.t = tapClock(S, q);
+  if (!S.hand && q.t == null && open(S, q) && tapClock(S, q) >= -(q.own ?? q.early)) q.t = tapClock(S, q);
 }
 
 const key = q => 'taps:' + q.name, done = q => store.get(key(q), 0);

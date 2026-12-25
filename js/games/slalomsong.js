@@ -3,6 +3,7 @@ import { store } from '../core/store.js';
 import { LAY as LARCH_LAY } from './slalomlarchlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
 import { LAY as BOWL_LAY } from './slalombowllay.js';
+import { LAY as LONGWAY_LAY } from './slalomlongwaylay.js';
 import { LAY as GLADE_LAY } from './slalomgladelay.js';
 import { LAY as FLOWERS_LAY } from './slalomflowerslay.js';
 import { trackFor } from './slalommusic.js';
@@ -159,6 +160,7 @@ const MOMENTS = {
   giants: S => S.world.leap > 0 && S.y < GIANTS_LAY.loads[2][1] + 20,
   flowers: S => { const W = S.world, y = S.y; return !!W.ride && (y < FLOWERS_LAY.e[0][2] + 20 || y > FLOWERS_LAY.brook.lip); },
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
+  longway: S => { const W = S.world, i = W.lit.length - 1; return (W.lit[i] && S.y > LONGWAY_LAY.fires[i][1] - 20) || (!!W.leap && !W.leap.down); },
   glacier: S => { const W = S.world, b = W.br[3]; if (b.on > 0 && b.gone == null && (!b.done || S.time - b.done < 1.5)) return true; const lit = W.rung + W.leaps >= 10 && W.ev.filter(e => e[1] === 't' || e[1] === 'j')[9]; return !!lit && S.time - lit[0] < 8; },
 };
 export const moment = S => !!S.world && (!!S.world.big || !!(MOMENTS[S.world.kind] && MOMENTS[S.world.kind](S)));
@@ -443,7 +445,7 @@ export async function loadSong(region = 'blue', ac = new (window.OfflineAudioCon
 let live = null, on = () => true, asked = false, again = 0, failed = false;
 export const singing = () => SONG.on && on();
 export const songFailed = () => singing() && failed && !songReady();
-const LEVELS = { full: 1, card: 1, quiet: 1, duck: 0.42, hush: 0 }, ASLEEP = 180;
+const LEVELS = { full: 1, card: 1, quiet: 1, deep: 0.8, duck: 0.42, hush: 0 }, ASLEEP = 180;
 export function follow(game, sound, { allowed, scene = () => null, medal } = {}) {
   if (allowed) on = allowed;
   let touched = 0, looked = 0, sc = null, set = '', slept = 0;
@@ -457,7 +459,7 @@ export function follow(game, sound, { allowed, scene = () => null, medal } = {})
     const dst = S && sound.musicOut(); if (!dst) return;
     if (!live || live.ac !== dst.ac) { live = { ac: dst.ac, song: createSong(dst.ac, dst.out, { gain: 0, medal, run: store.get('song:runs', 0) | 0, counted: n => store.set('song:runs', n % 1000) }) }; set = ''; }
     if (now - looked > 120) { looked = now; sc = scene() || { level: 'full', moving: true }; }
-    const t = dst.ac.currentTime, tired = !sc.moving && now - touched > ASLEEP * 1000, v = (tired ? 0 : LEVELS[sc.level] ?? 1) * SONG.volume, top = sc.level === 'duck' ? sc.top || 0 : 0;
+    const t = dst.ac.currentTime, tired = !sc.moving && now - touched > ASLEEP * 1000, v = (tired ? 0 : LEVELS[sc.level] ?? 1) * SONG.volume, top = sc.level === 'duck' || sc.level === 'deep' ? sc.top || 0 : 0;
     if (!tired) slept = 0; else if (!slept) slept = now; else if (now - slept > 9000) return;
     if (`${v} ${top}` !== set) { live.song.volume(v, t, top, set === '' ? 0.6 : tired ? 6 : v > 0 && set.startsWith('0 ') ? 1.2 : 0.9); set = `${v} ${top}`; }
     live.song.frame(S, t); sound.awake();

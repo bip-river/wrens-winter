@@ -176,14 +176,14 @@ export function shed(S, x, y, dir, n = 3) {
   const bits = bitsOf(S).bits;
   for (let i = 0; i < n; i++) bits.push({ x: x + (Math.random() - 0.5) * 3, y: y - 1 + (Math.random() - 0.5) * 2, vx: dir * (5 + Math.random() * 6), vy: (Math.random() - 0.3) * 2, z: 5 + Math.random() * 6, vz: -1 - Math.random() * 2, life: 0.8 + Math.random() * 0.6, r: 0.15 + Math.random() * 0.25 });
 }
-export function lifeDraw(g, u, sx, sy, S) {
+export function lifeDraw(g, u, sx, sy, S, tint = '255,255,255') {
   for (const b of bitsOf(S).bits) {
     const k = b.drop ? 1 / (1 + b.drop * 0.12) : 1;
     if (!b.drop) {
       g.fillStyle = `rgba(110,135,165,${Math.min(1, b.life * 2.2) * 0.3})`;
       g.beginPath(); g.arc(sx(b.x) + b.z * 0.45 * u, sy(b.y) + b.z * 0.25 * u, b.r * u * 1.1, 0, 7); g.fill();
     }
-    g.fillStyle = `rgba(255,255,255,${Math.min(1, b.life * 2.2) * 0.95})`;
+    g.fillStyle = `rgba(${tint},${Math.min(1, b.life * 2.2) * 0.95})`;
     g.beginPath(); g.arc(sx(b.x), sy(b.y) - b.z * u + (b.drop || 0) * 0.6 * u, b.r * u * k, 0, 7); g.fill();
   }
 }

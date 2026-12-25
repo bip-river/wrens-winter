@@ -23,7 +23,8 @@ export function openPictures(P) {
   });
   return A;
 }
-const unpack = async b => {
+const unpack = async (b, f = '') => {
+  if (f.endsWith('.bin')) return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   try { return await createImageBitmap(b); } catch {  }
   const I = new Image(); I.src = URL.createObjectURL(b);
   await new Promise(ok => { I.onload = I.onerror = ok; });
@@ -68,7 +69,7 @@ function pump(A) {
     }, () => { A.lost = true; A.todo.push(t); }).then(() => { A.going.delete(t); if (A.lost) { if (!A.going.size) tell(A); } else { pump(A); tell(A); } });
   }
 }
-async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name]) return; const im = await unpack(b); if (A.open) A.s[name] = { im, x, y, w, h }; else close(im); }
+async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name]) return; const im = await unpack(b, f); if (A.open) A.s[name] = { im, x, y, w, h }; else close(im); }
 const stripAt = (A, y) => Math.min(A.M.n - 1, Math.max(0, Math.floor((y - A.M.y0) / A.M.strip)));
 function strip(A, i) {
   const q = A.g[i]; if (q !== undefined) return;

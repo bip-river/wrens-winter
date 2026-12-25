@@ -749,6 +749,11 @@ export function drawSkier(g, u, info) {
   }
 }
 
+function carry(h) {
+  const R = lastRig(), d = [-0.2, 0.06, 0.978], at = k => [0, 1, 2].map(i => h[i] + d[i] * k);
+  R.limb(at(-1.1), at(1.35), 0.11, 0.15, () => 0x5a4030, { gloss: 0.1 }); R.limb(at(1.2), at(2.0), 0.24, 0.3, k => (k > 0.72 ? 0xffb45a : k > 0.4 && k < 0.5 ? 0x3a2c26 : 0x6d5446), { gloss: 0 });
+  return at(2.1);
+}
 function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const s = info.st || mine, k = SKIER, t = info.time || 0, wb = info.wob, we = wb ? t - wb.at : -1;
   let wk = null, sway = 0;
@@ -785,8 +790,10 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
       return i % 4 === 3 ? [0, 2 + 2.3 * h(2), 0.1 + 0.08 * h(3), clamp((e - 0.3 - i * 0.28 - 0.8 * h(4)) / 0.4, 0, 1)] : [0.15 + 0.8 * h(1), 6.28 * h(2), 0.13 + 0.15 * h(3), clamp((e - 0.3 - i * 0.28 - 0.8 * h(4)) / 0.4, 0, 1)];
     }).filter(q => q[3] < 1);
   }
-  const out = shape(P, o); o.braid = here ? () => s.tress.map(q => [q.x - here[0], q.y - here[1], q.z]) : null;
+  if (info.torch && !down) P = { ...P, hand: [[P.p[0] - 2.3 + 0.12 * Math.sin(t * 3.1), P.p[1] + 1.0, P.p[2] + 2.7 + 0.1 * Math.sin(t * 4.3)], P.hand[1]], held: [0, P.held[1]] };
+  const out = shape(P, o), brand = info.torch && !down ? carry(out.hands[0].hd) : null; o.braid = here ? () => s.tress.map(q => [q.x - here[0], q.y - here[1], q.z]) : null;
   const R = lastRig();
+  if (brand) { const F = R.see(brand), q = 1 + lift * 0.28 * Math.sqrt(rise); s.flame = { x: F[0] * hill * q, y: (F[1] * q - lift * 1.6 * rise) * hill }; }
   const M = R.see(out.mouth), W = R.see(out.way), wl = Math.hypot(W[0], W[1]) || 1;
   s.face = { x: M[0], y: M[1], ux: W[0] / wl, uy: W[1] / wl };
   { const B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }

@@ -135,6 +135,7 @@ function drawItem(g, u, it, t, wind) {
 const paintRaw = (fn) => (COLLECT_LOOK.bright ? keep(fn, null, []) : fn());
 
 function came(C, S, it) {
+  if (it.turn != null) { const k = Math.max(0, Math.min(1, ((S.time || 0) - it.turn) / 0.35)), up = 1 - (1 - k) ** 3; return it.off ? 1 - up : up; }
   const at = setoffOn() ? CAME.get(C) : null;
   if (at == null || it.y > 170 || S.time > 2) return 1;
   const k = Math.max(0, Math.min(1, (performance.now() / 1000 - at - (S.started ? 0 : 0.7) - (S.started ? it.y * 0.002 : it.y * 0.006)) / 0.35));

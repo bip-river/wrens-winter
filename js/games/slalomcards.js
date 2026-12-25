@@ -36,7 +36,7 @@ export const SHOTS = {
   ridge: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 460], brief: [-60, 230] },
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
   summit: { mode: 'real', zoom: 1, after: 2 },
-  delay: { at: S => firstGate(S, g => g.delay), mode: 'steps', zoom: 1, thumb: true, before: 1, steps: [[-44, 'The next gate is far across.'], [-30, 'Start the turn early.']] },
+  delay: { at: S => (S.world ? S.gates[2].y : firstGate(S, g => g.delay)), mode: 'real', zoom: 1, thumb: true, span: [-198, 300], brief: [-20, 170] },
   bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },
   camber: { at: S => patchOf(S, 'camber'), mode: 'slow', zoom: 1.5, thumb: true, slow: [-4, 26, 0.4], words: 'Aim high. The skis slide out.' },
   wall: { at: S => firstOf(S.walls, w => w.y0), mode: 'slow', zoom: 1, slow: [-4, 40, 0.5], words: 'Steep and fast: start each turn early.' },

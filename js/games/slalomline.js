@@ -20,6 +20,7 @@ const fresh = S => newCourse(S.course);
 export function lineRun(S, p, keep = false, quick = QLINE.line) {
   const T = fresh(S), base = LINE_BASES[p.b] ?? 'line', off = p.off || [], xs = [], ys = [];
   if (quick) { T.quick = stripsOf(S.course); if (!T.quick.length) delete T.quick; }
+  if (p.way && T.world) T.world.line = p.way;
   if (base === 'tight') T.tight = true;
   else if (base !== 'line') T.stillHow = STILLS[base];
   for (let i = 0; i < 60 * 300 && !T.ended; i++) {

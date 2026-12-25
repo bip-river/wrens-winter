@@ -16,13 +16,13 @@ export function floatStep(S, dt, ev) {
     S.float = Math.max(0, S.float - dt / FLOAT.carry); F.in = false;
     return 1 + ((F.high || FLOAT.high) - 1) * Math.max(0, S.float);
   }
-  if (!F.in) { F.in = true; F.high = w.high ?? null; F.x = S.x; F.w = FLOAT.width * 0.7; S.float = Math.max(S.float || 0, FLOAT.start); F.v = Math.max(F.v, FLOAT.lo + (FLOAT.hi - FLOAT.lo) * S.float); ev.push({ powder: w }); }
+  if (!F.in) { F.in = true; F.high = w.high ?? null; F.x = S.x; F.w = FLOAT.width * 0.7; S.float = Math.max(S.float || 0, w.start ?? FLOAT.start); F.v = Math.max(F.v, FLOAT.lo + (FLOAT.hi - FLOAT.lo) * S.float); ev.push({ powder: w }); }
   if (S.landAt != null && S.landAt !== F.land && S.time - S.landAt < 0.1) {
     F.land = S.landAt; S.float = Math.min(1, S.float + FLOAT.land);
     const P = S.plume || (S.plume = []);
     for (let i = 0; i < 8; i++) P.push({ x: S.x + (i % 2 ? 1.2 : -1.2), y: S.y + 0.37 * i, at: S.time, a: i % 2 ? -46 : 46, k: 0.75 + 0.03 * i, v: S.speed * 1.5 });
   }
-  const u = clamp((F.v - FLOAT.lo) / (FLOAT.hi - FLOAT.lo), 0, 1), big = clamp(Math.max(F.w, Math.abs(S.x - F.x)) / FLOAT.width, 0, 1), to = u * u * (3 - 2 * u) * big * big;
+  const u = clamp((F.v - FLOAT.lo) / ((w.hi || FLOAT.hi) - FLOAT.lo), 0, 1), big = clamp(Math.max(F.w, Math.abs(S.x - F.x)) / (w.width || FLOAT.width), 0, 1), to = u * u * (3 - 2 * u) * big * big;
   S.float += (to - S.float) * Math.min(1, dt / (to > S.float ? FLOAT.rise : FLOAT.fall));
   const side = Math.sign(S.vx);
   F.far = Math.max(F.far, Math.abs(S.vx));
@@ -31,7 +31,7 @@ export function floatStep(S, dt, ev) {
   const P = S.plume || (S.plume = []), last = P[P.length - 1];
   if (!(S.air > 0) && (!last || S.time - last.at > 0.03)) P.push({ x: S.x, y: S.y, at: S.time, a: F.a, k: S.float, v: S.speed });
   while (P.length && S.time - P[0].at > 1.8) P.shift();
-  const low = levelSunk(S) ?? FLOAT.sunk;
+  const low = w.low ?? levelSunk(S) ?? FLOAT.sunk;
   return low + ((w.high || FLOAT.high) - low) * S.float;
 }
 

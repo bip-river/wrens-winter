@@ -1231,14 +1231,14 @@ export function drawScene(g, view, S, o) {
   if (taught) drawTeach(g, u, taught, sx, sy, o.night);
 
   if (RA.RACE.open && S.mode === 'open' && top < 30) RA.drawBoard(g, u, sx(WIDE_ / 2 + 26), sy(-2), RA.RACE.open.lines, { w: 44, wood: true });
-  if (REAL.start.on && o.house !== false && S.mode !== 'open' && top < 26) RA.drawStart(g, u, sx, sy, WIDE_ / 2, S, S.time || 0, `700 ${2.1 * u}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK });
+  if (REAL.start.on && o.house !== false && S.mode !== 'open' && top < 26) WD.dimmed(g, S, [sx(20), sy(-26), 60 * u, 64 * u], g => RA.drawStart(g, u, sx, sy, WIDE_ / 2, S, S.time || 0, `700 ${2.1 * u}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }), sx, sy, u);
   if (CLEAR.start === 'post' && S.mode === 'course' && top < 30) drawRunPost(g, runOfCourse(S.course), sx(WIDE_ / 2 - 17), sy(8), u, dark > 0.6);
   let finFont = null;
   if (S.finish != null && S.finish < bottom + (REAL.crowd.on ? 40 : 10)) {
     const y = sy(S.finish), F = o.fin, live = (S.time || 0) + (F && o.stop ? o.stop.t : 0);
     if (REAL.crowd.on && S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, S.stands && S.stands.length ? -1 : REAL.crowd.level, F ? F.joy : 0);
     finFont = `700 ${2.6 * u}px "Libre Caslon Text", Georgia, serif`;
-    K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F && o.y < S.finish + 0.8 ? 'base' : 'all');
+    WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F && o.y < S.finish + 0.8 ? 'base' : 'all'), sx, sy, u);
     if (RA.RACE.fin && !RA.RACE.fin.hide && S.mode !== 'open') {
       const F = RA.RACE.fin, now = typeof performance !== 'undefined' ? performance.now() : 0;
       F.rect = (F.timer ? RA.drawTimer : RA.drawBoard)(g, u, sx(WIDE_ / 2), sy(S.finish + F.down), F.lines, { w: 86, medal: F.medal, pop: F.medal && F.at ? Math.min(1, (now - F.at) / 700) : 1 });
@@ -1289,7 +1289,7 @@ export function drawScene(g, view, S, o) {
   for (const c of S.cornices || []) if (c.y > top - 24 && c.y < bottom + 6) things.push({ y: c.y, edge: c });
   for (const c of S.crests || []) if (c.y > top - 4 && c.y < bottom + 2) things.push({ y: c.y, post: c });
   for (const l of S.lifts || []) for (const end of ['top', 'bottom']) if (l[end] != null && l[end] > top - 24 && l[end] < bottom + 22) things.push({ y: l[end], station: end, l });
-  for (const q of S.gates) if (q.alt && q.y > top - 30 && q.y < bottom + 30) for (const sg of forkSigns(q)) things.push({ y: sg.y, sign: sg });
+  for (const q of S.gates) if (q.alt && !q.alt.plain && q.y > top - 30 && q.y < bottom + 30) for (const sg of forkSigns(q)) things.push({ y: sg.y, sign: sg });
   if (S.collect) {
     const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
     for (const v of collectThings(S, sx, sy, u, top, bottom, wind)) things.push(v);
@@ -1429,7 +1429,7 @@ export function drawScene(g, view, S, o) {
     } else if (it.me) {
       const mx = o.x + (o.stop ? o.stop.dx : 0), my = (S.world ? o.y : low.y) + (o.stop ? o.stop.dy : 0);
       g.translate(sx(mx), sy(my));
-      { const q = (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); }
+      { const q = (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
       else if (o.rush > 0 && S.down === 0 && S.air <= 0 && !WD.ownWind(S)) windStreaks(g, u, S, o.rush);
       else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
@@ -1451,7 +1451,8 @@ export function drawScene(g, view, S, o) {
       if (land < 0.3) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
-      if (!sunk || !sunk.hide) drawSkier(g, u * 1.4, {
+      if (!sunk || !sunk.hide) WD.shown(g, u, S, g => drawSkier(g, u * 1.4, {
+        torch: WD.torch(S),
         wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
@@ -1465,7 +1466,7 @@ export function drawScene(g, view, S, o) {
         idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 ? S.time : null,
         stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
         trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S), wall,
-      });
+      }), motion);
       g.restore();
       const ask = tapAsk(S);
       if ((S.air > 0 && !held) || ask) drawGhost(g, u, S, typeof performance !== 'undefined' ? performance.now() : 0, ask);
@@ -1519,7 +1520,7 @@ export function drawScene(g, view, S, o) {
 
   if (S.world) WD.air(g, S, o, u, sx, sy, top, bottom);
   for (const b of S.world ? [] : S.gusts || []) if (b.y1 > top - 2 && b.y0 < bottom + 2) across(W => gustDrift(g, u, W, S, b, sy));
-  P.lifeDraw(g, u, sx, sy, S);
+  P.lifeDraw(g, u, sx, sy, S, WD.crumbs(S));
   const passing = [];
   if (S.started) passing.push({ x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0), rx: 8, ry: 12 });
   if (o.cname && o.cname.word) passing.push({ x: o.cname.x, y: o.cname.y, rx: 46, ry: 15, k: 1.1 * clamp01((o.cname.t || 0) / 0.7) * (o.cname.alpha ?? 1) * (o.cname.blow ? 1 - clamp01(o.cname.blow.t / 1.4) : 1) });
@@ -1533,7 +1534,7 @@ export function drawScene(g, view, S, o) {
   if (o.fin && finFont) {
     const live = (S.time || 0) + (o.stop ? o.stop.t : 0), her = { x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0) };
     drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
-    if (o.y < S.finish + 0.8) K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth');
+    if (o.y < S.finish + 0.8) WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
   }
   for (const it of visits) if (it.kind === 'birds' && it.state === 'up') VA.drawFlying(g, u, S, it, sx, sy, !!o.calm);
   if (company) CO.drawAir(g, S, sx, sy, u, top, bottom);
@@ -1565,11 +1566,11 @@ export function drawScene(g, view, S, o) {
 
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const SX = Z === 1 && !ox ? sx : x => Z * (sx(x) + ox), SY = Z === 1 ? sy : y => Z * sy(y);
-  if (DEPTH.haze) drawHaze(g, w, H0, darkOf(S, o));
+  if (DEPTH.haze) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
   if (LIFE.snow.weather !== 'off') drawSnow(g, view, S, top, lit, !!o.calm);
   if (DEPTH.near && !o.calm && S.started) {
     const snowing = LIFE.snow.weather !== 'off' && FALLING.on ? snowAmount(S, S.time || 0) : 0;
-    drawNear(g, w, H0, u, S, o.y, SY(o.y), S.time || 0, snowing, darkOf(S, o));
+    drawNear(g, w, H0, u, S, o.y, SY(o.y), S.time || 0, snowing, darkOf(S, o), WD.haze(S) == null);
   }
   if (S.collect && !o.calm) drawRibbonScreen(g, u * Z, S, SX, SY);
 

@@ -7,6 +7,7 @@ import { WIDE, EDGE, SKIER } from './slalomhill.js';
 import { planKey, planned, warmPlan, planNow, openPlan, warmCourse, keepPlan } from './slalomcollectplan.js';
 import { LAID } from './slalomlaid.js';
 import { GREAT, bankFoot, bankHigh } from './slalombank.js';
+import { worldStrings } from './slalomworlds.js';
 
 export const COLLECT = {
   on: true, many: 'some', reach: 'some', fall: 'half',
@@ -29,7 +30,7 @@ export function collectOn(S) {
 export const seedOf = (S, fresh = true) => (S.mode === 'course' ? S.course * 101 + (S.remix ? 7 : 0) : S.mode === 'daily' ? (S.day || 3) * 13 : (S.seed || 1)) * 0.0137
   + (COLLECT.layout === 'run' && fresh ? Math.floor(Math.random() * 1e5) * 0.731 : COLLECT.layout === 'day' ? dayNo() * 0.917 : 0);
 const browser = () => typeof document !== 'undefined';
-export function laidRibbons() { for (const [k, q] of Object.entries(LAID)) { const S = { mode: 'course', course: parseInt(k, 10), remix: k.endsWith('r') }; keepPlan(planKey({ ...S, collect: { key: seedOf(S, false) } }), q.plan); } }
+export function laidRibbons() { for (const [k, q] of Object.entries(LAID)) if (q.plan) { const S = { mode: 'course', course: parseInt(k, 10), remix: k.endsWith('r') }; keepPlan(planKey({ ...S, collect: { key: seedOf(S, false) } }), q.plan); } }
 export function attachCollect(S) {
   if (!collectOn(S)) { if (S) delete S.collect; return S; }
   S.collect = {
@@ -38,6 +39,7 @@ export function attachCollect(S) {
   };
   const C = S.collect;
   if (S.mode === 'open') { C.ready = true; C.tried = new Set(); C.strGaps = new Set(); return S; }
+  if (worldStrings(S)) { use(C, { items: [], all: 0 }, S); return S; }
   C.pkey = planKey(S);
   const P = planned(C.pkey);
   if (P) use(C, P, S);
@@ -78,6 +80,8 @@ function use(C, P, S) {
     C.items.sort((a, b) => a.y - b.y);
   });
   if ((S.banks || []).length || (S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length || (S.herds || []).length) C.all = C.items.length;
+  const own = worldStrings(S);
+  if (own) { C.items = own.items.map(it => ({ ...it, x0: it.x, kind: 'ribbon', ph: h01(it.y) * 6.28, seed: h01(it.y * 3), shape: 'ride' })); C.all = own.all; }
   C.ready = true;
   if (browser()) CAME.set(C, performance.now() / 1000);
 }
@@ -100,7 +104,7 @@ export function collectStep(S, ev, dt) {
   const t = S.time || 0, R = SKIER + COLLECT.reachR;
   const up = !(S.down > 0);
   for (const it of C.items) {
-    if (it.got) continue;
+    if (it.got || it.off) continue;
     if (it.y < S.y - 12) { if (!it.passed) { it.passed = true; if (it.kind === 'ribbon') C.chain = 0; } continue; }
     if (it.y > S.y + 30) break;
     if (!up) continue;

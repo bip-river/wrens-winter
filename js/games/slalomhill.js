@@ -159,7 +159,7 @@ export const SIGS = {
   ridge: { name: 'The Ridge', how: 'The narrow top of a mountain at sunrise. One side is night, and fast ice. The other is morning, and snow that holds you. Fly off the lip over a river of cloud, then keep to the very top: the longer you hold it, the faster you go.' },
   glacier: { name: 'The Glacier', how: 'Four deep cracks in the ice, and their bridges are giving way. Ski over, or go round between the ice towers. Every tower you pass close rings and stays lit, and so does every ramp. Light ten and evening comes.' },
   summit: { name: 'The Summit', how: 'Everything, leg by leg, as dusk turns to night.' },
-  delay: { name: 'Long Way Round', how: FEATURES.delay.how },
+  delay: { name: 'Long Way Round', how: 'You set off alone, with no moon and few gates. Ski close by a lamp and your torch lights it, and a wolf made of stars comes to run with you. Twice a wall of rock parts the hill, with deep snow down one side. Tap to leap from the last rise.' },
   bridge: { name: 'Creek Crossing', how: FEATURES.bridge.how },
   camber: { name: 'Sidehill', how: FEATURES.camber.how },
   wall: { name: 'The Wall', how: FEATURES.wall.how },
@@ -168,7 +168,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 7, 24: 12, 25: 2, 26: 3, 27: 3, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 3, 2: 4, 3: 3, 4: 4, 5: 4, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 7, 24: 12, 25: 3, 26: 3, 27: 3, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };

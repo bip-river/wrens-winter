@@ -32,7 +32,7 @@ const flat = (x, c, how, color) => { x.globalCompositeOperation = how; x.fillSty
 const lit = im => once(im, () => over(im, (x, c) => { flat(x, c, 'color-dodge', '#6e5f34'); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }));
 
 function pic(g, A, u, i, p, im = A.im) { const [x, y, w, h, a, b] = A.s[i]; g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
-export const drawGate = (g, S, q, A, at) => keep(draw, null, [g, S, q, A, at]);
+export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
 function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
   const now = gateNow(S, q), t = S.time || 0;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';

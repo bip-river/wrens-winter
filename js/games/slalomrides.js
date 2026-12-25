@@ -69,9 +69,12 @@ export function railPose(S) {
 
 export const SETTLED = {};
 export const PLANS = {};
-export const setPlan = (course, o) => { if (o) PLANS[course] = o; else delete PLANS[course]; };
+let tried = 0;
+const TRIED = {};
+export const setPlan = (course, o) => { if (o) { PLANS[course] = o; TRIED[course] = ++tried; } else delete PLANS[course]; };
 export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S.course])) || null;
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
+export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
 const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 5: layGiant, 12: layFirstLight };
 export const WIDE_OPEN = {};
@@ -87,6 +90,9 @@ SETTLED[31] = DOWN_TO_THE_SEA;
 
 export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8, 3.5, 0.4, -1.6] };
 SETTLED[19] = THE_GLACIER;
+
+export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 8.28, 3.78, 0.53, -0.57] };
+SETTLED[25] = LONG_WAY_ROUND;
 
 export const METRONOME = { tick: 1, pipe: 7, gates: 1, rolls: 3, quick: 1 };
 SETTLED[3] = METRONOME;

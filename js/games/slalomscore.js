@@ -16,10 +16,11 @@ import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { buried } from './slalomgiants.js';
 import { broken, whole } from './slalompillows.js';
 import { offTrain, wholeTrain } from './slalomtrain.js';
+import { FIRES as WOLVES } from './slalomlongway.js';
 import { RINGS, ringsOf, unlit } from './slalomridge.js';
 import { lasted } from './slalomflowers.js';
 import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js';
-import { planOf } from './slalomrides.js';
+import { planOf, tryTag } from './slalomrides.js';
 import { SHOALS } from './slalomsea.js';
 import { LIGHTS, lightsOf } from './slalomglacier.js';
 import { job, need } from './slalomwork.js';
@@ -130,6 +131,10 @@ const DODGE = {
   text: 'Dodge every load of snow, with no falls', ok: S => !!S.world && !buried(S).length && !S.falls,
   limits: { said: S => { const n = S.world ? buried(S).length : 0; return [n ? `Snow came down on you ${times(n, 'once', '# times')}.` : '', FELL(S)].filter(Boolean).join(' '); }, slips: S => (S.world ? buried(S) : []) },
 };
+const WHOLE_PACK = {
+  text: 'Call all seven wolves and touch no flag', ok: (S, T) => !!S.world && S.world.n >= WOLVES && !T.touch,
+  limits: { said: (S, T) => [S.world && S.world.n < WOLVES ? `${S.world.n || 'None'} of ${WOLVES} wolves came.` : '', TOUCHED(S, T)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'touch') },
+};
 const EVERY_BANK = {
   text: 'Ride every bank', ok: (S, T) => T.berms.length >= berms(S), banks: true,
   every: { tick: 'bank', count: (S, T) => [T.berms.length, berms(S)], said: (n, of) => say('bankCount', n, of),
@@ -167,7 +172,7 @@ export const CHALLENGES = {
   ridge: EVERY_RING,
   glacier: WHOLE_EVENING,
   summit: { text: 'Every gate, no falls, no flag touched', ok: (S, T) => !S.missed && !S.falls && !T.touch, limits: { said: (S, T) => [TOUCHED(S, T), FELL(S)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'touch') } },
-  delay: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
+  delay: WHOLE_PACK,
   camber: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
   wall: { text: 'Every gate, no falls', ok: (S, T) => !S.missed && !S.falls },
   gust: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
@@ -256,7 +261,7 @@ export const openGoalMet = (S, id, level) => openGoalAt(S, id, level) >= 1;
 
 const pars = new Map();
 export const remixTag = S => (S && S.remix ? 'r' + JSON.stringify([REMIX.mirror, REMIX.layout, REMIX.wide, REMIX.fast, REMIX.by, REMIX.cap, REMIX.light, REMIX.byRun]) : '');
-const parKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
+const parKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
 const PIECE = 40;
 export const again = S => (S.mode === 'daily' ? newDaily(S.day) : newCourse(S.course, !!S.remix));
 const freshOf = again;
@@ -293,7 +298,7 @@ export function stillAim(S) {
   return st.at;
 }
 const fasts = new Map();
-const fastKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, TIGHT, STILLS, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
+const fastKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, TIGHT, STILLS, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
 function* fastSteps(S) {
   const key = fastKey(S);
   if (fasts.has(key)) return fasts.get(key);
@@ -302,6 +307,12 @@ function* fastSteps(S) {
     const T = freshOf(S);
     if (how === 'tight') T.tight = true; else T.stillHow = how;
     for (let i = 0; i < 60 * 300 && !T.ended; i++) { steer(T, how === 'tight' ? follow(T) : stillAim(T)); step(T, 1 / 60); if (i % PIECE === PIECE - 1) yield; }
+    if (T.ended && !T.missed && !T.falls) best = Math.min(best, total(T));
+  }
+  for (const way of (planOf(S) || {}).ways || []) {
+    const T = freshOf(S); if (!T.world) break;
+    T.world.line = way;
+    for (let i = 0; i < 60 * 300 && !T.ended; i++) { steer(T, follow(T)); step(T, 1 / 60); if (i % PIECE === PIECE - 1) yield; }
     if (T.ended && !T.missed && !T.falls) best = Math.min(best, total(T));
   }
   fasts.set(key, best);
@@ -658,7 +669,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'long way round', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'towers', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -851,6 +862,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c23' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c23');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(25) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c25' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c25');
   },
 ];
 export const SAVES_V = UPGRADES.length;

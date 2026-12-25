@@ -30,7 +30,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, keepsThumb, worldBeside, worldDark, worldFlown, worldInky, worldKept, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
+import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKept, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -1395,7 +1395,7 @@ export default class Slalom {
     if (this.mapEl) return { track, level: 'duck' };
     if (this.startScr) return { track, level: 'hush' };
     if (S.ended) return { track, level: 'card' };
-    if (!this.loop.held) return { track, level: 'full', moving: true };
+    if (!this.loop.held) return muffled(S) ? { track, level: 'deep', moving: true, top: 1500 } : { track, level: 'full', moving: true };
     if (this.counting) return { track, level: 'full' };
     return { track, level: S.started ? 'duck' : 'quiet' };
   }
