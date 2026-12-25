@@ -75,8 +75,8 @@ export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
-const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 12: layFirstLight };
-export const WIDE_OPEN = {};
+const LAY = { 3: layMetronome, 4: layLiftLine, 12: layFirstLight };
+export const WIDE_OPEN = { world: 'open', fast: 3, level: 'green' };
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
 SETTLED[2] = BIRCH_GLADE;
@@ -139,21 +139,6 @@ export function layPlan(S, P) {
   S.count = L.gates.length;
   S.gen.y = L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
   if (!S.world) scatter(S, P);
-}
-
-function layWideOpen(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 3);
-  L.part('first', 'First turns');
-  L.gate(31, 70, 26); for (const x of [69, 31, 69]) L.gate(x, 68, 26);
-  L.part('wider', 'Wider');
-  for (const x of [30, 71, 28]) L.gate(x, 76, 25);
-  L.part('glide', 'The glide');
-  S.obs.push({ x: 82, y: r1(L.y + 62), r: 4.4, kind: 'tree', big: true });
-  L.gate(62, 124, 26);
-  L.part('field', 'The big sweeps');
-  for (const x of [24, 77, 23, 75]) L.gate(x, 88, 28);
-  L.part('fin', 'The finish');
-  for (const x of [41, 67, 41]) L.gate(x, 56, 16);
 }
 
 function layMetronome(S, P, L) {

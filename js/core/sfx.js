@@ -1,6 +1,7 @@
 import { sound } from './sound.js';
 import { switches } from './switches.js';
 import { haptics } from './haptics.js';
+import { turn } from './turn.js';
 
 export const SFX = ['carve', 'edge', 'swish', 'thwack', 'miss', 'fall', 'jump', 'land', 'tick'];
 export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1', 'clatter2', 'poletick', 'trunk1', 'trunk2', 'trunk3', 'treehit',
@@ -22,6 +23,7 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'marmot',
   'song3', 'song2', 'song1', 'songgo', 'songgom', 'songend'];
 export const LATER = ['green', 'black', 'double', 'back', 'spring'].flatMap(r => ['3', '2', '1', 'go', 'end'].map(n => `count-${r}-${n}`));
+export const HORSES = ['neigh1', 'neigh2', 'snort1', 'snort2', 'hoof1', 'hoof2', 'hoof3'];
 export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
 export function setVary(o = {}) { Object.assign(VARY, o); }
 export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, miss: 0.119, fall: 0.139, jump: 0.1, land: 0.127, tick: 0.072,
@@ -36,7 +38,7 @@ export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, mis
   waves: 0.07, swash: 0.09, blow: 0.1, whale: 0.1, bark: 0.075, puffin: 0.055, wings: 0.09, breach: 0.14, fish: 0.08, ice: 0.08, bubbles: 0.08, gulls: 0.045,
   barkbrush: 0.07, barkscrape: 0.12, howl1: 0.075, howl2: 0.06, howl3: 0.085,
   whistle: 0.085, whistlelong: 0.085, chuff: 0.09, trainroll: 0.1, steamjet: 0.1,
-  marmot: 0.045,
+  marmot: 0.045, neigh1: 0.06, neigh2: 0.06, snort1: 0.09, snort2: 0.09, hoof1: 0.1, hoof2: 0.1, hoof3: 0.1,
   song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
 export const EASE = { settle: { after: 4, over: 10, low: 0.55 }, top: 6500, most: 4, within: 0.25 };
 export const CARVE = { from: 4, full: 60, quiet: 0.12, low: 900, high: 4000, tau: 0.12 };
@@ -63,12 +65,14 @@ export function load() {
   if (loading || typeof fetch === 'undefined') return loading;
   const o = sound.toyOut();
   if (!o) return null;
-  loading = Promise.all(SFX.concat(VARIED).map(name => fetched(name, o.ac))).catch(() => {});
+  const names = SFX.concat(VARIED), next = async () => { while (names.length) { await turn(names.length > VARIED.length ? 1 : 2); const n = names.shift(); if (n) await fetched(n, o.ac, 'low'); } };
+  loading = Promise.all(Array.from({ length: ONCE }, next)).catch(() => {});
   return loading;
 }
-async function fetched(name, ac) {
+const ONCE = 10;
+async function fetched(name, ac, priority = 'auto') {
   try {
-    const r = await fetch(URL_OF(name));
+    const r = await fetch(URL_OF(name), { priority });
     if (!r.ok) return;
     const a = await r.arrayBuffer();
     bufs.set(name, await new Promise((ok, no) => { const p = ac.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no); }));

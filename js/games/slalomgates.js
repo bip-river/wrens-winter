@@ -39,7 +39,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
   const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => ({ q0: x, x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone);
   const cloth = (m, was, at, p, im) => { if (!was) return pic(g, A, u, at + m, p, im); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
-  for (const { x, y, f, m, was } of posts) { g.save(); g.translate(x, y); cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp, inShade(A.im, A.shade)); g.restore(); }
+  for (const { q0, x, y, f, m, was } of posts) { g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); g.translate(x, y); cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp, inShade(A.im, A.shade)); g.restore(); }
   g.restore();
   for (const { q0, x, y, f, i, a, m, was } of posts) {
     g.save(); g.translate(x, y); if (tilt) tilt(x, y);

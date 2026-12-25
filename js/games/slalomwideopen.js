@@ -1,0 +1,118 @@
+import { askTap, tapSettled } from './slalomtap.js';
+import { PICS, GATES, LAY as G } from './slalomwideopenlay.js';
+const from = { horse: G.herd[0][1] - 40 }; for (const [, y, name] of G.trees) from[name] = Math.min(from[name] ?? 1e9, y - 34);
+Object.assign(PICS, { run: 165, from });
+export { G as LAYOUT, PICS, GATES };
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const r1 = v => Math.round(v * 10) / 10;
+
+export const HORSES = 3, WALLS = G.walls;
+export const MEET = { fence: 12, near: [28, 15], hear: 150, go: 74, from: -10, last: G.walls[0].y - 46, apart: 0.4 };
+export const KEEP = { stray: 1.1, back: 1.5, pull: 0.014 };
+export const LEAP = { at: 13, tap: { early: 0.95, late: 0.26 }, off: 6, air: [0.84, 0.84, 1.3], arc: [6, 6, 11], clean: 0.17, kick: [3, 7], sling: [0.1, 0.24] };
+export const CLIP = { keep: 0.78, air: 0.36 }, WAY = 0.94;
+
+export function driftAt(x, y) {
+  for (const w of WALLS) if (y < w.y && y > w.y - w.up) return w.d * ((y - w.y + w.up) / w.up) ** 1.6 * ss((x - w.a + 12) / 14) * ss((w.b - x) / 13);
+  return 0;
+}
+const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / (b[1] - a[1] || 1), 0, 1); return a[0] + (b[0] - a[0]) * q * q * (3 - 2 * q); };
+
+export function lay(S, P, L) {
+  S.fast = (S.fast || 0) + (P.fast ?? 3);
+  S.world = { kind: 'open', ev: [], met: 0, by: [0, 0, 0], since: [0, 0, 0], n: 0, most: 0, g: 0, i: 0, tap: null, up: 0, eye: 0, eyeV: 0, hop: null, leapt: [], top: 1, last: WALLS[2].y };
+  nextWall(S.world);
+  const put = ([x, w, y]) => L.gate(x, y - L.y, w);
+  L.part('first', 'First turns'); G.in.forEach(put);
+  L.part('company', 'Company'); G.meet.forEach(put);
+  L.part('walls', 'Two walls', G.meet[1][2] + 40);
+  L.part('sweeps', 'The big sweeps', G.walls[1].y + 50); G.sweep.forEach(put);
+  L.part('last', 'The last wall', G.sweep.at(-1)[2] + 40);
+  L.part('field', 'The last field', G.deep[0]); G.home.forEach(put);
+  S.powders.push({ y0: G.deep[0], y1: G.deep[1], low: 0.92, high: 1.14, start: 0.6, width: 24, turns: [] });
+  for (const [x, y, , , r] of G.trees) if (r && x > 1 && x < 99) S.obs.push({ x, y, r, kind: 'tree', edge: 1 });
+  S.obs.sort((a, b) => a.y - b.y);
+}
+const nextWall = W => { const w = WALLS[W.i]; W.tap = w ? askTap('wall', w.y - LEAP.at, LEAP.tap) : null; };
+
+export const path = S => { const y = S.y + 8 + (S.speed || 40) * 0.1; return y > G.deep[0] + 40 && y < G.deep[1] - 34 ? null : along(S.tight ? G.way : G.safe, y); };
+export const flown = (S, y) => WALLS.some((w, i) => y > w.y - 8 && y < w.y + [44, 44, 70][i]);
+export const keepsThumb = S => !!S.world.hop;
+export const WAIT = 4200;
+export const spot = S => S.gates.filter(g => g.y < WALLS[2].y - 60).at(-1).y + 1;
+export function afresh(S) { const W = S.world, on = S.y > G.meet[1][2]; Object.assign(W, { i: WALLS.filter(w => w.y < S.y + 4).length, met: S.y > G.herd[0][1] - MEET.go ? -99 : 0, by: on ? [1, 1, 1] : [0, 0, 0], since: [-99, -99, -99], n: on ? HORSES : 0, g: S.next || 0, hop: null, up: 0, eye: 0, eyeV: 0 }); nextWall(W); }
+export function words(S, g) {
+  const W = S.world, y = S.y, w = WALLS[W.i];
+  if (y < G.meet[0][2] && g.y >= G.meet[0][2]) return ['Horses, by the fence. The nearer you swing past them, the more of them come with you.', { x: G.herd[0][0], y: G.herd[0][1] }];
+  if (w && w.y > y && (g.y > w.y || y > w.y - 110)) return [W.i === 2 ? 'The highest wall. Tap as you come to it and you all leap together. Or go round, through the gateway.' : 'An old wall. Tap as you come to it and you leap with the horses. Or go round, through the gateway.', { x: 49, y: w.y }];
+  if (y > WALLS[1].y && y < WALLS[2].y) return ['Big, round turns keep the horses beside you. A skid startles them.', { x: g.x, y: g.y }];
+  if (y > WALLS[2].y) return ['Deep, soft snow, and nothing in it to trip on. Swing wide and easy.', { x: g.x, y: g.y }];
+  return null;
+}
+export const together = S => S.world.ev.filter(e => e[1] === 'leap' && e[6] === HORSES).length;
+export const apart = S => (S.world ? WALLS.filter((w, i) => w.y < S.y - 4 && !S.world.ev.some(e => e[1] === 'leap' && e[2] === i && e[6] === HORSES)).map(w => ({ k: 'wall', x: 49, y: w.y })) : []);
+export const tally = (S, most = 0) => { const n = S.world.n; return { label: 'Horses beside you', n, text: `${n} of ${HORSES}`, best: most > n ? 'best ' + most : most === n && most ? 'your best' : most ? 'new best' : '' }; };
+
+const say = (W, S, ...e) => W.ev.push([S.time, ...e]);
+const shove = (S, m) => { S.x = clamp(S.x + m, 4, 96); S.tx = clamp(S.tx + m, 4, 96); S.carry = (S.carry || 0) + m; };
+const comes = (S, W, i) => { W.by[i] = 1; W.since[i] = S.time; W.n++; W.most = Math.max(W.most, W.n); say(W, S, 'comes', i, W.n); };
+const strays = (S, W, why) => { const i = [2, 1, 0].find(k => W.by[k] && S.time - W.since[k] > KEEP.stray); if (i == null || S.time - (W.shied || -9) < KEEP.stray) return; W.by[i] = 0; W.since[i] = S.time; W.shied = S.time; W.n--; say(W, S, 'strays', i, W.n, why); };
+
+export function step(S, dt, ev = []) {
+  const W = S.world; if (!S.started) return;
+  if (S.ended) return;
+  company(S, W);
+  if (S.down > 0) { if (!W.fell) { W.fell = 1; W.hop = null; strays(S, W, 'fall'); } W.up = driftAt(S.x, S.y); if (WALLS[W.i] && S.y > WALLS[W.i].y) { W.i++; nextWall(W); } }
+  else { W.fell = 0; if (W.hop) fly(S, W); else walls(S, W, dt, ev); houses(S, dt); rails(S, dt); }
+  { const w = 12; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
+  const last = WALLS[W.i - 1], way = last && S.y < last.y + 12 && W.leapt[W.i - 1] === 'way' ? WAY : 1;
+  W.top += clamp((1 + KEEP.pull * W.n) * way - W.top, -0.4 * dt, 0.3 * dt);
+}
+function company(S, W) {
+  const h = G.herd[0]; if (S.y < h[1] - MEET.hear) { W.g = S.next || 0; return; }
+  if (!W.heard) { W.heard = S.time; say(W, S, 'hear'); }
+  if (!W.met && S.y > h[1] - MEET.go) { W.met = S.time; say(W, S, 'off'); }
+  if (S.y > h[1] + MEET.from && S.y < MEET.last && W.n < HORSES && !(S.down > 0) && S.time - Math.max(...W.since) > MEET.apart) {
+    W.close = Math.min(W.close ?? 99, S.x); const d = W.close - MEET.fence; if (!W.n) comes(S, W, 0); else if (d < MEET.near[W.n - 1]) comes(S, W, W.by.indexOf(0));
+  }
+  if (S.y > G.meet[1][2] && S.pivotAt > S.time - 0.02 && !(S.air > 0)) { W.skid = S.next; strays(S, W, 'skid'); }
+  for (; W.g < (S.next || 0); W.g++) {
+    const g = S.gates[W.g]; if (!g || g.y < WALLS[0].y) continue;
+    if (g.state === 2) strays(S, W, 'gate'); else if (W.skid !== W.g && W.n < HORSES) { const i = W.by.findIndex((b, k) => !b && S.time - W.since[k] > KEEP.back); if (i >= 0) comes(S, W, i); }
+  }
+}
+const onWall = (w, x) => x < w.b - 4;
+function walls(S, W, dt, ev) {
+  W.up = driftAt(S.x, S.y); const w = WALLS[W.i], q = W.tap; if (!w || S.y < w.y - 70) return;
+  const d = S.y - w.y; if (d > -34 && d < 1.5) { const [g0, g1] = w.gap, k = ss((d + 34) / 26); if (S.x > w.b - 8 && S.x < g0 + 2.5) shove(S, k * Math.min(g0 + 2.5 - S.x, 60 * dt)); else if (S.x > g1 - 2.5) shove(S, -k * Math.min(S.x - g1 + 2.5, 60 * dt)); }
+  if (q.t != null && !W.set) { W.set = S.time; say(W, S, 'set'); }
+  if (q.t != null && S.y >= w.y - LEAP.off && S.y < w.y + 6 && onWall(w, S.x)) return leap(S, W, w, ev);
+  if (S.y < w.y) return;
+  W.set = 0;
+  if (!onWall(w, S.x)) { W.leapt[W.i] = 'way'; tapSettled(S); say(W, S, 'way', W.i); W.i++; nextWall(W); return; }
+  if (S.y < w.y + 1.5 && q.t == null && S.hand) return;
+  W.leapt[W.i] = 'clip'; tapSettled(S); W.i++; nextWall(W); W.hop = { T: CLIP.air, h0: Math.max(W.up, w.d * 0.9), arc: 0.6, clip: 1 }; S.speed *= CLIP.keep; S.sling = 0; S.flow = 0; S.stumble = { at: S.time, side: Math.sign(S.vx) || 1 };
+  S.air = CLIP.air; S.flight = { air: S.air, zone: null }; ev.push({ wobble: true, scrape: true }); say(W, S, 'clip', W.i - 1, r1(S.x), r1(w.y));
+}
+function leap(S, W, w, ev) {
+  const i = W.i, off = S.hand ? Math.abs(W.tap.t) : S.tight ? 0 : 0.12, clean = off <= LEAP.clean, k = clean ? 1 : clamp(1.35 - off, 0.4, 0.8); tapSettled(S);
+  W.leapt[i] = clean ? 'clean' : 'leap'; W.set = 0; W.i++; nextWall(W);
+  S.air = LEAP.air[i] * (0.94 + 0.06 * k); S.flight = { air: S.air, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1;
+  W.hop = { T: S.air, h0: Math.max(W.up, w.d * 0.8), arc: LEAP.arc[i] * (0.72 + 0.28 * k), i }; S.speed += lerp(...LEAP.kick, clean ? 1 : 0); S.sling = Math.max(S.sling || 0, LEAP.sling[clean ? 1 : 0]);
+  ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 9, big: i === 2 } }); say(W, S, 'leap', i, r1(S.x), r1(S.y), clean ? 1 : 0, W.n);
+}
+function fly(S, W) {
+  const h = W.hop, p = clamp(1 - S.air / h.T, 0, 1);
+  if (S.air > 0) { W.up = h.h0 * (1 - p * p) + h.arc * Math.sin(Math.PI * p); return; }
+  W.hop = null; W.up = driftAt(S.x, S.y); say(W, S, 'land', r1(S.x), r1(S.y), h.clip ? -1 : h.i, W.n);
+}
+const RAILS = [[1, 7, G.fence.y0, G.fence.y1 + 26], [-1, 95, 714, 1140], [-1, 91.5, 1262, 1500]];
+function rails(S, dt) {
+  for (const [side, x, y0, y1] of RAILS) if (S.y > y0 - 6 && S.y < y1 && (x - S.x) * side > 0) { S.x += side * Math.min((x - S.x) * side, 60 * dt); if (S.vx * side < 0) S.vx = 0; S.speed *= 1 - 0.15 * dt; }
+}
+export const YARD = { rx: 28, ry: 40 };
+function houses(S, dt) {
+  for (const [x, y] of G.house) { const a = (S.x - x) / YARD.rx, b = (S.y - y + 4) / YARD.ry, d = Math.hypot(a, b); if (d < 1) { const side = x < 50 ? 1 : -1; shove(S, side * Math.min((1 - d) * YARD.rx, 70 * dt)); if (S.vx * side < 0) S.vx *= 1 - Math.min(1, 9 * dt); S.speed *= 1 - 0.35 * dt; } }
+}

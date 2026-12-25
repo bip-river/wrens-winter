@@ -1,4 +1,5 @@
 import { keep } from './slalompalette.js';
+import { busy, urgent } from '../core/turn.js';
 
 export const PICTURES = {
   store: 'slalom.courses',
@@ -7,18 +8,19 @@ export const PICTURES = {
   top: 4,
   near: [1, 4],
   once: 6,
+  fast: 18,
   again: [600, 2500],
   late: 20000,
 };
 const HERE = new Map(), KEPT = new Set();
 const urlOf = (P, f) => new URL(`../../courses/${P.dir}/${f}`, import.meta.url).href;
-const wait = ms => new Promise(ok => setTimeout(ok, ms));
+const wait = ms => new Promise(ok => setTimeout(ok, ms)), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const shelf = async () => { try { return typeof caches === 'undefined' ? null : await caches.open(PICTURES.store); } catch { return null; } };
 
 export function openPictures(P) {
   let A = HERE.get(P.dir);
   if (!A) HERE.set(P.dir, A = {
-    P, M: { ...P, n: P.g.length }, g: [], s: {}, blob: new Map(), going: new Set(), at: 0, asks: [], lost: false, open: false,
+    P, M: { ...P, n: P.g.length }, g: [], s: {}, blob: new Map(), going: new Set(), at: 0, asks: [], lost: false, open: false, since: 0, got: 0,
     todo: [...P.g.map((f, i) => ({ f, i })), ...P.spr.map(q => ({ f: q[1], q }))],
   });
   return A;
@@ -68,13 +70,20 @@ async function get(P, f) {
     } catch (e) { if (k >= PICTURES.again.length) throw e; await wait(PICTURES.again[k]); } finally { clearTimeout(late); }
   }
 }
-const rank = (A, t) => { if (t.q) return 260; const y = A.M.y0 + t.i * A.M.strip - A.at; return y > -PICTURES.see[0] - A.M.strip ? y : 1e6 - y; };
+const fromOf = (P, q) => (P.from && P.from[q[0]]) ?? -1e9;
+const runOf = A => (A.P.run && (!A.got || A.got / Math.max(1, now() - A.since) > PICTURES.fast) ? A.P.run : PICTURES.run);
+const aheadOf = A => { for (let i = stripAt(A, A.at); i <= stripAt(A, A.at + PICTURES.run); i++) if (!A.blob.has(A.P.g[i])) return false; return true; };
+const wanted = (A, t, y, to) => (t.q ? fromOf(A.P, t.q) < to : t.i >= stripAt(A, y - PICTURES.see[0]) && t.i <= stripAt(A, to));
+const rank = (A, t) => { if (t.q) { const f = fromOf(A.P, t.q); return f > -1e9 ? Math.max(2, f - A.at) : A.P.from ? 1 : 260; } const y = A.M.y0 + t.i * A.M.strip - A.at; return y > -PICTURES.see[0] - A.M.strip ? y : 1e6 - y; };
 function pump(A) {
-  while (A.going.size < PICTURES.once && A.todo.length) {
+  const most = busy(1) && A.open && aheadOf(A) ? 2 : PICTURES.once;
+  const first = A.open && A.asks.find(q => !q.all && q.run == null && !readyAt(A, q.y)), soon = first && first.y + runOf(A);
+  while (A.going.size < most && A.todo.length) {
     let k = 0; for (let i = 1; i < A.todo.length; i++) if (rank(A, A.todo[i]) < rank(A, A.todo[k])) k = i;
-    const [t] = A.todo.splice(k, 1); A.going.add(t);
+    if (first && A.going.size && !wanted(A, A.todo[k], first.y, soon)) break;
+    const [t] = A.todo.splice(k, 1); A.going.add(t); if (!A.since) A.since = now();
     get(A.P, t.f).then(async b => {
-      A.blob.set(t.f, b);
+      A.blob.set(t.f, b); A.got += b.size;
       if (t.q && A.open) await stand(A, t.q);
     }, () => { A.lost = true; A.todo.push(t); }).then(() => { A.going.delete(t); if (A.lost) { if (!A.going.size) tell(A); } else { pump(A); tell(A); } });
   }
@@ -88,25 +97,25 @@ function strip(A, i) {
   unpack(b).then(im => { if (A.g[i] === null && A.open) A.g[i] = im; else close(im); tell(A); });
 }
 const unpackFrom = (A, y) => { for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) strip(A, i); };
-const readyAt = (A, y) => {
-  if (!A.open || A.P.spr.some(q => !A.s[q[0]])) return false;
-  for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.run); i++) if (!A.blob.has(A.P.g[i])) return false;
+const readyAt = (A, y, run = runOf(A)) => {
+  if (!A.open || A.P.spr.some(q => !A.s[q[0]] && fromOf(A.P, q) < y + run)) return false;
+  for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + run); i++) if (!A.blob.has(A.P.g[i])) return false;
   for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) if (!A.g[i]) return false;
   return true;
 };
 function tell(A) {
   if (!A.todo.length && !A.going.size) KEPT.add(A.P.dir);
   if (A.open) for (const { y, all } of A.asks) if (!all) for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) strip(A, i);
-  A.asks = A.asks.filter(({ y, all, ok }) => {
+  A.asks = A.asks.filter(({ y, run, all, ok }) => {
     if (!all && A.open) unpackFrom(A, y);
-    if (all ? !A.todo.length && !A.going.size : readyAt(A, y)) { ok(true); return false; }
+    if (all ? !A.todo.length && !A.going.size : readyAt(A, y, run)) { ok(true); return false; }
     if (A.lost && !A.going.size) { ok(false); return false; }
     return true;
   });
 }
 export function shareHere(P, y = 0) {
   const A = HERE.get(P.dir); if (!A) return 0;
-  const want = [...P.spr.map(q => q[1]), ...P.g.slice(stripAt(A, y - PICTURES.see[0]), stripAt(A, y + PICTURES.run) + 1)];
+  const run = runOf(A), want = [...P.spr.filter(q => fromOf(P, q) < y + run).map(q => q[1]), ...P.g.slice(stripAt(A, y - PICTURES.see[0]), stripAt(A, y + run) + 1)];
   return want.filter(f => A.blob.has(f)).length / want.length;
 }
 export const picturesReady = (P, y = 0) => { const A = HERE.get(P.dir); return !!A && readyAt(A, y); };
@@ -115,7 +124,9 @@ export function bringPictures(P, y = 0) {
   A.open = true; A.lost = false; A.at = y;
   for (const q of P.spr) stand(A, q).then(() => tell(A));
   unpackFrom(A, y);
-  return new Promise(ok => { A.asks.push({ y, ok }); pump(A); tell(A); });
+  const here = new Promise(ok => { A.asks.push({ y, ok }); pump(A); tell(A); });
+  if (!readyAt(A, y)) urgent(new Promise(ok => A.asks.push({ y, run: PICTURES.run, ok })));
+  return here;
 }
 export function storePictures(P) {
   const A = openPictures(P);

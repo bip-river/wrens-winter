@@ -1,6 +1,8 @@
 import { createBand, loadNotes, notesReady } from '../core/band.js';
+import { urgent } from '../core/turn.js';
 import { store } from '../core/store.js';
 import { LAY as LARCH_LAY } from './slalomlarchlay.js';
+import { LAY as OPEN_LAY } from './slalomwideopenlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
 import { LAY as BOWL_LAY } from './slalombowllay.js';
 import { LAY as LONGWAY_LAY } from './slalomlongwaylay.js';
@@ -159,6 +161,7 @@ const MOMENTS = {
   glade: S => S.world.leap > 0 && S.y < GLADE_LAY.open[0][2],
   giants: S => S.world.leap > 0 && S.y < GIANTS_LAY.loads[2][1] + 20,
   flowers: S => { const W = S.world, y = S.y; return !!W.ride && (y < FLOWERS_LAY.e[0][2] + 20 || y > FLOWERS_LAY.brook.lip); },
+  open: S => { const W = S.world; return !!W.hop && W.hop.i === 2 ? true : W.i === 3 && /leap|clean/.test(W.leapt[2]) && S.y < OPEN_LAY.deep[0] + 24; },
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
   longway: S => { const W = S.world, i = W.lit.length - 1; return (W.lit[i] && S.y > LONGWAY_LAY.fires[i][1] - 20) || (!!W.leap && !W.leap.down); },
   glacier: S => { const W = S.world, b = W.br[3]; if (b.on > 0 && b.gone == null && (!b.done || S.time - b.done < 1.5)) return true; const lit = W.rung + W.leaps >= 10 && W.ev.filter(e => e[1] === 't' || e[1] === 'j')[9]; return !!lit && S.time - lit[0] < 8; },
@@ -440,7 +443,8 @@ const banksOf = r => Object.values(bandOf(r)).map(p => p.bank), ALL = [...new Se
 const firstOf = r => [...new Set([...REGIONS[r].lead ? [bandOf(r)[REGIONS[r].lead].bank] : [], ...CORE])];
 export const songReady = (region = 'blue') => notesReady(firstOf(region)), songWhole = () => notesReady(ALL);
 export async function loadSong(region = 'blue', ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100), hurry = () => false) {
-  await loadNotes(ac, firstOf(region), () => (hurry() ? 0 : 40)); await loadNotes(ac, banksOf(region), () => (hurry() ? 0 : 20)); await loadNotes(ac, ALL, () => 20);
+  const first = loadNotes(ac, firstOf(region), () => (hurry() ? 0 : 40)); urgent(first, 1); await first;
+  await loadNotes(ac, banksOf(region), () => (hurry() ? 0 : 20)); await loadNotes(ac, ALL, () => 20);
 }
 let live = null, on = () => true, asked = false, again = 0, failed = false;
 export const singing = () => SONG.on && on();
@@ -448,13 +452,13 @@ export const songFailed = () => singing() && failed && !songReady();
 const LEVELS = { full: 1, card: 1, quiet: 1, deep: 0.8, duck: 0.42, hush: 0 }, ASLEEP = 180;
 export function follow(game, sound, { allowed, scene = () => null, medal } = {}) {
   if (allowed) on = allowed;
-  let touched = 0, looked = 0, sc = null, set = '', slept = 0;
+  let touched = 0, looked = 0, sc = null, set = '', slept = 0; const began = performance.now();
   for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = performance.now(); }, true);
   const tick = now => {
     requestAnimationFrame(tick);
     if (!singing()) { if (live) { live.song.stop(); live = null; } return; }
     const G = game(), S = G && G.S;
-    if (!asked && now > again && !songWhole()) { asked = true; loadSong(S ? regionOf(S) : undefined, undefined, () => touched > 0).then(() => { failed = false; }, () => { failed = true; again = performance.now() + 6000; }).then(() => { asked = false; }); }
+    if (!asked && now > again && (S || now - began > 4000) && !songWhole()) { asked = true; loadSong(S ? regionOf(S) : undefined, undefined, () => touched > 0).then(() => { failed = false; }, () => { failed = true; again = performance.now() + 6000; }).then(() => { asked = false; }); }
     if (!songReady(S ? regionOf(S) : undefined)) return;
     const dst = S && sound.musicOut(); if (!dst) return;
     if (!live || live.ac !== dst.ac) { live = { ac: dst.ac, song: createSong(dst.ac, dst.out, { gain: 0, medal, run: store.get('song:runs', 0) | 0, counted: n => store.set('song:runs', n % 1000) }) }; set = ''; }

@@ -2,6 +2,8 @@
 import { BEASTS, BIRDS, drawQuad, drawBird, birdShadow, drawPrints } from './slalombeast.js';
 import { decorIn, drawDecor } from './slalomdecor.js';
 import { FREE_RIDE, inPatch } from './slalomhill.js';
+import { gapTo, goes, setClear, wayRound } from './slalomsolid.js';
+import { shore, standing, water } from './slalomground.js';
 import { setRare, vn } from './slalomwildlife.js';
 
 const TAU = Math.PI * 2;
@@ -44,11 +46,17 @@ function makeQuad(kind, x, y, heading) {
 }
 const follow = (p, q, L) => { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1e-6; p.x = q.x + dx / d * L; p.y = q.y + dy / d * L; };
 const STRIDE = { walk: 0.9, trot: 1.5, gallop: 2.6, bound: 2.2 }, CAP = { walk: 1.6, trot: 2.8, gallop: 3.1, bound: 3.4 }, STEPS = { walk: 1.8, trot: 3.2, gallop: 4, bound: 3 };
-function stepQuad(a, dt, wantHeading, wantSpeed, turnRate = 3) {
+function stepQuad(a, dt, wantHeading, wantSpeed, turnRate = 3, L = []) {
   const K = a.K;
   a.heading += clamp(angDiff(a.heading, wantHeading), -turnRate * dt, turnRate * dt);
   a.speed += (wantSpeed - a.speed) * Math.min(1, dt * 2.2);
-  a.x += Math.sin(a.heading) * a.speed * dt; a.y += Math.cos(a.heading) * a.speed * dt;
+  const go = a.speed * dt; let dx = Math.sin(a.heading) * go, dy = Math.cos(a.heading) * go;
+  if (L.length) {
+    const over = a.leap || a.dive ? L.filter(s => !s.creek && !s.low) : L, [nx, ny] = [Math.sin(a.heading), Math.cos(a.heading)], w = K.widths[0] * a.sc * 0.5, n = K.head[0] * a.sc * 0.95;
+    [dx, dy] = goes([[a.x, a.y, w + 0.3], [a.x + nx * n, a.y + ny * n, K.head[1] * a.sc * 0.4 + 0.3, true]], dx, dy, over, dt, 60, 10);
+    const did = dx * nx + dy * ny; if (go > 1e-4 && did < go * 0.97) { a.speed = Math.max(Math.min(a.speed, 3), a.speed - Math.min(a.speed * (1 - Math.max(0, did) / go), 90 * dt)); if (Math.hypot(dx, dy) > go * 0.2) a.heading += clamp(angDiff(a.heading, Math.atan2(dx, dy)), -6 * dt, 6 * dt); }
+  }
+  a.x += dx; a.y += dy;
   a.t += dt; a.time = a.t;
   const G = K.gaits, s = a.speed;
   const gait = G.gallop && s > G.gallop ? 'gallop' : G.bound != null && s > G.bound ? 'bound' : G.trot && s > G.trot ? 'trot' : 'walk';
@@ -70,6 +78,7 @@ function stepQuad(a, dt, wantHeading, wantSpeed, turnRate = 3) {
     follow(p, prev, K.tail.seg * a.sc);
     prev = p;
   }
+  if (L.length && !a.leap) bend(a, L);
   a.lookT -= dt;
   if (a.lookT <= 0) { a.lookT = rand(1, 4); a.lookTo = (Math.random() - 0.5) * (still ? 1.6 : 0.7); }
   a.look += ((a.lookTo || 0) - a.look) * Math.min(1, dt * 3);
@@ -80,15 +89,14 @@ function stepQuad(a, dt, wantHeading, wantSpeed, turnRate = 3) {
     if (a.prints.length > 260) a.prints.shift();
   }
 }
-function avoid(a, S, h, look = 7) {
-  for (const t of S.obs || []) {
-    if (Math.abs(t.y - a.y) > look + 4) continue;
-    const ox = t.x - a.x, oy = t.y - a.y, d = Math.hypot(ox, oy), r = (t.r || 2) + 1.5;
-    if (d > look + r) continue;
-    const ahead = ox * Math.sin(a.heading) + oy * Math.cos(a.heading), side = ox * Math.cos(a.heading) - oy * Math.sin(a.heading);
-    if (ahead > 0 && Math.abs(side) < r + 1.5) h += (side > 0 ? -1 : 1) * (1 - d / (look + r)) * 1.1;
-  }
-  return h;
+function bend(a, L) {
+  const K = a.K; for (let i = 1; i < a.spine.length; i++) if (setClear([a.spine[i]], () => K.widths[i] * a.sc * 0.5, L)) for (let j = i + 1; j < a.spine.length; j++) follow(a.spine[j], a.spine[j - 1], K.seg * a.sc * a.stretch);
+  setClear(a.tail, i => K.tail.w[i] * a.sc * 0.5, L);
+}
+const about = (a, S, look) => { const n = Math.max(look, a.speed * 0.75); return standing(S, a.y - n, a.y + n); };
+function avoid(a, L, h, look = 7) {
+  const to = wayRound(L, a.x, a.y, h, Math.max(look, a.speed * 0.75), a.K.widths[1] * a.sc * 0.5 + 1.2, a.round || 0), off = angDiff(h, to);
+  a.round = Math.abs(off) > 0.05 ? Math.sign(off) : 0; return to;
 }
 const SKIS = { back: 4.6, front: 5.5, half: 2.2 };
 function skiSeg(S) {
@@ -113,16 +121,21 @@ export function bodyGap(a, S) {
   for (const [x, y, r] of bodyParts(a)) { const [nx, ny] = nearOnSeg(x, y, q), d = Math.hypot(x - nx, y - ny) - r - SKIS.half; if (d < gap) { gap = d; at = [x, y, nx, ny]; } }
   return { gap, at };
 }
-export function keepClear(a, S) {
+const shift = (a, dx, dy) => { a.x += dx; a.y += dy; for (const p of [...a.spine, ...a.tail]) { p.x += dx; p.y += dy; } };
+const inAny = (P, L) => P.some(([x, y, r], i) => L.some(s => !(i < 2 && s.low) && gapTo(s, x, y)[0] < r * 0.8));
+export function keepClear(a, S, L = []) {
   const room = COMPANY.room;
+  if (bodyGap(a, S).gap >= room) return;
+  if (L.length) for (let d = 0.4; d < 13; d += 0.4) for (let i = 0; i < 16; i++) {
+    const dx = Math.cos(i * TAU / 16) * d, dy = Math.sin(i * TAU / 16) * d; if (dx * (a.x - S.x) + dy * (a.y - S.y) < 0) continue;
+    shift(a, dx, dy); if (bodyGap(a, S).gap >= room && !inAny(bodyParts(a), L)) return; shift(a, -dx, -dy);
+  }
   for (let k = 0; k < 6; k++) {
     const { gap, at } = bodyGap(a, S);
     if (gap >= room) return;
-    let ux = at[0] - at[2], uy = at[1] - at[3]; const L = Math.hypot(ux, uy);
-    if (L < 1e-3) { ux = Math.sign(a.x - S.x) || 1; uy = 0; } else { ux /= L; uy /= L; }
-    const push = room - gap + 0.01;
-    a.x += ux * push; a.y += uy * push;
-    for (const p of [...a.spine, ...a.tail]) { p.x += ux * push; p.y += uy * push; }
+    let ux = at[0] - at[2], uy = at[1] - at[3]; const l = Math.hypot(ux, uy);
+    if (l < 1e-3) { ux = Math.sign(a.x - S.x) || 1; uy = 0; } else { ux /= l; uy /= l; }
+    shift(a, ux * (room - gap + 0.01), uy * (room - gap + 0.01));
   }
 }
 
@@ -241,11 +254,11 @@ function foxStep(W, f, S, F, dt, ev) {
   const dx = tx - f.x, dy = ty - f.y;
   const vx = vS.x * 0.4 + dx * 1.4, vy = vS.y + dy * 1.4;
   const heading = Math.atan2(vx, vy), speed = sp != null ? sp : clamp(Math.hypot(vx, vy), 0, Math.max(vS.y * 1.6, 30));
-  if (!f.dive) stepQuad(f, dt, f.mode === 'mouse' ? heading : avoid(f, S, heading), speed, f.mode === 'cross' ? 2.2 : 2.6);
+  const L = about(f, S, 7); if (!f.dive) stepQuad(f, dt, f.mode === 'mouse' ? heading : avoid(f, L, heading), speed, f.mode === 'cross' ? 2.2 : 2.6, L);
   else { f.t += dt; f.time = f.t; }
   f.alpha = Math.min(1, f.alpha + dt * 2);
   if (f.mode !== 'mouse') f.sitting = 0;
-  if (f.mode !== 'away') keepClear(f, S);
+  if (f.mode !== 'away') keepClear(f, S, L);
   if (f.y < S.y - 40 && f.mode !== 'away') { const d = S.y - 30 - f.y; f.y += d; for (const p of [...f.spine, ...f.tail]) p.y += d; }
 }
 export const FOX_LIFE = { max: 72, near: 40, chase: [5, 10] };
@@ -255,12 +268,13 @@ export function foxArrive(H, S, kind = 'fox', o = {}) {
   for (const side of Math.random() < 0.5 ? [-1, 1] : [1, -1]) {
     const x = clamp(S.x + side * rand(15, 26), 6, 94), y = v.bottom + rand(2, 8);
     if (Math.abs(x - S.x) < 12) continue;
-    if ((S.obs || []).some(t => Math.hypot(t.x - x, t.y - y) < (t.r || 2) + 6)) continue;
+    const near = standing(S, y - 26, y + 26); if (!near.every(s => gapTo(s, x, y)[0] > 5)) continue;
     const act = o.act || ['mouse', 'sit', 'trot', 'mouse'][Math.floor(Math.random() * 4)];
     const h = act === 'trot' ? side * rand(0.9, 2.0) : rand(-2.6, 2.6);
     const f = makeQuad(kind, x, y, h);
     Object.assign(f, { mode: 'spot', act, side, modeT: 0, alpha: 1, surge: 0, surgeTo: 0, surgeAt: 0, sniff: 0 });
     if (act === 'trot') f.speed = 7;
+    if (inAny(bodyParts(f), near)) continue;
     return f;
   }
   return null;
@@ -273,8 +287,8 @@ export function foxLife(H, f, S, dt, vS, o = {}) {
   const L = FOX_LIFE, v = H.view || { top: S.y - 30, bottom: S.y + 80 };
   f.modeT += dt;
   const t = f.modeT, dS = Math.hypot(f.x - S.x, f.y - S.y);
-  const want = (m, dur = 0) => { f.mode = m; f.modeT = 0; f.dur = dur; f.sitting = 0; f.graze = 0; f.leap = 0; if (!f.dive) f.z = 0; };
-  let h = f.heading, sp = 0, turn = 3;
+  const want = (m, dur = 0) => { f.mode = m; f.modeT = 0; f.dur = dur; f.sitting = 0; f.graze = 0; if (!f.hop) { f.leap = 0; if (!f.dive) f.z = 0; } };
+  let h = f.heading, sp = 0, turn = 3, leaps = false; const G = about(f, S, 7);
   if (f.mode === 'spot') {
     if (f.act === 'trot') { sp = 7 + 2 * vn(t / 2, f.i); h = f.heading + vn(t / 1.7, f.i + 3) * 0.6 * dt * 3; f.graze = vn(t / 1.3, f.i + 9) > 0.1 ? 0.7 : 0; }
     else if (f.act === 'sit') { f.sitting = 0.9; }
@@ -295,7 +309,10 @@ export function foxLife(H, f, S, dt, vS, o = {}) {
     let tx = S.x + f.side * dx, ty = S.y + dy;
     if (tx < 5 || tx > 95) { tx = clamp(S.x + f.side * 6, 4, 96); ty = S.y - 17; }
     const vx = vS.x * 0.5 + (tx - f.x) * 1.6, vy = vS.y + (ty - f.y) * 1.2;
-    h = avoid(f, S, Math.atan2(vx, vy)); sp = clamp(Math.hypot(vx, vy), 0, L.max); turn = f.speed > 30 ? 2.4 : 3.5;
+    const w = shore(S, f.x, f.y, f.speed * 0.6 + 8), down = f.speed * Math.cos(f.heading);
+    if (w && w.pond) want('tire'); else if (w && !f.hop && down > 16 && w.d < 5 + down * 0.06) f.hop = { t: 0, long: (w.d + w.over + 6) / down };
+    leaps = down > 16;
+    h = Math.atan2(vx, vy); sp = clamp(Math.hypot(vx, vy), 0, L.max); turn = f.speed > 30 ? 2.4 : 3.5;
     const done = o.until ? o.until() : t > f.dur;
     if (done || (f.y < S.y - 26 && vS.y > L.max * 0.9)) want('tire');
     if (dS < 40 && Math.random() < dt * 0.6) lookAtHer(f, S, 0.7);
@@ -312,10 +329,12 @@ export function foxLife(H, f, S, dt, vS, o = {}) {
   } else if (f.mode === 'leave') {
     h = f.heading + clamp(angDiff(f.heading, f.side * 1.9), -1, 1) * dt * 2; sp = 9; f.graze = vn(t / 1.3, f.i + 4) > 0.3 ? 0.6 : 0;
   }
-  if (!f.dive) stepQuad(f, dt, h, sp, turn);
+  for (const o of H.list || []) if (!o.bird && Math.hypot(o.x - f.x, o.y - f.y) < 50) G.push(...bodyParts(o).map(([x, y, r]) => [x, y, r + 0.6]));
+  if (f.hop) { f.hop.t += dt; const p = f.hop.t / f.hop.long; if (p >= 1) { f.hop = null; f.leap = 0; f.z = 0; burst(H, f.x, f.y, 8); } else { f.leap = 1; f.z = Math.sin(p * Math.PI) * 2.8; h = f.heading; sp = f.speed; } }
+  if (!f.dive) stepQuad(f, dt, f.speed > 1 && !f.leap ? avoid(f, leaps ? G.filter(s => !s.creek) : G, h) : h, sp, turn, G);
   else { f.t += dt; f.time = f.t; }
   f.alpha = Math.min(1, f.alpha + dt * 2);
-  if (!f.dive) keepClear(f, S);
+  if (!f.dive) keepClear(f, S, G);
   if (f.y < v.top - 18 || f.x < -18 || f.x > 118 || (f.mode !== 'spot' && f.y > v.bottom + 40)) f.gone = true;
 }
 const W_t = f => f.t;
@@ -324,7 +343,8 @@ function burst(W, x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random
 function spawn(W, S, kind) {
   const { bottom } = W.view, side = Math.random() < 0.5 ? -1 : 1;
   const ahead = S.y + (bottom - S.y) * rand(0.4, 0.9);
-  const far = S.x < 50 ? 1 : -1, below = bottom + rand(3, 14);
+  const far = S.x < 50 ? 1 : -1; let below = bottom + rand(3, 14);
+  if (kind !== 'owl') for (let i = 0; i < 12 && water(S, below - 14, below + 14).length; i++) below += 9;
   if (kind === 'hare') { const a = makeQuad('hare', 50 + far * rand(8, 24), below, far * 1.4); Object.assign(a, { side: -far, pauseAt: rand(1, 3), sitT: 0 }); W.list.push(a); }
   else if (kind === 'caribou') {
     const n = 2 + Math.floor(Math.random() * 3), x0 = 50 + far * rand(14, 26), slope = rand(-0.35, 0.35);
@@ -345,7 +365,8 @@ function visitorStep(W, c, S, dt) {
   const { top, bottom } = W.view, vS = { x: W.vx, y: W.vy };
   c.alpha = Math.min(1, c.alpha + dt * 1.5);
   if (!c.bird) {
-    let h = c.heading, sp = 0;
+    let h = c.heading, sp = 0; const L = about(c, S, 12);
+    for (const o of [W.fox, ...W.list]) if (o && o !== c && !o.bird && Math.hypot(o.x - c.x, o.y - c.y) < 40) L.push(...bodyParts(o).map(([x, y, r]) => [x, y, r + 0.6]));
     if (c.kind === 'hare') {
       c.pauseAt -= dt;
       const close = Math.hypot(c.x - S.x, c.y - S.y) < 14;
@@ -355,16 +376,16 @@ function visitorStep(W, c, S, dt) {
         h = (c.side < 0 ? 1.3 : -1.3) + (close ? Math.sin(c.t * 5) * 0.7 : Math.sin(c.t * 0.8) * 0.3);
         if (c.pauseAt < 0 && !close) { c.sitT = rand(0.8, 2.2); c.pauseAt = rand(1.5, 4); }
       }
-      stepQuad(c, dt, avoid(c, S, h, 5), sp, 4);
+      stepQuad(c, dt, sp ? avoid(c, L, h, 9) : h, sp, 4, L);
     } else if (c.kind === 'caribou') {
-      caribouStep(c, S, dt);
+      caribouStep(c, S, dt, L);
     } else if (c.kind === 'caribou') {
       const close = Math.hypot(c.x - S.x, c.y - S.y) < 18;
       if (c.lead && !c.lead.gone) { const L = c.lead.spine[c.lead.spine.length - 1]; h = Math.atan2(L.x - c.x, L.y - c.y); sp = Math.hypot(L.x - c.x, L.y - c.y) > 2.5 ? c.lead.speed * 1.05 : c.lead.speed * 0.6; }
       else { h = (c.side < 0 ? 1.35 : -1.35) + Math.sin(c.t * 0.3) * 0.15; sp = close ? 19 : c.walkSp; }
-      stepQuad(c, dt, c.lead ? h : avoid(c, S, h, 9), sp, 1.6);
+      stepQuad(c, dt, c.lead ? h : avoid(c, L, h, 9), sp, 1.6, L);
     }
-    keepClear(c, S);
+    keepClear(c, S, L);
     if (c.x < -20 || c.x > 120 || c.y < top - 40) c.gone = true;
   } else if (c.plan === 'glide') {
     const vx = c.side < 0 ? 13 : -13, vy = vS.y * 0.92 + Math.sin(c.t * 0.4) * 2;
@@ -373,7 +394,7 @@ function visitorStep(W, c, S, dt) {
   }
 }
 
-function caribouStep(c, S, dt) {
+function caribouStep(c, S, dt, G) {
   const d = Math.hypot(c.x - S.x, c.y - S.y), close = d < 16, near = d < 34;
   let h = c.heading, sp = 0;
   c.graze = 0; c.paw = 0;
@@ -398,7 +419,7 @@ function caribouStep(c, S, dt) {
     }
     if (near) { c.graze = 0; c.paw = 0; const ang = Math.atan2(S.x - c.x, S.y - c.y); c.lookT = 1; c.lookTo = clamp(angDiff(c.heading, ang), -1.1, 1.1); }
   }
-  stepQuad(c, dt, avoid(c, S, h, 9), sp, 1.8);
+  stepQuad(c, dt, sp > 0.5 ? avoid(c, G, h, 14) : h, sp, 1.8, G);
 }
 
 export function drawGround(g, S, sx, sy, u, top, bottom, calm) {

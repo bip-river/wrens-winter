@@ -30,7 +30,7 @@ const decay = (t, d) => Math.exp(-t / d);
 const side = i => (i % 2 ? 1 : -1);
 
 const ACTS = {
-  open: (i, n, t, L, hx) => ({ dx: -hx * (1 - O(t / 1.5)) * 0.85, a: E(t / 0.5) }),
+  open: (i, n, t, L) => { const u = (t - 0.1 - i * 0.1) / 0.62, k = clamp(u, 0, 1), up = Math.sin(Math.PI * k); return { dx: -(1 - k) * L * 1.5, dy: -up * L * 0.85, r: -0.5 * Math.cos(Math.PI * k) * Math.sqrt(up), a: E(u * 3), puff: t - 0.72 - i * 0.1 }; },
   birch: (i, n, t) => { const k = t - 0.4 - i * 0.085, q = k < 0 ? 1 : decay(k, 0.17) * Math.cos(k * 13); return { r: 1.2 * q, a: E((t - i * 0.03) / 0.35), up: 1 }; },
   rhythm: (i, n, t) => { const k = t - i * 0.2; return { r: side(i) * 0.6 * decay(Math.max(0, k), 0.18) * Math.cos(Math.max(0, k) * 14), a: k > 0 ? 1 : 0, pivot: 1 }; },
   lift: (i, n, t, L, hx, W) => { const k = O(t / 1.7); return { dx: (1 - k) * W * 1.1, r: Math.sin(t * 5 + i * 0.6) * 0.18 * (1 - k), a: E(t / 0.4), hang: 1 }; },

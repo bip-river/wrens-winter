@@ -37,7 +37,7 @@ export const WEATHERS = {
   build: { level: 0.3, swing: 0.4, name: 'Snow coming on', build: 1, size: 1, fall: 1, flutter: 0.9, clump: 0.5, wind: 1.2, gusts: 0.5, drift: 0.4, glint: 0, near: 0.05 },
 };
 export const WEATHER_OF = {
-  open: 'flurries', birch: 'clear', rhythm: 'light', lift: 'clear', giant: 'clear', narrowing: 'clear',
+  open: 'clear', birch: 'clear', rhythm: 'light', lift: 'clear', giant: 'clear', narrowing: 'clear',
   larches: 'clear', deep: 'dust', lake: 'dust', tight: 'flurries', jump: 'clear', dawn: 'dust',
   field: 'clear', giants: 'clear', fork3: 'steady', rollers: 'clear', gully: 'graupel', cornice: 'steady',
   narrows: 'clear', kickers: 'clear', lamp: 'steady', ridge: 'blowing', glacier: 'clear', summit: 'build',

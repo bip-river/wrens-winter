@@ -2,6 +2,7 @@ import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
 import { FRIENDS, friendAt } from './slalomseamore.js';
+import { LAY as LAYOUT } from './slalomsealay.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -50,6 +51,7 @@ export function swimTo(c, tx, ty, t, dt, quick = 1) {
   const P = c.P; if (!P.length || Math.abs(c.y - P[P.length - 1][1]) > 0.8 || t - P[P.length - 1][2] > 0.1) { P.push([c.x, c.y, t]); if (P.length > 40) P.shift(); }
 }
 export const leapC = (c, h, long) => { if (c.L && c.y < c.L[0] + c.L[1] + 4) return; const v = Math.max(28, c.vy); c.L = [c.y + 6, long || clamp(v * 0.62, 20, 46), h]; };
+const open = (c, long) => { const n = long || clamp(Math.max(28, c.vy) * 0.62, 20, 46); return !LAYOUT.floes.some(([x, y, a, b]) => [4, 8, n, n + 6, n * 1.3 + 6].some(d => ((c.x + c.vx * d / Math.max(28, c.vy) - x) / (a + 6)) ** 2 + ((c.y + d - y) / (b + 6)) ** 2 < 1)); };
 const behind = (c, y) => { const d = 0.85 * Math.abs(y - c.y); return c.x + clamp(trail(c, y) - c.x, -d, d); };
 const trail = (c, y) => { const P = c.P; let i = P.length - 1; if (i < 0 || y >= c.y) return c.x + clamp(c.vx / Math.max(20, c.vy), -0.8, 0.8) * (y - c.y); while (i > 0 && P[i - 1][1] > y) i--; const b = i === P.length - 1 ? [c.x, c.y] : P[i], a = P[Math.max(0, i - 1)] || b; return b[1] > a[1] ? lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]), 0, 1)) : b[0]; };
 export function drawC(g, A, c, t, u, sx, sy, al = 1, frame = 0) {
@@ -96,10 +98,11 @@ export function friendsStep(S, R, { spray, ring, snd, live }) {
     else if (c.kind === 'calf') { tx = R.x + c.side * 21 + 2 * Math.sin(t * 0.6); ty = R.y - 9 + 5 * Math.sin(t * 0.5); breathe(R, c, t); }
     else { tx = R.x + (i - 1) * 9.5 + (W.vx || 0) * 0.3 + 1.6 * Math.sin(t * 1.3 + i * 2); ty = R.y + (whale ? 39 : 24) + 7 * Math.sin(t * 0.8 + i * 2.1); }
     if (home) { const b = c.kind === 'lion' ? BERTH[q.f.n] : c.kind === 'calf' ? [70 + 3 * Math.sin(t * 0.4), 2392 + 4 * Math.sin(t * 0.33)] : [18 + i * 10, 2372 + 6 * i]; tx = b[0]; ty = b[1] - (c.kind === 'lion' ? 6 : 0); c.home = c.home || t; }
+    if (c.L && flying(c)) for (const [x, y, a, b] of LAYOUT.floes) if (Math.abs(c.L[0] + c.L[1] - y) < b + 6 && Math.abs(c.x - x) < a + 6) tx = x + (c.x < x ? -1 : 1) * (a + 9);
     if (c.landed) return; swimTo(c, clamp(tx, 5, 95), ty + (home ? 0 : v * 0.36), t, dt, home ? 0.8 : 1);
     const h = W.hop && W.hop.at, w = W.ride && W.ride.arcs && W.ride.arcs.length ? W.ride.leaps : 0; if ((h && h !== c.h0) || w !== (c.w0 || 0)) { c.h0 = h; c.w0 = w; c.due = t + 0.12 + 0.11 * (c.id % 5); }
     if (!home && !c.due && !(c.idle > t)) { c.idle = t + (c.kind === 'dolphin' ? 1.7 : 3.5) + 2.2 * hash(c.id + Math.floor(t)); if (c.P.length > 12) c.due = t; }
-    if (c.due && t >= c.due) { c.due = 0; leapC(c, c.kind === 'lion' ? 5.5 : c.kind === 'calf' ? 9 : 8.5, c.kind === 'calf' ? 48 : 0); c.said = 0; }
+    if (c.due && t >= c.due && open(c, c.kind === 'calf' ? 48 : 0)) { c.due = 0; leapC(c, c.kind === 'lion' ? 5.5 : c.kind === 'calf' ? 9 : 8.5, c.kind === 'calf' ? 48 : 0); c.said = 0; }
     if (c.L && !c.said && c.y > c.L[0] + c.L[1] - 3) { c.said = 1; if (live) snd(() => play('splash1', { gain: 0.2, rate: 1.45 })); ring(R, c.x, c.L[0] + c.L[1], 7, 1.2); }
     if (home && c.kind === 'lion' && Math.hypot(c.x - tx, c.y - ty) < 5) { c.landed = t; spray(R, tx, ty + 4, 18, 10, 6, 0.6); if (live) snd(() => play('bark', { gain: 0.5, rate: 1 + 0.08 * c.id })); }
   });
@@ -113,7 +116,7 @@ export function friendsSea(g, S, R, A, sx, sy, u, top, bottom, high) {
   const show = (c, al = 1) => { if (flying(c) !== high || c.y < top - 24 || c.y > bottom + 24) return; if (c.kind === 'calf') drawCalf(g, A, c, t, u, sx, sy, al); else drawC(g, A, c, t, u, sx, sy, al, R.n); };
   for (const f of FRIENDS) if (!F.in[f.id] && (f.kind === 'pod' || f.kind === 'calf')) {
     if (W.st !== 'ride' && W.st !== 'sea') continue; const [x, y] = friendAt(f, R.y); if (y < top - 40 || y > bottom + 40) continue;
-    if (f.kind === 'pod') { const P = F.pod || (F.pod = [0, 1, 2].map(i => beast('dolphin', 20 + i, x + (i - 1) * 7, y, 1 - 0.12 * (i === 2)))); P.forEach((c, i) => { if (!high) { swimTo(c, x + (i - 1) * 7, y - 5 * (i % 2) + 14, t, R.dt, 1.6); if (!(c.idle > t)) { c.idle = t + 1.1 + 1.2 * hash(i + Math.floor(t * 2)); leapC(c, 8, 22); } } show(c); }); }
+    if (f.kind === 'pod') { const P = F.pod || (F.pod = [0, 1, 2].map(i => beast('dolphin', 20 + i, x + (i - 1) * 7, y, 1 - 0.12 * (i === 2)))); P.forEach((c, i) => { if (!high) { swimTo(c, x + (i - 1) * 7, y - 5 * (i % 2) + 14, t, R.dt, 1.6); if (!(c.idle > t)) { c.idle = t + 1.1 + 1.2 * hash(i + Math.floor(t * 2)); if (open(c, 22)) leapC(c, 8, 22); } } show(c); }); }
     else { const c = F.calf || (F.calf = beast('calf', 50, x, y)); if (!high) { swimTo(c, x, y + 12, t, R.dt); breathe(R, c, t); } show(c); }
   }
   for (const q of Object.values(F.in)) q.C.forEach(c => { if (!(c.wait > 0) && !c.landed) show(c); });

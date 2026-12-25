@@ -1,6 +1,7 @@
 import { LAY as Y } from './slalomlongwaylay.js';
 import { FORKS, LEFT, OLD, PACK, RIGHT, inSnow, lineOf, wallAt, walled, which } from './slalomlongway.js';
 import { FLAT, WolfBody } from './slalomwolfbody.js';
+import { gapTo, goes } from './slalomsolid.js';
 import { COATS } from './slalomwolfshow.js';
 
 const { sin, cos, abs, min, max, sign, hypot, atan2, PI } = Math, TAU = PI * 2;
@@ -86,7 +87,11 @@ function ahead(w) {
 }
 const OFF = 0.35;
 const spring = (w, t, long, high, why = null) => { w.leap = { t, long, high, why }; w.joy = t; };
-const clearAt = (w, d) => { const x = w.x + sin(w.a) * d, y = w.y + cos(w.a) * d; return !taken(near(y - 20), x, y, 1.6) && !taken(near(y - 14), x + sin(w.a) * 6, y + cos(w.a) * 6, 1.2); };
+const clearAt = (w, d) => { const x = w.x + sin(w.a) * d, y = w.y + cos(w.a) * d; return !taken(near(y - 20), x, y, 1.6) && !taken(near(y - 14), x + sin(w.a) * 6, y + cos(w.a) * 6, 1.2) && inAt(w, x, y) <= 0; };
+const foot = ([x, y, r, low]) => Object.assign([x, y, r * [0.46, 0.76, 0.76, 0.76][low]], { low: low === 1 });
+const about = (x, y) => near(y - 24).filter(o => abs(o[0] - x) < o[2] + 22 && abs(o[1] - y) < o[2] + 26).map(foot);
+const partsAt = (w, x, y) => { const s = sin(w.a), q = cos(w.a), long = lerp(0.88, FLAT, abs(q)); return [[0.62, 0.09], [0.2, 0.12], [-0.12, 0.12], [-0.42, 0.1]].map(([p, r], i) => [x + s * p * w.k, y + q * p * w.k * long, r * w.k, !i]); };
+const inAt = (w, x, y, way) => { let most = -9; const P = partsAt(w, x, y); for (const o of about(x, y)) for (const [a, b, r, head] of P) { if (head && o.low) continue; const [g, nx] = gapTo(o, a, b); if (r - g > most) { most = r - g; if (way) way.x = nx < 0 ? -1 : 1; } } return most; };
 
 const SEATS = [[28, 5, 'sit'], [-30, 4, 'stand'], [24, 37, 'shake'], [-22, 34, 'bow'], [39, 21, 'lie'], [-40, 19, 'sit'], [1, 53, 'stand'], [-9, 72, 'sit']];
 const facing = (w, c) => { const a = atan2(c.x - w.x, c.y - w.y), s = abs(c.x - w.x) < 7 ? (w.a < 0 ? -1 : 1) : sign(a); return s * (clamp(abs(a), 1.15, 1.8) + (hash(w.id * 3.3) - 0.5) * 0.3); };
@@ -96,15 +101,27 @@ export function packStep(pack, S, c) {
   if (L && pack.off !== L) { pack.off = L; for (const w of pack) w.slot = null; }
   if (rise || L) { const by = pack.filter(w => w.here).sort((p, q) => p.x - q.x); if (by.some(w => w.slot == null)) { const n = by.length, l = clamp(by.filter(w => w.x < S.x).length, n - 4, 4); by.forEach((w, j) => { w.slot = j < l ? -(18 + 10 * (l - 1 - j)) : 18 + 10 * (j - l); }); } }
   if (c.end != null && pack.length && !pack[0].seat) { const all = []; for (const w of pack) for (const s of SEATS) all.push([hypot(c.x + s[0] - w.x, (c.y + s[1] - w.y - 34) * 0.6) + (s[2] === 'stand' && w.id === 6 ? -8 : 0), w, s]); all.sort((a, b) => a[0] - b[0]); for (const [, w, s] of all) if (!w.seat && !pack.some(q => q.seat === s)) w.seat = s; }
-  for (const w of pack) if (w.here) one(w, pack, S, c, L, rise); else come(w, pack, S, c);
+  for (const w of pack) if (w.here) { const x = w.x, y = w.y; one(w, pack, S, c, L, rise); if (!w.leap && !(w.z > 0.6)) solid(w, x, y, dt); if (S.y - w.y > 130 && !w.leap && c.end == null && !(S.down > 0)) back(w, pack, S, t); } else come(w, pack, S, c);
   for (const w of pack) body(w, S, c, dt, t);
+}
+
+function solid(w, x, y, dt) {
+  const L = about(x, y); if (!L.length) return; const s = sin(w.a), q = cos(w.a);
+  const dx = w.x - x, dy = w.y - y, [ax, ay] = goes(partsAt(w, x, y), dx, dy, L, dt, 70, 12), off = hypot(ax - dx, ay - dy); if (off < 1e-5) return;
+  w.x = x + ax; w.y = y + ay; const go = w.v * dt; if (go > 1e-4) { const did = (ax * s + ay * q) / go; if (did < 0.97) w.v = max(min(w.v, 8), w.v - min(w.v * (1 - max(0, did)), 160 * dt)); }
+}
+function back(w, pack, S, t) {
+  for (let y = S.y - 84; y > S.y - 126; y -= 6) for (let n = 0; n < 8; n++) {
+    const x = 10 + 80 * rnd(w); if (taken(near(y - 20), x, y, 7) || pack.some(q => q !== w && hypot(q.x - x, q.y - y) < 18)) continue;
+    const { who } = w; Object.assign(w, { x, y, px: null, py: null, a: 0, turn: 0, want: 0, v: max(50, S.speed), back: 0, goal: null, trail: [], body: new WolfBody(w.id * 1.7 + 0.3, { long: who.long, spring: who.spring, ...(who.head != null ? { head: who.head } : {}) }) }); return;
+  }
 }
 
 const parting = y => FORKS.some(f => y > f.open && y < f.nose + 60);
 export const RISE = 0.5, FALL = 1.15, COME = RISE + FALL;
 function come(w, pack, S, c) {
   const e = c.t - w.at, q = clamp((e - RISE) / FALL, 0, 1); let side = sign(w.side ||= (S.x > 50 ? -1 : 1) * (w.id % 3 === 2 ? -1 : 1));
-  if (!w.land) { const y1 = S.y + S.speed * (COME - e); let best = null, bad = 1e9; for (let n = 0; n < 40; n++) { const y = y1 + 2 + 44 * rnd(w), hx = lineX(S, y), x = 6 + 88 * rnd(w), m = parting(y) ? min(abs(x - LEFT(y)), abs(x - RIGHT(y)), abs(x - hx)) : abs(x - hx); let c1 = abs(m - 30) / 12 + (m < 22 ? 9 : 0) + (sign(x - hx) === side ? 0 : 0.8) + abs(y - y1 - 14) / 40; for (let j = 0; j < 4; j++) if (taken(near(y - 16 + j * 7), x, y + j * 7, 2.4)) c1 += 4 - j; for (const p of pack) if (p.here && hypot(p.x - x, p.y + p.v * (COME - e) - y) < 18) c1 += 3; if (c1 < bad) { bad = c1; best = [x, y]; } } w.land = best; w.v = max(50, S.speed); side = w.side = sign(best[0] - lineX(S, best[1])) || side; }
+  if (!w.land) { const y1 = S.y + S.speed * (COME - e); let best = null, bad = 1e9; for (let n = 0; n < 40; n++) { const y = y1 + 2 + 44 * rnd(w), hx = lineX(S, y), x = 6 + 88 * rnd(w), m = parting(y) ? min(abs(x - LEFT(y)), abs(x - RIGHT(y)), abs(x - hx)) : abs(x - hx); let c1 = abs(m - 30) / 12 + (m < 22 ? 9 : 0) + (sign(x - hx) === side ? 0 : 0.8) + abs(y - y1 - 14) / 40; for (let j = 0; j < 4; j++) if (taken(near(y - 16 + j * 7), x, y + j * 7, 2.4)) c1 += 4 - j; if (c1 < bad && inAt(w, x, y) > -1) c1 += 60; for (const p of pack) if (p.here && hypot(p.x - x, p.y + p.v * (COME - e) - y) < 18) c1 += 3; if (c1 < bad) { bad = c1; best = [x, y]; } } w.land = best; w.v = max(50, S.speed); side = w.side = sign(best[0] - lineX(S, best[1])) || side; }
   const [lx, ly] = w.land, p = ss(q), q2 = q * q, q3 = q2 * q; w.q = q; w.z = 33 * (1 - q) ** 1.3 + 16 * sin(PI * q) * (1 - q) ** 0.6; w.y = (2 * q3 - 3 * q2 + 1) * w.y0 + (q3 - 2 * q2 + q) * 30 + (3 * q2 - 2 * q3) * ly + (q3 - q2) * w.v * FALL; w.x = lerp(w.x0, lx, p) + 5 * sin(q * 5.2 + w.id) * (1 - q) * q * 2; w.a = 0;
   { const h = w.y - w.z - S.y; w.x += side * max(0, 11 - side * (w.x - S.x)) * ss(1 - abs(h + 2) / 28); }
   if (q > 0) { w.trail.push([w.x, w.y - w.z, c.t]); if (w.trail.length > 46) w.trail.shift(); }
@@ -136,7 +153,7 @@ function one(w, pack, S, c, L, rise) {
     const dx = w.x - x, dy = w.y - y, k = dx < 0 ? -1 : 1;
     if (low > 1) {
       const e = within(-dx, -dy, r, -0.6); if (e >= 1) continue; const s = low === 3 ? (w.x < wallAt(w.y) ? -1 : 1) : k;
-      if (e < 0.55 && w.v > 34) { const T = clamp((r * 1.4 + 12) / w.v / 0.8, 0.4, 1); let T1 = T; for (let j = 0; j < 6 && !clearAt(w, w.v * T1); j++) T1 += 0.08; spring(w, t, T1, 6 + 1.6 * r, 'late'); break; }
+      if (e < 0.55 && w.v > 34) { const T = clamp((r * 1.4 + 12) / w.v / 0.8, 0.4, 1); let T1 = T; for (let j = 0; j < 6 && !clearAt(w, w.v * T1); j++) T1 += 0.08; if (clearAt(w, w.v * T1)) { spring(w, t, T1, 6 + 1.6 * r, 'late'); break; } }
       w.x += s * min((1 - e) * (r + 2), 85 * dt); w.want = w.turn = s * 0.9; continue;
     }
     const d = hypot(dx, dy), m = r + 1.5; if (d < m && d > 0.01) { w.x += k * min(Math.sqrt(max(0, m * m - dy * dy)) - abs(dx), 70 * dt); w.want = w.turn = k * 0.9; }
@@ -152,7 +169,7 @@ function one(w, pack, S, c, L, rise) {
   if (L && L.n >= 0 && !w.big && oy < Y.lip + 26 && w.y > Y.lip + (hash(i * 3.3) - 0.3) * 4) { const T = max(0.55, L.at + PACK.air[0] + PACK.air[1] * L.n - t + 0.06 + 0.05 * ((i * 3) % 7)); w.big = 1; w.leap = { t, long: T, high: PACK.high * T * T * (0.72 + 0.5 * hash(i * 9.1)), run: 1 }; c.on.off(w); }
   else if (!w.leap && w.v > 34 && !fly) {
     const q = ahead(w), hopped = oy < Y.hop[1] && w.y >= Y.hop[1] - 8 && abs(w.x - Y.hop[0]) < 14;
-    if (q) { const T = clamp((q.f - q.n + 15) / w.v / 0.86, 0.46, 1.15), tt = (q.n - (q.r > 3.3 ? 8 : 9.5) - 0.05 * T * w.v) / w.v; if (tt <= 0.012) { let T1 = T; for (let j = 0; j < 8 && !clearAt(w, w.v * T1); j++) T1 += 0.07; const y = w.y + w.v * T1 * 0.5, on = y - S.y - S.speed * T1 * 0.5, by = abs(w.x + sin(w.a) * w.v * T1 * 0.5 - lineX(S, y - on)) < 13 && on > 0 && on < 34 && !(S.down > 0); spring(w, t, T1, (4 + 1.6 * q.r) * (by ? 0.62 : 1), q.r > 3.3 ? 'rock' : 'low'); } else if (tt < 0.55) { const n = tt * fq, ph = mod(B.ph), m = Math.round(n + ph - OFF), h = (m + OFF - ph) / max(n, 0.05); if (n > 0.12) w.hurry = clamp(h, 0.8, 1.25); } }
+    if (q) { const T = clamp((q.f - q.n + 15) / w.v / 0.86, 0.46, 1.15), tt = (q.n - (q.r > 3.3 ? 8 : 9.5) - 0.05 * T * w.v) / w.v; if (tt <= 0.012) { let T1 = T; for (let j = 0; j < 8 && !clearAt(w, w.v * T1); j++) T1 += 0.07; if (clearAt(w, w.v * T1)) { const y = w.y + w.v * T1 * 0.5, on = y - S.y - S.speed * T1 * 0.5, by = abs(w.x + sin(w.a) * w.v * T1 * 0.5 - lineX(S, y - on)) < 13 && on > 0 && on < 34 && !(S.down > 0); spring(w, t, T1, (4 + 1.6 * q.r) * (by ? 0.62 : 1), q.r > 3.3 ? 'rock' : 'low'); } } else if (tt < 0.55) { const n = tt * fq, ph = mod(B.ph), m = Math.round(n + ph - OFF), h = (m + OFF - ph) / max(n, 0.05); if (n > 0.12) w.hurry = clamp(h, 0.8, 1.25); } }
     else if (hopped) spring(w, t, 0.62, 7);
     else if (t - (w.joy || 0) > (inSnow(w.x, w.y) ? 0.75 : 1.6) && !rise && !ice && w.v > 46 && abs(w.turn) < 0.8 && mod(B.ph - OFF) < 0.1 && hash(t * 31 + i) < (inSnow(w.x, w.y) ? 1.1 + who.leap : who.leap * (0.4 + 1.2 * S.world.flame)) * RUNS_AS.play * dt * 14) { const T = 0.4 + 0.16 * hash(t * 9 + i); if (clearAt(w, w.v * T)) spring(w, t, T, 2.6 + 9 * T * hash(t * 5 + i)); }
   }
@@ -162,6 +179,7 @@ function one(w, pack, S, c, L, rise) {
     if (p >= 1) { w.leap = null; w.landed = t; c.on.land(w, !!J.run); }
     else {
       w.z = J.high * 4 * p * (1 - p); const e = t - J.t;
+      if (!J.run && left < 0.4) { const way = {}, n = inAt(w, w.x + sin(w.a) * w.v * left, w.y + cos(w.a) * w.v * left, way); if (n > -0.4) w.x += way.x * min((n + 0.4) / max(left, 0.05) * 1.4, 55) * dt; }
       if (!J.run) w.air = p; else if (e < 0.34) w.air = 0.5 * ss(e / 0.34) ; else if (left < 0.4) w.air = 1 - 0.45 * left / 0.4; else { w.air = null; w.hurry = 0.62; }
       w.pitch = (J.run ? 0.2 : 0.3) * cos(PI * p); w.turn *= 1 - min(1, dt * (J.run ? 1 : 5)); w.a = clamp(w.a + w.turn * dt + (J.run ? 0.35 * sin(t * 1.7 + i * 2) * dt - w.a * 0.6 * dt : 0), -1.3, 1.3); w.v += clamp((J.run ? vw : w.v) - w.v, -40 * dt, 40 * dt);
       if (J.run) {

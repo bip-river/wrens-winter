@@ -1,5 +1,7 @@
 
 import { clamp } from '../core/util.js';
+import { standing } from './slalomground.js';
+import { goes, wayRound } from './slalomsolid.js';
 
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -173,7 +175,7 @@ function fair(S) {
 const leave = (S, B, ev, got) => { B.phase = 'leave'; B.at = S.time; B.side = B.x < 50 ? -1 : 1; if (got) B.got = true; ev.push({ bear: got ? 'knock' : 'leave' }); };
 
 function bearStep(S, B, dt, ev) {
-  const e = S.time - B.at;
+  const e = S.time - B.at, L = standing(S, B.y - 14, B.y + 30, { wet: false });
   const toward = (tx, ty, sp, grip) => {
     const dx = tx - B.x, dy = ty - B.y, d = Math.hypot(dx, dy) || 1;
     const wx = (dx / d) * sp, wy = (dy / d) * sp;
@@ -235,10 +237,13 @@ function bearStep(S, B, dt, ev) {
     B.vx *= Math.max(0, 1 - 6 * dt); B.vy *= Math.max(0, 1 - 6 * dt);
     if (e > 1.4) leave(S, B, ev);
   } else if (B.phase === 'leave') {
-    toward(B.side < 0 ? -30 : 130, B.y + 18, B.got ? 14 : 20, WILD.grip);
+    const h = wayRound(L, B.x, B.y, Math.atan2((B.side < 0 ? -30 : 130) - B.x, 18), 16, 3.4, B.round || 0);
+    B.round = Math.sign(h - Math.atan2((B.side < 0 ? -30 : 130) - B.x, 18)); toward(B.x + Math.sin(h) * 40, B.y + Math.cos(h) * 40, B.got ? 14 : 20, WILD.grip);
     if (B.x < -12 || B.x > 112 || S.y - B.y > 160 || B.y - S.y > 200) { S.bear = null; return null; }
   }
-  B.x += B.vx * dt; B.y += B.vy * dt;
+  const c = Math.cos(B.face), s = Math.sin(B.face), [dx, dy] = goes([[B.x + 1.2 * s, B.y + 1.2 * c, 1.9], [B.x - 1.8 * s, B.y - 1.8 * c, 1.9], [B.x + 3.6 * s, B.y + 3.6 * c, 1, true]], B.vx * dt, B.vy * dt, L, dt);
+  if (dt > 0 && Math.hypot(dx - B.vx * dt, dy - B.vy * dt) > 0.02 * dt) { const k = Math.min(1, dt * 12); B.vx += (dx / dt - B.vx) * k; B.vy += (dy / dt - B.vy) * k; }
+  B.x += dx; B.y += dy;
   return null;
 }
 

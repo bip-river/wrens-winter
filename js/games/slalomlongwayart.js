@@ -9,13 +9,14 @@ import { FIRES, FORKS, PACK, STAR as FALLS, heaped, inSnow, which } from './slal
 import { BONES, FLAT, NOSE, WolfBody } from './slalomwolfbody.js';
 import { COATS, SHOW, pace, theWolves } from './slalomwolfshow.js';
 import { SPRAY } from './slalomspray.js';
-import { lifted, snowStep, snowThings, trenches } from './slalomlongwaysnow.js';
+import { NIGHT, deepSnow } from './slalomlongwaysnow.js';
 import { COME, FALL, GO, RISE, newWolf, packStep, placed } from './slalomlongwaypack.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const TAU = Math.PI * 2;
+const { lifted, snowStep, snowThings, trenches } = deepSnow({ ...NIGHT, where: heaped });
 const snd = f => { try { f(); } catch {  } };
 const canvas = (w, h) => (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 const blind = () => typeof OffscreenCanvas !== 'function' && typeof document === 'undefined';

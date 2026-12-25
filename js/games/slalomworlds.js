@@ -22,9 +22,11 @@ import * as flowers from './slalomflowers.js';
 import * as flowersArt from './slalomflowersart.js';
 import * as pillows from './slalompillows.js';
 import * as pillowsArt from './slalompillowsart.js';
+import * as open from './slalomwideopen.js';
+import * as openArt from './slalomwideopenart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 
@@ -64,7 +66,7 @@ export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(W.PICS).s;
   if (W && W.gate) return { draw: W.gate };
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null, cast: W.cast } : null;
 }
 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
@@ -76,7 +78,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
     const y = M.y0 + i * M.strip; if (y > bottom) break;
     const im = A.g[i], x = sx(M.x0), w = (M.x1 - M.x0) * u;
     if (im) g.drawImage(im, x, sy(y), w, im.height / M.p * u + 0.8);
-    else { g.fillStyle = SNOW; g.fillRect(x, sy(y), w, M.strip * u + 0.8); }
+    else { g.fillStyle = W.snowAt ? W.snowAt(y) : SNOW; g.fillRect(x, sy(y), w, M.strip * u + 0.8); }
   }
   if (top < M.y0) {
     const f = g.createLinearGradient(0, sy(M.y0), 0, sy(M.y0 + 18)); f.addColorStop(0, SNOW); f.addColorStop(1, SNOW + '00');

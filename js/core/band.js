@@ -1,4 +1,6 @@
 
+import { turn } from './turn.js';
+
 const HERE = (() => { try { return new URL('../../audio/notes/', import.meta.url).href; } catch { return 'audio/notes/'; } })();
 export const hzOf = m => 440 * 2 ** ((m - 69) / 12);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -7,7 +9,7 @@ let list = null;
 const BUFS = new Map();
 const decode = (ac, data) => new Promise((ok, no) => { const p = ac.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
 const AHEAD = 6;
-const get = async f => { const r = await fetch(HERE + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); };
+const get = async f => { await turn(1); const r = await fetch(HERE + f, { priority: 'low' }); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); };
 export async function loadNotes(ac, banks, rest = () => 0) {
   list = list || await (await fetch(HERE + 'notes.json')).json();
   const files = [...new Set(banks.flatMap(b => list[b].map(r => r[0])))].filter(f => !BUFS.has(f)), asked = [];

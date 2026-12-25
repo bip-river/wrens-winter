@@ -4,6 +4,8 @@ import { lightOpen, dayN, FREE_RIDE } from './slalomhill.js';
 import { IMPACT, hitAnimal } from './slalomimpact.js';
 import { memberAt, setRare } from './slalomwildlife.js';
 import { foxArrive, foxLife, keepClear as keepBodyClear } from './slalomcompany.js';
+import { standing } from './slalomground.js';
+import { goes, wayRound } from './slalomsolid.js';
 
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const r1 = v => Math.round(v * 10) / 10;
@@ -215,25 +217,30 @@ function startReact(S, it, i, m, a) {
   for (let j = 0; j < it.n; j++) if (!it.react[j]) { const go = Math.sign(base[j].x - S.x) || it.dir; it.react[j] = { kind: 'startle', at: S.time, x: base[j].x, y: base[j].y, vx: go * it.walk * 1.8, vy: 1.2, run: 1, p: 0, go }; }
 }
 function reactStep(S, it, dt) {
-  for (const R of it.react) {
-    if (!R) continue;
-    const e = S.time - R.at, T = REACT[R.kind] || [0, 0, 0];
-    if (R.kind === 'startle') { R.x += R.vx * dt; R.y += R.vy * dt; R.p = Math.min(1, e / 0.6); continue; }
-    if (e < T[0]) {
-      const k = 1 - e / T[0];
-      R.x += R.vx * k * dt * 2; R.y += R.vy * k * dt * 2;
-      R.p = e / T[0]; R.phase = 'shove';
-    } else if (e < T[0] + T[1]) { R.phase = 'down'; R.p = (e - T[0]) / T[1]; }
-    else if (e < T[0] + T[1] + T[2]) { R.phase = 'up'; R.p = (e - T[0] - T[1]) / T[2]; }
-    else if (e < T[0] + T[1] + T[2] + (STARE[R.kind] || 0)) { R.phase = 'stare'; R.p = (e - T[0] - T[1] - T[2]) / (STARE[R.kind] || 1); }
-    else {
-      R.phase = 'go';
-      const sp = it.walk * (R.kind === 'flinch' ? 1.6 : 2.6);
-      R.run = Math.min(1, (R.run || 0) + dt * 2);
-      R.x += (R.go || it.dir) * sp * R.run * dt; R.y += 1.2 * dt;
-    }
-  }
+  it.react.forEach((R, i) => {
+    if (!R) return; const x = R.x, y = R.y; reactOne(S, it, R, dt); if (!(dt > 0) || (R.x === x && R.y === y)) return;
+    const L = standing(S, y - 22, y + 22, { wet: false }), k = FAUNA.m * (it.calf && i > 0 ? 0.68 : 1), way = (R.go || it.dir) < 0 ? -1 : 1; let dx = R.x - x, dy = R.y - y;
+    if (R.phase === 'go' || R.kind === 'startle') { const v = Math.hypot(dx, dy), h = Math.atan2(dx, dy), to = wayRound(L, x, y, h, 24, 0.5 * k + 1, R.round || 0); R.round = Math.abs(to - h) > 0.05 ? Math.sign(to - h) : 0; dx = Math.sin(to) * v; dy = Math.cos(to) * v; }
+    [dx, dy] = goes([-0.9, -0.2, 0.5, 1.2, 1.9].map((d, j) => [x + way * d * k, y, (j > 3 ? 0.2 : 0.32) * k, j > 3]), dx, dy, L, dt); R.x = x + dx; R.y = y + dy;
+  });
   if (it.react.every(R => !R || R.x < -20 || R.x > 120)) it.y1 = Math.min(it.y1, S.y - 1);
+}
+function reactOne(S, it, R, dt) {
+  const e = S.time - R.at, T = REACT[R.kind] || [0, 0, 0];
+  if (R.kind === 'startle') { R.x += R.vx * dt; R.y += R.vy * dt; R.p = Math.min(1, e / 0.6); return; }
+  if (e < T[0]) {
+    const k = 1 - e / T[0];
+    R.x += R.vx * k * dt * 2; R.y += R.vy * k * dt * 2;
+    R.p = e / T[0]; R.phase = 'shove';
+  } else if (e < T[0] + T[1]) { R.phase = 'down'; R.p = (e - T[0]) / T[1]; }
+  else if (e < T[0] + T[1] + T[2]) { R.phase = 'up'; R.p = (e - T[0] - T[1]) / T[2]; }
+  else if (e < T[0] + T[1] + T[2] + (STARE[R.kind] || 0)) { R.phase = 'stare'; R.p = (e - T[0] - T[1] - T[2]) / (STARE[R.kind] || 1); }
+  else {
+    R.phase = 'go';
+    const sp = it.walk * (R.kind === 'flinch' ? 1.6 : 2.6);
+    R.run = Math.min(1, (R.run || 0) + dt * 2);
+    R.x += (R.go || it.dir) * sp * R.run * dt; R.y += 1.2 * dt;
+  }
 }
 
 
@@ -349,7 +356,7 @@ function shy(S, it, dt) {
 
 export function foxClear(S, dt) {
   if (!S.visits || S.planner) return;
-  for (const it of S.visits.items) if (it.kind === 'fox' && !it.gone) { if (it.body) { if (!it.body.dive) keepBodyClear(it.body, S); } else keepClear(S, it, dt); }
+  for (const it of S.visits.items) if (it.kind === 'fox' && !it.gone) { if (it.body) { if (!it.body.dive) keepBodyClear(it.body, S, standing(S, it.body.y - 24, it.body.y + 24)); } else keepClear(S, it, dt); }
 }
 
 const STEP = {

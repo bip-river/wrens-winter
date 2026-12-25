@@ -7,6 +7,7 @@ import { bell } from './slalomsong.js';
 import { PICS, GATES, LAY as G } from './slalomflowerslay.js';
 import { bentAt } from './slalomimpact.js';
 import { FIRS, PATCH, halfOf, onSnow } from './slalomflowers.js';
+import { FLAT, Solids, goes, wayRound } from './slalomsolid.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -76,10 +77,18 @@ function lookout(S, R, j, dt) {
   const n = side > 0 ? 'r' : 'l', e = m.cry == null ? 9 : R.t - m.cry; if (e < WHISTLE) return AT[n + 'w'] + (e < 0.06 || e > WHISTLE - 0.06 ? 0 : 1);
   return m.up < 0.98 ? AT[n + 'u'] + Math.round(9 * ss(m.up)) : AT[n + 'k'] + clamp(Math.round(3 + 3 * m.look * (side > 0 ? 1 : 1)), 0, 6);
 }
+let WAY = null;
+const inWay = () => (WAY ||= new Solids([...FIRS.map(([x, y, , k = 1]) => [x, y, 1.5 * k]), ...[...G.a, ...G.b, ...G.c, ...G.e, ...G.f, ...G.g].flatMap(([x, w, y]) => [[x - w / 2, y, 0.6], [x + w / 2, y, 0.6]]), ...G.stream.slice(1).map(([y, w], i) => [i * 5 - 5, G.stream[i][0], i * 5, y, Math.max(w, G.stream[i][1]) / FLAT])]));
+export function scamper(m, q, dt) {
+  const vy = 22 * Math.exp(-2 * q), h = Math.atan2(m.side * 34, vy), L = inWay().near(m.y - 26, m.y + 26), to = wayRound(L, m.x, m.y, h, 16, 1.7, m.round || 0), v = Math.hypot(34, vy) * dt, [dx, dy] = goes([[m.x, m.y, 0.9]], Math.sin(to) * v, Math.cos(to) * v, L, dt);
+  m.round = Math.abs(to - h) > 0.05 ? Math.sign(to - h) : 0; m.x += dx; m.y += dy; if (dt > 0) { m.vx = dx / dt; m.vy = dy / dt; }
+}
 function rider(S, R, dt) {
   const W = S.world, P = W.p, m = R.rider, h = halfOf(R.f), e = m.cry == null ? 9 : R.t - m.cry;
   if (P.st === 'gone' && !m.off) { m.off = R.t; m.x = R.px + (m.dx || 0); m.y = R.py + (m.dy || 0); m.side = R.px < 50 ? -1 : 1; }
-  if (m.off) { const q = R.t - m.off, hop = q < 0.3; m.x += m.side * 34 * dt; m.y += 22 * Math.exp(-2 * q) * dt; m.z = hop ? 6 * (q / 0.3) * (1 - q / 0.3) : 0; m.i = AT[m.side > 0 ? 'rs' : 'ls'] + Math.floor(q * 15) % 8; return m; }
+  if (m.off) {
+    const q = R.t - m.off, hop = q < 0.3; scamper(m, q, dt); m.z = hop ? 6 * (q / 0.3) * (1 - q / 0.3) : 0; m.i = AT[m.side > 0 ? 'rs' : 'ls'] + Math.floor(q * 15) % 8; return m;
+  }
   const l = lying(S, R), out = Math.max(1.2, h * PATCH.long * 0.62), c = m.at = toward(m.at, clamp(-P.vx / 40, -1, 1) * h * 0.16, dt * 3); m.dx = c * Math.cos(l.turn) - out * Math.sin(l.turn); m.dy = out * Math.cos(l.turn) + c * Math.sin(l.turn); m.z = topOf(R.f) * 0.85 + (P.st === 'ride' && W.hop ? W.up : 0);
   const moving = P.st === 'ride' || P.st === 'off' || P.st === 'lost', near = S.started && P.y - R.y < 60; m.up = toward(m.up, moving ? 1 : near ? 0.35 : 0, dt * (moving ? 5 : 1.5));
   m.tilt = toward(m.tilt, clamp(P.vx / 34, -1, 1), dt * 4);
@@ -87,7 +96,7 @@ function rider(S, R, dt) {
   return m;
 }
 
-function riderAt(S, R) { const m = R.rider; if (m.off) return [m.x - m.side * 34 * R.back, m.y]; const l = lying(S, R); return [l.x + m.dx, l.y + m.dy + l.jog]; }
+function riderAt(S, R) { const m = R.rider; if (m.off) return [m.x - (m.vx || 0) * R.back, m.y - (m.vy || 0) * R.back]; const l = lying(S, R); return [l.x + m.dx, l.y + m.dy + l.jog]; }
 
 const RUNS = new WeakMap();
 function runOf(S, o) {

@@ -1,5 +1,7 @@
 import { SKIER, WIDE } from './slalomhill.js';
 import { hitAnimal } from './slalomimpact.js';
+import { standing } from './slalomground.js';
+import { goes, wayRound } from './slalomsolid.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -79,6 +81,24 @@ function bodyOf(e, S) {
   const t = clamp((S.x - e.x) * ux + (S.y - (e.y - 1)) * uy, -4.4 * k, 4 * k), x = e.x + ux * t, y = e.y - 1 + uy * t;
   return { x, y, d: Math.hypot(S.x - x, S.y - y), r: 1.3 * k + SKIER * 0.65 };
 }
+const BACK = [[-4.2, 1.1], [-1.5, 1.2], [1.6, 1.2], [4.4, 0.8], [6.4, 0.6]];
+const spine = e => { const k = ELK_SIZE[e.coat], ux = clamp((e.vx || 0) / Math.max(20, e.sp || 0), -0.7, 0.7), uy = Math.sqrt(1 - ux * ux); return BACK.map(([d, r]) => [e.x + ux * d * k, e.y + uy * d * k, r * k]); };
+export function between(a, b) {
+  let g = 99, nx = 1, ny = 0; const B = spine(b);
+  for (const [x, y, r] of spine(a)) for (const [u, v, q] of B) { const d = Math.hypot(u - x, v - y), m = d - r - q; if (m < g) { g = m; if (d > 0.01) { nx = (u - x) / d; ny = (v - y) / d; } } }
+  return [g, nx, ny];
+}
+const about = (S, e, v) => standing(S, e.y - 12, e.y + v * 0.8 + 12, { poles: !!e.go, wet: false });
+function weave(S, e, dx, dy, dt) {
+  if (!(dt > 0) || !S.obs.length) return [dx, dy];
+  const v = Math.hypot(dx, dy) / dt, L = v > 1 && v < 400 ? about(S, e, v) : []; if (!L.length) { e.rnd = 0; return [dx, dy]; }
+  const k = ELK_SIZE[e.coat], h = Math.atan2(dx, dy), by = Q => wayRound(Q, e.x, e.y, h, v * 0.7, 2.6 * k, e.rnd || 0);
+  let to = by(L); if (to !== h && !(S.air > 0)) to = by([...L, [S.x, S.y, S.x + (S.vx || 0) * 0.5, S.y + S.speed * 0.5, SKIER]]); const off = to - h;
+  e.rnd = Math.abs(off) > 0.05 ? Math.sign(off) : 0;
+  if (e.rnd) { const t = clamp(to, -1.05, 1.05); dx = Math.max(dy, v * dt * 0.6) * Math.tan(t); }
+  const ux = clamp((e.vx || 0) / Math.max(20, v), -0.7, 0.7), uy = Math.sqrt(1 - ux * ux), P = [-4.6, -1.5, 1.6, 4.8, 7.2].map((d, i) => [e.x + ux * d * k, e.y + uy * d * k, (i > 3 ? 0.8 : 1.5) * k, i > 3]);
+  return goes(P, dx, dy, L, dt, 70, 12);
+}
 export function herdMove(S, dt, ev) {
   let hit = null;
   for (const h of S.herds) {
@@ -105,14 +125,14 @@ export function herdMove(S, dt, ev) {
         if (e.stay) continue;
         if (e.lead) {
           const tx = e.side < 0 ? 9 : 91, ty = h.y1 + 118, d = Math.hypot(tx - e.x, ty - e.y), sp = Math.min(v0 * 1.05, 6 + d * 1.5);
-          if (d > 1.2) { e.vx = (tx - e.x) / d * sp; e.x += e.vx * dt; e.y += (ty - e.y) / d * sp * dt; e.sp = sp; } else { e.stay = true; e.vx = 0; e.sp = 0; ev.push({ herdCall: h, bye: true }); }
+          if (d > 1.2 && !(e.held > 0.6)) { const [ax, ay] = weave(S, e, (tx - e.x) / d * sp * dt, (ty - e.y) / d * sp * dt, dt); e.vx = dt ? ax / dt : 0; e.x += ax; e.y += ay; e.sp = sp; e.held = d < 14 && Math.hypot(ax, ay) < sp * dt * 0.4 ? (e.held || 0) + dt : 0; } else { e.stay = true; e.vx = 0; e.sp = 0; ev.push({ herdCall: h, bye: true }); }
         } else {
-          e.vx += (e.sd * 62 - e.vx) * Math.min(1, dt * 1.6); e.vy = Math.max(26, e.vy - 16 * dt); e.x += e.vx * dt; e.y += e.vy * dt; e.sp = Math.hypot(e.vx, e.vy);
+          e.vx += (e.sd * 62 - e.vx) * Math.min(1, dt * 1.6); e.vy = Math.max(26, e.vy - 16 * dt); const [ax, ay] = weave(S, e, e.vx * dt, e.vy * dt, dt); e.x += ax; e.y += ay; e.sp = Math.hypot(e.vx, e.vy);
           if (e.x < -16 || e.x > 116) e.gone = true;
         }
         continue;
       }
-      e.y = at;
+      const wasY = e.y; e.y = at;
       const dy = e.y - S.y;
       if (safe || e.in < 1 || dy < -7) e.round = true; else if (dy > 12 || Math.abs(e.x - S.x) > 12) e.round = false;
       let to = fileX(h, e, at) + (e.lead ? 0 : h.flow * Math.exp(-dy * dy / 2000));
@@ -123,6 +143,7 @@ export function herdMove(S, dt, ev) {
       if (h.band) { const w = herdWay(h, at); if (e.way != null && e.in >= 1) e.x += w - e.way; e.way = w; }
       e.x += (to - e.x) * (1 - Math.exp(-dt * (e.in < 1 ? 1.2 + 2.2 * e.in : 4)));
       if (h.way) { const w = herdWay(h, at), out = along(h.way, at, e.sd < 0 ? 2 : 3) - 1.2; if ((e.x - w) * e.sd < out) e.x = w + e.sd * out; }
+      if (Math.abs(at - wasY) < 40) { const x = e.x; e.x = was; e.y = wasY; const [ax, ay] = weave(S, e, x - was, Math.min(at - wasY, v0 * dt * 1.6), dt); e.x += ax; e.y += ay; }
       e.vx += ((dt ? (e.x - was) / dt : 0) - e.vx) * Math.min(1, dt * 9); e.sp = Math.hypot(e.vx, v0);
       if (!h.band && e.off > HERD.ahead + 6 && !e.lead && S.y < h.y1 - 170) { e.off -= span; e.y = S.y + e.off; e.x = fileX(h, e, e.y); e.wrap = (e.wrap || 0) + 1; }
       if (!hit && !e.round && !(S.air > 0) && !S.rail && !(e.met > S.time - 0.7) && Math.abs(dy) < 14 && Math.abs(e.x - S.x) < 12) {
@@ -137,11 +158,10 @@ export function herdMove(S, dt, ev) {
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (a.x == null || b.x == null || a.go || b.go) continue;
-      const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 7 || Math.abs(dy) > 13) continue;
-      const q = Math.hypot(dx / 7, dy / 13); if (q >= 1) continue;
-      const push = (1 - q) * dt * 22, s = dy < 0 || (dy === 0 && i % 2) ? -1 : 1, w = (1 - q) * dt * 9 * (dx < 0 ? -1 : 1);
-      if (!a.lead) a.off -= s * push; if (!b.lead) b.off += s * push;
-      a.x -= w; b.x += w;
+      const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 7 || Math.abs(dy) > 15) continue;
+      const q = Math.hypot(dx / 7, dy / 15), side = dx < 0 || (dx === 0 && i % 2) ? -1 : 1, s = dy < 0 || (dy === 0 && i % 2) ? -1 : 1;
+      if (q < 1) { const push = (1 - q) * dt * 22, w = (1 - q) * dt * 9 * side; if (!a.lead) a.off -= s * push; if (!b.lead) b.off += s * push; a.x -= w; b.x += w; }
+      const [g, nx, ny] = between(a, b), in_ = Math.min(0.5 - g, dt * 24); if (in_ > 0) { a.x -= nx * in_ / 2; b.x += nx * in_ / 2; if (!a.lead) a.off -= ny * in_ / 2; if (!b.lead) b.off += ny * in_ / 2; }
     }
   }
   return hit;
