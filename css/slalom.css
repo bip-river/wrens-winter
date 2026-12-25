@@ -712,7 +712,7 @@ html.sl-night .sl-sc-new { color: #f2d27a; }
 .fin-time.wait { visibility: hidden; } .fin-time.wait, .fin-time.here { animation: none; }
 @keyframes fin-in { from { opacity: 0; } }
 .fin-sub { flex: none; margin: 7px 0 0; text-align: center; font-size: 14px; line-height: 18px; color: color-mix(in srgb, var(--sc-ink) 66%, transparent); animation: fin-in .5s ease .95s both; }
-.fin .sl-sc-ladder { flex: none; margin: clamp(12px, 2.2vh, 30px) 0 0; gap: 8px; animation: fin-in .5s ease .6s both; }
+.fin .sl-sc-ladder { flex: none; margin: clamp(12px, 2.2vh, 30px) 0 0; gap: clamp(0px, (100vw - 320px) / 3, 8px); animation: fin-in .5s ease .6s both; }
 .fin .sl-sc-rart svg, .fin-ghost svg { width: calc(36px * var(--fin-k, 1)); height: auto; }
 .fin .sl-sc-rung.won svg { width: calc(58px * var(--fin-k, 1)); }
 .fin .sl-sc-rung { position: relative; min-width: 68px; opacity: 1; filter: none; }
@@ -751,7 +751,6 @@ html.sl-night .sl-sc-new { color: #f2d27a; }
 .fin-goals .now i { animation: fin-pop .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--rest, 1.4s) + .35s) both; }
 @keyframes fin-pop { from { opacity: 0; transform: scale(.2); } }
 .fin-week { display: flex; justify-content: center; gap: clamp(8px, 3.2vw, 17px); margin: clamp(11px, 2.2vh, 30px) 0 0; padding-bottom: 6px; }
-.fin-stats.one > div, .snug .fin-stats > div { flex: none; display: flex; align-items: baseline; gap: 9px; } .fin-stats.one dt { font-size: 14px; } .fin-stats.one dd, .snug .fin-stats dd { margin: 0; } .snug .fin-stats > div { gap: 7px; padding-inline: 14px; } .snug .fin-stats dd { font-size: 16px; } .snug .fin-stats.few > div { padding-inline: 10px; } .snug .fin-stats.few > div:last-child, .snug .fin-stats.few small { display: none; }
 .snug .fin-near { margin-top: 6px; } .sl-score.fin.snug .sl-sc-sub { margin-top: 7px; } .snug .fin-stats { margin-top: 6px; } .snug .fin-week, .snug .fin-goals { margin-top: 9px; }
 .fin-day { position: relative; display: grid; justify-items: center; gap: 5px; width: 27px; }
 .fin-day i { display: grid; place-items: center; height: 32px; font-style: normal; }
@@ -769,12 +768,20 @@ html.sl-night .sl-sc-new { color: #f2d27a; }
 .sl-score.fin .sl-sc-sub { margin-top: clamp(9px, 1.7vh, 22px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12px; color: color-mix(in srgb, var(--sc-ink) 72%, transparent); }
 .fin .sl-sc-sub .sl-sc-dot { display: none; }
 .sl-score.fin .sl-sc-held, .sl-score.fin .sl-sc-next { margin-top: 8px; color: color-mix(in srgb, var(--sc-ink) 66%, transparent); animation: none; }
-.fin-stats { display: flex; justify-content: center; margin: clamp(9px, 1.8vh, 24px) 0 0; }
-.fin-stats > div { flex: 0 1 132px; padding: 1px 10px; text-align: center; }
-.fin-stats > div + div { box-shadow: -1px 0 0 color-mix(in srgb, var(--sc-ink) 16%, transparent); }
+.fin-stats { display: flex; justify-content: center; margin: clamp(9px, 1.8vh, 24px) -10px 0; }
+.fin-stats > div { flex: 0 1 132px; padding: 1px 10px; text-align: center; white-space: nowrap; }
+.fin-stats > [hidden], .fin-stats.plain small { display: none; }
+.fin-stats > div:not(.first) { box-shadow: -1px 0 0 color-mix(in srgb, var(--sc-ink) 16%, transparent); }
 .fin-stats dt { font-size: 12.5px; color: color-mix(in srgb, var(--sc-ink) 62%, transparent); }
 .fin-stats dd { margin: 2px 0 0; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
-.fin-stats dd small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--sc-ink) 62%, transparent); } .snug .fin-stats dd small { display: inline; margin: 0 0 0 6px; }
+.fin-stats dd small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--sc-ink) 62%, transparent); }
+.fin-stats.line { flex-wrap: wrap; row-gap: 4px; }
+.fin-stats.line > div { flex: 0 1 auto; box-sizing: border-box; max-width: 100%; line-height: 22px; white-space: normal; }
+.fin-stats.line > .own { order: 1; }
+.fin-stats.line dt, .fin-stats.line dd { display: inline; }
+.fin-stats.line dd { margin: 0 0 0 7px; font-size: 16px; }
+.fin-stats.line:not(.plain) dd small { display: inline-block; margin: 0 0 0 6px; }
+.fin-stats.one dt { font-size: 14px; } .fin-stats.one dd { margin-left: 9px; } .sl-score:not(.snug) .fin-stats.one dd { font-size: 18px; }
 .sl-score.fin .fin-acts { position: relative; display: block; box-sizing: border-box; width: min(440px, 100%); justify-self: center; margin: 0; padding: 8px 20px calc(var(--sab, 0px) + 44px - min(var(--sab, 0px), 18px)); animation: fin-in .35s ease .34s both; }
 .fin-main { display: flex; gap: 10px; }
 .sl-score.fin .fin-acts .sl-sc-act { order: 0; min-height: 52px; padding: 0 12px; }
@@ -808,10 +815,10 @@ html.sl-fin-day.sl-bare .sl-hud-pill { color: #16263a; text-shadow: none; }
 html.sl-fin-dark.sl-bare .sl-hud-pill, html.sl-fin-dark.sl-bare .sl-pause { color: #e9eef2; text-shadow: 0 0 3px #0b1524, 0 0 8px #0b1524b3; }
 html.sl-fin-dark.sl-bare .sl-pause svg { filter: drop-shadow(0 0 2px #0b1524) drop-shadow(0 0 6px #0b1524b3); }
 @media (max-height: 790px) {
-  .fin-clock, .fin-time { font-size: 50px; }
+  .fin-clock, .fin-time { font-size: calc(50px * var(--fin-k, 1)); }
   .fin .sl-sc-in { padding-top: calc(var(--sat, 0px) + 38px); }
-  .fin .sl-sc-wren.face { width: 110px; height: 106px; }
-  .fin .sl-sc-title { font-size: 22px; } .fin-big, .fin-sub { margin-top: 5px; } .fin-near { margin-top: 7px; }
+  .fin .sl-sc-wren.face { width: calc(110px * var(--fin-k, 1)); height: calc(106px * var(--fin-k, 1)); }
+  .fin .sl-sc-title { font-size: calc(22px * var(--fin-k, 1)); } .fin-big, .fin-sub { margin-top: 5px; } .fin-near { margin-top: 7px; }
   .sl-score.fin .fin-acts { padding-bottom: calc(var(--sab, 0px) + 12px); }
 }
 @media (min-height: 640px) and (max-height: 790px) { .sl-score.fin .fin-acts { padding-bottom: calc(var(--sab, 0px) + max(12px, 27px - var(--sab, 0px))); } }
@@ -821,7 +828,7 @@ html.sl-fin-dark.sl-bare .sl-pause svg { filter: drop-shadow(0 0 2px #0b1524) dr
   .fin .sl-sc-ladder { gap: 26px; margin-top: 40px; }
   .fin .sl-sc-rung b { font-size: 13.5px; } .fin .sl-sc-rung.won b { font-size: 15.5px; } .fin .sl-sc-rung small { font-size: 14px; } .fin-ghost { bottom: 36px; }
   .fin-sub, .fin-near { font-size: 17px; margin-top: 14px; } .sl-score.fin .sl-sc-sub { font-size: 14px; margin-top: 30px; }
-  .fin-stats { margin-top: 32px; } .fin-stats > div { flex-basis: 170px; } .fin-stats dt { font-size: 14.5px; } .fin-stats dd { font-size: 22px; }
+  .fin-stats { margin-top: 32px; } .fin-stats > div { flex-basis: 170px; } .fin-stats dt { font-size: 14.5px; } .fin-stats dd { font-size: 22px; } .fin-stats.line dd { font-size: 19px; }
   .sl-score.fin .fin-acts .fin-main .sl-sc-act { min-height: 58px; font-size: 18px; }
 }
 @media (min-aspect-ratio: 1/1) {

@@ -137,12 +137,32 @@ export const finishLights = (S, top, bottom) => (!finOn(S) || S.finish > bottom 
 
 
 let kept = null;
+const WAYS = [{ lines: 0 }, { lines: 1 }, { lines: 2 }, { lines: 2, plain: true }, { lines: 9 }, { lines: 9, plain: true }];
+function layStats(s, way, few = s.children.length) {
+  const wide = s.clientWidth, all = [...s.children], seen = all.slice(0, few);
+  s.classList.toggle('line', way.lines > 0); s.classList.toggle('plain', !!way.plain);
+  all.forEach((c, i) => { c.hidden = i >= few; c.classList.remove('own', 'first'); });
+  const w = seen.map(c => c.offsetWidth);
+  if (way.lines > 1) seen.filter((c, i) => w.every((v, j) => j === i || v + w[i] > wide)).forEach(c => c.classList.add('own'));
+  const rows = [];
+  for (const c of [...seen].sort((p, q) => p.classList.contains('own') - q.classList.contains('own'))) { const r = rows.at(-1); if (r && Math.abs(r[0].offsetTop - c.offsetTop) < 4) r.push(c); else rows.push([c]); }
+  for (const [c] of rows) c.classList.add('first');
+  const lines = rows.reduce((n, r) => n + Math.max(1, Math.round(Math.max(...r.map(c => c.offsetHeight)) / 24)), 0);
+  return way.lines ? lines <= way.lines : seen.at(-1).offsetLeft + seen.at(-1).offsetWidth - seen[0].offsetLeft <= wide + 1;
+}
 export function fitFin(box) {
   const n = box.querySelector('.sl-sc-in'), last = n && n.lastElementChild; if (!last) return;
+  const s = box.querySelector('.fin-stats'), all = s ? s.children.length : 0, ways = !s ? [null] : s.classList.contains('one') ? WAYS.slice(1) : WAYS;
   const over = () => last.offsetTop + last.offsetHeight + 6 > n.clientHeight;
-  const k0 = parseFloat(getComputedStyle(box).getPropertyValue('--fin-k')) || 1;
+  const fits = few => ways.some(w => (!w || layStats(s, w, few)) && !over());
+  box.classList.remove('snug'); box.style.removeProperty('--fin-k');
+  const k0 = parseFloat(getComputedStyle(box).getPropertyValue('--fin-k')) || 1, small = i => box.style.setProperty('--fin-k', (k0 * (1 - 0.04 * i)).toFixed(3));
   for (const b of box.querySelectorAll('.fin-main .sl-sc-act')) fitWords(b);
-  for (let i = 0; over() && i < 9; i++) if (i) box.style.setProperty('--fin-k', (k0 * (1 - 0.04 * i)).toFixed(3)); else { box.classList.add('snug'); const s = box.querySelector('.fin-stats'), a = s && s.firstElementChild, b = s && s.lastElementChild; if (s && s.children.length > 2 && b.offsetLeft + b.offsetWidth - a.offsetLeft > s.clientWidth) s.classList.add('few'); }
+  if (fits(all)) return;
+  box.classList.add('snug');
+  for (let i = 0; i < 5; i++) { if (i) small(i); if (fits(all)) return; }
+  for (let few = all - 1; few > 0; few--) if (fits(few)) return;
+  for (let i = 5; over() && i < 11; i++) small(i);
 }
 export function fitWords(b) {
   const t = el('span', { style: 'position:absolute;visibility:hidden;white-space:nowrap', text: b.textContent }), pad = parseFloat(getComputedStyle(b).paddingLeft) || 12, full = parseFloat(getComputedStyle(b).fontSize) || 16.5;
@@ -199,7 +219,7 @@ export class Clock {
     this.n = el('div', { class: 'fin-clock' + (night ? ' night' : ''), text, 'aria-hidden': 'true' });
     into.append(this.n);
     const size = parseFloat(getComputedStyle(this.n).fontSize) || 58;
-    this.x = from.x - w.left; this.y = from.y - w.top; this.k = from.size / size;
+    this.size = size; this.x = from.x - w.left; this.y = from.y - w.top; this.k = from.size / size;
     this.n.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.k})`;
     void this.n.offsetWidth; this.n.classList.add('stop');
   }
@@ -207,7 +227,7 @@ export class Clock {
     const w = this.into.getBoundingClientRect(), r = node.getBoundingClientRect(), n = this.n;
     n.style.transition = `transform ${ms}ms cubic-bezier(.45, .02, .16, 1), color ${ms}ms ease`;
     n.classList.add('land');
-    n.style.transform = `translate(${r.left - w.left}px, ${r.top - w.top}px) scale(1)`;
+    n.style.transform = `translate(${r.left - w.left}px, ${r.top - w.top}px) scale(${(parseFloat(getComputedStyle(node).fontSize) || this.size) / this.size})`;
     this.timer = setTimeout(() => { this.drop(); if (then) then(); }, ms + 20);
   }
   drop() { clearTimeout(this.timer); this.n.remove(); }

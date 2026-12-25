@@ -2146,8 +2146,8 @@ export default class Slalom {
     });
   }
   finShow(box) {
-    const F = box.fin, S = this.S;
-    fitFin(box);
+    const F = box.fin, S = this.S, again = () => { if (box.isConnected) fitFin(box); else removeEventListener('resize', again); };
+    fitFin(box); addEventListener('resize', again);
     if (box.classList.contains('eve')) {
       document.documentElement.classList.add('sl-eve');
       box.addEventListener('pointerdown', () => { if (box.classList.contains('eve')) F.sky.hurry(); });
