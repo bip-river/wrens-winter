@@ -52,7 +52,7 @@ const ACTS = {
   narrows: (i, n, t, L, hx) => ({ dx: hx * 0.9 * (1 - E(t / 1.5)), a: E(t / 0.3), walls: E(t / 1.5) }),
   kickers: (i, n, t, L, hx, W) => { const j = n - 1 - i, k = t - 1.05 - j * 0.07; return { dx: -(1 - O(t / 1.15)) * W * 1.15 - j * L * 0.16 * (k < 0 ? 1 : decay(k, 0.1)) + (k > 0 ? L * 0.1 * decay(k, 0.13) * Math.sin(k * 26) : 0), a: E(t / 0.35) }; },
   lamp: (i, n, t) => ({ a: 1, lamp: 1 }),
-  ridge: (i, n, t, L) => { const k = O((t - i * 0.07) / 0.7); return { dy: (1 - k) * L * 0.8, a: E(k * 2), ridge: 1 }; },
+  ridge: (i, n, t, L, hx, W) => { const u = hx / (W / 2), k = t - 0.5, m = k < 0 ? 1 : decay(k, 0.3) * Math.cos(k * 8.5); return { dy: Math.abs(u) * L * 0.62 * m, r: Math.sign(Math.round(u * 20)) * 0.3 * Math.min(1, Math.abs(u) * 3) * m, a: E((t - Math.abs(u) * 0.3) / 0.35) }; },
   summit: (i, n, t) => ({ a: E((t - 0.1) / 1.4), dusk: 1, up: 1, clip: O((t - 0.1) / 1.4) }),
   delay: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.4), a = (1 - k) * Math.PI * 0.9; return { dx: -Math.sin(a) * W * 0.6, dy: -(1 - Math.cos(a)) * L * 2, a: E(k * 2) }; },
   bridge: (i, n, t, L, hx, W) => { const k = O((t - i * 0.12) / 0.5); return { dx: -(1 - k) * L * 2.2, dy: -Math.abs(Math.sin(k * Math.PI)) * L * 0.2, a: E(k * 3), creek: 1 }; },
@@ -149,10 +149,6 @@ export function drawCourseName(g, t, sx, sy, w) {
     }
   }
   if (fx.creek) { g.strokeStyle = night ? 'rgba(120,150,190,.35)' : 'rgba(90,130,170,.3)'; g.lineWidth = L * 0.18; g.lineCap = 'round'; g.beginPath(); for (let x = -Lo.W * 0.62; x <= Lo.W * 0.62; x += 6) g.lineTo(X + x, base + L * 0.38 + Math.sin(x / 14) * 2); g.stroke(); g.fillStyle = night ? 'rgba(200,215,235,.5)' : 'rgba(255,255,255,.9)'; g.fillRect(X - Lo.W * 0.58, base + L * 0.3, Lo.W * 1.16 * E(tt / 1.2), L * 0.16); }
-  if (fx.ridge && fine) {
-    const k = E(tt / 0.6), half = Lo.W * 0.66, band = (rgb, a, y, h) => { const gr = g.createLinearGradient(X - half, 0, X + half, 0); for (const [q, m] of [[0, 0], [0.22, 1], [0.78, 1], [1, 0]]) gr.addColorStop(q, `rgba(${rgb},${(a * k * m).toFixed(3)})`); g.fillStyle = gr; g.fillRect(X - half, y, half * 2, h); };
-    band(night ? '4,10,22' : '60,90,125', night ? 0.2 : 0.13, base + L * 0.2, L * 0.4); band(night ? '200,215,235' : '255,255,255', night ? 0.35 : 0.95, base + L * 0.12, L * 0.1);
-  } else if (fx.ridge) { const k = E(tt / 0.6); g.fillStyle = night ? `rgba(4,10,22,${0.25 * k})` : `rgba(60,90,125,${0.16 * k})`; g.fillRect(X - Lo.W * 0.6, base + L * 0.2, Lo.W * 1.2, L * 0.5); g.fillStyle = night ? `rgba(200,215,235,${0.35 * k})` : `rgba(255,255,255,${0.95 * k})`; g.fillRect(X - Lo.W * 0.6, base + L * 0.12, Lo.W * 1.2, L * 0.12); }
   if (fx.walls != null && !fine) { const k = fx.walls * 0.9, gw = w * 0.5 * (1 - k * 0.55); for (const s of [-1, 1]) { const gr = g.createLinearGradient(X + s * (Lo.W / 2 + gw), 0, X + s * Lo.W * 0.4, 0); gr.addColorStop(0, night ? 'rgba(10,22,24,.55)' : 'rgba(40,70,64,.35)'); gr.addColorStop(1, 'rgba(40,70,64,0)'); g.fillStyle = gr; g.fillRect(Math.min(X + s * (Lo.W / 2 + gw), X + s * Lo.W * 0.4), Y - L * 1.6, Math.abs(gw + Lo.W * 0.1), L * 3); } }
   if (fx.ripple != null) { for (let r = 0; r < 3; r++) { const k = clamp(tt * 0.8 - r * 0.25, 0, 1); if (k <= 0 || k >= 1) continue; g.strokeStyle = night ? `rgba(190,210,240,${0.4 * (1 - k)})` : `rgba(80,120,160,${0.35 * (1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(X, base + L * 0.3, Lo.W * 0.3 * (0.4 + k), L * 0.25 * (0.4 + k), 0, 0, Math.PI * 2); g.stroke(); } }
   let beam = null, lit1 = 0;

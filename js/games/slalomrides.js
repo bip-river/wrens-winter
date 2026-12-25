@@ -112,6 +112,9 @@ SETTLED[6] = FUNNEL;
 export const BIG_AIR = { world: 'train', level: 'double' };
 SETTLED[21] = BIG_AIR;
 
+export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 8, 3.5, 0.9, 0.3] };
+SETTLED[23] = THE_RIDGE;
+
 export const FIRST_FLOWERS = { world: 'flowers', level: 'blue', over: [0, 8.5, 4.5, 1.6, -0.3] };
 SETTLED[29] = FIRST_FLOWERS;
 

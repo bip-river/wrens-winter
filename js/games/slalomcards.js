@@ -33,7 +33,7 @@ export const SHOTS = {
   narrows: { mode: 'real', zoom: 1.5, after: 2 },
   kickers: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
   lamp: { at: S => gateAt(S, 2), mode: 'real', zoom: 1, after: 2 },
-  ridge: { at: S => firstOf(S.ridges, r => r.y0), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.5] },
+  ridge: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 460], brief: [-60, 230] },
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
   summit: { mode: 'real', zoom: 1, after: 2 },
   delay: { at: S => firstGate(S, g => g.delay), mode: 'steps', zoom: 1, thumb: true, before: 1, steps: [[-44, 'The next gate is far across.'], [-30, 'Start the turn early.']] },

@@ -1176,7 +1176,7 @@ export function drawScene(g, view, S, o) {
     else if (q.state === 1 && S.time - q.at < 0.6) drawPipeWay(g, u, S, q, sx, sy, '255,244,226', 1.5 * (1 - (S.time - q.at) / 0.6));
   }
   for (const r of S.rails || []) drawRail(g, u, r, sx, sy, top, bottom);
-  if (S.scrapes) iceSmears(g, u, S.scrapes, sx, sy, top, bottom);
+  if (S.scrapes && !WD.scuffs(g, S, sx, sy, u, top, bottom)) iceSmears(g, u, S.scrapes, sx, sy, top, bottom);
   for (const w of S.ponds || []) {
     if (w.y1 + 4 < top || w.y0 - 4 > bottom) continue;
     T.drawPond(g, u, view.w, sy(w.y0), sy(w.y1), w, S.time || 0, dpr);
@@ -1284,7 +1284,7 @@ export function drawScene(g, view, S, o) {
   if (S.bear && S.bear.y > top - 10 && S.bear.y < bottom + 10) things.push({ y: S.bear.y, bear: S.bear });
   for (const F of o.flags || []) if (F.x != null && F.y > top - 4 && F.y < bottom + 12) things.push({ y: F.y, real: gg => drawFlag(gg, u, sx(F.x), sy(F.y), F.t, { e: F.e, whip: F.whip || 0, dark, a: F.a ?? 1, k: 1.2 }) });
   for (const t of S.obs) if (!t.edge && t.kind !== 'block' && t.y > top - 6 && t.y < bottom + 12) things.push({ y: (t.bend && S.time - t.bend.at < 0.7) || (S.down > 0 && S.fall && S.fall.o === t) ? Math.min(t.y, o.y - 0.02) : t.y, t });
-  for (const gate of S.gates) if (gate.y > top - 4 && gate.y < bottom + (S.world && WD.lifts(S) ? 22 : 8)) things.push({ y: gate.y, gate });
+  for (const gate of S.gates) if (gate.y > top - 4 && gate.y < bottom + (S.world && WD.lifts(S) ? 22 : 8) && !WD.unseen(S, gate)) things.push({ y: gate.y, gate });
   if (o.ghost && o.ghost.show > 0.01 && o.ghost.y > top - 6 && o.ghost.y < bottom + 6) things.push({ y: o.ghost.y - 0.01, ghost: true });
   for (const c of S.cornices || []) if (c.y > top - 24 && c.y < bottom + 6) things.push({ y: c.y, edge: c });
   for (const c of S.crests || []) if (c.y > top - 4 && c.y < bottom + 2) things.push({ y: c.y, post: c });

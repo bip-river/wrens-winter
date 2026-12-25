@@ -43,6 +43,7 @@ export function steer(S, tx) { S.hold = false; S.lead = 0; S.tx = clamp(tx, EDGE
 
 export function under(S) {
   if (S.air > 0) return null;
+  if (S.world && S.world.snow) return S.world.snow === 'ice' ? 'ice' : null;
   for (const p of S.patches || []) {
     if (p.kind === 'zone' || Math.abs(p.y - S.y) > blobReach(p).y || !inPatch(p, S.x, S.y)) continue;
     if (p.kind === 'berm' && (S.x - p.x) * p.side < -2) { if (p.long) continue; if (BANKS_MORE.chop < 1) return 'chop'; continue; }
@@ -204,7 +205,7 @@ function stepOn(S, dt) {
     S.bump = on === 'moguls' ? 1 - d : 0;
     const onTop = CRESTS.light && (S.crests || []).find(c => S.y > c.y - 1.5 && S.y < c.y + 4);
     const light = onTop ? 1 - CRESTS.light * Math.min(1, S.speed / g.speed) : 1;
-    const held = S.wob ? wobStep(S, dt) : 1;
+    const held = (S.wob ? wobStep(S, dt) : 1) * (S.world && S.world.grip != null ? S.world.grip : 1);
     const carve = held * light * TUNE.carve * (on === 'camber' ? CAMBER.grip : on === 'ice' ? TUNE.iceCarve * ICE.grip : on === 'powder' ? FLOAT.grip : on === 'moguls' ? MOGULS.turn + (1 - MOGULS.turn) * d : on === 'berm' ? 1.3 : on === 'chop' ? BANKS_MORE.chopGrip : 1) * dt;
     const vx0 = S.vx;
     const glide = SKIM.grip < 1 && S.ponds && S.ponds.length && onPond(S);

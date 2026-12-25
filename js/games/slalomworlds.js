@@ -12,13 +12,15 @@ import * as funnel from './slalomfunnel.js';
 import * as funnelArt from './slalomfunnelart.js';
 import * as train from './slalomtrain.js';
 import * as trainArt from './slalomtrainart.js';
+import * as ridge from './slalomridge.js';
+import * as ridgeArt from './slalomridgeart.js';
 import * as flowers from './slalomflowers.js';
 import * as flowersArt from './slalomflowersart.js';
 import * as pillows from './slalompillows.js';
 import * as pillowsArt from './slalompillowsart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 
@@ -34,6 +36,8 @@ export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
 export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
 export const worldHoles = S => !!of(S).hole;
+export const unseen = (S, gate) => !!(S.world && of(S).unseen && of(S).unseen(S, gate));
+export const scuffs = (g, S, sx, sy, u, top, bottom) => !!(S.world && of(S).scuffs && of(S).scuffs(g, S, sx, sy, u, top, bottom));
 export const worldTape = S => (S.world && of(S).tape ? of(S).tape(S) : null);
 export const worldBeside = (S, G, p) => (S && S.world && of(S).beside ? of(S).beside(S, G, p) : null);
 export const worldYours = S => !!(S.world && of(S).yours);
