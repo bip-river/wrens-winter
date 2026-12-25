@@ -6,7 +6,6 @@ import { store } from '../core/store.js';
 import { WIDE, EDGE, SKIER } from './slalomhill.js';
 import { planKey, planned, warmPlan, planNow, openPlan, warmCourse, keepPlan } from './slalomcollectplan.js';
 import { LAID } from './slalomlaid.js';
-import { GREAT, bankFoot, bankHigh } from './slalombank.js';
 import { worldStrings } from './slalomworlds.js';
 
 export const COLLECT = {
@@ -74,12 +73,7 @@ function use(C, P, S) {
     for (let j = 0; j < 5; j++) { const y = r.y0 - 8 + (r.y1 - r.y0 + 4) * j / 4, x = r.x; C.items.push({ x, y, x0: x, lift: roofHigh(r, x, y) * ROOF.tilt, kind: 'ribbon', s: 990 + k, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
     C.items.sort((a, b) => a.y - b.y);
   });
-  (S.banks || []).filter(b => b.star).forEach((b, k) => {
-    C.items = C.items.filter(it => it.y < b.y0 - 4 || it.y > b.y1);
-    for (let j = 0; j < 10; j++) { const y = b.y0 + (b.y1 - b.y0) * (0.3 + 0.058 * j), x = bankFoot(b, y) + b.side * b.wide * 0.74; C.items.push({ x, y, x0: x, lift: bankHigh(b, x, y) * GREAT.tilt, kind: 'ribbon', s: 910 + k, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
-    C.items.sort((a, b) => a.y - b.y);
-  });
-  if ((S.banks || []).length || (S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length || (S.herds || []).length) C.all = C.items.length;
+  if ((S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length || (S.herds || []).length) C.all = C.items.length;
   const own = worldStrings(S);
   if (own) { C.items = own.items.map(it => ({ ...it, x0: it.x, kind: 'ribbon', ph: h01(it.y) * 6.28, seed: h01(it.y * 3), shape: 'ride' })); C.all = own.all; }
   C.ready = true;

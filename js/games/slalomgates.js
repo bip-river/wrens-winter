@@ -1,5 +1,5 @@
 import { keep } from './slalompalette.js';
-import { inLight } from './slalompictures.js';
+import { inLight, inShade } from './slalompictures.js';
 
 const RISE = 14, FLY = 48, FPS = 24, LIFT = 0.62, FALL = 1.15, DRAG = 0.55, OVER = 0.3;
 const CLOTH = 2, SHADE = [CLOTH + RISE + FLY, CLOTH + 2 * (RISE + FLY)];
@@ -36,15 +36,16 @@ export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? 
 function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
   const now = gateNow(S, q), t = S.time || 0;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const posts = postsOf(q).map(([x, y, f], i) => ({ x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone);
+  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => ({ q0: x, x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone);
   const cloth = (m, was, at, p, im) => { if (!was) return pic(g, A, u, at + m, p, im); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
-  for (const { x, y, f, m, was } of posts) { g.save(); g.translate(x, y); cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp); g.restore(); }
+  for (const { x, y, f, m, was } of posts) { g.save(); g.translate(x, y); cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp, inShade(A.im, A.shade)); g.restore(); }
   g.restore();
-  for (const { x, y, f, i, a, m, was } of posts) {
+  for (const { q0, x, y, f, i, a, m, was } of posts) {
     g.save(); g.translate(x, y); if (tilt) tilt(x, y);
     if (a) { const tx = Math.sin(a.ax), ty = Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
     if (f < 0) g.scale(-1, 1);
+    if (A.wide && A.lies) g.transform(1, (A.lies(q0, q.y) - A.lies(q0 + f * A.wide, q.y)) / A.wide, 0, 1, 0, 0);
     pic(g, A, u, i % 2, A.p, inLight(A.im, A.air));
     if (A.sun) { const hx = 1.4 * u, hy = -11.2 * u; g.translate(hx, hy); g.rotate(-now.w * (0.07 + 0.12 * Math.sin(t * 2.3 - i * 0.7))); g.translate(-hx, -hy); }
     cloth(m, was, CLOTH, A.p);

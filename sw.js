@@ -1,5 +1,5 @@
 
-const VERSION = '0.96.0';
+const VERSION = '0.97.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -205,9 +205,6 @@ const FILES = [
   'js/games/slalomalbum.js',
   'js/games/slalomart.js',
   'js/games/slalomback.js',
-  'js/games/slalombank.js',
-  'js/games/slalombankart.js',
-  'js/games/slalombankcrowd.js',
   'js/games/slalombeast.js',
   'js/games/slalombody.js',
   'js/games/slalomboulder.js',
@@ -307,6 +304,9 @@ const FILES = [
   'js/games/slalomquick.js',
   'js/games/slalomquickart.js',
   'js/games/slalomquicks.js',
+  'js/games/slalomrace.js',
+  'js/games/slalomraceart.js',
+  'js/games/slalomracelay.js',
   'js/games/slalomrams.js',
   'js/games/slalomreal.js',
   'js/games/slalomrealart.js',

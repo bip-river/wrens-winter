@@ -1,5 +1,4 @@
 
-import { bankFoot } from './slalombank.js';
 
 export const EDGES = { margin: 9, wander: 14, deep: 26, rows: 6, birch: 1, rocks: 1, floor: 1, soft: 1 };
 export const setEdges = o => { Object.assign(EDGES, o); GEN.n++; return EDGES; };
@@ -40,8 +39,6 @@ function spanAt(S, y, path) {
     const z = r.zone; if (z && Math.abs(z.y - y) < (z.ry || 6) + 14) take(z.x - (z.rx || 8) - 4, z.x + (z.rx || 8) + 4);
   }
   for (const r of S.roofs || []) if (y > r.y0 - r.drift - 16 && y < r.y1 + r.fly + 10) take(r.x - r.half - 7, r.x + r.half + 7);
-  for (const b of S.banks || []) if (y > b.y0 - 8 && y < b.y1 + 8) { const f = bankFoot(b, y); take(Math.min(f - 5 * b.side, f + (b.wide + 12) * b.side), Math.max(f - 5 * b.side, f + (b.wide + 12) * b.side)); }
-  for (const b of S.stands || []) if (y > b.y0 - 8 && y < b.y1 + 60) b.side < 0 ? take(-4, 20) : take(80, 104);
   for (const o of S.obs || []) if (o.kind === 'tower' && Math.abs(o.y - y) < 30) take(o.x - 8, o.x + 8);
   if (lo === Infinity) {
     const g = y < gs[0].y ? gs[0] : gs[gs.length - 1];

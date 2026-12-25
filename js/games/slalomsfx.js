@@ -7,10 +7,9 @@ import { medal } from './slalomscore.js';
 import { under, total } from './slalomski.js';
 import { onSlush } from './slalomhill.js';
 import { bell } from './slalomsong.js';
-import { skims } from './slalomworlds.js';
+import { crowd, skims } from './slalomworlds.js';
 import { BODY as WREN, bodyOn } from './slalombody.js';
 import { RISE } from './slalomposes.js';
-import { linesOf } from './slalombankcrowd.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SPEED = { slow: 10, fast: 60 };
@@ -286,7 +285,7 @@ export function placeSound(S, dt) {
     const loud = C.level > 1 ? 1.5 : 1;
     const bed = clamp(1 - (d - 12) / 110, 0, 1) ** 1.3 * after * loud;
     const bells = clamp(1 - (d - 25) / 85, 0, 1) * after * loud;
-    let by = 0; for (const b of S.banks && S.banks.length && !S.ended ? linesOf(S) : []) by = Math.max(by, Math.min(1, 0.35 + 0.75 * b.race) * clamp(1 - Math.max(b.y0 + 30 - S.y, S.y - b.y1 + 20, 0) / 95, 0, 1) ** 1.4);
+    const by = S.ended ? 0 : crowd(S);
     const all = Math.max(bed, 0.62 * by * loud), ring = Math.max(bells, 0.8 * by * loud);
     if (all > 0.001 || ring > 0.001) { loopAt('crowd', all, 5000, 0.4); loopAt('cowbell', ring * 0.9, 4500, 0.4); }
   }

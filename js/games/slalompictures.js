@@ -32,7 +32,7 @@ const unpack = async (b, f = '') => {
 };
 const close = q => { if (q && q.close) q.close(); };
 
-const LIGHT = new WeakMap();
+const LIGHT = new WeakMap(), CAST = new WeakMap();
 export function inLight(im, color) {
   if (!color) return im;
   let q = LIGHT.get(im);
@@ -40,6 +40,16 @@ export function inLight(im, color) {
     const c = q ? q.c : document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height;
     keep(() => { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); }, null, []);
     LIGHT.set(im, q = { color, c });
+  }
+  return q.c;
+}
+export function inShade(im, color) {
+  if (!color) return im;
+  let q = CAST.get(im);
+  if (!q || q.color !== color) {
+    const c = q ? q.c : document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height;
+    keep(() => { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); }, null, []);
+    CAST.set(im, q = { color, c });
   }
   return q.c;
 }

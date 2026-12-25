@@ -10,7 +10,7 @@ import {
   weekdayName, REMIX_AT, remixLight, remixHarder
 } from './slalomhill.js';
 import { follow, steer, step, total, under } from './slalomski.js';
-import { bankFoot } from './slalombank.js';
+import { GREATS, heldRound, footAt } from './slalomrace.js';
 import { freed } from './slalombowl.js';
 import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { buried } from './slalomgiants.js';
@@ -78,11 +78,11 @@ const RUN_WITH_THEM = {
   limits: { said: (S, T) => (T.elk ? `You bumped ${times(T.elk, 'an elk', 'into elk # times')}.` : stayed(S) ? '' : 'You fell behind the herd.'), slips: (S, T) => spots(T, 'elk') },
 };
 export const LIE = { most: 0.75 };
-const greats = S => (S.banks || []).filter(b => b.star), flat = b => (b.q || 0) >= LIE.most;
+const heldFlat = S => (S.world ? GREATS.filter(b => heldRound(S, b.id) >= LIE.most) : []);
 const LIE_FLAT = {
-  text: 'Lie flat all the way round both great banks', ok: S => greats(S).length > 0 && greats(S).every(flat),
-  every: { tick: 'great', count: S => [greats(S).filter(flat).length, greats(S).length], said: (n, of) => (n ? `You lay flat round ${n} of ${of}.` : 'Hold her up near the top.'),
-    slips: S => greats(S).filter(b => passedBy(S, b.y1) && !flat(b)).map(b => ({ k: 'great', x: bankFoot(b, b.y0), y: b.y0 })) },
+  text: 'Lie flat all the way round both great banks', ok: S => heldFlat(S).length === GREATS.length,
+  every: { tick: 'great', count: S => [heldFlat(S).length, GREATS.length], said: (n, of) => (n ? `You lay flat round ${n} of ${of}.` : 'Hold her up just under the hay.'),
+    slips: S => GREATS.filter(b => S.world && passedBy(S, b.y1) && heldRound(S, b.id) < LIE.most).map(b => ({ k: 'great', x: footAt(b, b.y0), y: b.y0 })) },
 };
 const rubbed = S => (S.world ? S.world.rubs || 0 : 0);
 const CLEAR_OF_ROCK = {
@@ -457,7 +457,6 @@ export function thingY(S) {
   if (S.world) return worldSpot(S);
   if (herdOf(S)) return herdOf(S).y0;
   if ((S.roofs || []).length) return S.roofs[0].y0 - S.roofs[0].drift;
-  const star = (S.banks || []).find(b => b.star); if (star) return star.y0;
   const ys = [];
   const add = (arr, f) => { for (const q of arr || []) { const y = f(q); if (y != null && y > 20) { ys.push(y); break; } } };
   add(S.patches, p => p.y - p.ry); add(S.ramps, r => r.y - 8); add(S.crests, c => c.y); add(S.cornices, c => c.y);
@@ -664,7 +663,7 @@ export function practiceRun(S0, k) {
   back(T);
   Object.assign(T, { time: 0, made: k - 1, missed: 0, falls: 0, streak: 0, bestStreak: 0, touched: 0, bonus: 0, flow: 0, started: false, ended: false, practice: k });
   delete T.tally;
-  if (T.world) worldAfresh(T);
+  if (T.world) worldAfresh(T, S0);
   if (PRACTICE_START.lead > 0) T.lead = PRACTICE_START.lead;
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
@@ -870,6 +869,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c25' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c25');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(5) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c5' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c5');
   },
 ];
 export const SAVES_V = UPGRADES.length;

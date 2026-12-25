@@ -1,7 +1,6 @@
 import { layWorld } from './slalomworlds.js';
 import { AIR, WIDE, creekY, r1 } from './slalomhill.js';
 import { PIPE } from './slalompipe.js';
-import { bankFoot } from './slalombank.js';
 import { LEVELS } from './slalomlevel.js';
 
 export const RIDE = {
@@ -76,7 +75,7 @@ export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
-const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 5: layGiant, 12: layFirstLight };
+const LAY = { 1: layWideOpen, 3: layMetronome, 4: layLiftLine, 12: layFirstLight };
 export const WIDE_OPEN = {};
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
@@ -109,7 +108,7 @@ SETTLED[12] = FIRST_LIGHT;
 export const LIFT_LINE = { towers: 1, roof: 1, hut: 'half', air: 1.25, sweeps: 1, home: 6, station: 1, sky: 'late' };
 SETTLED[4] = LIFT_LINE;
 
-export const GIANT = { banks: 1, great: 2, long: 1, big: 1, race: 1, high: 0.5 };
+export const GIANT = { world: 'race', level: 'green', over: [0, 10, 6, 3, 0.2] };
 SETTLED[5] = GIANT;
 
 export const FUNNEL = { world: 'funnel', level: 'green', over: [0, 9, 5, 2.5, 0.15] };
@@ -133,7 +132,7 @@ export function layPlan(S, P) {
     gate(x, dy, w = 27.5) { L.y += dy; const q = { n: L.gates.length + 1, x: r1(x), y: r1(L.y), w, state: 0 }; L.gates.push(q); return q; },
     part(id, name, y = L.y) { L.parts.push({ id, name, y: r1(y), n: L.gates.length }); },
   };
-  S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = []; S.banks = []; S.stands = []; S.dye = [];
+  S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = [];
   if (P.level) { S.level = P.level; S.hitCost = LEVELS[P.level].pole; }
   (P.lay || (P.world ? layWorld : LAY[S.course]))(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
@@ -218,57 +217,6 @@ export const LL_LINE = {
   sweeps: [[84, 76, 22, 8], [56, 74, 20, -26], [31, 82, 18, -18], [12.6, 72, 18, 6], [42, 78, 20, -24], [69, 84, 18, -18], [87.4, 70, 18, 6], [58, 76, 20, -26]],
   home: [[16, 78, 20], [17, 66, 19], [16, 59, 19], [15, 53, 18], [14.5, 48, 17], [14, 45, 17]],
 };
-function layGiant(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 10);
-  const G = GS_LINE, M = WIDE / 2, gain = P.high ?? 0.5, race = P.race ?? 1;
-  let sd = -1;
-  const turns = list => { for (const [w, dy, wide] of list) { L.gate(M + sd * w, dy, wide); sd = -sd; } };
-  const big = list => { const n = L.gates.length + 1; turns(P.big === 0 ? list.slice(0, 2) : list); if (race) S.dye.push([n, L.gates.length]); };
-  const bank = ({ gap, long, a, b, out, wide, high, bow, flags, race: people, star }) => {
-    const y0 = r1(L.y + gap), y1 = r1(y0 + long * (star ? P.long ?? 1 : 1)), k = { n: S.banks.length + 1, side: sd, y0, y1, x0: r1(M + sd * a), x1: r1(M + sd * b), out, wide, tall: high, bow, fast: r1(20 * gain) / 10, race: r1(race * people * 10) / 10, ...(star ? { star: 1 } : {}) };
-    S.banks.push(k);
-    for (const [t, u, w] of flags) { const y = r1(y0 + (y1 - y0) * t), q = L.gate(bankFoot(k, y) + sd * k.wide * u, y - L.y, w); q.bank = k.n; if (u < 0.2) q.low = 1; }
-    L.y = y1; sd = -sd;
-  };
-  L.part('first', 'Out of the gate');
-  turns(G.first);
-  L.part('pair', P.banks ? 'Bank to bank' : 'Side to side');
-  if (P.banks) G.pair.forEach(bank); else turns(G.plain);
-  L.part('sweeps', 'The whole hill');
-  big(G.sweeps);
-  if (P.great) { L.part('great', 'The Great Bank'); bank(G.great); }
-  L.part('after', 'Flat out');
-  big(P.great ? G.after : G.after.map((q, i) => [i ? q[0] : 31, q[1] + 20, q[2]]));
-  L.part('quick', 'Side to side');
-  if (P.banks) G.quick.forEach(bank); else turns(G.plain.slice(1));
-  if (P.great > 1) {
-    L.part('gold', 'The Golden Bank');
-    if (sd < 0) turns(G.home.slice(0, 1));
-    bank(G.gold);
-  }
-  L.part('fin', 'Home');
-  turns(G.home.slice(P.great > 1 ? 1 : 0));
-  for (const g of L.gates) g.panel = 1;
-  if (race) for (const side of [-1, 1]) S.stands.push({ n: side < 0 ? 11 : 12, side, y0: r1(L.y - 150), y1: r1(L.y + 45 + 11), fence: r1(L.y + 45 - 40), x0: M + side * 45, x1: M + side * 40, race: r1(race * 9) / 10 });
-}
-export const GS_LINE = {
-  first: [[14, 74, 22], [17, 74, 22], [21, 86, 22], [26, 100, 23]],
-  pair: [
-    { gap: 34, long: 210, a: -8, b: -10, out: 30, wide: 15, high: 9, bow: 2.3, flags: [[0.5, 0.52, 17]], race: 0.4 },
-    { gap: 4, long: 240, a: -10, b: -8, out: 31, wide: 16, high: 10, bow: 2.3, flags: [[0.52, 0.52, 17]], race: 0.55 },
-  ],
-  sweeps: [[31, 84, 23], [34, 122, 24], [29, 114, 23], [34.5, 130, 24]],
-  great: { gap: 40, long: 440, a: -14, b: -16, out: 32, wide: 19, high: 14, bow: 2.6, flags: [[0.17, -0.12, 18], [0.6, 0.64, 16]], race: 1, star: 1 },
-  gold: { gap: 40, long: 380, a: -14, b: -14, out: 31, wide: 19, high: 14, bow: 2.6, flags: [[0.17, -0.12, 18], [0.6, 0.64, 16]], race: 0.9, star: 1 },
-  after: [[34, 92, 25], [34, 136, 25], [32, 126, 24], [27, 112, 23]],
-  quick: [
-    { gap: 32, long: 150, a: -6, b: -8, out: 24, wide: 13, high: 8, bow: 2.1, flags: [[0.5, 0.5, 16]], race: 0.16 },
-    { gap: 4, long: 145, a: -8, b: -8, out: 23, wide: 13, high: 8, bow: 2.1, flags: [[0.5, 0.5, 16]], race: 0.16 },
-    { gap: 4, long: 140, a: -8, b: -6, out: 22, wide: 13, high: 8, bow: 2.1, flags: [[0.5, 0.5, 16]], race: 0.16 },
-  ],
-  plain: [[24, 92, 22], [21, 84, 22], [19, 76, 21], [17, 70, 20]],
-  home: [[20, 88, 21], [19, 88, 21], [18.5, 84, 20.5], [17.5, 80, 20], [16.5, 76, 20]],
-};
 function layFirstLight(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   let sd = 1;
@@ -334,8 +282,6 @@ function scatter(S, P) {
     if (S.patches.some(p => Math.abs(x - p.x) < p.rx + 12 && Math.abs(y - p.y) < p.ry + 10)) return true;
     if (S.rails.some(r => y > r.y0 - 12 && y < r.y1 + 26 && Math.abs(x - railX(r, clamp(y, r.y0, r.y1))) < 17)) return true;
     if (S.roofs.some(r => y > r.y0 - r.drift - 30 && y < r.y1 + r.fly + 24 && Math.abs(x - r.x) < r.half + 9)) return true;
-    if (S.stands.some(b => y > b.y0 - 16)) return true;
-    if (S.banks.some(b => y > b.y0 - 20 && y < b.y1 + 30 && (x - bankFoot(b, y)) * b.side > -16)) return true;
     if (S.pipes.some(p => y > p.y0 - 14 && y < p.y1 + 16 && Math.abs(x - p.x) < p.half + 9)) return true;
     if (S.pipes.some(p => y > p.y1 - 1 && y < p.y1 + 64 && Math.abs(x - p.x) < p.half + 3)) return true;
     if (S.ramps.some(r => y > r.y - 16 && y < r.y + (r.roll ? 10 : (r.air || AIR) * 60 + 20) && (r.roll || Math.abs(x - r.x) < 26))) return true;

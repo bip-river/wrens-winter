@@ -1,7 +1,6 @@
 
 import { pipeTouch } from './slalompipe.js';
 import { powderAt } from './slalomfloat.js';
-import { bankFoot } from './slalombank.js';
 import { el, fmtNum, clamp, randomSeed, reducedMotion } from '../core/util.js';
 import { store, stats } from '../core/store.js';
 import { lastOn, endingOf, endWords, Evening } from './slalomlast.js';
@@ -30,7 +29,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKept, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
+import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -169,7 +168,6 @@ export function aheadWords(S, out = null) {
   else if ((S.creeks || []).some(c => !c.used && c.y > S.y && c.y < g.y)) { at = { x: g.x, y: S.creeks.find(c => !c.used && c.y > S.y && c.y < g.y).y }; say = 'A creek: cross on a snow bridge. The narrow one is on the line; the wide one is safer but longer. Ski straight across it.'; }
   else if ((S.powders || []).some(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)) { at = band(S.powders.find(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)); say = 'Deep powder: big, round turns float you up on it, faster and faster. Go straight and you sink and slow.'; }
   else if ((S.ramps || []).some(r => r.roll && !r.used && between(r))) { const r = S.ramps.find(q => q.roll && !q.used && between(q)); at = band({ y0: r.y }); say = 'A roll: a wave of snow right across the hill, and she hops off it wherever you cross. Point at the next gate before the top.'; }
-  else if ((S.banks || []).some(b => b.y1 - 60 > S.y && b.y0 < g.y)) { const b = S.banks.find(q => q.y1 - 60 > S.y && q.y0 < g.y), y = Math.max(S.y + 4, b.y0 + 20); at = { x: bankFoot(b, y), y }; say = `A high bank: a curved wall of snow. Push out to the ${b.side < 0 ? 'left' : 'right'}, up toward its top, and hold there. The higher she rides, the faster she goes.`; }
   else if ((S.roofs || []).some(r => between({ y: r.y1 }))) { const r = S.roofs.find(q => between({ y: q.y1 })); at = { x: r.x, y: Math.max(S.y + 4, r.y0 - r.drift * 0.5) }; say = 'A hut, with snow drifted right up to its roof. Ski up the drift and along the top, and she flies off the front, over everybody on the deck. Or go round it: the clock doesn’t mind.'; }
   else if ((S.ramps || []).some(r => !r.used && !r.zone && !r.side && between(r))) { at = pt(S.ramps.find(r => !r.used && !r.zone && !r.side && between(r))); say = 'Line up with the ramp before you reach it. It carries you over the log, and you can’t steer in the air.'; }
   else if ((S.cornices || []).some(c => !c.used && between(c))) { at = band({ y0: S.cornices.find(c => !c.used && between(c)).y }); say = 'A cornice is coming. You fly wherever you cross it, so point at the next gate before the edge.'; }
@@ -426,6 +424,7 @@ export default class Slalom {
     this.retryHide();
     sharpSettle();
     this.S = this.mode === 'course' ? newCourse(this.course, this.remix && remixOpen(this.course)) : this.mode === 'daily' ? newDaily(dayOf()) : newRun('open', 0, randomSeed(), freeOn() ? { free: true, cap: freePace() } : { from: this.openFrom() });
+    if (this.mode === 'course') worldMeets(this.S, statsOf('course', this.course, this.S.remix));
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
     countAhead(this.S);
     attachQuick(this.S);
@@ -1726,6 +1725,7 @@ export default class Slalom {
       if (!S.falls) s.noFalls = true;
       tally = worldTally(S, s.tally);
       if (tally) s.tally = Math.max(s.tally || 0, tally.n);
+      worldKeeps(S, s);
       const t = total(S);
       if (S.mode === 'daily' && s.bestTime == null && !s.counted) s.days = (s.days || 0) + 1;
       if (S.mode === 'daily') { const w = weekKept(s, S.day); w[S.day] = Math.max(w[S.day] || 0, medal(S, t)); s.week = w; }
@@ -1851,7 +1851,7 @@ export default class Slalom {
       wait: this.startScr ? this.startScr.wait : this.readyNow(S) || this.rideNow(S),
       flags: this.flagsNow(S, x, y),
       ...this.lineNow(S),
-      rush: VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * Math.max(clamp((share - 0.88) / 0.12, 0, 1), clamp((S.fling || 0) * 3.4, 0, 1)) : 0,
+      rush: VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * clamp((share - 0.88) / 0.12, 0, 1) : 0,
       tries: TRIES.count && timed(S) ? (this.tries.get(runKey(S)) || []).slice(0, TRIES.count) : null,
       triesAlpha: TRIES.alpha,
       ghost: S.started && !S.ended ? this.ghostAt(S.time) : null,

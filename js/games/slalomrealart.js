@@ -97,7 +97,7 @@ export function drawStart(g, u, sx, sy, x, S, t, font, colors) {
   if (RACE.start) { let px = 2.1 * u; g.font = font.replace(/[\d.]+px/, px + 'px'); while (g.measureText(word).width > R - L - 2 * u && px > 1.2 * u) { px -= 0.1 * u; g.font = font.replace(/[\d.]+px/, px + 'px'); } }
   g.fillText(word, X, (bt + bb) / 2 + 0.2 * u);
   g.font = font;
-  if (RACE.start && RACE.start.lines.length) drawBoard(g, u, R + 19 * u, sy(-3), RACE.start.lines.map((t, i) => ({ text: t, size: i ? 1.9 : 2.4, color: i ? '#cfe0f2' : '#ffd54a' })), { w: 30, t });
+  startBoard(g, u, R + 19 * u, sy(-3), t);
   const y = S.started ? S.y : 0;
   const open = !S.started ? 0 : y < 3 ? Math.min(1, Math.max(0, (y - 0.4) / 1.4)) : Math.max(0, Math.exp(-(y - 3) / 9) * Math.cos((y - 3) / 5));
   const hx = X - 5 * u, hy = sy(2.4), ang = open * 1.25, len = 8.5 * u, lift = 1.6 * u;
@@ -111,6 +111,8 @@ export function drawStart(g, u, sx, sy, x, S, t, font, colors) {
   g.beginPath(); g.moveTo(hx, hy - lift); g.lineTo(hx + Math.cos(ang) * len, hy - lift + Math.sin(ang) * len * 0.8); g.stroke(); g.setLineDash([]);
   person(g, u, X - 9 * u, sy(1.2), { coat: '#24364f', hat: red, face: 1 }, t, 3);
 }
+
+export function startBoard(g, u, x, y, t) { if (RACE.start && RACE.start.lines.length) drawBoard(g, u, x, y, RACE.start.lines.map((q, i) => ({ text: q, size: i ? 1.9 : 2.4, color: i ? '#cfe0f2' : '#ffd54a' })), { w: 30, t }); }
 
 export function person(g, u, x, y, look, t = 0, n = 0, scale = 1) {
   const s = u * scale, sway = Math.sin(t * 1.3 + n) * 0.08 * s;
@@ -135,7 +137,7 @@ export function person(g, u, x, y, look, t = 0, n = 0, scale = 1) {
 const COATS = ['#a52a21', '#2f5d46', '#c98a1b', '#213a5c', '#5e3557', '#3b6ea5', '#d9822b', '#2b2d33', '#8a3d62', '#4f7a3a'];
 const HATS = ['#c8322a', '#f3f1ea', '#1c1917', '#e8c23a', '#2d5f86', '#c9a55b'];
 export function drawCrowd(g, u, sx, sy, fy, S, t, level = 1, joy = 0) {
-  const n = level > 1 ? 52 : level > 0 ? 30 : level < 0 ? 0 : 6;
+  const n = level > 1 ? 52 : level > 0 ? 30 : 6;
   const near = S.ended ? 1 : Math.max(0, Math.min(1, 1 - (fy - S.y - 10) / 50));
   for (const s of [-1, 1]) {
     const at = y => [sx(50 + s * (41.5 - 2 * Math.min(1, Math.max(0, (y - fy + 34) / 34)))), sy(y)];

@@ -12,6 +12,8 @@ import * as funnel from './slalomfunnel.js';
 import * as funnelArt from './slalomfunnelart.js';
 import * as train from './slalomtrain.js';
 import * as trainArt from './slalomtrainart.js';
+import * as race from './slalomrace.js';
+import * as raceArt from './slalomraceart.js';
 import * as longway from './slalomlongway.js';
 import * as longwayArt from './slalomlongwayart.js';
 import * as ridge from './slalomridge.js';
@@ -22,7 +24,7 @@ import * as pillows from './slalompillows.js';
 import * as pillowsArt from './slalompillowsart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt } };
 export const PICTURED = () => Object.values(WORLDS).map(W => W.PICS);
 const of = S => WORLDS[S.world.kind];
 
@@ -46,8 +48,10 @@ export const worldBeside = (S, G, p) => (S && S.world && of(S).beside ? of(S).be
 export const worldYours = S => !!(S.world && of(S).yours);
 export const worldSpot = S => (of(S).spot ? of(S).spot(S) : null);
 export const worldFrom = (S, k) => (of(S).from ? of(S).from(S, k) : k);
-export function worldAfresh(S) { if (S.world.ev) S.world.ev = []; if (of(S).afresh) of(S).afresh(S); }
+export function worldAfresh(S, was) { if (S.world.ev) S.world.ev = []; if (of(S).afresh) of(S).afresh(S, was); }
 export const worldTally = (S, most) => (S.world && of(S).tally ? of(S).tally(S, most) : null);
+export const worldMeets = (S, s) => { if (S.world && of(S).meets) of(S).meets(S, s); };
+export const worldKeeps = (S, s) => { if (S.world && of(S).keeps) of(S).keeps(S, s); };
 export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThumb(S));
 
 export const worldBring = S => bringPictures(of(S).PICS, S.y);
@@ -60,7 +64,7 @@ export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(W.PICS).s;
   if (W && W.gate) return { draw: W.gate };
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, air: W.light ? W.light(S) : null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null } : null;
 }
 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
@@ -86,9 +90,9 @@ export const air = (g, S, ...q) => of(S).air(g, S, ...q);
 const STILL = { z: 1, at: 0 };
 export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : STILL);
 export const muffled = S => !!S.world && !!of(S).muffled && of(S).muffled(S);
-export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S.world && !!of(S).ownWind;
+export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S.world && !!of(S).ownWind, housed = S => !!S.world && !!of(S).housed, crowd = S => (S.world && of(S).crowd ? of(S).crowd(S) : 0);
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
-export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null);
+export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null), wall = part('wall', null);
 export const deep = part('deep');
 export const crumbs = part('crumbs', '255,255,255');
 export const green = part('green', false);

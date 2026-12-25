@@ -22,7 +22,6 @@ import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeStep, pipeTurn } from './slalompipe.js';
 import { roofAim, roofStep, roofTall } from './slalomroof.js';
-import { bankAim, bankPump, bankPush, bankStep, bankTurn } from './slalombank.js';
 import { RIDE, railAhead, railCatch, railStep, railX, sunupAt } from './slalomrides.js';
 
 export const total = S => Math.round((S.time + Math.max(0, S.missed - (S.caught || 0)) * PENALTY - (S.bonus || 0)) * 100) / 100;
@@ -209,7 +208,7 @@ function stepOn(S, dt) {
     const carve = held * light * TUNE.carve * (on === 'camber' ? CAMBER.grip : on === 'ice' ? TUNE.iceCarve * ICE.grip : on === 'powder' ? FLOAT.grip : on === 'moguls' ? MOGULS.turn + (1 - MOGULS.turn) * d : on === 'berm' ? 1.3 : on === 'chop' ? BANKS_MORE.chopGrip : 1) * dt;
     const vx0 = S.vx;
     const glide = SKIM.grip < 1 && S.ponds && S.ponds.length && onPond(S);
-    const inPipe = (!!(S.pipes && S.pipes.length) && pipeTurn(S, dt, TUNE.follow, carve)) || (!!(S.banks && S.banks.length) && bankTurn(S, dt, TUNE.follow, carve));
+    const inPipe = !!(S.pipes && S.pipes.length) && pipeTurn(S, dt, TUNE.follow, carve);
     if (!inPipe) S.vx += clamp(want - S.vx, -carve * (glide ? SKIM.grip : 1), carve * (glide ? SKIM.grip : 1));
     if (on !== 'ice' && on !== 'powder' && !glide && !inPipe) skidStep(S, Math.abs(want - vx0), carve / dt, dt, ev);
     else if (S.pivot) S.pivot = 0;
@@ -295,7 +294,7 @@ function stepOn(S, dt) {
     } else if (S.mrow != null) { S.mrow = null; S.flow = 0; }
     const flow = on === 'moguls' && MOGULS.flow ? 1 + MOGULS.flow * Math.min(1, (S.flow || 0) / 5) : 1;
     const steep = onWall(S) ? WALL.steep : 1, scrub = steep > 1 ? WALL.scrub : scrubOf(S, TUNE.scrub) * (on === 'powder' || inPipe ? 0.3 : 1 - 0.7 * (S.run || 0));
-    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * bankPump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (S.quick ? quickTop(S) : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
+    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (S.quick ? quickTop(S) : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
     if (onFlat(S)) {
       const K = S.sk || (S.sk = { x: S.tx, t: S.time, px: S.tx, dir: 0, last: -9 });
       const mv = S.tx - K.px; K.px = S.tx;
@@ -314,7 +313,7 @@ function stepOn(S, dt) {
     } else if (onPond(S)) {
       const k = g.speed / POND_REF;
       S.speed -= (POND.drag * k + POND.edge * (glide ? (S.edgeW || 0) : S.edgeA)) * dt;
-    } else S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * bankPush(S) * levelPush(S, top) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
+    } else S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * levelPush(S, top) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
   }
   if (!flying && S.down === 0 && S.ponds && S.ponds.length) {
     const w = pondAt(S);
@@ -341,7 +340,6 @@ function stepOn(S, dt) {
   if (S.x < EDGE || S.x > WIDE - EDGE) { S.x = clamp(S.x, EDGE, WIDE - EDGE); S.vx = 0; S.slip = 0; }
   if (!S.rail) S.y += S.speed * dt;
   if (S.rails && !flying && S.down === 0 && !S.rail) railCatch(S, y0, ev);
-  if (S.banks && S.banks.length) bankStep(S, dt, ev);
   if (S.roofs && S.roofs.length && S.down === 0) roofStep(S, y0, dt, g.speed, ev);
 
   const cg = S.gates[S.next];
@@ -674,13 +672,6 @@ export function follow(S) {
     const v = (ahead - lb.y) / lb.ry, E = lb.rx * Math.sqrt(1 - v * v), k = clamp((1 - Math.abs(v)) / 0.35, 0, 1);
     on += (lb.x + lb.side * (-2 + (E + 2) * RIDE.high) - on) * k * k * (3 - 2 * k);
     if (Math.abs(ahead - g.y) < 8) on = clamp(on, g.x - g.w / 2 + 4, g.x + g.w / 2 - 4);
-  }
-  const ba = S.banks && S.banks.length ? bankAim(S, ahead) : null;
-  if (ba) {
-    const low = S.gates.find(v => v.low && v.y > S.y && v.bank === ba.b.n), k = low ? clamp((ahead - low.y + 4) / 12, 0, 1) : 1;
-    on += (ba.x - on) * ba.k * k;
-    const q = S.gates.find(v => v.y > S.y && v.y - ahead < 10 && v.y > ba.b.y0); if (q && q.kind == null) on += (clamp(on, q.x - q.w / 2 + 4, q.x + q.w / 2 - 4) - on) * clamp((ahead - q.y + 22) / 14, 0, 1);
-    if (S.banking && k) return clamp(on + (on - S.x) * 0.3, EDGE, WIDE - EDGE);
   }
   const ra = S.roofs ? roofAim(S, ahead) : null;
   if (ra) on += (ra.x - on) * ra.k;
