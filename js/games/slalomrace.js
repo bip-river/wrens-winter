@@ -119,8 +119,9 @@ export const heldRound = (S, id) => { const Q = S.world.q[id]; return Q && Q.t ?
 
 export const FOE = { apart: 11, near: 15, off: 6, back: 0.011, most: 0.15, wall: 0.3 };
 export const BUMP = { wide: 5, long: 7.5, hard: 12, out: 4, shove: 26, cost: 0.1 };
-export const RIVALS = [{ color: 'green', low: 0.33, high: 0.83, lead: 3, last: 1.4 }, { color: 'blue', low: 0.36, high: 0.85, lead: 5, last: 1.5 }, { color: 'gold', low: 0.38, high: 0.9, lead: 7, last: 1.85 }];
-export const THEIRS = { in: 2.8, over: 6, wide: 2.6, beside: 8.5, lying: 11.5, look: 120, sorry: 1.2, slow: 0.4, behind: -26 };
+export const RIVALS = [{ color: 'green', low: 0.33, high: 0.83, lead: 3, last: 1.4 }, { color: 'blue', low: 0.36, high: 0.85, lead: 5, last: 1.5 }, { color: 'gold', low: 0.38, high: 0.9, lead: 7, last: 1, quick: 1.17, wary: true }];
+export const THEIRS = { in: 2.8, over: 6, wide: 2.6, beside: 8.5, lying: 11.5, look: 120, sorry: 1.2, slow: 0.4, behind: -26, late: 0.5 };
+export const WARY = { see: 0.8, long: 11, wide: 6, sure: 0.3, pass: 30, spare: 1.5, clear: 8, rate: 32, hard: 0.4, ease: 45, most: 0.4, fly: [150, 110] };
 export const HONEST = BANKS.at(-1).y0;
 export const CROSS = { ahead: 105, clear: 17 };
 const sidesAt = (S, F, W, y) => { const b = bankOn(y); if (!b || share(b, y) < 0.3) return 0; const her = clamp(W.on === b.id ? W.u : Math.max(0.6, W.last || 0), 0, 0.9); return (her > 0.5 ? -1 : 1) * b.side; };
@@ -129,8 +130,9 @@ export const runOut = (F, t) => { const q = 1 - Math.exp(-t / OUT.tau); return {
 const roomAt = y => { const b = bankOn(y) || bankOn(y + 45); if (!b) return [5, 95]; const most = clamp(rimAt(b, Math.max(y, b.y0)) - b.side * (HAY.room + 0.4) + b.side * (Math.max(0, b.y0 - y) * 0.9 + 7 * (1 - ss(share(b, y) / 0.25))), 5, 95); return b.side < 0 ? [most, 95] : [5, most]; };
 function tight(S, W, F, g, lo, hi) {
   const t = (g.y - S.y) / Math.max(30, S.speed), r = g.w / 2, plan = clamp(wayAt(g.y, W.on ? clamp(W.u, 0.3, 0.85) : 0.6), g.x - r + 2, g.x + r - 2);
-  const at = lerp(plan, clamp(S.x + S.vx * t, g.x - r, g.x + r), ss((0.5 - t) / 0.3)); return (F.side > 0 ? hi - at : at - lo) < THEIRS[g.bank ? 'lying' : 'beside'] + 0.3;
+  const at = lerp(plan, clamp(S.x + S.vx * Math.min(t, THEIRS.late), g.x - r, g.x + r), ss(((RIVALS[W.rival].wary ? WARY.see : THEIRS.late) - t) / 0.3)); return (F.side > 0 ? hi - at : at - lo) < THEIRS[g.bank ? 'lying' : 'beside'] + 0.3;
 }
+const swung = (v, t) => { const q = Math.min(t, (76 - v) / 380); return v * q + 190 * q * q + 76 * (t - q); };
 function racer(S, W, dt) {
   const F = W.foe; if (F.fin) { Object.assign(F, runOut(F, S.time - F.fin)); F.vx = 0; F.h = 0; return; }
   const me = RIVALS[W.rival], gate = S.gates[F.next], to = gate ? gate.y - F.y : 999, D = F.y - S.y, X = F.x - S.x, b = bankOn(F.y), k = b ? share(b, F.y) : 0, honest = F.y > HONEST || S.y > HONEST;
@@ -139,31 +141,38 @@ function racer(S, W, dt) {
   F.apart += clamp((to < 46 ? THEIRS[gate.bank ? 'lying' : 'beside'] : k > 0.3 ? THEIRS.lying : FOE.apart) - F.apart, -14 * dt, 9 * dt);
   const Dn = D + (F.v - S.speed) * 0.22, Xn = X + (F.vx - S.vx) * 0.22, near = Math.min(Math.abs(D), Math.abs(Dn)), room = near < FOE.near ? F.apart * Math.sqrt(1 - (near / FOE.near) ** 2) : 0;
   if (!room) F.side = Math.sign(Xn) || F.side;
+  const mine = b && W.on === b.id && W.u > 0.5 && D < 60, gains = mine && b.great && S.speed > F.v, soon = to / Math.max(30, F.v);
+  if (me.wary && full && F.asked !== F.next) { F.asked = F.next; F.lets = gains && D + WARY.clear + 5 < soon * WARY.rate; }
+  const pass = me.wary && mine && b.great && Math.abs(D) < WARY.pass && (D < 0 || (full ? F.lets : gains));
+  if (me.wary) F.fly = F.y < G.lip - WARY.fly[0] || F.y > G.lip + WARY.fly[1] ? 0 : F.fly || (D + (F.v - S.speed) * 0.5 < 0 ? -1 : 1);
   const y = F.y + Math.max(30, F.v) * 0.17; let on = wayAt(y, F.u);
   if (b) {
-    const mine = W.on === b.id && W.u > 0.5 && D < 60, goal = mine ? me.low : me.high;
+    const goal = pass ? clamp(W.u - (THEIRS.lying + WARY.spare) / b.wide, -0.25, me.low) : mine ? me.low : me.high;
     F.u += clamp(goal - F.u, -0.55 * dt, 0.4 * dt);
   } else { F.u += clamp(0.45 - F.u, -0.4 * dt, 0.4 * dt); on += F.side * FOE.off * ss((36 - Math.abs(D)) / 16); }
   { const wide = Math.max(0, gate ? gate.y - y : 999) * 0.5; on = clamp(on, lo - wide, hi + wide); }
   let want = F.air > 0 ? F.vx : (on + (on - F.x) * 0.6 - F.x) * 7, slow = 0;
+  if (F.fly && !b && F.y < G.lip) { const v = Math.max(30, F.v), land = G.lip + ROLL.air * v; want = (wayAt(land, 0.45) - F.x) / ((land - F.y) / v); }
   if (room && !(F.air > 0)) {
     const lack = room - F.side * Xn;
     if (lack > 0) want = F.side * Math.max(F.side * want, F.side * S.vx + lack * 8);
-    if (room - F.side * X > 2 || F.side * (S.x + F.side * (room + 1)) > F.side * edge[F.side > 0 ? 1 : 0]) slow = D > 0 ? 1 : -1;
+    const brink = F.side * (S.x + F.side * (room + 1)) > F.side * edge[F.side > 0 ? 1 : 0];
+    if (room - F.side * X > 2 || brink) slow = D > (me.wary && brink && b && !gains ? 9 : 0) ? (pass ? 0 : 1) : -1;
   }
   if (to < 60 && !(F.air > 0)) {
     const tt = Math.max(0.05, to / Math.max(30, F.v)), touch = near < 9 ? 5.4 * Math.sqrt(1 - (near / 9) ** 2) : 0;
     want = clamp(want, (lo - F.x) / tt, (hi - F.x) / tt); if (touch) want = F.side * Math.max(F.side * want, F.side * S.vx + (touch - F.side * X) * 8);
-    const flag = gate.x + F.side * gate.w / 2, by = F.side * (F.x + want * tt - flag); if (by > -1.6 && by < THEIRS.wide && F.side * (flag + F.side * THEIRS.wide) < F.side * edge[F.side > 0 ? 1 : 0]) want = (flag + F.side * THEIRS.wide - F.x) / tt;
+    const flag = gate.x + F.side * gate.w / 2, late = me.wary && tt < WARY.sure, out = late ? WARY.wide : THEIRS.wide, by = Math.max(F.side * (F.x + want * tt - flag), me.wary && !gate.bank ? F.side * (F.x - flag) - swung(-F.side * F.vx, tt) : -99); if (by > -1.6 && (by < THEIRS.wide || F.wide === F.next) && F.side * (flag + F.side * out) < F.side * edge[F.side > 0 ? 1 : 0]) { want = (flag + F.side * out - F.x) / tt; if (late) F.wide = F.next; }
   }
   const turn = F.air > 0 ? 0 : 380; if (F.air > 0 && room && F.side * X < room + 1) want = F.side * Math.max(F.side * F.vx, F.side * S.vx + (room + 1 - F.side * X) * 5);
   F.vx += clamp(clamp(want, -76, 76) - F.vx, -(turn || 110) * dt, (turn || 110) * dt);
-  let cross = full ? 1 : 0; if (!cross && Math.abs(D) < CROSS.clear + 6 && !(F.air > 0)) for (let q = 0; q <= CROSS.ahead; q += 15) { const to = sidesAt(S, F, W, Math.max(S.y, F.y) + q); if (to && to !== F.side) { cross = 1; break; } if (to && q > 30 && to === F.side && bankOn(Math.max(S.y, F.y) + q) === b) continue; }
-  const owes = more(S) > 0, even = cross ? (D + (F.v - S.speed) * 0.4 >= 0 ? CROSS.clear + 3 : -CROSS.clear - 3) : owes ? THEIRS.behind : me.lead, gap = D - even;
-  const held = S.time < F.sorry, come = held ? 0 : cross ? clamp(-gap * 0.03, -0.2, 0.22) : honest ? 0 : clamp(-gap * FOE.back, -FOE.most, FOE.most) * (k > 0.3 ? FOE.wall : 1) + (D < -40 ? (-40 - D) * 0.01 : 0) - (D > 45 ? Math.min(0.25, (D - 45) * 0.01) : 0);
+  let cross = full || (F.fly && Math.abs(D) < CROSS.clear + 6) ? 1 : 0; if (!cross && Math.abs(D) < CROSS.clear + 6 && !(F.air > 0)) for (let q = 0; q <= CROSS.ahead; q += 15) { const to = sidesAt(S, F, W, Math.max(S.y, F.y) + q); if (to && to !== F.side) { cross = 1; break; } if (to && q > 30 && to === F.side && bankOn(Math.max(S.y, F.y) + q) === b) continue; }
+  const owes = more(S) > 0, give = full && pass && D > -WARY.clear - 5;
+  const even = cross && F.fly ? F.fly * (CROSS.clear + 3) : cross ? (!give && !pass && D + (F.v - S.speed) * 0.4 >= 0 ? CROSS.clear + 3 : -CROSS.clear - 3) : owes ? THEIRS.behind : me.lead, gap = D - even;
+  const held = S.time < F.sorry, come = held ? 0 : cross ? clamp(-gap * 0.03, give ? -WARY.hard : -0.2, 0.22) : honest ? (me.wary && D > WARY.ease ? -Math.min(WARY.most, (D - WARY.ease) * 0.01) : 0) : clamp(-gap * FOE.back, -FOE.most, FOE.most) * (k > 0.3 ? FOE.wall : 1) + (D < -40 ? (-40 - D) * 0.01 : 0) - (D > 45 ? Math.min(0.25, (D - 45) * 0.01) : 0);
   F.fl = Math.max(k * pull(F.u) * WALL.fast * (honest && !owes ? me.last : 1), (F.fl || 0) * Math.exp(-dt / WALL.keep));
-  const top = W.pace * (held ? THEIRS.slow : 1 + F.fl + come) * (1 - 0.2 * Math.abs(F.vx) / 70) + slow * 26;
-  if (!(F.air > 0)) F.v += clamp(top - F.v, (slow < 0 || held ? -90 : -40) * dt, (34 + WALL.push * k + (slow > 0 ? 50 : 0)) * dt);
+  let top = W.pace * (owes ? 1 : me.quick || 1) * (held ? THEIRS.slow : 1 + F.fl + come) * (1 - 0.2 * Math.abs(F.vx) / 70) + slow * 26; if (F.fly < 0) top = Math.min(top, S.speed + (-CROSS.clear - 3 - D) / Math.max(0.3, (G.lip + WARY.fly[1] - F.y) / Math.max(30, F.v)));
+  if (!(F.air > 0)) F.v += clamp(top - F.v, (slow < 0 || held || give ? -90 : -40) * dt, (34 + WALL.push * k + (slow > 0 ? 50 : 0)) * dt);
   const x0 = F.x, y0 = F.y; F.x += F.vx * dt; F.y += F.v * dt;
   const [left, right] = roomAt(F.y), over = F.x < left ? F.x - left : F.x > right ? F.x - right : 0;
   if (over) {
@@ -171,7 +180,7 @@ function racer(S, W, dt) {
     if (F.side * (to - S.x) >= Math.min(least, F.side * (F.x - S.x))) F.x = to;
   }
   const by = Math.sign(F.x - S.x), into = by * (S.vx - F.vx) > BUMP.hard && by * (S.x - wayAt(S.y, W.on ? W.u : 0.6)) > BUMP.out && Math.abs(F.y - S.y) < 5;
-  if (!(F.air > 0.35) && !into) { const ax = (F.x - S.x) / 5, dy = F.y - S.y, gone = Math.sqrt(Math.max(0, 1 - ax * ax)) * 9; if (Math.abs(dy) < gone) { const way = Math.sign(dy + (F.v - S.speed) * 0.12) || 1; F.y += way * Math.min(gone - way * dy, 55 * dt); F.v = way > 0 ? Math.max(F.v, S.speed) : Math.min(F.v, S.speed); } }
+  if (!(F.air > 0.35) && !into) { const ax = (F.x - S.x) / 5, dy = F.y - S.y, gone = Math.sqrt(Math.max(0, 1 - ax * ax)) * (me.wary ? WARY.long : 9); if (Math.abs(dy) < gone) { const way = Math.sign(dy + (F.v - S.speed) * 0.12) || 1; F.y += way * Math.min(gone - way * dy, 55 * dt); F.v = way > 0 ? Math.max(F.v, S.speed) : Math.min(F.v, S.speed); } }
   if (!(F.air > 0) && !(S.air > 0) && !(S.down > 0)) {
     const x = S.x + S.vx * dt, dy = (F.y - S.y) / BUMP.long, wide = Math.abs(dy) < 1 ? BUMP.wide * Math.sqrt(1 - dy * dy) : 0, way = Math.sign(F.x - S.x) || F.side;
     if (wide && way * (F.x - x) < wide) {
