@@ -25,6 +25,7 @@ import { FIRES as WOLVES } from './slalomlongway.js';
 import { RINGS, ringsOf, unlit } from './slalomridge.js';
 import { FAR, longest, short } from './slalomlake.js';
 import { JUMPS, cleared, clipped } from './slalomburn.js';
+import { NARROWS, keptLit, wentOut } from './slalommoonless.js';
 import { lasted } from './slalomflowers.js';
 import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js';
 import { planOf, tryTag } from './slalomrides.js';
@@ -143,6 +144,10 @@ const CLEAR_THE_TREES = {
   text: 'Clear both trees and the cliff cleanly', ok: S => !!S.world && cleared(S) >= JUMPS,
   every: { tick: 'trunk', count: S => [S.world ? cleared(S) : 0, JUMPS], said: (n, of) => (n ? `You cleared ${n} of ${of}. Tap just before it.` : 'Tap just before each one.'), slips: S => (S.world ? clipped(S) : []) },
 };
+const KEEP_LIGHT = {
+  text: 'Keep your light through all ten sideways gates', ok: S => !!S.world && keptLit(S) >= NARROWS,
+  every: { tick: 'glow', count: S => [S.world ? keptLit(S) : 0, NARROWS], said: (n, of) => (n ? `You kept it through ${n} of ${of}.` : 'It was out all the way. Aim early for each one.'), slips: S => (S.world ? wentOut(S) : []) },
+};
 const LAST_PATCH = {
   text: 'Ride the last patch all the way home', ok: S => !!S.world && lasted(S) === 100,
   limits: { said: S => (!S.world || lasted(S) === 100 ? '' : S.world.melt ? 'It melted on the way: gather the snow left in the shade.' : 'It went without you.'), slips: S => (S.world && S.world.melt ? [{ k: 'melt', x: S.world.p.x, y: S.world.melt }] : []) },
@@ -192,7 +197,7 @@ export const CHALLENGES = {
   cornice: EVERY_BANK,
   narrows: { text: 'Brush no tree', ok: (S, T) => !T.stumble && !S.falls, limits: { said: (S, T) => [T.stumble ? `You brushed ${times(T.stumble, 'a tree', '# trees')}.` : '', FELL(S)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'tree') } },
   kickers: WHOLE_TRAIN,
-  lamp: NO_TOUCH,
+  moonless: KEEP_LIGHT,
   ridge: EVERY_RING,
   glacier: WHOLE_EVENING,
   summit: { text: 'Every gate, no falls, no flag touched', ok: (S, T) => !S.missed && !S.falls && !T.touch, limits: { said: (S, T) => [TOUCHED(S, T), FELL(S)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'touch') } },
@@ -691,7 +696,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', burn: 'cliff', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', moonless: 'narrows', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', burn: 'cliff', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -948,6 +953,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c27' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c27');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(22) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c22' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c22');
   },
 ];
 export const SAVES_V = UPGRADES.length;

@@ -51,7 +51,7 @@ const ACTS = {
   glacier: (i, n, t, L) => { const k = t - 0.35 - i * 0.085, q = clamp(k / 0.5, 0, 1); return { dy: -L * 0.42 * (1 - B(q)), r: side(i * 3 + 1) * 0.2 * decay(Math.max(0, k), 0.22) * Math.sin(Math.max(0, k) * 15), a: E((t - i * 0.03) / 0.3), puff: k - 0.1 }; },
   narrows: (i, n, t, L, hx) => ({ dx: hx * 0.9 * (1 - E(t / 1.5)), a: E(t / 0.3), walls: E(t / 1.5) }),
   kickers: (i, n, t, L, hx, W) => { const j = n - 1 - i, k = t - 1.05 - j * 0.07; return { dx: -(1 - O(t / 1.15)) * W * 1.15 - j * L * 0.16 * (k < 0 ? 1 : decay(k, 0.1)) + (k > 0 ? L * 0.1 * decay(k, 0.13) * Math.sin(k * 26) : 0), a: E(t / 0.35) }; },
-  lamp: (i, n, t) => ({ a: 1, lamp: 1 }),
+  moonless: () => ({ a: 1, glow: 1 }),
   ridge: (i, n, t, L, hx, W) => { const u = hx / (W / 2), k = t - 0.5, m = k < 0 ? 1 : decay(k, 0.3) * Math.cos(k * 8.5); return { dy: Math.abs(u) * L * 0.62 * m, r: Math.sign(Math.round(u * 20)) * 0.3 * Math.min(1, Math.abs(u) * 3) * m, a: E((t - Math.abs(u) * 0.3) / 0.35) }; },
   summit: (i, n, t) => ({ a: E((t - 0.1) / 1.4), dusk: 1, up: 1, clip: O((t - 0.1) / 1.4) }),
   delay: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.4), a = (1 - k) * Math.PI * 0.9; return { dx: -Math.sin(a) * W * 0.6, dy: -(1 - Math.cos(a)) * L * 2, a: E(k * 2) }; },
@@ -133,7 +133,7 @@ export function drawCourseName(g, t, sx, sy, w) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const base = Y + L * 0.35;
   const fine = setoffOn() && t.place === 'air', res = fine ? Math.min(3, Math.abs(g.getTransform ? g.getTransform().a : 2) || 2) : 1;
-  if (VEIL.on && !fx.lamp && !fine) {
+  if (VEIL.on && !fx.glow && !fine) {
     const gone = t.blow ? clamp(t.blow.t / 1.4, 0, 1) : 0;
     const k = E(clamp(tt / 0.7, 0, 1)) * (1 - gone) * (t.alpha == null ? 1 : t.alpha) * VEIL.k;
     if (k > 0.01) {
@@ -152,7 +152,7 @@ export function drawCourseName(g, t, sx, sy, w) {
   if (fx.walls != null && !fine) { const k = fx.walls * 0.9, gw = w * 0.5 * (1 - k * 0.55); for (const s of [-1, 1]) { const gr = g.createLinearGradient(X + s * (Lo.W / 2 + gw), 0, X + s * Lo.W * 0.4, 0); gr.addColorStop(0, night ? 'rgba(10,22,24,.55)' : 'rgba(40,70,64,.35)'); gr.addColorStop(1, 'rgba(40,70,64,0)'); g.fillStyle = gr; g.fillRect(Math.min(X + s * (Lo.W / 2 + gw), X + s * Lo.W * 0.4), Y - L * 1.6, Math.abs(gw + Lo.W * 0.1), L * 3); } }
   if (fx.ripple != null) { for (let r = 0; r < 3; r++) { const k = clamp(tt * 0.8 - r * 0.25, 0, 1); if (k <= 0 || k >= 1) continue; g.strokeStyle = night ? `rgba(190,210,240,${0.4 * (1 - k)})` : `rgba(80,120,160,${0.35 * (1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(X, base + L * 0.3, Lo.W * 0.3 * (0.4 + k), L * 0.25 * (0.4 + k), 0, 0, Math.PI * 2); g.stroke(); } }
   let beam = null, lit1 = 0;
-  if (fx.lamp) { const k = clamp((tt - 0.2) / 1.6, 0, 1); lit1 = fine ? E((tt - 1.4) / 0.7) : 0; beam = X - Lo.W * 0.7 + E(k) * Lo.W * 1.4; const gr = g.createRadialGradient(beam, Y, 0, beam, Y, L * 2.4); gr.addColorStop(0, `rgba(255,236,190,${0.35 * (1 - E((k - 0.85) / 0.15))})`); gr.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gr; g.fillRect(beam - L * 2.4, Y - L * 2.4, L * 4.8, L * 4.8); }
+  if (fx.glow) { const k = clamp((tt - 0.2) / 1.6, 0, 1); lit1 = fine ? E((tt - 1.4) / 0.7) : 0; beam = X - Lo.W * 0.7 + E(k) * Lo.W * 1.4; const gr = g.createRadialGradient(beam, Y, 0, beam, Y, L * 2.4); gr.addColorStop(0, `rgba(140,226,255,${0.4 * (1 - E((k - 0.85) / 0.15))})`); gr.addColorStop(1, 'rgba(140,226,255,0)'); g.fillStyle = gr; g.fillRect(beam - L * 2.4, Y - L * 2.4, L * 4.8, L * 4.8); }
   const blow = t.blow, reach = Lo.W * 0.7, front = 1.1;
   const air = t.place === 'air';
   for (const pass of fine ? ['under', 'ink'] : ['all']) Lo.letters.forEach((Lt, i) => {

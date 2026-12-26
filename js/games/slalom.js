@@ -607,6 +607,7 @@ export default class Slalom {
   }
   cueCheck(S) {
     if (FLOW.teachIn === 'courses' && S.mode !== 'course') return;
+    if (S.world && S.world.led === 'light') return;
     if (S.time - (this.cueAt ?? -1) < 0.25 && S.time >= (this.cueAt ?? -1)) return;
     this.cueAt = S.time;
     if (S.mode === 'course' && (statsOf(S.mode, S.course, S.remix).won || 0) >= FLOW.cueRuns) return;

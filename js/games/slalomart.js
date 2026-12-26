@@ -918,7 +918,6 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
     g.globalAlpha = 1;
     if (S.light !== 'cycle' || !S.dark) return;
   }
-  const lampOnly = S.sig === 'lamp';
   if (!shade && typeof document !== 'undefined') shade = document.createElement('canvas');
   if (!shade) return;
   const res = Math.min(dpr, LIGHT.res || dpr), SW = Math.round(w * res), SH = Math.round(h * res);
@@ -936,21 +935,20 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
   d.globalCompositeOperation = 'destination-out';
   const fade = S.light === 'cycle' ? Math.min(1, duskOf(S) * 2) : 1;
   const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
-  const ang = setoffOn() ? lampTurn(S, o) : Math.atan2(S.vx || 0, Math.max(1, S.speed || 1)), R = (lampOnly ? 52 : mix(46, 36 * NIGHT_SEE.lamp)) * LIGHT.reach * u;
+  const ang = setoffOn() ? lampTurn(S, o) : Math.atan2(S.vx || 0, Math.max(1, S.speed || 1)), R = mix(46, 36 * NIGHT_SEE.lamp) * LIGHT.reach * u;
   d.save(); d.translate(sx(o.x), sy(o.y)); d.rotate(-ang); d.scale(0.5, 1);
   hole(0, R * 0.55, R * 0.75, mix(0.85, 0.97));
   d.restore();
-  hole(sx(o.x), sy(o.y), (lampOnly ? 12 : 9) * u, mix(0.6, 0.8));
+  hole(sx(o.x), sy(o.y), 9 * u, mix(0.6, 0.8));
   const lamps = [];
   for (const q of S.gates) {
     if (q.y < top - 10 || q.y > bottom + 10) continue;
-    if (lampOnly) break;
     const f = q.pipe && S.pipes && S.pipes.length ? pipeFlags(S, q) : null;
     const xs = f ? [[f.x, f.y0], [f.x, f.y1]] : q.kind === 'single' ? [[q.pole, q.y]] : q.kind === 'closed' ? [[q.x, q.y - q.h / 2], [q.x, q.y + q.h / 2]] : [q, q.alt, q.alt2].filter(Boolean).flatMap(a => [[a.x - a.w / 2, q.y], [a.x + a.w / 2, q.y]]);
     for (const [x, py] of xs) { lamps.push([sx(x), sy(py) - 6 * u]); hole(sx(x), sy(py) - 3 * u, 11 * LIGHT.lantern * u, mix(0.6, 0.85)); }
   }
-  if (!lampOnly) seeHazards(d, S, sx, sy, u, w0, top, bottom);
-  const more = lampOnly ? [...HE.heartLights(S, top, bottom), ...finishLights(S, top, bottom)] : [...worksLights(S, top, bottom), ...HE.heartLights(S, top, bottom), ...finishLights(S, top, bottom)];
+  seeHazards(d, S, sx, sy, u, w0, top, bottom);
+  const more = [...worksLights(S, top, bottom), ...HE.heartLights(S, top, bottom), ...finishLights(S, top, bottom)];
   for (const p of more) {
     if (p.beam) { d.save(); d.translate(sx(p.x), sy(p.y)); d.rotate(-p.beam.ang); d.scale(0.42, 1); hole(0, p.beam.len * 0.5 * u, p.beam.len * 0.62 * u, p.a); d.restore(); }
     else hole(sx(p.x), sy(p.y), p.r * u, p.a * mix(0.75, 1));
@@ -958,7 +956,7 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
   d.globalCompositeOperation = 'source-over';
   if (early) for (const [x, y] of lamps) { const r = 15 * u, Y = y + 3 * u, gr = d.createRadialGradient(x, Y, 0, x, Y, r); gr.addColorStop(0, 'rgba(255,214,160,.8)'); gr.addColorStop(0.45, 'rgba(255,198,150,.5)'); gr.addColorStop(1, 'rgba(226,160,150,0)'); d.fillStyle = gr; d.fillRect(x - r, Y - r, 2 * r, 2 * r); }
   g.save(); g.globalAlpha = fade; if (early) g.globalCompositeOperation = 'multiply'; g.drawImage(shade, 0, 0, SW, SH, X0, 0, w, h); g.restore();
-  if (!lampOnly) nightGlints(g, S, sx, sy, u, w0, top, bottom, fade * Math.max(0.35, k));
+  nightGlints(g, S, sx, sy, u, w0, top, bottom, fade * Math.max(0.35, k));
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = fade;
   for (const p of more) if (p.glow) {
     const r = Math.max(2, p.r) * u, gr = g.createRadialGradient(sx(p.x), sy(p.y), 0, sx(p.x), sy(p.y), r), c = p.color || '255,220,160';
@@ -1067,8 +1065,8 @@ export function drawScene(g, view, S, o) {
 
   const dark = S.light === 'cycle' ? duskOf(S) : S.light === 'nightfall' ? Math.max(0, Math.min(1, (o.y / (S.finish || 1) - 0.2) / 0.5)) : S.light === 'night' ? 1 : S.light === 'dusk' ? 0.5 : 0;
   const lit = !dark ? null : (x, y) => {
-    let best = Math.max(0, 1 - Math.hypot(x - o.x, y - o.y - 10) / (S.sig === 'lamp' ? 38 : 32));
-    if (S.sig !== 'lamp') for (const q of S.gates) if (Math.abs(q.y - y) < 12) best = Math.max(best, 1 - Math.min(Math.hypot(q.x - q.w / 2 - x, q.y - 3 - y), Math.hypot(q.x + q.w / 2 - x, q.y - 3 - y)) / 11);
+    let best = Math.max(0, 1 - Math.hypot(x - o.x, y - o.y - 10) / 32);
+    for (const q of S.gates) if (Math.abs(q.y - y) < 12) best = Math.max(best, 1 - Math.min(Math.hypot(q.x - q.w / 2 - x, q.y - 3 - y), Math.hypot(q.x + q.w / 2 - x, q.y - 3 - y)) / 11);
     return 1 - dark + dark * best;
   };
   const like = S.mode === 'daily' && S.day ? likeOf(S.day) : 1;

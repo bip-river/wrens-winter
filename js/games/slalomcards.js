@@ -32,7 +32,7 @@ export const SHOTS = {
   cornice: { at: S => firstOf(S.cornices, c => c.y), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.4] },
   narrows: { mode: 'real', zoom: 1.5, after: 2 },
   kickers: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
-  lamp: { at: S => gateAt(S, 2), mode: 'real', zoom: 1, after: 2 },
+  moonless: { at: S => (S.world ? S.gates.filter(g => g.kind === 'closed')[4].y : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 270], brief: [-40, 170] },
   ridge: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 460], brief: [-60, 230] },
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
   summit: { mode: 'real', zoom: 1, after: 2 },

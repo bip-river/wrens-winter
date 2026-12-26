@@ -155,7 +155,7 @@ export const SIGS = {
   cornice: { name: 'The Cornice', how: 'A lip of snow over a drop. Fly off it wherever you cross, and land in deep powder. At dusk.' },
   narrows: { name: 'The Narrows', how: 'Tree chutes that close in as you go.' },
   kickers: { name: 'Big Air', how: 'A steam train runs under the hill, and its smoke holes throw you into the air. Tap to drop onto its roof. Ride the coaches, tap to leap each gap, and fly off over the engine.' },
-  lamp: { name: 'Moonless', how: 'Night with no lanterns. Only your lamp lights the gates.' },
+  moonless: { name: 'Moonless', how: 'A night with no moon. Turn early and your tracks light up, and the light runs on ahead of you. Turn late and it goes out until your next good turn, and a boulder may be waiting where you end up.' },
   ridge: { name: 'The Ridge', how: 'The narrow top of a mountain at sunrise. One side is night, and fast ice. The other is morning, and snow that holds you. Fly off the lip over a river of cloud, then keep to the very top: the longer you hold it, the faster you go.' },
   glacier: { name: 'The Glacier', how: 'Four deep cracks in the ice, and their bridges are giving way. Ski over, or go round between the ice towers. Every tower you pass close rings and stays lit, and so does every ramp. Light ten and evening comes.' },
   summit: { name: 'The Summit', how: 'Everything, leg by leg, as dusk turns to night.' },
@@ -168,7 +168,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 8, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 7, 24: 12, 25: 3, 26: 3, 27: 4, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 8, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 6, 23: 7, 24: 12, 25: 3, 26: 3, 27: 4, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -193,7 +193,7 @@ const SPECS = {
   18: { ...BLACK, t: 1.2, gates: 26, feat: ['cornice', 'moguls', 'flush', 'fork', 'crest', 'berm'], sig: 'cornice', light: 'dusk', mix: true },
   19: { ...DOUBLE, t: 1.15, gates: 24, feat: ['chute'], sig: 'narrows' },
   20: { ...DOUBLE, t: 1.19, gates: 24, feat: ['landing'], sig: 'kickers' },
-  21: { ...DOUBLE, t: 1.23, gates: 24, feat: ['single', 'tight', 'crest', 'berm'], sig: 'lamp', light: 'night', mix: true },
+  21: { ...DOUBLE, t: 1.23, gates: 24, feat: ['single', 'tight', 'crest', 'berm'], sig: 'moonless', mix: true },
   22: { ...DOUBLE, t: 1.27, gates: 24, feat: ['ridge'], sig: 'ridge' },
   23: { ...DOUBLE, t: 1.31, gates: 26, feat: ['ice'], sig: 'glacier' },
   24: { ...DOUBLE, t: 1.35, gates: 32, feat: Object.keys(FEATURES).filter(f => !['delay', 'bridge', 'camber', 'wall', 'flat', 'slush', 'pond', 'gust'].includes(f)), sig: 'summit', light: 'nightfall', mix: true, p: 0.85 },
@@ -259,7 +259,7 @@ export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.hal
 const SUMMIT = [['moguls', 'flush'], ['fork', 'chute'], ['crest', 'berm'], ['cornice', 'ice'], ['ridge', 'tight'], ['landing', 'single']];
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 26, 11: 19, 12: 16, 13: 26, 14: 30, 15: 24, 16: 26, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 31, 23: 42, 24: 33, 25: 21, 26: 22, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 26, 11: 19, 12: 16, 13: 26, 14: 30, 15: 24, 16: 26, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 56, 23: 42, 24: 33, 25: 21, 26: 22, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);
