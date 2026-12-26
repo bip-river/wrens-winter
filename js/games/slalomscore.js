@@ -12,7 +12,7 @@ import {
 import { follow, steer, step, total, under } from './slalomski.js';
 import { GREATS, heldRound, footAt } from './slalomrace.js';
 import { freed } from './slalombowl.js';
-import { HORSES, WALLS, apart, together } from './slalomwideopen.js';
+import { WALLS, leaped, unleaped } from './slalomwideopen.js';
 import { TURNS, kept, missed } from './slalomliftline.js';
 import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { buried } from './slalomgiants.js';
@@ -96,9 +96,9 @@ const FREE_LARCHES = {
   text: `Set ${LARCHES.free} larches free`, ok: S => !!S.world && freed(S) >= LARCHES.free,
   limits: { said: S => (S.world && freed(S) ? `You set ${freed(S)} free.` : 'Swing wide beside them.'), slips: () => [] },
 };
-const LEAP_TOGETHER = {
-  text: `Leap all three walls with all three horses`, ok: S => !!S.world && together(S) >= WALLS.length,
-  every: { tick: 'wall', count: S => [S.world ? together(S) : 0, WALLS.length], said: (n, of, S) => (n ? `You all leaped ${n} of ${of}.` : S && S.world && S.world.leapt.some(l => /leap|clean/.test(l)) ? `Swing closer by the fence, so all ${HORSES === 3 ? 'three' : HORSES} come.` : 'Tap as you come to a wall.'), slips: apart },
+const LEAP_WALLS = {
+  text: 'Leap all three walls', ok: S => !!S.world && leaped(S) >= WALLS.length,
+  every: { tick: 'wall', count: S => [S.world ? leaped(S) : 0, WALLS.length], said: (n, of) => (n ? `You leaped ${n} of ${of}.` : 'Tap as you come to a wall.'), slips: unleaped },
 };
 const FRESH_SNOW = {
   text: 'Ski all four turns on the fresh snow', ok: S => !!S.world && kept(S) >= TURNS,
@@ -151,7 +151,7 @@ const EVERY_BANK = {
     slips: S => missedBanks(S).map(p => ({ k: 'bank', x: p.x + p.side * p.rx * 0.45, y: p.y })) },
 };
 export const CHALLENGES = {
-  open: LEAP_TOGETHER,
+  open: LEAP_WALLS,
   birch: FREE_BIRCHES,
   rhythm: touchy('Every gate, no flag touched', (S, T) => !S.missed && !T.touch),
   lift: FRESH_SNOW,

@@ -29,7 +29,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
+import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -268,7 +268,7 @@ export default class Slalom {
     });
     this.getting = new Getting(this.wrap, { name: S => nameOf(S.mode, S.course, S.remix), draw: () => this.draw(0), courses: () => this.pickRun(),
       count: () => { if (setoffOn() && !this.startScr) this.settleAt = performance.now() / 1000; this.mist = false; if (!this.startScr) this.countIn(); } });
-    lookStored(PICTURED()).then(() => setTimeout(() => tidyPictures(PICTURED()), 8000));
+    lookStored(PICTURED()).then(() => { this.dayKnown(); setTimeout(() => tidyPictures(PICTURED()), 8000); });
     this.banner = tapToGo(this.wrap, () => this.go());
     goButton(this.banner.node);
     this.hud = makeHud(this.wrap);
@@ -424,7 +424,7 @@ export default class Slalom {
     this.retryHide();
     sharpSettle();
     this.S = this.mode === 'course' ? newCourse(this.course, this.remix && remixOpen(this.course)) : this.mode === 'daily' ? newDaily(dayOf()) : newRun('open', 0, randomSeed(), freeOn() ? { free: true, cap: freePace() } : { from: this.openFrom() });
-    if (this.mode === 'course') worldMeets(this.S, statsOf('course', this.course, this.S.remix));
+    if (this.mode === 'course') worldMeets(this.S, statsOf('course', this.course, this.S.remix), statsOf('course', this.course));
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
     countAhead(this.S);
     attachQuick(this.S);
@@ -446,6 +446,13 @@ export default class Slalom {
     warmMedals(this.S);
     if (this.S.mode === 'course' && nextCourse(this.S.course) != null) { warmMedals({ mode: 'course', course: nextCourse(this.S.course) }, 2e7); warmCollect(nextCourse(this.S.course)); }
     if (this.S.mode === 'course' && !this.S.remix && remixOpen(this.S.course)) warmMedals({ mode: 'course', course: this.S.course, remix: true }, 3e7);
+  }
+
+  dayKnown() {
+    const S = this.S;
+    if (this.dead || !this.startScr || !S || S.started || S.mode !== 'course' || S.practice || !worldLate(S, statsOf('course', this.course))) return;
+    this.titled = false; COUNT_IN.ran = false;
+    this.newRun();
   }
 
   build() {
@@ -1165,7 +1172,8 @@ export default class Slalom {
         const t = ghostTimeAt(this.ghost, e.mark);
         if (t != null) this.gap = { v: Math.round((S.time - t) * 10) / 10, at: S.time, vs: this.ghostVs, medal: !!this.ghostMedal };
       }
-      if (e.jump) this.trail.push({ gap: true, x: S.x, y: S.y });
+      if (e.off != null) while (this.trail.length && this.trail[this.trail.length - 1].y > e.off) this.trail.pop();
+      if (e.jump || e.off != null) this.trail.push({ gap: true, x: S.x, y: S.y });
       if (e.tricked && e.tricked.word) {
         if (TRICKS.names) this.hud.pin(e.tricked.word, 'good', { x: S.x, y: S.y }, 1.8);
         takeSound('ribbon', Math.min(8, e.tricked.n || 1), 0, false, true);

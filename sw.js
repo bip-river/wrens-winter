@@ -1,5 +1,5 @@
 
-const VERSION = '0.99.0';
+const VERSION = '0.100.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -85,6 +85,8 @@ const FILES = [
   'assets/sounds/sfx/count-spring-go.mp3',
   'assets/sounds/sfx/cowbell.mp3',
   'assets/sounds/sfx/crowd.mp3',
+  'assets/sounds/sfx/dogbark1.mp3',
+  'assets/sounds/sfx/dogbark2.mp3',
   'assets/sounds/sfx/edge.mp3',
   'assets/sounds/sfx/fall.mp3',
   'assets/sounds/sfx/feathers.mp3',
@@ -152,6 +154,9 @@ const FILES = [
   'assets/sounds/sfx/thud3.mp3',
   'assets/sounds/sfx/thwack.mp3',
   'assets/sounds/sfx/tick.mp3',
+  'assets/sounds/sfx/tinkle1.mp3',
+  'assets/sounds/sfx/tinkle2.mp3',
+  'assets/sounds/sfx/tinkle3.mp3',
   'assets/sounds/sfx/toot.mp3',
   'assets/sounds/sfx/torch.mp3',
   'assets/sounds/sfx/trainroll.mp3',
@@ -238,6 +243,7 @@ const FILES = [
   'js/games/slalomdecor.js',
   'js/games/slalomdeer.js',
   'js/games/slalomdepth.js',
+  'js/games/slalomdog.js',
   'js/games/slalomeagle.js',
   'js/games/slalomeagle3.js',
   'js/games/slalomedges.js',
@@ -280,6 +286,7 @@ const FILES = [
   'js/games/slalomhorseplain.js',
   'js/games/slalomhorses.js',
   'js/games/slalomhorseshow.js',
+  'js/games/slalomhorseways.js',
   'js/games/slalomimpact.js',
   'js/games/slalomkeep.js',
   'js/games/slalomkit.js',
@@ -350,6 +357,7 @@ const FILES = [
   'js/games/slalomski.js',
   'js/games/slalomskier.js',
   'js/games/slalomsnow.js',
+  'js/games/slalomsnowfall.js',
   'js/games/slalomsolid.js',
   'js/games/slalomsong.js',
   'js/games/slalomspray.js',
@@ -377,7 +385,13 @@ const FILES = [
   'js/games/slalomweek.js',
   'js/games/slalomwideopen.js',
   'js/games/slalomwideopenart.js',
+  'js/games/slalomwideopenclears.js',
+  'js/games/slalomwideopendawn.js',
+  'js/games/slalomwideopendays.js',
+  'js/games/slalomwideopenfrost.js',
   'js/games/slalomwideopenlay.js',
+  'js/games/slalomwideopenmoon.js',
+  'js/games/slalomwideopenmore.js',
   'js/games/slalomwild.js',
   'js/games/slalomwildart.js',
   'js/games/slalomwildlife.js',

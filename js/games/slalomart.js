@@ -1033,7 +1033,7 @@ export function flipWords(g) {
 }
 export function heldUp(S, x) {
   const ride = S.air > 0 && S.world ? WD.up(S) : 0, over = S.air > 0 ? roofFly(S) || ride : S.world ? WD.carried(S) : 0, held = S.world ? WD.stance(S) : null;
-  const near = (ride && !WD.carried(S)) || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, x, S.y));
+  const own = S.world ? WD.nearer(S) : null, near = own != null ? own : (ride && !WD.carried(S)) || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, x, S.y));
   return { over, near, held, tip: (held && held.tip) || 0, q: near ? 1 + 0.011 * near : 1 };
 }
 export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.tip) g.rotate(H.tip); if (H.near) g.scale(H.q, H.q); }

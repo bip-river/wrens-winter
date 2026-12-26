@@ -24,6 +24,8 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'song3', 'song2', 'song1', 'songgo', 'songgom', 'songend'];
 export const LATER = ['green', 'black', 'double', 'back', 'spring'].flatMap(r => ['3', '2', '1', 'go', 'end'].map(n => `count-${r}-${n}`));
 export const HORSES = ['neigh1', 'neigh2', 'snort1', 'snort2', 'hoof1', 'hoof2', 'hoof3'];
+export const DOGS = ['dogbark1', 'dogbark2'];
+export const FROST = ['tinkle1', 'tinkle2', 'tinkle3'];
 export const SNOWCAT = ['snowcat', 'toot'];
 export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
 export function setVary(o = {}) { Object.assign(VARY, o); }
@@ -39,7 +41,7 @@ export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, mis
   waves: 0.07, swash: 0.09, blow: 0.1, whale: 0.1, bark: 0.075, puffin: 0.055, wings: 0.09, breach: 0.14, fish: 0.08, ice: 0.08, bubbles: 0.08, gulls: 0.045,
   barkbrush: 0.07, barkscrape: 0.12, howl1: 0.075, howl2: 0.06, howl3: 0.085,
   whistle: 0.085, whistlelong: 0.085, chuff: 0.09, trainroll: 0.1, steamjet: 0.1,
-  marmot: 0.045, neigh1: 0.06, neigh2: 0.06, snort1: 0.09, snort2: 0.09, hoof1: 0.1, hoof2: 0.1, hoof3: 0.1,
+  marmot: 0.045, neigh1: 0.06, neigh2: 0.06, snort1: 0.09, snort2: 0.09, hoof1: 0.1, hoof2: 0.1, hoof3: 0.1, dogbark1: 0.07, dogbark2: 0.07, tinkle1: 0.04, tinkle2: 0.04, tinkle3: 0.04,
   snowcat: 0.075, toot: 0.05,
   song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
 export const EASE = { settle: { after: 4, over: 10, low: 0.55 }, top: 6500, most: 4, within: 0.25 };

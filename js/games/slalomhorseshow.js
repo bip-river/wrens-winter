@@ -10,20 +10,25 @@ export const COATS = [
   { coat: [0.245, 0.078, 0.025], low: [0.19, 0.058, 0.022], hair: [[0.22, 0.095, 0.035], [0.46, 0.24, 0.10]], socks: [0.19, 0.24, 0.26, 0.21], blaze: [0.036, 0.06, 0.95], nose: 0.35, big: 1.0 },
   { coat: [0.42, 0.24, 0.098], low: [0.38, 0.23, 0.11], hair: [[0.50, 0.40, 0.26], [0.74, 0.66, 0.50]], socks: [0, 0.15, 0.2, 0], blaze: [0.020, 0.10, 0.70], nose: 0.6, big: 0.95 },
 ];
+export const FOAL_COAT = { coat: [0.315, 0.128, 0.050], low: [0.40, 0.235, 0.135], hair: [[0.26, 0.13, 0.06], [0.52, 0.31, 0.16]], socks: [0, 0.13, 0.20, 0.17], blaze: [0.027, 0.06, 0.62], nose: 0.3, big: 1.0 };
+
+export const YOUNG_COAT = { coat: [0.225, 0.066, 0.022], low: [0.125, 0.036, 0.016], hair: [[0.13, 0.045, 0.020], [0.40, 0.19, 0.08]], socks: [0, 0.14, 0.22, 0.18], blaze: [0.027, 0.06, 0.62], nose: 0.5, big: 1.0 };
+export const coatAt = k => { const A = FOAL_COAT, B = YOUNG_COAT, m = (a, b) => (Array.isArray(a) ? a.map((v, i) => m(v, b[i])) : a + (b - a) * k); return Object.fromEntries(Object.keys(A).map(n => [n, m(A[n], B[n])])); };
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 `, SKIN = `uniform vec4 uB[96]; uniform vec4 uBox, uCast;
 mat3x4 bones(vec4 I, vec4 W){ mat3x4 m = mat3x4(0.); for (int i = 0; i < 4; i++) { int k = int(I[i] + .5) * 3; m[0] += uB[k] * W[i]; m[1] += uB[k + 1] * W[i]; m[2] += uB[k + 2] * W[i]; } return m; }
 vec4 seen(vec3 p){ float d = -(p.y + p.z) * .2; if (uCast.w > 0.) { p.xy += uCast.xy * max(0., p.z + uCast.z); p.z = 0.; d = 0.; } return vec4((p.x - uBox.x) / uBox.z * 2. - 1., 1. - (p.y * ${FLAT} - p.z - uBox.y) / uBox.w * 2., d, 1.); }
-`, LIGHT = `const vec3 SUN = normalize(vec3(${-SUN[0]}, ${-SUN[1]}, 1.)), SEE = vec3(0., .7071, .7071); uniform vec4 uCast; out vec4 o;
-vec3 light(vec3 n, float ao, float wrap){ float up = n.z * .5 + .5, k = clamp((dot(n, SUN) + wrap) / (1. + wrap), 0., 1.); return vec3(2.55, 2.18, 1.72) * k * mix(ao, 1., .25) + mix(vec3(.72, .78, .92), vec3(.50, .70, 1.12), up) * mix(ao * ao, ao, .5) * 1.02; }
+`, LIGHT = `const vec3 SUN = normalize(vec3(${-SUN[0]}, ${-SUN[1]}, 1.)), SEE = vec3(0., .7071, .7071); uniform vec4 uCast; uniform float uSoft; out vec4 o;
+vec3 light(vec3 n, float ao, float wrap){ float up = n.z * .5 + .5, k = clamp((dot(n, SUN) + wrap) / (1. + wrap), 0., 1.), g = clamp((dot(n, normalize(vec3(-.3, .1, 1.))) + .75) / 1.75, 0., 1.);
+  vec3 day = vec3(2.55, 2.18, 1.72) * k * mix(ao, 1., .25) + mix(vec3(.72, .78, .92), vec3(.50, .70, 1.12), up) * mix(ao * ao, ao, .5) * 1.02, cloud = (vec3(1.42, 1.44, 1.50) * g * g + vec3(.50, .51, .55)) * mix(ao * ao, ao, .4); return mix(day, cloud, uSoft); }
 vec4 done(vec3 c, float a){ c = c / (1. + max(c.r, max(c.g, c.b)) * .16); return vec4(sqrt(clamp(c, 0., 1.)) * a, a); }
 `;
 const COAT = `${HEAD}layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec4 aI; layout(location=4) in vec4 aW;
 ${SKIN}uniform float uStout; out vec3 vN, vB, vM; out vec4 vC;
 void main(){ mat3x4 m = bones(aI, aW); vec3 b = aP * 2., g = b * ${TALL}; float trunk = smoothstep(.5, .62, b.y) * smoothstep(.55, .3, abs(b.x)); g += aN * uStout * trunk; vN = normalize(vec4(aN, 0.) * m); vB = b; vM = aN; vC = aC; gl_Position = seen(vec4(g, 1.) * m); }`;
-const LIT = `${HEAD}in vec3 vN, vB, vM; in vec4 vC; uniform vec3 uCoat, uLow, uBlaze; uniform vec4 uSock; uniform float uNose, uDots; ${LIGHT}
+const LIT = `${HEAD}in vec3 vN, vB, vM; in vec4 vC; uniform vec3 uCoat, uLow, uBlaze; uniform vec4 uSock; uniform float uNose, uDots, uWhite; ${LIGHT}
 float h1(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y), mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
 void main(){
@@ -36,20 +41,21 @@ void main(){
   float muzzle = head * smoothstep(.74, .96, s + w1 * .06), nostril = head * smoothstep(.030, .014, length(vec3(q - vec2(.1935, -.222), (side - .043) * .8)));
   vec3 c = uCoat * (.74 + .42 * vC.r + .26 * w2 + .16 * w1) * mix(.62, 1.38, vC.a); c *= mix(1.14, .78, smoothstep(.55, .95, b.y)) ; c = mix(c, uLow, leg); c = mix(c, vec3(.030, .024, .024), muzzle * uNose * .85); c = mix(c, vec3(.66, .63, .58), max(white, bl)); c = mix(c, mix(vec3(.045, .036, .031), vec3(.17, .135, .10), white), hoof); c *= 1. - .85 * nostril;
   float inner = smoothstep(1.045, 1.075, b.y) * step(.7, b.x) * smoothstep(-.1, .6, dot(normalize(vM), normalize(vec3(.75, -.1, sign(b.z) * .25)))); c *= 1. - .55 * inner;
+  float fell = uWhite * smoothstep(.62, .92, n.z + w1 * .5 + w2 * .3) * smoothstep(.5, .66, b.y) * step(b.x, .74); c = mix(c, vec3(.74, .77, .82), fell);
   vec3 hv = normalize(SUN + SEE); float nz = clamp(dot(n, SEE), 0., 1.), gloss = pow(clamp(dot(n, hv), 0., 1.), 26.) * .20 + pow(clamp(dot(n, hv), 0., 1.), 7.) * .055, rim = pow(1. - nz, 3.) * clamp(dot(n, SUN) + .45, 0., 1.);
-  vec3 y = c * light(n, ao, .16) + vec3(1.5, 1.32, 1.05) * (gloss * smoothstep(-.05, .25, dot(n, SUN)) * (1. - .6 * white) + rim * .5 * ao * ao) * ao + vec3(.42, .60, .95) * pow(1. - nz, 4.) * .2 * ao * ao;
+  vec3 y = c * light(n, ao, .16) + vec3(1.5, 1.32, 1.05) * (gloss * smoothstep(-.05, .25, dot(n, SUN)) * (1. - .6 * white) + rim * .5 * ao * ao) * ao * (1. - .82 * uSoft) + vec3(.42, .60, .95) * pow(1. - nz, 4.) * .2 * ao * ao;
   if (vC.b > .5) { float up = clamp(dot(n, normalize(vec3(-.45, .1, .9))), 0., 1.); y = vec3(.018, .010, .008) + vec3(2.4) * pow(up, 40.) + vec3(.10, .15, .24) * pow(clamp(n.z, 0., 1.), 3.); }
   o = done(y, 1.); }`;
 const HAIR = `${HEAD}layout(location=0) in vec3 aP; layout(location=1) in vec3 aD; layout(location=2) in vec4 aL; layout(location=3) in vec4 aI; layout(location=4) in vec4 aW; layout(location=5) in vec2 aR;
-${SKIN}uniform vec3 uLag[32], uBack; uniform float uTime, uWind, uThick; out vec3 vT; out vec4 vH; out float vO;
-void main(){ mat3x4 m = bones(aI, aW); vec3 R = vec4(aP, 1.) * m, D = vec4(aD.xy, aD.z * (1. - .55 * uWind), 0.) * m, g = vec3(0.); for (int i = 0; i < 4; i++) g += uLag[int(aI[i] + .5)] * aW[i]; float t = aL.y, L = aL.x, r = aR.x, wave = sin(uTime * (9. + 5. * r) + r * 40. - t * 3.5) * uWind; vec3 T = D;
-  if (L > 0.) { vec3 f = vec3(0., 0., -1.) + g * 1.5 + uBack * uWind * (1.5 + .5 * r) + vec3(0., 0., 1.) * wave * .35 + D * .22; float l = length(f); f *= min(1., 1.25 / l); R += L * (D * (t - .42 * t * t) + f * t * t * .74); T = D * (1. - .84 * t) + f * t * 1.48; }
+${SKIN}uniform vec3 uLag[32], uBack; uniform float uTime, uWind, uThick, uShort; out vec3 vT; out vec4 vH; out float vO;
+void main(){ mat3x4 m = bones(aI, aW); vec3 R = vec4(aP, 1.) * m, D = vec4(aD.xy, aD.z * (1. - .55 * uWind), 0.) * m, g = vec3(0.); for (int i = 0; i < 4; i++) g += uLag[int(aI[i] + .5)] * aW[i]; float t = aL.y, L = aL.x * (1. - .62 * uShort), r = aR.x, wave = sin(uTime * (9. + 5. * r) + r * 40. - t * 3.5) * uWind; vec3 T = D;
+  if (L > 0.) { vec3 f = vec3(0., 0., -1. + 1.1 * uShort) + g * 1.5 + uBack * uWind * (1.5 + .5 * r) + vec3(0., 0., 1.) * wave * .35 + D * .22; float l = length(f); f *= min(1., 1.25 / l); R += L * (D * (t - .42 * t * t) + f * t * t * .74); T = D * (1. - .84 * t) + f * t * 1.48; }
   else R += (g * .22 + uBack * wave * .05 + vec3(1., 0., 0.) * wave * .035) * t * t;
   T = normalize(T + vec3(1e-4)); vec3 w = normalize(cross(T, vec3(0., .7071, .7071)) + vec3(1e-4)); R += w * aL.z * uThick; vT = T; vH = vec4(t, sign(aL.z), r, aR.y); vO = aL.w; gl_Position = seen(R); if (uCast.w <= 0.) gl_Position.z -= .004; }`;
 const LOCK = `${HEAD}in vec3 vT; in vec4 vH; in float vO; uniform vec3 uRoot, uTip; ${LIGHT}
 void main(){ float t = vH.x, v = vH.y, r = vH.z, s = sin(v * 5. + r * 50.) * .5 + sin(v * 11. + r * 90.) * .3; float a = clamp((1. - abs(v) * mix(.75, 1.25, t) - smoothstep(.72, 1., t + s * .12) * .9) * 4. + .2, 0., 1.); if (a < .12) discard; if (uCast.w > 0.) { o = vec4(1.); return; }
   vec3 T = normalize(vT); float l = dot(T, SUN), d = sqrt(max(0., 1. - l * l)), hl = dot(T, normalize(SUN + SEE)), sp = pow(sqrt(max(0., 1. - hl * hl)), 40.); vec3 c = mix(uRoot, uTip, clamp(t * .75 + (r - .5) * .5 + s * .10, 0., 1.));
-  float ao = mix(.45, 1., smoothstep(0., .35, t)) * vO; o = done(c * (.82 + .30 * s) * (vec3(2.3, 1.98, 1.56) * (.25 + .75 * d * d) * (.45 + .55 * vO) + vec3(.62, .74, 1.02)) * ao + vec3(1.4, 1.25, 1.) * sp * .16 * ao, a); }`;
+  float ao = mix(.45, 1., smoothstep(0., .35, t)) * vO; vec3 day = vec3(2.3, 1.98, 1.56) * (.25 + .75 * d * d) * (.45 + .55 * vO) + vec3(.62, .74, 1.02), cloud = vec3(1.5, 1.52, 1.58) * (.6 + .4 * d); o = done(c * (.82 + .30 * s) * mix(day, cloud, uSoft) * ao + vec3(1.4, 1.25, 1.) * sp * .16 * ao * (1. - .8 * uSoft), a); }`;
 
 const h1 = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a + (b - a) * t;
 function locks() {
@@ -87,7 +93,7 @@ export function openHorses(buf) {
   gl.bindVertexArray(body); put(A.p); on(0, 3, gl.SHORT, true); put(A.n); on(1, 3, gl.BYTE, true); put(A.c); on(2, 4, gl.UNSIGNED_BYTE, true); put(A.i); on(3, 4, gl.UNSIGNED_BYTE, false); put(A.w); on(4, 4, gl.UNSIGNED_BYTE, true); put(A.t, gl.ELEMENT_ARRAY_BUFFER);
   const L = locks(); gl.bindVertexArray(mane); put(L.V); let o = 0; for (const [i, n] of [[0, 3], [1, 3], [2, 4], [3, 4], [4, 4], [5, 2]]) { on(i, n, gl.FLOAT, false, 80, o); o += n * 4; } put(L.T, gl.ELEMENT_ARRAY_BUFFER);
   return { canvas, gl, lost: () => gl.isContextLost(),
-    draw(herd, u, time) {
+    draw(herd, u, time, soft = 0) {
       const cells = [], lay = (list, W) => { let x = AIR, y = AIR, row = 0; for (const c of list) { if (x + c.w + AIR > W) { x = AIR; y += row + AIR; row = 0; } c.x = x; c.y = y; x += c.w + AIR; row = Math.max(row, c.h); } return y + row + AIR; };
       for (const w of herd) {
         const N = w.body.now, p = u * w.k * SHOW.fine, up = w.z || 0, low = p * 0.5; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, gx0 = 9, gx1 = -9, gy0 = 9, gy1 = -9;
@@ -96,11 +102,11 @@ export function openHorses(buf) {
       }
       const W = Math.min(2048, Math.max(canvas.width, 512, ...cells.map(c => c.w + 2 * AIR))), H = lay(cells, W); if (canvas.width < W || canvas.height < H) { canvas.width = W; canvas.height = Math.max(canvas.height, Math.min(2048, H + 40)); }
       gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
-      const set = ([p, U], w, c, cast) => { gl.useProgram(p); gl.uniform4fv(U('uB'), w.body.M); gl.uniform4f(U('uBox'), ...c.box); gl.uniform4f(U('uCast'), ...SUN, w.z || 0, cast); gl.viewport(c.x, canvas.height - c.y - c.h, c.w, c.h); };
+      const set = ([p, U], w, c, cast) => { gl.useProgram(p); gl.uniform4fv(U('uB'), w.body.M); gl.uniform4f(U('uBox'), ...c.box); gl.uniform4f(U('uCast'), ...SUN, w.z || 0, cast); gl.uniform1f(U('uSoft'), w.soft ?? soft); gl.viewport(c.x, canvas.height - c.y - c.h, c.w, c.h); };
       herd.forEach((w, i) => {
         const K = w.coat, p = u * w.k * SHOW.fine; for (const cast of [1, 0]) {
-          const c = cells[i * 2 + cast]; if (!cast) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); set(coat, w, c, cast); let U = coat[1]; gl.uniform1f(U('uStout'), w.stout || 0); gl.uniform3f(U('uCoat'), ...K.coat); gl.uniform3f(U('uLow'), ...K.low); gl.uniform4f(U('uSock'), ...K.socks); gl.uniform3f(U('uBlaze'), ...K.blaze); gl.uniform1f(U('uNose'), K.nose); gl.uniform1f(U('uDots'), p); gl.bindVertexArray(body); gl.drawElements(gl.TRIANGLES, A.nt * 3, gl.UNSIGNED_SHORT, 0);
-          set(hair, w, c, cast); U = hair[1]; gl.uniform3fv(U('uLag'), w.body.lag); const a = w.body.a, v = w.body.v; gl.uniform3f(U('uBack'), -Math.sin(a), -Math.cos(a), 0.12); gl.uniform1f(U('uTime'), time); gl.uniform1f(U('uWind'), Math.min(1, 0.05 + v / 10)); gl.uniform1f(U('uThick'), Math.max(1, 1.5 / (0.02 * p) * 0.55)); gl.uniform3f(U('uRoot'), ...K.hair[0]); gl.uniform3f(U('uTip'), ...K.hair[1]); gl.bindVertexArray(mane); gl.drawElements(gl.TRIANGLES, L.T.length, gl.UNSIGNED_SHORT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+          const c = cells[i * 2 + cast]; if (!cast) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); set(coat, w, c, cast); let U = coat[1]; gl.uniform1f(U('uStout'), w.stout || 0); gl.uniform3f(U('uCoat'), ...K.coat); gl.uniform3f(U('uLow'), ...K.low); gl.uniform4f(U('uSock'), ...K.socks); gl.uniform3f(U('uBlaze'), ...K.blaze); gl.uniform1f(U('uNose'), K.nose); gl.uniform1f(U('uDots'), p); gl.uniform1f(U('uWhite'), w.white || 0); gl.bindVertexArray(body); gl.drawElements(gl.TRIANGLES, A.nt * 3, gl.UNSIGNED_SHORT, 0);
+          set(hair, w, c, cast); U = hair[1]; gl.uniform3fv(U('uLag'), w.body.lag); const a = w.body.a, v = w.body.v; gl.uniform3f(U('uBack'), -Math.sin(a), -Math.cos(a), 0.12); gl.uniform1f(U('uTime'), time); gl.uniform1f(U('uWind'), Math.min(1, 0.05 + v / 10)); gl.uniform1f(U('uShort'), w.body.built.short); gl.uniform1f(U('uThick'), Math.max(1, 1.5 / (0.02 * p) * 0.55)); gl.uniform3f(U('uRoot'), ...K.hair[0]); gl.uniform3f(U('uTip'), ...K.hair[1]); gl.bindVertexArray(mane); gl.drawElements(gl.TRIANGLES, L.T.length, gl.UNSIGNED_SHORT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         } });
       return herd.map((w, i) => { const [a, b] = cells.slice(i * 2, i * 2 + 2); return { it: [a.x, a.y, a.w, a.h], box: a.box, dark: [b.x, b.y, b.w, b.h], floor: b.box }; });
     } };

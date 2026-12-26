@@ -135,7 +135,7 @@ export const FEATURES = {
   bridge: { name: 'snow bridges', how: 'A creek crosses the hill. Cross it on a snow bridge: the narrow one is on the line, a wider one is off to the side. Miss and you drop into the creek.' },
 };
 export const SIGS = {
-  open: { name: 'Wide Open', how: 'Three horses come to run with you. Swing by close to them, keep your turns round so they stay, and tap to leap the old walls together.' },
+  open: { name: 'Wide Open', how: 'Wide, easy turns down an old meadow, where wild horses live. Tap to leap its stone walls.' },
   birch: { name: 'Birch Glade', how: 'Birches bent double under the snow. Pass close to the flags, through their gold leaves, and they spring up and flick you on. Tap to jump up on the fallen one, and ride it to its tip.' },
   rhythm: { name: 'Metronome', how: 'A steady left, right, then the same swing up the walls of a halfpipe. Fly off each side.' },
   lift: { name: 'Lift Line', how: 'Under the ski lift at sunset, then up a ramp onto the roof of the halfway hut, along it and off its end, over everyone on the deck. Then catch up with the snowcat: the snow behind it is new, and fast.' },

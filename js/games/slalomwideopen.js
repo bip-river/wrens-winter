@@ -9,10 +9,27 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
 
 export const HORSES = 3, WALLS = G.walls;
-export const MEET = { fence: 12, near: [28, 15], hear: 150, go: 74, from: -10, last: G.walls[0].y - 46, apart: 0.4 };
-export const KEEP = { stray: 1.1, back: 1.5, pull: 0.014 };
-export const LEAP = { at: 13, tap: { early: 0.95, late: 0.26 }, off: 6, air: [0.84, 0.84, 1.3], arc: [6, 6, 11], clean: 0.17, kick: [3, 7], sling: [0.1, 0.24] };
-export const CLIP = { keep: 0.78, air: 0.36 }, WAY = 0.94;
+export const MEET = { hear: 156, from: -10, last: G.walls[0].y - 46, apart: 0.4 };
+export const KEEP = { stray: 1.1, back: 1.5 };
+const QUICK = 0.032;
+export const LEAP = { at: 13, tap: { early: 0.95, late: 0.26 }, off: 6, air: [0.84, 0.84, 1.3], arc: [7.5, 7.5, 12.5], clean: 0.17, kick: [3, 7], sling: [0.1, 0.24], shows: 0.6 };
+export const CLIP = { keep: 0.52, air: 0.46, reel: 1.1, throws: [0, 0, 1], down: [0.66, 0.95, 19] };
+export const WAY = 0.94;
+
+export const KNOWS = { comes: [[8, 8], [0, 0, 0, 4], [5, 8, 11, 14]], far: [88, 76, 62, 38, 15], shy: 48, go: [124, 74], beside: [742, 590] };
+export const LEAVES = 0, LOOKS = 1, KEEPS = 2, VISITS = 3, RUNS = 4;
+export const stageOf = (i, n) => KNOWS.comes[i].filter(q => n >= q).length;
+const partOf = (i, n) => { const C = KNOWS.comes[i], s = stageOf(i, n), a = s ? C[s - 1] : 0; return C[s] == null ? Math.min(1, (n - a) / 10) : (n - a) / (C[s] - a); };
+export const farOf = (i, n) => { const s = stageOf(i, n), F = KNOWS.far; return i ? lerp(F[s], F[s + 1] ?? F[s], partOf(i, n)) : lerp(F[s], s ? KNOWS.shy : F[1], partOf(i, n)); };
+export const goOf = n => lerp(...KNOWS.go, clamp(n / KNOWS.comes[1][3], 0, 1));
+export const inAt = (i, n) => KNOWS.beside[partOf(i, n) < 0.5 ? 0 : 1];
+
+export const DAYS = { first: 2, every: 2, kinds: ['clears', 'asleep', 'foal', 'frost', 'dog', 'moon', 'foal', 'clears', 'asleep', 'foal', 'dog', 'frost', 'foal', 'moon', 'dog'], again: ['clears', 'asleep', 'foal', 'frost', 'dog', 'moon'] };
+export function dayOf(n) {
+  const { first, every, kinds: K, again: A } = DAYS, j = (n - first) / every; if (j < 0 || j % 1) return null;
+  const kind = j < K.length ? K[j] : A[(j - K.length) % A.length]; return { kind, age: kind === 'foal' ? Math.min(3, K.slice(0, j).filter(k => k === 'foal').length) : 0 };
+}
+export const setRun = (W, n, d = null, luck = 0) => Object.assign(W, { runs: n, day: d ? d.kind : undefined, age: d ? d.age || 0 : 0, luck });
 
 export function driftAt(x, y) {
   for (const w of WALLS) if (y < w.y && y > w.y - w.up) return w.d * ((y - w.y + w.up) / w.up) ** 1.6 * ss((x - w.a + 12) / 14) * ss((w.b - x) / 13);
@@ -22,7 +39,7 @@ const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
-  S.world = { kind: 'open', ev: [], met: 0, by: [0, 0, 0], since: [0, 0, 0], n: 0, most: 0, g: 0, i: 0, tap: null, up: 0, eye: 0, eyeV: 0, hop: null, leapt: [], top: 1, last: WALLS[2].y };
+  S.world = { kind: 'open', ev: [], runs: 0, met: 0, by: [0, 0, 0], since: [0, 0, 0], n: 0, most: 0, g: 0, i: 0, tap: null, up: 0, eye: 0, eyeV: 0, hop: null, leapt: [], top: 1, last: WALLS[2].y };
   nextWall(S.world);
   const put = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('first', 'First turns'); G.in.forEach(put);
@@ -42,59 +59,69 @@ export const flown = (S, y) => WALLS.some((w, i) => y > w.y - 8 && y < w.y + [44
 export const keepsThumb = S => !!S.world.hop;
 export const WAIT = 4200;
 export const spot = S => S.gates.filter(g => g.y < WALLS[2].y - 60).at(-1).y + 1;
-export function afresh(S) { const W = S.world, on = S.y > G.meet[1][2]; Object.assign(W, { i: WALLS.filter(w => w.y < S.y + 4).length, met: S.y > G.herd[0][1] - MEET.go ? -99 : 0, by: on ? [1, 1, 1] : [0, 0, 0], since: [-99, -99, -99], n: on ? HORSES : 0, g: S.next || 0, hop: null, up: 0, eye: 0, eyeV: 0 }); nextWall(W); }
+export function afresh(S) { const W = S.world, by = [0, 1, 2].map(i => (S.y > G.meet[1][2] && here(W, i, S.y) ? 1 : 0)); Object.assign(W, { i: WALLS.filter(w => w.y < S.y + 4).length, met: S.y > G.herd[0][1] - goOf(W.runs) ? -99 : 0, by, since: by.map(b => (b ? -99 : 0)), n: by.reduce((a, b) => a + b), g: S.next || 0, hop: null, over: null, up: 0, eye: 0, eyeV: 0 }); nextWall(W); }
 export function words(S, g) {
   const W = S.world, y = S.y, w = WALLS[W.i];
-  if (y < G.meet[0][2] && g.y >= G.meet[0][2]) return ['Horses, by the fence. The nearer you swing past them, the more of them come with you.', { x: G.herd[0][0], y: G.herd[0][1] }];
-  if (w && w.y > y && (g.y > w.y || y > w.y - 110)) return [W.i === 2 ? 'The highest wall. Tap as you come to it and you all leap together. Or go round, through the gateway.' : 'An old wall. Tap as you come to it and you leap with the horses. Or go round, through the gateway.', { x: 49, y: w.y }];
-  if (y > WALLS[1].y && y < WALLS[2].y) return ['Big, round turns keep the horses beside you. A skid startles them.', { x: g.x, y: g.y }];
+  if (w && w.y > y && (g.y > w.y || y > w.y - 110)) return [W.i === 2 ? 'The highest wall, too high to scramble over. Tap as you come to it and you leap it. Or go round, through the gateway.' : 'An old wall. Tap as you come to it and you leap it. Or go round, through the gateway.', { x: 49, y: w.y }];
+  if (y > WALLS[1].y && y < WALLS[2].y) return ['Big, round turns, right across the hill and back.', { x: g.x, y: g.y }];
   if (y > WALLS[2].y) return ['Deep, soft snow, and nothing in it to trip on. Swing wide and easy.', { x: g.x, y: g.y }];
   return null;
 }
-export const together = S => S.world.ev.filter(e => e[1] === 'leap' && e[6] === HORSES).length;
-export const apart = S => (S.world ? WALLS.filter((w, i) => w.y < S.y - 4 && !S.world.ev.some(e => e[1] === 'leap' && e[2] === i && e[6] === HORSES)).map(w => ({ k: 'wall', x: 49, y: w.y })) : []);
-export const tally = (S, most = 0) => { const n = S.world.n; return { label: 'Horses beside you', n, text: `${n} of ${HORSES}`, best: most > n ? 'best ' + most : most === n && most ? 'your best' : most ? 'new best' : '' }; };
+const leapt = (W, i) => W.leapt[i] === 'leap' || W.leapt[i] === 'clean';
+export const leaped = S => WALLS.filter((w, i) => leapt(S.world, i)).length;
+export const unleaped = S => (S.world ? WALLS.filter((w, i) => w.y < S.y - 4 && !leapt(S.world, i)).map(w => ({ k: 'wall', x: 49, y: w.y })) : []);
 
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);
 const shove = (S, m) => { S.x = clamp(S.x + m, 4, 96); S.tx = clamp(S.tx + m, 4, 96); S.carry = (S.carry || 0) + m; };
 const comes = (S, W, i) => { W.by[i] = 1; W.since[i] = S.time; W.n++; W.most = Math.max(W.most, W.n); say(W, S, 'comes', i, W.n); };
 const strays = (S, W, why) => { const i = [2, 1, 0].find(k => W.by[k] && S.time - W.since[k] > KEEP.stray); if (i == null || S.time - (W.shied || -9) < KEEP.stray) return; W.by[i] = 0; W.since[i] = S.time; W.shied = S.time; W.n--; say(W, S, 'strays', i, W.n, why); };
 
-export function step(S, dt, ev = []) {
+export function step(S, dt, ev = [], down = null) {
   const W = S.world; if (!S.started) return;
   if (S.ended) return;
   company(S, W);
-  if (S.down > 0) { if (!W.fell) { W.fell = 1; W.hop = null; strays(S, W, 'fall'); } W.up = driftAt(S.x, S.y); if (WALLS[W.i] && S.y > WALLS[W.i].y) { W.i++; nextWall(W); } }
-  else { W.fell = 0; if (W.hop) fly(S, W); else walls(S, W, dt, ev); houses(S, dt); rails(S, dt); }
-  { const w = 12; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
+  if (S.down > 0) { if (!W.fell) { W.fell = 1; W.hop = null; strays(S, W, 'fall'); } over(S, W); if (WALLS[W.i] && S.y > WALLS[W.i].y) { W.i++; nextWall(W); } }
+  else { W.fell = 0; if (W.hop) fly(S, W); else walls(S, W, dt, ev, down); houses(S, dt); rails(S, dt); }
+  { const w = 12, h = W.hop || W.over, up = W.up - (h && h.now || 0) * LEAP.shows; W.eyeV += (w * w * (up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
   const last = WALLS[W.i - 1], way = last && S.y < last.y + 12 && W.leapt[W.i - 1] === 'way' ? WAY : 1;
-  W.top += clamp((1 + KEEP.pull * W.n) * way - W.top, -0.4 * dt, 0.3 * dt);
+  W.top += clamp((S.y > G.herd[0][1] ? 1 + QUICK : 1) * way - W.top, -0.4 * dt, 0.3 * dt);
 }
+const here = (W, i, y) => { const s = stageOf(i, W.runs); return s === RUNS || (s === VISITS && y > inAt(i, W.runs)); };
 function company(S, W) {
   const h = G.herd[0]; if (S.y < h[1] - MEET.hear) { W.g = S.next || 0; return; }
   if (!W.heard) { W.heard = S.time; say(W, S, 'hear'); }
-  if (!W.met && S.y > h[1] - MEET.go) { W.met = S.time; say(W, S, 'off'); }
-  if (S.y > h[1] + MEET.from && S.y < MEET.last && W.n < HORSES && !(S.down > 0) && S.time - Math.max(...W.since) > MEET.apart) {
-    W.close = Math.min(W.close ?? 99, S.x); const d = W.close - MEET.fence; if (!W.n) comes(S, W, 0); else if (d < MEET.near[W.n - 1]) comes(S, W, W.by.indexOf(0));
+  if (!W.met && S.y > h[1] - goOf(W.runs)) { W.met = S.time; say(W, S, 'off'); }
+  if (S.y > h[1] + MEET.from && !(S.down > 0) && S.time - Math.max(...W.since) > MEET.apart) {
+    const i = [1, 2].find(i => !W.by[i] && !W.since[i] && here(W, i, S.y) && (S.y < MEET.last || stageOf(i, W.runs) === VISITS)); if (i) comes(S, W, i);
   }
   if (S.y > G.meet[1][2] && S.pivotAt > S.time - 0.02 && !(S.air > 0)) { W.skid = S.next; strays(S, W, 'skid'); }
   for (; W.g < (S.next || 0); W.g++) {
     const g = S.gates[W.g]; if (!g || g.y < WALLS[0].y) continue;
-    if (g.state === 2) strays(S, W, 'gate'); else if (W.skid !== W.g && W.n < HORSES) { const i = W.by.findIndex((b, k) => !b && S.time - W.since[k] > KEEP.back); if (i >= 0) comes(S, W, i); }
+    if (g.state === 2) strays(S, W, 'gate'); else if (W.skid !== W.g) { const i = [1, 2].find(k => !W.by[k] && W.since[k] && here(W, k, S.y) && S.time - W.since[k] > KEEP.back); if (i) comes(S, W, i); }
   }
 }
 const onWall = (w, x) => x < w.b - 4;
-function walls(S, W, dt, ev) {
+function walls(S, W, dt, ev, down) {
   W.up = driftAt(S.x, S.y); const w = WALLS[W.i], q = W.tap; if (!w || S.y < w.y - 70) return;
   const d = S.y - w.y; if (d > -34 && d < 1.5) { const [g0, g1] = w.gap, k = ss((d + 34) / 26); if (S.x > w.b - 8 && S.x < g0 + 2.5) shove(S, k * Math.min(g0 + 2.5 - S.x, 60 * dt)); else if (S.x > g1 - 2.5) shove(S, -k * Math.min(S.x - g1 + 2.5, 60 * dt)); }
   if (q.t != null && !W.set) { W.set = S.time; say(W, S, 'set'); }
-  if (q.t != null && S.y >= w.y - LEAP.off && S.y < w.y + 6 && onWall(w, S.x)) return leap(S, W, w, ev);
-  if (S.y < w.y) return;
+  if (q.t != null && S.y >= w.y - LEAP.off && onWall(w, S.x)) return leap(S, W, w, ev);
+  if (S.y < w.y - 1) return;
   W.set = 0;
   if (!onWall(w, S.x)) { W.leapt[W.i] = 'way'; tapSettled(S); say(W, S, 'way', W.i); W.i++; nextWall(W); return; }
-  if (S.y < w.y + 1.5 && q.t == null && S.hand) return;
-  W.leapt[W.i] = 'clip'; tapSettled(S); W.i++; nextWall(W); W.hop = { T: CLIP.air, h0: Math.max(W.up, w.d * 0.9), arc: 0.6, clip: 1 }; S.speed *= CLIP.keep; S.sling = 0; S.flow = 0; S.stumble = { at: S.time, side: Math.sign(S.vx) || 1 };
-  S.air = CLIP.air; S.flight = { air: S.air, zone: null }; ev.push({ wobble: true, scrape: true }); say(W, S, 'clip', W.i - 1, r1(S.x), r1(w.y));
+  trips(S, W, w, ev, down);
+}
+function trips(S, W, w, ev, down) {
+  const i = W.i, side = Math.sign(S.vx) || (i % 2 ? -1 : 1), h0 = Math.max(W.up, w.d * 0.9); W.leapt[i] = 'clip'; tapSettled(S); W.i++; nextWall(W); S.sling = 0; S.flow = 0;
+  if (CLIP.throws[i] && down) {
+    const [t, up, far] = CLIP.down; say(W, S, 'clip', i, r1(S.x), r1(w.y), 1); W.over = { t: S.time, T: 0.44, h0, arc: 3.2 };
+    const L = S.grooves || (S.grooves = []), n = L.length; down(S, 'wall', null, null, { how: 'tumble', spin: side, slide: 1, up: 1, dx: 0, gear: [{ what: 'pole', at: 0.3, off: 3.4 * side, a: 0.7 }, { what: 'ski', at: 0.45, off: -3, a: 2.2 }], hit: { how: 'tumble' } });
+    Object.assign(S.fall, { side, dist: far, t, up, dx: clamp(S.fall.vx / 90, -0.35, 0.35), hard: true }); S.down = t + up; S.rise = clamp(S.x + S.fall.dx * far, 6, w.b - 6); L.length = n;
+    L.push({ x0: S.x + S.fall.dx * 9, y0: S.y + 9, x1: S.x + S.fall.dx * far, y1: S.y + far, how: 'tumble' });
+    ev.push({ fall: { kind: 'wall', x: S.x, y: S.y }, off: w.y - 3 }); return;
+  }
+  W.hop = { T: CLIP.air, h0, arc: 1.6, clip: 1, side }; S.speed *= CLIP.keep; S.stumble = { at: S.time, side };
+  S.air = CLIP.air; S.flight = { air: S.air, zone: null }; ev.push({ wobble: true, scrape: true, off: w.y - 3 }); say(W, S, 'clip', i, r1(S.x), r1(w.y), 0);
 }
 function leap(S, W, w, ev) {
   const i = W.i, off = S.hand ? Math.abs(W.tap.t) : S.tight ? 0 : 0.12, clean = off <= LEAP.clean, k = clean ? 1 : clamp(1.35 - off, 0.4, 0.8); tapSettled(S);
@@ -105,8 +132,14 @@ function leap(S, W, w, ev) {
 }
 function fly(S, W) {
   const h = W.hop, p = clamp(1 - S.air / h.T, 0, 1);
-  if (S.air > 0) { W.up = h.h0 * (1 - p * p) + h.arc * Math.sin(Math.PI * p); return; }
-  W.hop = null; W.up = driftAt(S.x, S.y); say(W, S, 'land', r1(S.x), r1(S.y), h.clip ? -1 : h.i, W.n);
+  if (S.air > 0) { h.now = h.arc * Math.sin(Math.PI * p); W.up = h.h0 * (1 - p * p) + h.now; return; }
+  W.hop = null; W.up = driftAt(S.x, S.y); W.landed = S.time; W.hard = h.clip ? 0.5 : h.i === 2 ? 1 : 0.8;
+  if (h.clip) S.wob = { at: S.time, dur: CLIP.reel, amp: 0.95, side: h.side, style: h.side > 0 ? 'hand' : 'ski', what: 'wall' };
+  say(W, S, 'land', r1(S.x), r1(S.y), h.clip ? -1 : h.i, W.n);
+}
+function over(S, W) {
+  const o = W.over, p = o ? (S.time - o.t) / o.T : 1;
+  if (p < 1) { o.now = o.arc * Math.sin(Math.PI * p); W.up = o.h0 * (1 - p * p) + o.now; } else { W.up = driftAt(S.x, S.y); if (o) { W.over = null; say(W, S, 'land', r1(S.x), r1(S.y), -2, W.n); } }
 }
 const RAILS = [[1, 7, G.fence.y0, G.fence.y1 + 26], [-1, 95, 714, 1140], [-1, 91.5, 1262, 1500]];
 function rails(S, dt) {
