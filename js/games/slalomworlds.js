@@ -36,9 +36,11 @@ import * as burn from './slalomburn.js';
 import * as burnArt from './slalomburnart.js';
 import * as moonless from './slalommoonless.js';
 import * as moonlessArt from './slalommoonlessart.js';
+import * as cliff from './slalomcliff.js';
+import * as cliffArt from './slalomcliffart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, moonless: { ...moonless, ...moonlessArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, moonless: { ...moonless, ...moonlessArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -57,6 +59,7 @@ export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
 export const worldHoles = S => !!of(S).hole;
 export const unseen = (S, gate) => !!(S.world && of(S).unseen && of(S).unseen(S, gate));
+export const within = (S, x, y) => (S.world && of(S).within ? of(S).within(S, x, y) : x), walled = S => !!S.world && !!of(S).within;
 export const scuffs = (g, S, sx, sy, u, top, bottom) => !!(S.world && of(S).scuffs && of(S).scuffs(g, S, sx, sy, u, top, bottom));
 export const worldTape = S => (S.world && of(S).tape ? of(S).tape(S) : null);
 export const worldBeside = (S, G, p) => (S && S.world && of(S).beside ? of(S).beside(S, G, p) : null);
@@ -109,7 +112,7 @@ export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : 
 export const muffled = S => !!S.world && !!of(S).muffled && of(S).muffled(S);
 export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S.world && !!of(S).ownWind, housed = S => !!S.world && !!of(S).housed, crowd = S => (S.world && of(S).crowd ? of(S).crowd(S) : 0);
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
-export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null), nearer = part('nearer', null), wall = part('wall', null);
+export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = part('carried'), stance = part('stance', null), nearer = part('nearer', null), wall = part('wall', null), knees = part('knees', null);
 export const deep = part('deep');
 export const crumbs = part('crumbs', '255,255,255');
 export const green = part('green', false);
@@ -119,6 +122,7 @@ export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);
 export const dress = (g, u, S) => { const f = of(S).dress; if (f) f(g, u, S); };
 export const shown = (g, u, S, draw, st) => { const f = S.world && of(S).shown; if (f) f(g, u, S, draw, st); else draw(g); };
+export const below = (g, S, o, y, sx, sy, draw) => { const f = S.world && of(S).below; if (f) f(g, S, o, y, sx, sy, draw); else draw(); };
 export const dimmed = (g, S, box, draw, sx, sy, u) => { const f = S.world && of(S).dimmed; if (f) f(g, S, box, draw, sx, sy, u); else draw(g); };
 export const torch = part('torch'), bar = part('bar', null), haze = part('haze', null);
 export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);

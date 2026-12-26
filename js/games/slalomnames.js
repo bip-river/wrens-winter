@@ -57,7 +57,7 @@ const ACTS = {
   delay: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.4), a = (1 - k) * Math.PI * 0.9; return { dx: -Math.sin(a) * W * 0.6, dy: -(1 - Math.cos(a)) * L * 2, a: E(k * 2) }; },
   bridge: (i, n, t, L, hx, W) => { const k = O((t - i * 0.12) / 0.5); return { dx: -(1 - k) * L * 2.2, dy: -Math.abs(Math.sin(k * Math.PI)) * L * 0.2, a: E(k * 3), creek: 1 }; },
   burn: (i, n, t) => { const k = Math.max(0, t - 0.4 - i * 0.1); return { r: 1.25 * decay(k, 0.24) * Math.sin(Math.min(k, 1.4) * 7.5), a: E((t - i * 0.02) / 0.35), up: 1 }; },
-  wall: (i, n, t, L) => { const k = (t - i * 0.05) / 0.5; return { dy: -(1 - I(clamp(k, 0, 1))) * L * 4 * (k < 1 ? 1 : 0), a: E(k * 3) }; },
+  wall: (i, n, t, L) => { const s = t - i * 0.07, k = clamp(s / 1.35, 0, 1), q = (1 - k) ** 1.6; return { dx: Math.sin(k * Math.PI * 3) * L * 0.9 * q * side(i), dy: -L * 3.4 * q, r: Math.cos(k * Math.PI * 3) * 0.32 * q * side(i), a: E(s / 0.25), up: 1 }; },
   flowers: (i, n, t, L) => { const k = t - ((i * 5) % n) * 0.09, q = clamp(k / 0.55, 0, 1), o = B(q), s = 0.25 + 0.75 * o; return { dy: (1 - o) * L * 0.55, sx: s, sy: s, r: side(i) * 0.16 * decay(Math.max(0, k - 0.3), 0.45) * Math.sin(Math.max(0, k) * 6), a: E(k / 0.2), pivot: 1 }; },
   slush: (i, n, t) => { const k = Math.max(0, t - i * 0.06), w = Math.cos(k * 10) * decay(k, 0.35); return { sy: 1 - 0.35 * w, sx: 1 + 0.25 * w, a: E(k / 0.2), up: 1 }; },
   sea: (i, n, t, L) => { const u = (t - i * 0.05) / 1.7, k = O(u), away = 1 - k, w = t * 4.6 - i * 0.75; return { dx: -away * L * 1.6, dy: (Math.sin(w) * 0.6 - 0.25) * L * away, r: Math.cos(w) * 0.3 * away, a: E(u * 3), reflect: 1, ripple: k }; },

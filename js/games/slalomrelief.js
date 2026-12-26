@@ -1,0 +1,77 @@
+import { lateness, noChip } from './slalomheadshow.js';
+
+export const RELIEF = { on: true, any: false, eye: 380, sharp: 8, it: new Map() };
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+const EDGE = 36;
+const VERT = `#version 300 es
+#define EDGE ${EDGE}.
+precision highp float; in float high; uniform highp vec4 box; uniform vec4 grid; uniform highp vec2 eye; uniform float far; uniform vec4 up; uniform vec2 span; out vec2 uv; out vec2 at; out float h; out float off;
+void main(){
+  float n = grid.w, i = float(gl_VertexID); vec2 k = vec2(mod(i, n) - EDGE, floor(i / n)); at = grid.xy + k; uv = vec2(k.x / (n - 1. - 2. * EDGE), k.y / grid.z);
+  h = span.x + high * (span.y - span.x); float z = h - up.w * clamp((at.y - up.y) / (up.z - up.y), 0., 1.) - up.x, w = max(.2, 1. - z / far); off = z; vec2 p = (eye + (at - eye) / w - box.xy) / box.zw * 2. - 1.;
+  gl_Position = vec4(p.x * w, -p.y * w, clamp(-z / 260., -.99, .99) * w, w);
+}`;
+const FRAG = `#version 300 es
+precision mediump float; in vec2 uv; in highp vec2 at; in float h; in float off; uniform sampler2D ground; uniform vec4 soft; uniform sampler2D wing; uniform highp vec4 past; uniform highp vec4 low; uniform vec2 rise; uniform vec4 tone; uniform sampler2D veil; uniform highp vec4 lies; uniform vec2 thins; uniform highp vec4 box; uniform highp vec2 eye; uniform highp vec4 dots; out vec4 o;
+vec3 at_(vec2 d, float b){ vec2 p = uv + d * soft.zw; vec3 c = texture(ground, p, b).rgb; if (past.w > past.z && (p.x < 0. || p.x > 1.)) { vec2 q = vec2(p.x < 0. ? .5 + p.x / past.x * .5 : .5 + (p.x - 1.) / past.x * .5, (at.y + d.y - past.z) / (past.w - past.z)); c = mix(c, texture(wing, q).rgb, smoothstep(0., .12, q.y) * smoothstep(1., .88, q.y)); } return c; }
+void main(){ float k = smoothstep(low.x, low.y, at.y) * smoothstep(low.w, low.z, at.y), a = mix(1., smoothstep(rise.x, rise.y, h), k); 
+  float s = clamp((-off - soft.x) * soft.y / (200. - off), 0., 1.6); vec3 g;
+  if (s < .06) g = at_(vec2(0.), 0.); else { float b = log2(max(1., s * 4.)); g = .2 * at_(vec2(0.), b); for (int i = 0; i < 8; i++) { float a = 2.399 * float(i) + .6; g += .1 * at_(s * sqrt((float(i) + 1.) / 8.) * vec2(cos(a), sin(a)), b); } }
+  vec3 c = g * mix(1., mix(tone.x, tone.y, smoothstep(tone.z, tone.w, h)), k);
+  if (thins.y > 0.) { highp vec2 p = box.xy + vec2(gl_FragCoord.x, dots.y - gl_FragCoord.y) / dots.xy * box.zw; vec4 v = texture(veil, (eye + (p - eye) * dots.z - lies.xy) / lies.zw); c = mix(c, v.rgb / max(v.a, .01), v.a * smoothstep(thins.y, thins.x, h) * k); }
+  o = vec4(c * a, a); }`;
+
+function heights(im, { cols }, w, rows) {
+  const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0);
+  const D = q.getImageData(0, 0, im.width, im.height).data, H = new Uint8Array(w * rows), R = (rows - 1) / cols;
+  for (let y = 0; y < rows; y++) { const k = Math.min(cols - 1, Math.floor(y / R)), r = y - k * R; for (let x = 0; x < w; x++) H[y * w + x] = D[(r * im.width + k * w + x) * 4]; }
+  return H;
+}
+
+function open(im, P, shape) {
+  const W = P.x1 - P.x0 + 1, N = P.strip, ROWS = P.g.length * N + 1, H = heights(im, shape, W, ROWS), high = (x, y) => { const X = clamp(Math.round(x - P.x0), 0, W - 1), Y = clamp(Math.round(y - P.y0), 0, ROWS - 1); return shape.lo + H[Y * W + X] / 255 * (shape.hi - shape.lo); };
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 16;
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'high-performance' }); if (!gl) return { high, dead: true };
+  if (noChip(gl) && !RELIEF.any) return { high, dead: true };
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.bindAttribLocation(p, 0, 'high'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}; for (const n of ['box', 'grid', 'eye', 'far', 'up', 'span', 'ground', 'low', 'rise', 'tone', 'veil', 'lies', 'thins', 'dots', 'soft', 'wing', 'past']) U[n] = gl.getUniformLocation(p, n);
+  const C = W + 2 * EDGE, V = new Uint8Array(C * ROWS * 4); for (let y = 0; y < ROWS; y++) for (let x = 0; x < C; x++) { const k = Math.abs(x - EDGE); V[(y * C + x) * 4] = H[y * W + (k < W ? k : 2 * (W - 1) - k)]; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
+  const I = new Uint16Array((C - 1) * N * 6); let k = 0; for (let y = 0; y < N; y++) for (let x = 0; x < C - 1; x++) { const a = y * C + x; I[k++] = a; I[k++] = a + C; I[k++] = a + 1; I[k++] = a + 1; I[k++] = a + C; I[k++] = a + C + 1; }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
+  const plain = (small = gl.LINEAR) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, small], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+  const tex = new Map(), room = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const picture = (i, im) => {
+    let t = tex.get(i); gl.activeTexture(gl.TEXTURE1); if (t && t.im === im) { gl.bindTexture(gl.TEXTURE_2D, t.t); return; }
+    if (!t) { const free = [...tex.keys()].sort((a, b) => Math.abs(b - i) - Math.abs(a - i))[0]; if (tex.size > 4) { t = tex.get(free); tex.delete(free); } else t = { t: gl.createTexture() }; tex.set(i, t); }
+    gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); plain(gl.LINEAR_MIPMAP_LINEAR); t.im = im;
+  };
+  const mist = gl.createTexture(); let side = null;
+  const past = (im, a, b) => { if (!side && im) { side = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, side); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); plain(); } gl.uniform1i(U.wing, 3); gl.uniform4f(U.past, side ? im.width / 2 / (im.height / (b - a)) / (W - 1) : 1, 0, side ? a : 0, side ? b : 0); };
+  return { canvas, gl, high, shape, fine: 1, late: lateness({ least: 40 }), lost: () => gl.isContextLost(),
+    draw(g, box, u, eye, q) {
+      const f = Math.min(u, RELIEF.sharp, room / box[2], room / box[3]) * this.fine, w = Math.max(2, Math.ceil(box[2] * f)), h = Math.max(2, Math.ceil(box[3] * f)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.uniform1i(U.ground, 1); gl.uniform4f(U.box, ...box); gl.uniform2f(U.eye, ...eye); gl.uniform1f(U.far, shape.eye || RELIEF.eye); gl.uniform4f(U.up, ...q.up); gl.uniform2f(U.span, shape.lo, shape.hi); gl.uniform4f(U.low, ...q.low); gl.uniform2f(U.rise, ...q.rise); gl.uniform4f(U.tone, ...q.tone || [1, 1, 0, 1]); gl.uniform1i(U.veil, 2); gl.uniform2f(U.thins, ...q.veil ? q.veil.thins : [0, 0]);
+      gl.uniform4f(U.soft, ...q.soft || [0, 0], 1 / (W - 1), 1 / N); if (q.past) past(...q.past); else gl.uniform4f(U.past, 1, 0, 0, 0);
+      if (q.veil) { gl.uniform4f(U.lies, ...q.veil.lies); gl.uniform4f(U.dots, w, h, 1 - q.veil.thins[0] / (shape.eye || RELIEF.eye), 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mist); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.veil.im); plain(); }
+      const a = Math.max(0, Math.floor((box[1] - q.more[0] - P.y0) / N)), b = Math.min(P.g.length - 1, Math.floor((box[1] + box[3] + q.more[1] - P.y0) / N)); let all = true;
+      for (let i = a; i <= b; i++) {
+        const s = g[i]; if (!s) { all = false; continue; } picture(i, s); gl.vertexAttribPointer(0, 1, gl.UNSIGNED_BYTE, true, 4, i * N * C * 4); gl.uniform4f(U.grid, P.x0, P.y0 + i * N, N, C); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+      }
+      gl.activeTexture(gl.TEXTURE0); return all;
+    } };
+}
+
+export function reliefOf(P, s, shape) {
+  if (typeof document === 'undefined' || !RELIEF.on || !s) return null; let q = RELIEF.it.get(P.dir); if (q && q.off) return null;
+  if (q && q.it.lost && q.it.lost()) { if (q.lost > 2) { q.off = true; return null; } q = { lost: q.lost + 1 }; RELIEF.it.set(P.dir, q); }
+  if (!q) RELIEF.it.set(P.dir, q = { lost: 0 });
+  if (!q.it) try { q.it = open(s.im, P, shape); } catch (e) { q.off = true; q.why = String(e && e.message || e); return null; }
+  return q.it.dead ? null : q.it;
+}
+export const bigger = (z, eye = RELIEF.eye) => 1 / Math.max(0.2, 1 - z / eye);
+export function raised(g, it, [x, y], z, sx, sy, draw) { const k = bigger(z, it.shape.eye); g.save(); g.translate(sx(x), sy(y)); g.scale(k, k); g.translate(-sx(x), -sy(y)); draw(); g.restore(); }
+export const keepUp = (it, now) => { if (it && it.late(now) && it.fine > 0.55) it.fine -= 0.15; };

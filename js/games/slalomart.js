@@ -1182,11 +1182,12 @@ export function drawScene(g, view, S, o) {
     for (const q of S.grooves) {
       const end = Math.min(q.y1, o.y), k = q.y1 > q.y0 ? (end - q.y0) / (q.y1 - q.y0) : 0;
       if (k <= 0) continue;
-      const x1 = q.x0 + (q.x1 - q.x0) * k;
+      const x1 = q.x0 + (q.x1 - q.x0) * k, way = [[q.x0, q.y0]]; if (WD.walled(S)) for (let y = q.y0 + 4; y < end; y += 4) way.push([WD.within(S, q.x0 + (x1 - q.x0) * (y - q.y0) / (end - q.y0), y), y]); way.push([WD.within(S, x1, end), end]);
+      const draw = off => { g.beginPath(); way.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](sx(x + off), sy(y))); g.stroke(); };
       g.strokeStyle = `rgba(${blue},.28)`; g.lineWidth = 3.6 * u;
-      g.beginPath(); g.moveTo(sx(q.x0), sy(q.y0)); g.lineTo(sx(x1), sy(end)); g.stroke();
+      draw(0);
       g.strokeStyle = `rgba(${blue},.35)`; g.lineWidth = 0.35 * u;
-      for (const off of [-1.4, 1.4]) { g.beginPath(); g.moveTo(sx(q.x0 + off), sy(q.y0)); g.lineTo(sx(x1 + off), sy(end)); g.stroke(); }
+      for (const off of [-1.4, 1.4]) draw(off);
     }
   });
 
@@ -1349,7 +1350,7 @@ export function drawScene(g, view, S, o) {
       if (tilt) tilt(sx(WIDE_ / 2), sy(it.y));
       LF.drawStation(g, u * 1.3, P.LIFT.scale, it.station, it.l.look, it.station === 'top' ? it.l.work : it.l.look.up, dpr);
     } else if (it.gate && ownGates && (!it.gate.pipe || S.pipes[0].own)) {
-      drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => WD.bends(S, it.gate, i) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) });
+      WD.below(g, S, o, it.gate.y, sx, sy, () => drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => WD.bends(S, it.gate, i) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) }));
     } else if (it.gate) {
       const q = it.gate, y = sy(q.y), G = GATES, missed = q.state === 2, limp = missed ? Math.min(1, (S.time - (q.at || 0)) / 0.5) : 0;
       const lit = q === nextGate && q.state === 0 && !S.ended ? (night ? PAL.accentNight : PAL.accent) : null;
@@ -1459,7 +1460,7 @@ export function drawScene(g, view, S, o) {
         shade: S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined,
         idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 && !(S.world && WD.bar(S)) ? S.time : null,
         stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
-        trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S), wall,
+        trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S) || (S.world ? WD.knees(S) : null), wall,
       }), motion);
       g.restore();
       const ask = tapAsk(S);

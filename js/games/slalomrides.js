@@ -133,6 +133,9 @@ SETTLED[9] = GLASS_LAKE;
 export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
 SETTLED[16] = THE_PILLOWS;
 
+export const THE_WALL = { world: 'cliff', fast: 54, level: 'back', over: [0, 7, 3, 0.7, 0.2] };
+SETTLED[28] = THE_WALL;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

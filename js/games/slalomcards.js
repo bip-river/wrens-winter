@@ -39,7 +39,7 @@ export const SHOTS = {
   delay: { at: S => (S.world ? S.gates[2].y : firstGate(S, g => g.delay)), mode: 'real', zoom: 1, thumb: true, span: [-198, 300], brief: [-20, 170] },
   bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },
   burn: { at: S => (S.world ? 767 : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 260], brief: [-120, 110] },
-  wall: { at: S => firstOf(S.walls, w => w.y0), mode: 'slow', zoom: 1, slow: [-4, 40, 0.5], words: 'Steep and fast: start each turn early.' },
+  wall: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 360], brief: [-60, 240] },
   flowers: { at: S => (S.world ? S.world.p.y : null), mode: 'real', zoom: 1, thumb: true, span: [-70, 420], brief: [-40, 180] },
   slush: { at: S => firstOf(S.slush, w => w.y0), mode: 'slow', zoom: 1.5, thumb: true, slow: [-4, 28, 0.45], words: 'Steer smooth and round. No sudden swings.' },
   sea: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },
