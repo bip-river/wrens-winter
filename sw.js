@@ -1,5 +1,5 @@
 
-const VERSION = '0.100.0';
+const VERSION = '0.101.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -167,6 +167,8 @@ const FILES = [
   'assets/sounds/sfx/tumble.mp3',
   'assets/sounds/sfx/twigs.mp3',
   'assets/sounds/sfx/waves.mp3',
+  'assets/sounds/sfx/waxwing.mp3',
+  'assets/sounds/sfx/waxwings.mp3',
   'assets/sounds/sfx/whale.mp3',
   'assets/sounds/sfx/whistle.mp3',
   'assets/sounds/sfx/whistlelong.mp3',
@@ -316,6 +318,9 @@ const FILES = [
   'js/games/slalomnames.js',
   'js/games/slalomnature.js',
   'js/games/slalomopen.js',
+  'js/games/slalomorchard.js',
+  'js/games/slalomorchardart.js',
+  'js/games/slalomorchardlay.js',
   'js/games/slalompalette.js',
   'js/games/slalompaper.js',
   'js/games/slalompictures.js',
@@ -381,6 +386,8 @@ const FILES = [
   'js/games/slalomvisitart.js',
   'js/games/slalomvisits.js',
   'js/games/slalomwaits.js',
+  'js/games/slalomwaxwing.js',
+  'js/games/slalomwaxwinglay.js',
   'js/games/slalomway.js',
   'js/games/slalomweek.js',
   'js/games/slalomwideopen.js',

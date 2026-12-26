@@ -3,6 +3,7 @@ import { urgent } from '../core/turn.js';
 import { store } from '../core/store.js';
 import { LAY as LARCH_LAY } from './slalomlarchlay.js';
 import { LAY as OPEN_LAY } from './slalomwideopenlay.js';
+import { LAY as ORCHARD_LAY } from './slalomorchardlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
 import { LAY as BOWL_LAY } from './slalombowllay.js';
 import { LAY as LONGWAY_LAY } from './slalomlongwaylay.js';
@@ -162,6 +163,7 @@ const MOMENTS = {
   giants: S => S.world.leap > 0 && S.y < GIANTS_LAY.loads[2][1] + 20,
   flowers: S => { const W = S.world, y = S.y; return !!W.ride && (y < FLOWERS_LAY.e[0][2] + 20 || y > FLOWERS_LAY.brook.lip); },
   open: S => { const W = S.world; return !!W.hop && W.hop.i === 2 ? true : W.i === 3 && /leap|clean/.test(W.leapt[2]) && S.y < OPEN_LAY.deep[0] + 24; },
+  orchard: S => S.world.with > 11 && S.y > ORCHARD_LAY.flags.at(-1)[1] && S.y < ORCHARD_LAY.pipe.y1 + 40,
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
   longway: S => { const W = S.world, i = W.lit.length - 1; return (W.lit[i] && S.y > LONGWAY_LAY.fires[i][1] - 20) || (!!W.leap && !W.leap.down); },
   glacier: S => { const W = S.world, b = W.br[3]; if (b.on > 0 && b.gone == null && (!b.done || S.time - b.done < 1.5)) return true; const lit = W.rung + W.leaps >= 10 && W.ev.filter(e => e[1] === 't' || e[1] === 'j')[9]; return !!lit && S.time - lit[0] < 8; },

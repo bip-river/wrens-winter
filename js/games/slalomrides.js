@@ -1,6 +1,5 @@
 import { layWorld } from './slalomworlds.js';
 import { AIR, WIDE, creekY, r1 } from './slalomhill.js';
-import { PIPE } from './slalompipe.js';
 import { LEVELS } from './slalomlevel.js';
 
 export const RIDE = {
@@ -75,7 +74,7 @@ export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
-const LAY = { 3: layMetronome, 12: layFirstLight };
+const LAY = { 12: layFirstLight };
 export const WIDE_OPEN = { world: 'open', fast: 3, level: 'green' };
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
@@ -93,7 +92,7 @@ SETTLED[19] = THE_GLACIER;
 export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 8.28, 3.78, 0.53, -0.57] };
 SETTLED[25] = LONG_WAY_ROUND;
 
-export const METRONOME = { tick: 1, pipe: 7, gates: 1, rolls: 3, quick: 1 };
+export const METRONOME = { world: 'orchard', level: 'green', over: [0, 10, 5, 1.6, 0.15] };
 SETTLED[3] = METRONOME;
 
 export const POWDER_BOWL = { world: 'bowl', level: 'blue' };
@@ -141,30 +140,6 @@ export function layPlan(S, P) {
   if (!S.world) scatter(S, P);
 }
 
-function layMetronome(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 3);
-  L.part('tick', 'Tick, tock');
-  for (let i = 0, n = P.pipe ? (P.tick ? 5 : 3) : 14; i < n; i++) L.gate(50 + (i % 2 ? -15 : 15), i ? 59 : 70, 19);
-  if (P.pipe) {
-    L.part('pipe', 'The halfpipe');
-    const wide = P.pipeWide ?? 0.5, half = 24 + 8 * wide, high = P.pipeHigh ?? 1, v = 51 + (P.fast ?? 3), gap = r1(v * (PIPE.cross + PIPE.air[1] * high + 0.16 * (wide - 0.5))), y0 = r1(L.y + 26);
-    const p = { x: 50, y0, y1: 0, half, floor: r1(half * 0.36), n: P.pipe, high, v, reach: P.pipeReach, soft: P.pipeSoft, beat: gap, first: 0 };
-    let side = -Math.sign(L.gates[L.gates.length - 1].x - 50), y = y0 + 78;
-    p.first = side;
-    for (let i = 0; i < P.pipe; i++, y += gap, side = -side) if (P.gates) L.gate(50 + side * (half - 4), y - L.y, 28).pipe = side;
-    p.y1 = r1(y - gap + 56); S.pipes.push(p);
-    L.gate(50 + side * 14, p.y1 + 34 - L.y, 20);
-  }
-  let sd = -Math.sign(L.gates[L.gates.length - 1].x - 50);
-  const beat = (off, dy, w) => { L.gate(50 + sd * off, dy, w); sd = -sd; };
-  if (P.rolls) {
-    L.part('rolls', 'Three rolls');
-    for (let i = 0; i < P.rolls; i++) { S.ramps.push({ x: 50, y: r1(L.y + 26), half: 60, air: 0.42, roll: true }); beat(14, 58, 18); }
-  }
-  L.part('fin', 'Double time');
-  if (P.quick) for (let i = 0; i < 6; i++) beat(14, i ? 45 : 57, 17);
-  else for (let i = 0; i < 4; i++) beat(14, 58, 18);
-}
 function layFirstLight(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
   let sd = 1;

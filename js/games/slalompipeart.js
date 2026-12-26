@@ -1,4 +1,4 @@
-import { PIPE, pipeDip, pipeTall, pipeTop, pipeX } from './slalompipe.js';
+import { PIPE, pipeDip, pipeFloor, pipeHalf, pipeMid, pipeTall, pipeTop, pipeX } from './slalompipe.js';
 import { softPuffs, softShade } from './slalomfloatart.js';
 import { job, need } from './slalomwork.js';
 
@@ -122,7 +122,7 @@ export function drawPipe(g, u, S, p, sx, sy, top, bottom, dpr) {
   g.restore();
 }
 
-export const pipeShade = (p, x, y) => ss((p.x - p.floor * 0.85 - x) / 3) * pipeTall(p, y) * (x > p.x - p.half ? 1 : 0);
+export const pipeShade = (p, x, y) => { const c = pipeMid(p, y); return ss((c - pipeFloor(p, y) * 0.85 - x) / 3) * pipeTall(p, y) * (x > c - pipeHalf(p, y) ? 1 : 0); };
 
 export const PIPE_FLAGS = { apart: 12, out: 2.2 };
 export const pipeFlags = (S, q) => { const p = S.pipes.find(o => q.y > o.y0 && q.y < o.y1); return p ? { x: p.x + q.pipe * (p.half + PIPE_FLAGS.out), top: p.x + q.pipe * p.half, y0: q.y - PIPE_FLAGS.apart, y1: q.y + PIPE_FLAGS.apart, p } : null; };

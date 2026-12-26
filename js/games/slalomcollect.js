@@ -55,6 +55,7 @@ function use(C, P, S) {
     C.items.sort((p, q) => p.y - q.y);
   });
   for (const p of S.pipes || []) {
+    if (p.own) continue;
     C.items = C.items.filter(it => it.y < p.y0 || it.y > p.y1);
     S.gates.filter(g => g.pipe).forEach((q, k) => {
       if (k % 2 === 0) return;

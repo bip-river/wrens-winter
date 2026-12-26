@@ -1284,7 +1284,7 @@ export default class Slalom {
     c.classList.toggle('by', on && (S.mirror ? 100 - S.x : S.x) > (c.classList.contains('by') ? 64 : 68));
     for (const n of [c, this.take]) if (n) n.classList.toggle('lit', on && worldInky(S));
     let st = on ? chainOf(S) : null; const row = on ? worldRow(S) : 0;
-    if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), `${row} in a row`] };
+    if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), typeof row === 'string' ? row : `${row} in a row`] };
     const sea = on && FLOW.season === 'play' ? farText(skiedLive(S)) : null;
     const key = on ? JSON.stringify([st, sea]) : '';
     if (key === this.comboKey) return;

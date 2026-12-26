@@ -14,7 +14,7 @@ const patchOf = (S, kind) => { const p = (S.patches || []).find(q => q.kind === 
 export const SHOTS = {
   open: { at: S => (S.world ? S.world.last : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 260], brief: [-40, 110] },
   birch: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 205] },
-  rhythm: { at: S => firstGate(S, g => g.pipe), mode: 'real', zoom: 1, thumb: true, before: 1, after: 2, words: 'Swing to a wall, fly off its top.' },
+  rhythm: { at: S => (S.world ? S.gates.filter(g => g.pipe)[2].y : firstGate(S, g => g.pipe)), mode: 'real', zoom: 1, thumb: true, span: [-20, 330], brief: [-30, 190] },
   lift: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 270], brief: [-20, 130] },
   giant: { at: S => (S.world ? S.gates.find(g => g.bank === 'great').y : null), mode: 'real', zoom: 1, thumb: true, span: [-130, 330], brief: [-20, 200] },
   narrowing: { at: S => thingY(S), mode: 'real', zoom: 1, thumb: true, span: [-20, 340], brief: [30, 250] },

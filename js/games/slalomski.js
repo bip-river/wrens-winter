@@ -20,7 +20,7 @@ import { trickLand, trickStep } from './slalomtricks.js';
 import { worldAboard, worldFlown, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
-import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeStep, pipeTurn } from './slalompipe.js';
+import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
 import { roofAim, roofStep, roofTall } from './slalomroof.js';
 import { RIDE, railAhead, railCatch, railStep, railX, sunupAt } from './slalomrides.js';
 
@@ -167,6 +167,7 @@ function stepOn(S, dt) {
   const g = grade(S, (S.from || 0) + passed(S));
   const flying = S.air > 0;
   const y0 = S.y;
+  if (S.pipes && S.pipes.length) pipeRound(S);
   if (flying) {
     const piped = !!(S.flight && S.flight.pipe);
     if (!piped) S.tx = clamp(S.tx + S.vx * dt, EDGE, WIDE - EDGE);

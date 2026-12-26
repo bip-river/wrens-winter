@@ -4,7 +4,7 @@ import { drawHerdShadows, drawHerdTracks, herdStepLook, herdSun, herdThings, war
 import { roofFly, roofLift } from './slalomroof.js';
 import { drawRoofs, roofLights, roofThings, warmRoofs } from './slalomroofart.js';
 import { drawDust, drawPipe, drawPipeLine, drawPipeWay, drawPuffs, pipeFlags, pipeShade, warmPipe } from './slalompipeart.js';
-import { pipeAt, pipeDip, pipeUp } from './slalompipe.js';
+import { pipeAt, pipeDip, pipeMid, pipeUp } from './slalompipe.js';
 import { railPose } from './slalomrides.js';
 import { powderAt } from './slalomfloat.js';
 import { drawGhostFall, drawInPowder, drawPlumes, drawPowder, drawTrench, warmPowder } from './slalomfloatart.js';
@@ -1013,7 +1013,7 @@ function warmAhead(S, u, dpr, top, bottom) {
   N.warmRelief(bottom, ahead);
   for (const p of S.patches || []) if (p.kind === 'berm' && p.y + p.ry > top && p.y - p.ry < ahead + scr) warmBerm(p, u, dpr, p.y - p.ry);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) warmPowder(S, bottom);
-  if (S.pipes && S.pipes.length) warmPipe(S, u, dpr, bottom);
+  if (S.pipes && S.pipes.length && !S.pipes[0].own) warmPipe(S, u, dpr, bottom);
   if (S.roofs && S.roofs.length) warmRoofs(S, u, dpr, bottom);
   if (S.herds && S.herds.some(h => h.come < bottom + 500 && (h.y1 > top || !h.band))) warmHerd(u, dpr);
 }
@@ -1040,7 +1040,7 @@ export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.
 export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
-  const cam = cameraOf(S, o, u), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + cam.dx / Z;
+  const cam = cameraOf(S, o, u), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + cam.dx / Z + (wv && wv.x != null ? (WIDE_ / 2 - wv.x) * u * wv.e : 0);
   const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at) + cam.dy) / (Z * u) - (S.world ? WD.lookUp(S, o) : 0), top = wv ? top0 + (wv.top - top0) * wv.e : top0;
   const sy = y => (y - top) * u, sx = x => x * u;
   const bottom = top + h / u;
@@ -1115,7 +1115,7 @@ export function drawScene(g, view, S, o) {
       g.save(); g.translate(-WIDER * u, 0); T.drawCreek(g, u, q, sx, sy, view.w + 2 * WIDER * u, x => creekY(c, x - WIDER), S.time || 0, dpr); g.restore();
     } else T.drawCreek(g, u, c, sx, sy, view.w, x => creekY(c, x), S.time || 0, dpr);
   }
-  for (const p of S.pipes || []) drawPipe(g, u, S, p, sx, sy, top, bottom, dpr);
+  for (const p of S.pipes || []) if (!p.own) drawPipe(g, u, S, p, sx, sy, top, bottom, dpr);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) drawPowder(g, u, S, sx, sy, top, bottom, X0, X1);
   for (const r of S.world ? [] : S.ramps || []) if (r.roll && r.y > top - 26 && r.y < bottom + 16) drawRoll(g, u, r, sx, sy, X0, X1);
   if (S.roofs && S.roofs.length) drawRoofs(g, u, S, sx, sy, top, bottom, dpr, shadowsAt(S, o, 50, S.roofs[0].y1));
@@ -1164,7 +1164,7 @@ export function drawScene(g, view, S, o) {
   const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, y: o.y } : low;
   N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, setoffOn() && (S.mode !== 'open' || opensOn()) ? 0 : null);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) { drawTrench(g, u, S, o.trail, o, sx, sy, top); drawPlumes(g, u, S, sx, sy); }
-  for (const q of S.pipes && S.pipes.length ? S.gates : []) if (q.pipe && q.y > top - 20 && q.y < bottom + 20) {
+  for (const q of S.pipes && S.pipes.length && !S.pipes[0].own ? S.gates : []) if (q.pipe && q.y > top - 20 && q.y < bottom + 20) {
     if (q === S.gates[S.next] && q.state === 0 && !S.ended) drawPipeWay(g, u, S, q, sx, sy, '255,247,236', 1);
     else if (q.state === 1 && S.time - q.at < 0.6) drawPipeWay(g, u, S, q, sx, sy, '255,244,226', 1.5 * (1 - (S.time - q.at) / 0.6));
   }
@@ -1350,7 +1350,7 @@ export function drawScene(g, view, S, o) {
       g.translate(sx(WIDE_ / 2), sy(it.y));
       if (tilt) tilt(sx(WIDE_ / 2), sy(it.y));
       LF.drawStation(g, u * 1.3, P.LIFT.scale, it.station, it.l.look, it.station === 'top' ? it.l.work : it.l.look.up, dpr);
-    } else if (it.gate && ownGates && !it.gate.pipe) {
+    } else if (it.gate && ownGates && (!it.gate.pipe || S.pipes[0].own)) {
       drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => WD.bends(S, it.gate, i) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) });
     } else if (it.gate) {
       const q = it.gate, y = sy(q.y), G = GATES, missed = q.state === 2, limp = missed ? Math.min(1, (S.time - (q.at || 0)) / 0.5) : 0;
@@ -1436,7 +1436,7 @@ export function drawScene(g, view, S, o) {
       const H = heldUp(S, mx), { over, near, held } = H;
       const air = held ? held.lift : S.air > 0 ? Math.sin(Math.PI * Math.min(1, S.air / (S.flight ? S.flight.air : 0.6))) : Math.max((S.bump || 0) * 0.12, S.down > 0 ? 0 : S.rail ? 0.42 : C.floatAt(S.crests, o.y));
       const motion = skierStep(S, motionOf(S)), pipe = S.pipes && S.pipes.length && !(S.down > 0) ? pipeAt(S) : null;
-      if (pipe) { motion.skid = 0; if (!(S.air > 0)) motion.ln += (-Math.sign(S.x - pipe.x) * pipeUp(S) - motion.ln * pipeUp(S)); }
+      if (pipe) { motion.skid = 0; if (!(S.air > 0)) motion.ln += (-Math.sign(S.x - pipeMid(pipe, S.y)) * pipeUp(S) - motion.ln * pipeUp(S)); }
       if (held) { motion.skid = 0; motion.ln = held.ln; }
       const wall = S.world ? WD.wall(S) : null; if (wall) { motion.skid = 0; motion.ln += (wall.dir - motion.ln) * wall.q; }
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
@@ -1452,7 +1452,7 @@ export function drawScene(g, view, S, o) {
         wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
-        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || over < 0 || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
+        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S)) || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob,
         fall: S.down > 0 ? f : null, p: f ? Math.max(0, Math.min(1, (e - f.t) / (f.up || TUNE.down))) : 0, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,
