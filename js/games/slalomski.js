@@ -558,7 +558,7 @@ export function line(S, count = 4) {
 export const HINT = { reach: 4 };
 export const setHint = o => Object.assign(HINT, o);
 export function skied(S, count = HINT.reach) {
-  const T = structuredClone(S), goal = T.next + count, pts = [{ x: T.x, y: T.y, t: T.time }];
+  const T = structuredClone(S), goal = T.next + count, pts = [{ x: T.x, y: T.y, t: T.time }]; T.guess = true;
   for (let i = 0; i < 60 * 15 && !T.ended && T.next < goal; i++) {
     steer(T, follow(T)); step(T, 1 / 60);
     if (S.world && ((worldFlown(S, T.y) && !worldFlown(S, S.y)) || worldLed(S, T.y))) return pts;

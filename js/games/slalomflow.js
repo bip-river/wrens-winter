@@ -67,6 +67,7 @@ const CUES = [
   [/^(It’s sliding|Your patch melts)/, () => 'Your patch melts: gather the snow left in the shade'],
   [/^A brook, and a bank/, () => 'Brook: go straight over it'],
   [/^It went without you/, () => 'Your patch is waiting: ski up onto it'],
+  [/^The trees knock each other down/, () => 'Tree lit gold: tap to jump it'],
   [/^Fly off the wall/, () => 'Halfpipe: up the wall, and out between the flags'],
   [/^Follow the apples/, () => 'Apples: follow the row with your thumb'],
   [/^(The oldest tree of all|An old orchard terrace)/, () => null],

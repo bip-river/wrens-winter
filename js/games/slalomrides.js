@@ -118,6 +118,9 @@ SETTLED[21] = BIG_AIR;
 export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 8, 3.5, 0.9, 0.3] };
 SETTLED[23] = THE_RIDGE;
 
+export const THE_BURN = { world: 'burn', level: 'back', fast: 14, over: [0, 8, 3.5, 0.9, 0.3] };
+SETTLED[27] = THE_BURN;
+
 export const FIRST_FLOWERS = { world: 'flowers', level: 'blue', over: [0, 8.5, 4.5, 1.6, -0.3] };
 SETTLED[29] = FIRST_FLOWERS;
 
