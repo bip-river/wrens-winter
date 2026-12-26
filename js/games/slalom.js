@@ -29,7 +29,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky, twoWay } from './slalomworlds.js';
+import { PICTURED, REINS, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, skims, dusky, twoWay } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -1793,7 +1793,7 @@ export default class Slalom {
     this.ghostVs = 'your best'; this.ghostMedal = false;
     const last = S.mode === 'course' ? lastGhost(localStorage, ghostKeyOf(S)) : null, mine = statsOf(S.mode, S.course, S.remix).bestTime;
     if (last && (mine == null || mine > last.time)) { this.ghost = last; this.ghostVs = last.vs; return; }
-    if (this.ghost && (this.ghostMode === 'best' || (worldYours(S) && store.get('opt:slalom:ghost', null) == null))) return;
+    if (this.ghost && this.ghostMode === 'best') return;
     if (won < topMedal()) { this.ghost = paceGhost(S, won + 1); this.ghostMedal = true; this.ghostVs = MEDALS[won + 1] === 'Diamond' ? 'Diamond' : MEDALS[won + 1].toLowerCase(); return; }
     if (LINE.pace && lineShows(S, won) && !lineBeaten(S)) { const g = lineOf(S); if (g) { this.ghost = g; this.ghostMedal = true; this.ghostVs = 'the ' + LINE.name.toLowerCase(); } }
   }

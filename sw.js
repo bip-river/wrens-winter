@@ -1,5 +1,5 @@
 
-const VERSION = '0.102.0';
+const VERSION = '0.102.1';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;

@@ -301,7 +301,6 @@ export const aloft = S => (arc(S) > 1 || S.world.pit ? 1 : 0);
 export const carried = S => { const W = S.world, R = W.ride; if (R) return risen(S) * (R.whale ? BACK : 1.6) + (R.whale ? 0.5 * Math.sin(S.time * 2.3) * risen(S) : 0) + arc(S); if (W.pit) return carriedBy(pitAt(S)); if (W.st === 'sunk') return 0; return W.fl >= 0 && W.st === 'sea' ? 1.6 * ss((S.time - (W.flAt ?? -9)) / 0.1) : 0; };
 export const up = S => { const W = S.world; return !(S.air > 0) ? 0 : W.ride && W.ride.off ? carried(S) : W.hop && W.hop.ice ? 1.6 * (1 - ss((S.time - W.hop.at) / 0.25)) : 0; };
 export const wet = S => !!S.world.wet || !!S.world.pit || !!(S.world.hop && S.world.hop.over && S.air > 0), skims = S => S.world.st === 'sea' && !!S.world.wet && !(S.air > 0);
-export const yours = true;
 export const tally = (S, most = 0) => { const n = S.world.best || 0; return n > 1 ? { label: 'Leaps', n, text: n + ' in a row', best: most > n ? 'best ' + most : most === n ? 'your best' : most ? 'new best' : '' } : null; };
 export const hole = (S, x, y) => STREAMS.some((s, i) => { const b = bed(i, x); return Math.abs(y - b.y) < b.h + 5; });
 export const tape = S => { const R = S.world.ride; return R ? { y: r1(R.y0), ...(R.whale ? { whale: 1 } : {}), arcs: (R.log || []).map(a => [...a]) } : null; };

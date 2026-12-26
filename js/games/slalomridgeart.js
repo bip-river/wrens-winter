@@ -213,7 +213,6 @@ export function camera(S, o) {
   const a = VIEWS[i], b = VIEWS[i + 1], q = ss((o.y - a[0]) / (b[0] - a[0])); return { z: lerp(a[1], b[1], q), at: lerp(a[2], b[2], q) - 0.25 };
 }
 export const shadow = S => (S.world.low ? 'rgba(120,84,150,.3)' : iceAt(S.x, S.y) || S.y < G.sunup ? 'rgba(24,34,120,.32)' : 'rgba(112,82,168,.5)'), falls = () => [1.5, 0.12];
-export const yours = true;
 export const wisp = () => ['62,66,160', 1.5];
 const over = S => { const f = S.fall; return S.down > 0 && f && f.what === 'ridge' ? { e: S.time - f.at, all: S.time - f.at + S.down } : null; };
 const GONE = [0.46, 0.72];

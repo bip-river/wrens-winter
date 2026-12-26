@@ -54,7 +54,6 @@ export const unseen = (S, gate) => !!(S.world && of(S).unseen && of(S).unseen(S,
 export const scuffs = (g, S, sx, sy, u, top, bottom) => !!(S.world && of(S).scuffs && of(S).scuffs(g, S, sx, sy, u, top, bottom));
 export const worldTape = S => (S.world && of(S).tape ? of(S).tape(S) : null);
 export const worldBeside = (S, G, p) => (S && S.world && of(S).beside ? of(S).beside(S, G, p) : null);
-export const worldYours = S => !!(S.world && of(S).yours);
 export const worldSpot = S => (of(S).spot ? of(S).spot(S) : null);
 export const worldFrom = (S, k) => (of(S).from ? of(S).from(S, k) : k);
 export function worldAfresh(S, was) { if (S.world.ev) S.world.ev = []; if (of(S).afresh) of(S).afresh(S, was); }
@@ -72,10 +71,11 @@ export const worldRest = S => restPictures(S && S.world ? pics(S) : null);
 export const worldStore = kind => storePictures(WORLDS[kind].PICS);
 export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 
+export const castOf = S => { const W = of(S); return W.castFor ? W.castFor(S) : W.cast || null; };
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(pics(S)).s;
   if (W && W.gate) return { draw: W.gate };
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null, cast: W.castFor ? W.castFor(S) : null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null, cast: castOf(S) } : null;
 }
 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
