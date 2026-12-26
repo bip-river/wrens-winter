@@ -17,7 +17,7 @@ import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickStep } from './slalomtricks.js';
-import { worldAboard, worldFlown, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
+import { worldAboard, worldFlown, worldJudge, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
@@ -314,7 +314,7 @@ function stepOn(S, dt) {
     } else if (onPond(S)) {
       const k = g.speed / POND_REF;
       S.speed -= (POND.drag * k + POND.edge * (glide ? (S.edgeW || 0) : S.edgeA)) * dt;
-    } else S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * levelPush(S, top) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
+    } else if (!(S.world && S.world.drive)) S.speed += clamp(top - S.speed, -TUNE.brake * dt, TUNE.push * levelPush(S, top) * steep * (onSlush(S) ? SLUSH.push : 1) * dt);
   }
   if (!flying && S.down === 0 && S.ponds && S.ponds.length) {
     const w = pondAt(S);
@@ -346,8 +346,8 @@ function stepOn(S, dt) {
   const cg = S.gates[S.next];
   if (cg && cg.kind === 'closed' && cg.top == null && S.y >= cg.y - cg.h / 2) { cg.top = Math.sign(S.x - cg.x) || 1; cg.topNear = !flying && Math.abs(S.x - cg.x) < TUNE.pole; }
   while (S.next < S.gates.length && (S.gates[S.next].kind === 'closed' ? S.gates[S.next].y + S.gates[S.next].h / 2 : S.gates[S.next].y) <= S.y) {
-    const gate = S.gates[S.next++], over = !!S.world && worldRiding(S);
-    const made = over || (gate.kind === 'closed' ? gate.top != null && (Math.sign(S.x - gate.x) || 1) !== gate.top
+    const gate = S.gates[S.next++], over = !!S.world && worldRiding(S), says = S.world ? worldJudge(S, gate) : null;
+    const made = over || (says != null ? says : gate.kind === 'closed' ? gate.top != null && (Math.sign(S.x - gate.x) || 1) !== gate.top
       : gate.kind === 'single' ? (S.x - gate.pole) * gate.pass >= 1
       : Math.abs(S.x - gate.x) <= gate.w / 2 || (!!gate.alt && Math.abs(S.x - gate.alt.x) <= gate.alt.w / 2) || (!!gate.alt2 && Math.abs(S.x - gate.alt2.x) <= gate.alt2.w / 2));
     gate.state = made ? 1 : 2;

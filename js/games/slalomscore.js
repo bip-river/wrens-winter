@@ -21,6 +21,7 @@ import { broken, whole } from './slalompillows.js';
 import { offTrain, wholeTrain } from './slalomtrain.js';
 import { FIRES as WOLVES } from './slalomlongway.js';
 import { RINGS, ringsOf, unlit } from './slalomridge.js';
+import { FAR, longest, short } from './slalomlake.js';
 import { lasted } from './slalomflowers.js';
 import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js';
 import { planOf, tryTag } from './slalomrides.js';
@@ -135,6 +136,10 @@ const EVERY_RING = {
   text: 'Light all three rings on the narrow crest', ok: S => !!S.world && ringsOf(S) >= RINGS,
   every: { tick: 'ring', count: S => [S.world ? ringsOf(S) : 0, RINGS], said: (n, of) => (n ? `You lit ${n} of ${of}.` : 'Keep to the very top of it.'), slips: S => (S.world ? unlit(S) : []) },
 };
+const ONE_FLIGHT = {
+  text: `Fly ${FAR} meters in one leap`, ok: S => !!S.world && longest(S) >= FAR,
+  limits: { said: S => { const n = S.world ? longest(S) : FAR; return n >= FAR ? '' : `Your longest was ${n}. Come in low, and up at the lip.`; }, slips: S => (S.world ? short(S) : []) },
+};
 const LAST_PATCH = {
   text: 'Ride the last patch all the way home', ok: S => !!S.world && lasted(S) === 100,
   limits: { said: S => (!S.world || lasted(S) === 100 ? '' : S.world.melt ? 'It melted on the way: gather the snow left in the shade.' : 'It went without you.'), slips: S => (S.world && S.world.melt ? [{ k: 'melt', x: S.world.p.x, y: S.world.melt }] : []) },
@@ -165,7 +170,7 @@ export const CHALLENGES = {
   narrowing: CLEAR_OF_ROCK,
   larches: RIDE_EAGLE,
   deep: FREE_LARCHES,
-  lake: NO_TOUCH,
+  lake: ONE_FLIGHT,
   tight: NO_TOUCH,
   jump: { text: 'Land every jump without crashing down', ok: (S, T) => !T.hard && !S.falls, limits: { said: (S, T) => [T.hard ? `You came down hard ${times(T.hard, 'once', '# times')}.` : '', FELL(S)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'hard') } },
   dawn: RUN_WITH_THEM,
@@ -684,7 +689,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', jump: 'jump', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'crests', gully: 'banks', cornice: 'cornice', kickers: 'train', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', camber: 'sidehill', wall: 'wall', flowers: 'last patch', slush: 'slush', sea: 'sea', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -917,6 +922,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c3' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c3');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(9) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c9' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c9');
   },
 ];
 export const SAVES_V = UPGRADES.length;

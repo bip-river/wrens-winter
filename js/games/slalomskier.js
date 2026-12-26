@@ -791,9 +791,11 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
     }).filter(q => q[3] < 1);
   }
   if (info.torch && !down) P = { ...P, hand: [[P.p[0] - 2.3 + 0.12 * Math.sin(t * 3.1), P.p[1] + 1.0, P.p[2] + 2.7 + 0.1 * Math.sin(t * 4.3)], P.hand[1]], held: [0, P.held[1]] };
+  if (info.bar && !down) P = { ...P, bar: info.bar, held: [0, 0] };
   const out = shape(P, o), brand = info.torch && !down ? carry(out.hands[0].hd) : null; o.braid = here ? () => s.tress.map(q => [q.x - here[0], q.y - here[1], q.z]) : null;
   const R = lastRig();
   if (brand) { const F = R.see(brand), q = 1 + lift * 0.28 * Math.sqrt(rise); s.flame = { x: F[0] * hill * q, y: (F[1] * q - lift * 1.6 * rise) * hill }; }
+  if (info.bar) { const q = 1 + lift * 0.28 * Math.sqrt(rise); info.bar.at = down ? null : out.hands.map(h => { const F = R.see(h.hd); return [F[0] * hill * q, (F[1] * q - lift * 1.6 * rise) * hill]; }); }
   const M = R.see(out.mouth), W = R.see(out.way), wl = Math.hypot(W[0], W[1]) || 1;
   s.face = { x: M[0], y: M[1], ux: W[0] / wl, uy: W[1] / wl };
   { const B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }

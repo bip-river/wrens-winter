@@ -122,12 +122,15 @@ SETTLED[23] = THE_RIDGE;
 export const FIRST_FLOWERS = { world: 'flowers', level: 'blue', over: [0, 8.5, 4.5, 1.6, -0.3] };
 SETTLED[29] = FIRST_FLOWERS;
 
+export const GLASS_LAKE = { world: 'lake', level: 'blue', over: [0, 8.5, 4.5, 1.6, -1.5] };
+SETTLED[9] = GLASS_LAKE;
+
 export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
 SETTLED[16] = THE_PILLOWS;
 
 export function layPlan(S, P) {
   const L = {
-    gates: [], y: 0, parts: [],
+    gates: [], y: 0, parts: [], end: null,
     gate(x, dy, w = 27.5) { L.y += dy; const q = { n: L.gates.length + 1, x: r1(x), y: r1(L.y), w, state: 0 }; L.gates.push(q); return q; },
     part(id, name, y = L.y) { L.parts.push({ id, name, y: r1(y), n: L.gates.length }); },
   };
@@ -136,7 +139,7 @@ export function layPlan(S, P) {
   (P.lay || (P.world ? layWorld : LAY[S.course]))(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
   S.count = L.gates.length;
-  S.gen.y = L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
+  S.gen.y = L.end ?? L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
   if (!S.world) scatter(S, P);
 }
 

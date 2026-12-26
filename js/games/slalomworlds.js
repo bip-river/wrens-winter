@@ -24,13 +24,15 @@ import * as pillows from './slalompillows.js';
 import * as pillowsArt from './slalompillowsart.js';
 import * as open from './slalomwideopen.js';
 import * as openArt from './slalomwideopenart.js';
+import * as lake from './slalomlake.js';
+import * as lakeArt from './slalomlakeart.js';
 import * as lift from './slalomliftline.js';
 import * as liftArt from './slalomliftlineart.js';
 import * as orchard from './slalomorchard.js';
 import * as orchardArt from './slalomorchardart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -43,6 +45,7 @@ export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
 export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
 export const worldStrings = S => (S.world && of(S).strings ? of(S).strings(S) : null);
 export const worldGaps = (S, y0, y1) => (of(S).gaps ? of(S).gaps(S, y0, y1) : worldFlown(S, y0) || worldFlown(S, y1));
+export const worldJudge = (S, gate) => (of(S).judge ? of(S).judge(S, gate) : null);
 export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
 export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
@@ -59,6 +62,7 @@ export const worldTally = (S, most) => (S.world && of(S).tally ? of(S).tally(S, 
 export const worldMeets = (S, s, own) => { if (S.world && of(S).meets) of(S).meets(S, s, own); };
 export const worldLate = (S, own) => !!(S && S.world && of(S).late && of(S).late(S, own));
 export const worldKeeps = (S, s) => { if (S.world && of(S).keeps) of(S).keeps(S, s); };
+export const REINS = { most: 21, rest: 7, settle: 700 }, twoWay = S => !!(S && S.world && of(S).twoWay);
 export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThumb(S));
 
 export const worldBring = S => bringPictures(pics(S), S.y);
@@ -110,7 +114,7 @@ export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);
 export const dress = (g, u, S) => { const f = of(S).dress; if (f) f(g, u, S); };
 export const shown = (g, u, S, draw, st) => { const f = S.world && of(S).shown; if (f) f(g, u, S, draw, st); else draw(g); };
 export const dimmed = (g, S, box, draw, sx, sy, u) => { const f = S.world && of(S).dimmed; if (f) f(g, S, box, draw, sx, sy, u); else draw(g); };
-export const torch = part('torch'), haze = part('haze', null);
+export const torch = part('torch'), bar = part('bar', null), haze = part('haze', null);
 export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);
 export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));

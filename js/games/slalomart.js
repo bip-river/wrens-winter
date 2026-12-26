@@ -1448,7 +1448,7 @@ export function drawScene(g, view, S, o) {
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
       if (!sunk || !sunk.hide) WD.shown(g, u, S, g => drawSkier(g, u * 1.4, {
-        torch: WD.torch(S),
+        torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
         wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
@@ -1459,7 +1459,7 @@ export function drawScene(g, view, S, o) {
         go: f && S.rise != null ? (S.rise - (f.from ?? S.x)) / k : 0, on: under(S), float: S.powders && powderAt(S) ? Math.min(1, 0.25 + (S.float || 0) * 0.75) : 1,
         pipe: S.air > 0 && S.flight && S.flight.pipe ? { side: S.flight.pipe.side || 1, q: 1 - S.air / (S.flight.air || 1) } : null,
         shade: S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined,
-        idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 ? S.time : null,
+        idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 && !(S.world && WD.bar(S)) ? S.time : null,
         stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
         trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S), wall,
       }), motion);

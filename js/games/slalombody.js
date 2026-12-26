@@ -121,10 +121,10 @@ export function shape(P, o = {}) {
   }, { cast: false });
   const nape = add(add(H, hf, hr * -0.72), hu, hr * -0.5);
   R.egg(add(add(H, hf, hr * -0.42), hu, hr * -0.52), mul(hs, hr * 0.6), mul(hf, hr * 0.5), mul(hu, hr * 0.42), () => K.hair, { cast: false });
-  const hands = [];
+  const hands = [], bar = P.bar ? unit([Math.sin(P.bar.a) * Math.cos(P.bar.e), Math.cos(P.bar.a) * Math.cos(P.bar.e), 0.75 * Math.sin(P.bar.e) - 0.1]) : null;
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1, sh = add(add(neck, cs, sd * r(LONG.shoulder)), cu, r(-0.26)), most = r(LONG.upper + LONG.fore) * 0.985;
-    let hd = P.hand[i]; const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
+    let hd = bar ? add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)) : P.hand[i]; const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
     const way = add(add(mul(cs, sd * P.elbow[0]), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
     R.limb(sh, el, r(0.46), r(0.37), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });
     const wrist = mixv(el, hd, 0.86);

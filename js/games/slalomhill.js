@@ -143,7 +143,7 @@ export const SIGS = {
   narrowing: { name: 'The Funnel', how: 'A boulder rolls down the canyon after you. Go by close to a pillar and the boulder smashes it, and the burst of snow carries you on. Be out through the gap before it.' },
   larches: { name: 'Golden Larches', how: 'Ski close past the golden trees and their needles fly with you. Off the narrow ramp they become an eagle. Tap to leap onto its back, then swing it round each giant tree: it flies faster every time.' },
   deep: { name: 'Powder Bowl', how: 'Big, even turns grow the plume of snow behind you. It carries you faster, shakes buried larches gold, and flies you off the lip.' },
-  lake: { name: 'Frozen Lake', how: 'One long crossing of ice, with gates on it. Your skis slide wide, so turn early.' },
+  lake: { name: 'Glass Lake', how: 'A silk kite pulls you over the ice. Sweep your thumb wide, and it drags you after it. Slide down and it flies low and fast, up and it floats. Tap at the top of a ramp, and it lifts you over what lies beyond.' },
   tight: { name: 'Twin Pines', how: FEATURES.tight.how },
   jump: { name: 'Log Hop', how: FEATURES.jump.how },
   dawn: { name: 'First Light', how: 'A herd of elk runs down the hill at sunrise. Run with them, and turn when they turn.' },
@@ -168,7 +168,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 4, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 7, 24: 12, 25: 3, 26: 3, 27: 3, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 7, 13: 4, 14: 3, 15: 4, 16: 5, 17: 5, 18: 10, 19: 8, 20: 4, 21: 6, 22: 5, 23: 7, 24: 12, 25: 3, 26: 3, 27: 3, 28: 3, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -259,7 +259,7 @@ export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.hal
 const SUMMIT = [['moguls', 'flush'], ['fork', 'chute'], ['crest', 'berm'], ['cornice', 'ice'], ['ridge', 'tight'], ['landing', 'single']];
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 22, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 26, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 31, 23: 42, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 26, 11: 19, 12: 17, 13: 26, 14: 30, 15: 24, 16: 26, 17: 27, 18: 30, 19: 41, 20: 32, 21: 39, 22: 31, 23: 42, 24: 33, 25: 21, 26: 22, 27: 23, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);
@@ -1021,7 +1021,7 @@ export const REMIX = {
   light: { day: 'night', dawn: 'dusk', dusk: 'dawn', night: 'dawn', nightfall: 'dawn' },
   byRun: { Green: 'dusk', Blue: 'night', Black: 'dawn', 'Double black': 'night', Backcountry: 'dusk', Spring: 'dawn' },
   wide: 0.9, fast: 3, by: { Green: 1, Blue: 1, Black: 1, 'Double black': 1, Backcountry: 1, Spring: 1 },
-  cap: { 9: 0.75, 21: 1.25, 24: 2 },
+  cap: { 21: 1.25, 24: 2 },
 };
 export const setRemix = o => Object.assign(REMIX, o);
 export const REMIX_AT = { bronze: 1, silver: 2, gold: 3, diamond: 4 };

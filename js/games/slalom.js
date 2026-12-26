@@ -29,7 +29,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky } from './slalomworlds.js';
+import { PICTURED, REINS, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, worldYours, wet, skims, dusky, twoWay } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -303,13 +303,13 @@ export default class Slalom {
     if (typeof document !== 'undefined' && FLOW.chrome === 'full' && music.set !== 'snowpop' && music.setSet) music.setSet('snowpop');
     this.wrap.addEventListener('pointerdown', e => this.down(e));
     this.wrap.addEventListener('pointermove', e => { if (this.startScr) this.startScr.moved(e); this.move(e); });
-    const up = e => { if (this.startScr) this.startScr.lifted(e); if (this.drag && this.drag.id === e.pointerId) { this.drag = null; if (this.S && this.S.world) this.S.lifted = this.S.time; } if (this.early && this.early.pointerId === e.pointerId) this.early = null; };
+    const up = e => { if (this.startScr) this.startScr.lifted(e); if (this.drag && this.drag.id === e.pointerId) { this.drag = null; if (this.S && this.S.world) { this.S.lifted = this.S.time; this.S.ty = 0; } } if (this.early && this.early.pointerId === e.pointerId) this.early = null; };
     this.wrap.addEventListener('pointerup', up);
     this.wrap.addEventListener('pointercancel', up);
     this.wrap.addEventListener('touchstart', e => haptics.hold(e), { passive: false });
     this.vibe = haptics.drag(this.wrap, { wait: VIBE.wait });
     if (this.vibe) this.vibe.show(false);
-    this.keyUp = e => { if (e.key === 'ArrowLeft' && this.keys < 0) this.keys = 0; else if (e.key === 'ArrowRight' && this.keys > 0) this.keys = 0; };
+    this.keyUp = e => { if (e.key === 'ArrowLeft' && this.keys < 0) this.keys = 0; else if (e.key === 'ArrowRight' && this.keys > 0) this.keys = 0; else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && twoWay(this.S)) this.S.ty = 0; };
     window.addEventListener('keyup', this.keyUp);
 
     if (typeof document !== 'undefined') {
@@ -1090,13 +1090,18 @@ export default class Slalom {
     if (STEER.mode === 'point') this.move(e);
     this.catchThumb(e);
   }
-  thumb(e) { const S = this.S; return { id: e.pointerId, x0: e.clientX, tx0: pipeTouch(S), at: e.clientX, y: e.clientY, off: 0, c0: S.carry || 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], flickAt: -1e9 }; }
+  thumb(e) { const S = this.S; S.ty = 0; return { id: e.pointerId, x0: e.clientX, y0: e.clientY, tx0: pipeTouch(S), at: e.clientX, y: e.clientY, off: 0, c0: S.carry || 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], flickAt: -1e9 }; }
+  reins(d) {
+    if (!twoWay(this.S)) return; const now = performance.now(), most = REINS.most * this.unit, was = d.yw ?? d.y0;
+    if (Math.abs(was - d.y0) < REINS.rest * this.unit) d.y0 += (was - d.y0) * (1 - Math.exp(-(now - (d.yt ?? now)) / REINS.settle));
+    d.yt = now; d.yw = d.y; d.y0 = Math.max(d.y - most, Math.min(d.y + most, d.y0)); this.S.ty = (d.y - d.y0) / this.unit;
+  }
   catchThumb(e) { if (this.wrap.setPointerCapture) try { this.wrap.setPointerCapture(e.pointerId); } catch {  } }
   move(e) {
     const d = this.drag, q = this.early;
     if (q && q.pointerId === e.pointerId) { q.clientX = e.clientX; q.clientY = e.clientY; }
     if (!d || d.id !== e.pointerId || this.loop.held) return;
-    d.at = e.clientX; d.y = e.clientY;
+    d.at = e.clientX; d.y = e.clientY; this.reins(d);
     if (this.lead && this.lead.moved(d, e.clientX)) return;
     if (TRICKS.on && d.pts && this.S && this.S.air > 0) {
       const now = performance.now();
@@ -1149,7 +1154,7 @@ export default class Slalom {
     if (felt.length) haptics.run(felt[0]);
     else if (met.length) haptics.run(feelOf('slalom', 'animal'));
     for (const e of events) {
-      if (e.up && this.drag) { this.drag.x0 = this.drag.at; this.drag.tx0 = S.x; this.drag.c0 = S.carry || 0; this.drag.off = 0; }
+      if (e.up && this.drag) { this.drag.x0 = this.drag.at; this.drag.y0 = this.drag.yw = this.drag.y; if (S.world) S.ty = 0; this.drag.tx0 = S.x; this.drag.c0 = S.carry || 0; this.drag.off = 0; }
       { const pick = this.linePick(S);
         if (pick === 'slip' && ((e.gate && !e.made) || e.up)) this.showHint(true);
         else if (pick === 'always' && (e.up || (e.gate && this.lineTo - passed(S) < 2))) this.showHint(true); }
@@ -2492,7 +2497,8 @@ export default class Slalom {
       e.preventDefault();
       if (this.loop.held) this.go();
       this.keys = e.key === 'ArrowLeft' ? -1 : 1;
-    } else if ((k === ' ' || e.key === 'ArrowUp') && !this.loop.held && tapTouch(this.S)) e.preventDefault();
+    } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && twoWay(this.S) && !this.loop.held) { e.preventDefault(); this.S.ty = e.key === 'ArrowUp' ? -REINS.most : REINS.most; }
+    else if ((k === ' ' || e.key === 'ArrowUp') && !this.loop.held && tapTouch(this.S)) e.preventDefault();
     else if (k === 'n') this.askNew();
     else if (k === 'h') this.showHint();
     else if (k === ' ' && this.loop.held) { e.preventDefault(); this.go(); }

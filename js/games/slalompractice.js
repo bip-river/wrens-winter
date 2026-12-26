@@ -18,6 +18,7 @@ const DID = {
   train: ['fell off the train', 'fell off the train # times'],
   melt: ['ran out of snow', 'ran out of snow # times'],
   pillow: ['broke your row', 'broke your row # times'],
+  flight: ['came down short', 'came down short # times'],
   load: ['had snow come down on you', 'had snow come down on you # times'],
   grab: ['got caught in slush', 'got caught in slush # times'], hard: ['came down hard', 'came down hard # times'],
 };
@@ -25,7 +26,7 @@ const ONLY = {
   bank: 'Practice the banks you missed', fork: 'Practice the narrow ways you missed', crest: 'Practice the crests you missed',
   birch: 'Practice the birches you missed', wall: 'Practice the walls', apple: 'Practice the rows of apples', wide: 'Practice the bridges you missed', ring: 'Practice the narrow crest', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
-  sea: 'Practice the sea', train: 'Practice getting on the train', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
+  sea: 'Practice the sea', train: 'Practice getting on the train', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', elk: 'Practice where you bumped an elk', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
 };
 const say1 = ([one, many], n) => (n === 1 ? one : many.replace('#', n));
 export function slipLabel(m, f, c = {}) {
@@ -117,6 +118,7 @@ export function spotPicture(S0, tape, falls, opts = {}) {
   const others = challengeSlips(S0).filter(q => q.k !== 'bank');
   const T = tape && tape.y && tape.y.length > 1 ? tape : null;
   const tEnd = T ? (T.y.length - 1) * 0.1 : 0;
+  const timeAt = y => (T && y >= T.y[0] - 2 ? ghostTimeAt(T, y) : null);
   const xAtY = y => { const i = C.gates.findIndex(q => q.y >= y); const q = C.gates[Math.max(0, i < 0 ? C.gates.length - 1 : i)]; return q ? q.x : WIDE / 2; };
   const placeAt = t => {
     const p = T ? ghostPlace(T, clamp(t, 0, tEnd - 0.11)) : null;
@@ -170,7 +172,7 @@ export function spotPicture(S0, tape, falls, opts = {}) {
     g.drawImage(off, Math.round(cx * dpr), 0, c.width, c.height, 0, 0, c.width, c.height);
   };
   const stillAt = (y, marks = true) => {
-    const t = T ? ghostTimeAt(T, y) : null;
+    const t = timeAt(y);
     const p = (t != null && placeAt(t)) || { x: xAtY(y), y, vx: 0, vy: 30 };
     setTime(t != null ? t : 0, p);
     lift = -0.25;
@@ -195,7 +197,7 @@ export function spotPicture(S0, tape, falls, opts = {}) {
     const mb = mg ? null : banks.find(p => p.y >= spot.y - 1 && p.y <= (spot.y1 ?? spot.y) + 1);
     const mo = mg || mb ? null : others.find(q => q.y >= spot.y - 1 && q.y <= (spot.y1 ?? spot.y) + 1);
     aim = mg ? { x: mg.x, y: mg.y } : mb ? { x: mb.x + mb.side * mb.rx * 0.45, y: mb.y } : mo ? { x: mo.x, y: mo.y } : null;
-    const t0 = T ? ghostTimeAt(T, spot.y) : null, t1 = T ? ghostTimeAt(T, spot.y1 ?? spot.y) : null;
+    const t0 = timeAt(spot.y), t1 = timeAt(spot.y1 ?? spot.y);
     if (mode !== 'replay' || reducedMotion() || t0 == null) { stillAt(spot.y); return; }
     const fallEnd = falls.filter(f => f.at != null && f.y >= spot.y - 1 && f.y <= (spot.y1 ?? spot.y) + 1).reduce((a, f) => Math.max(a, f.at + TUNE.down + ((f.f && f.f.t) || 0) + 0.6), 0);
     const tb = EVERY_KINDS.includes(spot.why) ? ghostTimeAt(T, (spot.y1 ?? spot.y) + 8) : null;

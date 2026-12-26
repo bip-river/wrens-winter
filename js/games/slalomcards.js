@@ -20,7 +20,7 @@ export const SHOTS = {
   narrowing: { at: S => thingY(S), mode: 'real', zoom: 1, thumb: true, span: [-20, 340], brief: [30, 250] },
   larches: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },
   deep: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-420, 240], brief: [-230, 50] },
-  lake: { at: S => patchOf(S, 'ice'), mode: 'slow', zoom: 1.5, thumb: true, slow: [-8, 28, 0.4], words: 'Turn early. Your skis slide wide on ice.' },
+  lake: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-130, 330], brief: [-60, 210] },
   tight: { at: S => firstGate(S, (g, i) => S.gates[i + 1] && S.gates[i + 1].y - g.y < 24), mode: 'slow', zoom: 1.5, slow: [-6, 26, 0.45], after: 2 },
   jump: { at: S => firstOf(S.ramps, r => r.y - 8), mode: 'slow', zoom: 1.5, slow: [0, 34, 0.4] },
   dawn: { at: S => firstOf(S.herds, h => h.y0), mode: 'real', zoom: 1, thumb: true, span: [40, 400] },
