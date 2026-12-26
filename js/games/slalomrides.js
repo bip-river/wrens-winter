@@ -74,7 +74,6 @@ export const planOf = S => (S.mode === 'course' && (PLANS[S.course] || SETTLED[S
 export const trying = S => S.mode === 'course' && !!PLANS[S.course];
 export const tryTag = S => (trying(S) ? ':try' + (TRIED[S.course] || 0) : '');
 
-const LAY = { 12: layFirstLight };
 export const WIDE_OPEN = { world: 'open', fast: 3, level: 'green' };
 SETTLED[1] = WIDE_OPEN;
 export const BIRCH_GLADE = { world: 'glade', fast: 4, level: 'green' };
@@ -101,7 +100,7 @@ SETTLED[8] = POWDER_BOWL;
 export const THE_GIANTS = { world: 'giants', level: 'black', over: [0, 8, 3.5, 1.2, 0] };
 SETTLED[14] = THE_GIANTS;
 
-export const FIRST_LIGHT = { sunrise: 1, early: 6, n: 24, flags: 0, swings: 6, leap: 1, open: 4, snow: 1, out: 6 };
+export const FIRST_LIGHT = { world: 'dawn', fast: -16, level: 'blue', over: [0, 8, 4.3, 1.95, 0.16] };
 SETTLED[12] = FIRST_LIGHT;
 
 export const LIFT_LINE = { world: 'lift', fast: -5, level: 'green' };
@@ -136,61 +135,13 @@ export function layPlan(S, P) {
   };
   S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = [];
   if (P.level) { S.level = P.level; S.hitCost = LEVELS[P.level].pole; }
-  (P.lay || (P.world ? layWorld : LAY[S.course]))(S, P, L);
+  (P.lay || layWorld)(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
   S.count = L.gates.length;
   S.gen.y = L.end ?? L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
   if (!S.world) scatter(S, P);
 }
 
-function layFirstLight(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 3);
-  let sd = 1;
-  const last = () => L.gates[L.gates.length - 1];
-  L.part('early', P.sunrise ? 'Before sunrise' : 'First gates');
-  for (const [w, dy] of FL_LINE.early.slice(0, P.early ?? 6)) { L.gate(50 + sd * w, dy, 20); sd = -sd; }
-  const flags = P.flags || !P.n;
-  if (P.swings !== 0) {
-    const big = 0.7 + 0.6 * (P.wide ?? 0.5), far = 0.88 + 0.24 * (P.wide ?? 0.5), room = P.room ?? 14;
-    const h = { come: r1(L.y + 6), y0: r1(L.y + 74), y1: 0, turns: [{ x: last().x, y: L.y }], n: P.n, room, gain: P.gain, seed: 12 };
-    let y = L.y + 34;
-    const swing = ([w, dy], first) => { y += first ? dy : dy * far; h.turns.push({ x: r1(50 + sd * w * big), y: r1(y), out: sd }); if (flags) L.gate(50 + sd * w * big, y - L.y, 21); sd = -sd; };
-    L.part('herd', P.n ? 'The herd' : 'The turns');
-    FL_LINE.herd.slice(0, P.swings ?? 6).forEach((q, i) => swing(q, !i));
-    if (P.leap) {
-      L.part('leap', 'The leap', y);
-      const lip = r1(y + 79 * far), x = r1(50 + sd * 7.4 * big), up = P.air ?? 0.95, fly = (40 + 28 * S.t + S.fast) * 1.3 * up;
-      h.turns.push({ x, y: r1(lip - 22) }, { x, y: r1(lip + fly + 6) });
-      S.ramps.push({ x, y: lip, half: 11, air: up, big: true, leap: true });
-      S.creeks.push({ x, y: r1(lip + fly * 0.42), amp: 2.4, ph: 0.7, h: 4, bridges: [], leap: true }); S.creekCount = 1;
-      y = lip + fly + 6; sd = -sd;
-    }
-    if (P.open) L.part('open', 'The open slope', y);
-    for (const q of FL_LINE.open.slice(0, P.open ?? 4)) swing(q);
-    y += 74 * far; h.turns.push({ x: 50, y: r1(y) });
-    h.y1 = r1(y + 6);
-    if (P.n) S.herds.push(h);
-    if (P.sunrise) { S.light = 'cycle'; S.sunup = [r1(h.come - 150), r1(h.y0 + 150)]; Object.assign(S, sunupAt(S)); }
-    if (!flags) { L.gate(50 + sd * 14, y + 74 - L.y, 26); sd = -sd; }
-  }
-  if (P.snow) {
-    L.part('snow', 'Untouched snow');
-    const w = { y0: r1(L.y + 26), y1: 0, turns: [] };
-    for (const [dx, dy] of FL_LINE.snow) { L.gate(50 + sd * dx, dy, 25); sd = -sd; }
-    w.y1 = r1(L.y + 34); S.powders.push(w);
-    for (const [i, dx, dy, r] of FL_LINE.grove) { const q = L.gates[L.gates.length - 4 + i], s = q.x < 50 ? 1 : -1; S.obs.push({ x: r1(50 + s * dx), y: r1(q.y + dy), r, kind: 'tree', ghost: true, ...(r > 3 ? { big: true } : {}) }); }
-  }
-  L.part('fin', 'Home');
-  FL_LINE.home.slice(0, P.out ?? 6).forEach(([w, dy, wide], i) => { L.gate(50 + sd * w, i || P.snow ? dy : 74, wide); sd = -sd; });
-}
-export const FL_LINE = {
-  early: [[13.5, 70], [14.5, 54], [16, 60], [18, 68], [20, 77], [21, 86]],
-  herd: [[20, 78], [24, 100], [27, 116], [15, 96], [16, 72], [22, 88]],
-  open: [[25, 116], [28, 120], [19, 106], [28, 108]],
-  snow: [[24, 96], [27, 98], [27, 98], [24, 94]],
-  grove: [[0, 37, -9, 3.4], [0, 30, 1, 2.6], [0, 41, 8, 2.6], [1, 40, 2, 3.4], [1, 34, 13, 2.6], [2, 36, -14, 2.6], [2, 41, -3, 3.4], [2, 32, 5, 2.6], [2, 39, 17, 2.6], [3, 38, -6, 2.6], [3, 33, 6, 3.4]],
-  home: [[20, 92, 20], [18, 78, 20], [16.5, 68, 19], [15, 61, 18], [14, 55, 17], [13.5, 50, 16]],
-};
 export function sunupAt(S) {
   if (S.sundown) { const [a, b] = S.sundown, q = smooth((S.y - a) / (b - a)); return { dark: 0, dawn: 1 - 0.55 * q }; }
   const [a, b] = S.sunup, u = clamp((S.y - a) / (b - a), 0, 1), q = u * u * (3 - 2 * u);

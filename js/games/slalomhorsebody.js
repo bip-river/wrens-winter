@@ -4,8 +4,7 @@ const AT = [[-0.3593, 0.8563, 0, 0.2156, 0.024, 0], [-0.1437, 0.8802, 0, 0.2275,
   [-0.521, 0.8802, 0, -0.0778, -0.0838, 0], [-0.5988, 0.7964, 0, -0.018, -0.1138, 0], [-0.6168, 0.6826, 0, -0.0024, -0.1198, 0], [-0.6192, 0.5629, 0, 0.0048, -0.1198, 0], [-0.6144, 0.4431, 0, 0.0096, -0.1198, 0],
   ...[-1, 1].flatMap(k => [[0.2754, 0.9461, 0.0599 * k, 0.1497, -0.2575, 0.0719 * k], [0.4251, 0.6886, 0.1317 * k, -0.1138, -0.1377, 0.0216 * k], [0.3114, 0.5509, 0.1533 * k, -0.0599, -0.2515, 0.0024 * k], [0.2515, 0.2994, 0.1557 * k, -0.0431, -0.1737, 0.0036 * k], [0.2084, 0.1257, 0.1593 * k, 0.0251, -0.1198, 0]]),
   ...[-1, 1].flatMap(k => [[-0.3832, 0.7665, 0.1198 * k, 0.1198, -0.1677, 0.024 * k], [-0.2635, 0.5988, 0.1437 * k, -0.1317, -0.2455, -0.024 * k], [-0.3952, 0.3533, 0.1198 * k, 0.0419, -0.2216, -0.0024 * k], [-0.3533, 0.1317, 0.1174 * k, 0.0778, -0.1257, 0.0048 * k]])];
-const I = Object.fromEntries(BONES.map((b, i) => [b, i])), S = TALL;
-export const REST = AT.map(b => [b[0] * S, b[1] * S, b[2] * S]), RUN = AT.map(b => [b[3] * S, b[4] * S, b[5] * S]);
+const I = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const PI = Math.PI, TAU = PI * 2, { sin, cos, atan2, hypot, abs, min, max, sqrt } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, mod = (a, n = 1) => ((a % n) + n) % n;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -26,15 +25,16 @@ const LOPE = (lead, quick) => { const h = mix(0.23, 0.115, quick), f1 = mix(0.25
 export const gaitOf = v => { const w = 1 - ss(1.6, 2.4, v), g = ss(4.2, 5.4, v); return [w, 1 - w - g, g]; };
 
 const FROM = { loin: 'pelvis', chest: 'loin', neck: 'chest', neck2: 'neck', head: 'neck2', jaw: 'head', ear: 'head', t0: 'pelvis', t1: 't0', t2: 't1', t3: 't2', t4: 't3', sc: 'chest', hu: 'sc', ra: 'hu', ca: 'ra', ho: 'ca', fe: 'pelvis', ti: 'fe', mt: 'ti', ft: 'mt' };
-function build({ size = 1, parts = null, hip = null, stands = [0.335, 0.148, -0.33, 0.125], reach = 1, short = 0 } = {}) {
+export function build({ at: rest = AT, tall = TALL, size = 1, parts = null, hip = null, stands = [0.335, 0.148, -0.33, 0.125], reach = 1, short = 0, low = 1.22, poise = [0, 0], nose = [0.955, 0.735, 0], lift = 1, stream = 1, splay = 0 } = {}) {
+  const S = tall, REST = rest.map(b => [b[0] * S, b[1] * S, b[2] * S]), RUN = rest.map(b => [b[3] * S, b[4] * S, b[5] * S]);
   const name = b => (/^[lr](?!oin)/.test(b) ? b.slice(1) : b.startsWith('ear') ? 'ear' : b), of = b => (parts ? parts[name(b)] || parts[name(b).replace(/\d$/, '')] : [1, 1, 1]), K = BONES.map(of), at = REST.map(v => v.slice()), S1 = S * size;
   if (parts) BONES.forEach((b, i) => { const up = FROM[name(b)], j = up && I[name(up) in I ? up : b[0] + up]; at[i] = j == null ? [REST[i][0] * K[i][0], hip * S, 0] : REST[i].map((v, e) => at[j][e] + (v - REST[j][e]) * K[j][e]); });
-  const run = RUN.map((v, i) => v.map((q, e) => q * K[i][e])), long = n => hypot(run[I['r' + n]][0], run[I['r' + n]][1]), sole = (b, f, u) => [f * S * K[I[b]][0], u * S * K[I[b]][1]], [ff, fr, hf, hr] = stands;
-  return { S: S1, K, R: at, D: run, short, reach: S1 * reach, LONG: { hu: long('hu'), ra: long('ra'), ca: long('ca'), ti: long('ti') },
+  const run = RUN.map((v, i) => v.map((q, e) => q * K[i][e])), long = n => hypot(run[I['r' + n]][0], run[I['r' + n]][1]), sole = b => { const [x, y] = run[I[b]]; return [x, y]; }, [ff, fr, hf, hr] = stands;
+  return { S: S1, tall, K, REST, R: at, D: run, short, low, poise, lift, stream, splay, nose: nose.map(v => v * S), reach: S1 * reach, LONG: { hu: long('hu'), ra: long('ra'), ca: long('ca'), ti: long('ti') },
     LEG: [{ s: 'r', f: ff * S, r: fr * S }, { s: 'l', f: ff * S, r: -fr * S }, { s: 'r', f: hf * S, r: hr * S, hind: 1 }, { s: 'l', f: hf * S, r: -hr * S, hind: 1 }],
-    SOLE: { fore: sole('rho', 0.0251, -0.1198), hind: sole('rft', 0.0778, -0.1257) } };
+    SOLE: { fore: sole('rho'), hind: sole('rft') } };
 }
-export const GROWN = build();
+export const GROWN = build(), REST = GROWN.REST, RUN = AT.map(b => [b[3] * TALL, b[4] * TALL, b[5] * TALL]);
 const YOUNGEST = { size: 0.74, reach: 0.82, hip: 0.6785, short: 1, stands: [0.192, 0.090, -0.186, 0.078], parts: {
   pelvis: [0.60, 0.58, 0.56], loin: [0.58, 0.54, 0.53], chest: [0.59, 0.56, 0.52], neck: [0.62, 0.62, 0.50], neck2: [0.62, 0.64, 0.56], head: [0.64, 0.66, 0.70], jaw: [0.62, 0.62, 0.66], ear: [0.82, 0.88, 0.82], t: [0.56, 0.42, 0.62],
   sc: [0.60, 0.62, 0.55], hu: [0.62, 0.70, 0.60], ra: [0.66, 0.85, 0.64], ca: [0.74, 0.92, 0.72], ho: [0.74, 0.78, 0.74], fe: [0.62, 0.72, 0.56], ti: [0.72, 0.80, 0.62], mt: [0.76, 0.92, 0.72], ft: [0.74, 0.80, 0.74] } };
@@ -54,11 +54,11 @@ export class HorseBody {
     this.foot = built.LEG.map(() => ({ x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, on: false, turned: 0, load: 0, grip: 1, e: [0, 0, 0], ek: 0 })); this.new = true; this.fly = null;
     this.M = new Float32Array(32 * 12); this.now = new Float32Array(96); this.lag = new Float32Array(96); this.lagv = new Float32Array(96); this.was = null; this.P = []; this.Q = []; this.X = []; this.steps = []; this.cu = Array.from({ length: 21 }, () => [0, 0]);
   }
-  stride(v = this.v) { const z = this.built.S / S, q = v / sqrt(z), [w, t, g] = gaitOf(q); v = q; return z * this.who.long * (w * (0.95 + 0.5 * v) + t * (1.35 + 0.34 * v) + g * (1.4 + 0.37 * v)); }
+  stride(v = this.v) { const z = this.built.S / TALL, q = v / sqrt(z), [w, t, g] = gaitOf(q); v = q; return z * this.who.long * (w * (0.95 + 0.5 * v) + t * (1.35 + 0.34 * v) + g * (1.4 + 0.37 * v)); }
   toss() { this.tossed = 0; }
   leap(k) { this.fly = k; }
   step(dt, to) {
-    const { s, who } = this, { S, R, D, K: K0, LEG, SOLE, LONG, reach } = this.built, pace = 1 / sqrt(S / TALL), far = reach / S, dt1 = max(dt, 1e-3), first = this.new; this.t += dt; const t = this.t;
+    const { s, who } = this, { S, R, D, K: K0, REST, LEG, SOLE, LONG, reach, low, poise, lift } = this.built, pace = 1 / sqrt(S / TALL), far = reach / S, dt1 = max(dt, 1e-3), first = this.new; this.t += dt; const t = this.t;
     const w = first || !dt ? 0 : clamp(spin(to.a - this.a) / dt1, -6, 6); this.w += (w - this.w) * (first ? 1 : min(1, dt * 10)); const pv = this.v;
     const lie = clamp(to.lie || 0, 0, 1), rear = clamp(to.rear || 0, 0, 1), kick = to.kick || 0; this.x = to.x; this.y = to.y; this.z = (to.z || 0) - lie * 0.5 * S; this.a = to.a; this.v = to.v; const v = max(0, to.v), push = clamp((v - pv) / dt1, -20, 20), air = this.fly; this.fly = null;
     for (const k of ['graze', 'alert', 'gather', 'ears', 'jaw', 'reach']) s[k].t = to[k] || 0;
@@ -102,7 +102,7 @@ export class HorseBody {
         const a1 = this.a + clamp(this.w * left, -0.7, 0.7), am = this.a + clamp(this.w * left * 0.5, -0.35, 0.35), g = v * left; const [tx, ty] = place(L.f + v * d / (2 * max(fq, 0.7)) - (L.hind ? 0.02 : 0.03) * G * S, L.r * wide, this.x + g * sin(am), this.y + g * cos(am), sin(a1), cos(a1));
         const m = 0.5 * v * (1 - d) / max(fq, 0.7), k2 = k * k, k3 = k2 * k, h0 = 2 * k3 - 3 * k2 + 1, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3; x = h0 * F.lx + h1 * m * sa + h2 * tx; y = h0 * F.ly + h1 * m * ca + h2 * ty;
         const l = L.hind ? 0.055 * W + 0.12 * T + mix(0.13, 0.18, quick) * G : 0.065 * W + 0.17 * T + mix(0.21, 0.30, quick) * G, c = L.hind ? 0.75 * W + 1.1 * T + 1.25 * G : 1.1 * W + 1.6 * T + mix(1.75, 2.2, quick) * G, m1 = max(mv, about);
-        z = sin(PI * k ** (L.hind ? 0.66 : 0.72)) * l * S * m1 + F.lz * (1 - ss(0, 0.5, k)); turned = (0.75 * (1 - ss(0, 0.3, k)) + c * sin(PI * k ** 0.6) ** 1.2 - 0.16 * ss(0.75, 0.95, k)) * m1; grip = 1 - ss(0, 0.16, k) + ss(0.8, 1, k);
+        z = sin(PI * k ** (L.hind ? 0.66 : 0.72)) * l * lift * S * m1 + F.lz * (1 - ss(0, 0.5, k)); turned = (0.75 * (1 - ss(0, 0.3, k)) + c * sin(PI * k ** 0.6) ** 1.2 - 0.16 * ss(0.75, 0.95, k)) * m1; grip = 1 - ss(0, 0.16, k) + ss(0.8, 1, k);
       }
       if (!first && F.kind !== kind) { F.e = [F.x - x, F.y - y, F.z - z]; F.ek = 1; } F.kind = kind;
       if (F.ek > 0) { F.ek = max(0, F.ek - dt / 0.13); const e = F.ek * F.ek * (3 - 2 * F.ek); x += F.e[0] * e; y += F.e[1] * e; z += F.e[2] * e; if (F.on) { F.px = x - F.e[0] * e; F.py = y - F.e[1] * e; } }
@@ -125,13 +125,13 @@ export class HorseBody {
     const spine = [H1, onBack(R[1], arch), onBack(R[2], arch), N1], tuck = flex * 0.2; for (let i = 0; i < 3; i++) { const d = D[i], a = atan2(d[1], d[0]), e = atan2(spine[i + 1][1] - spine[i][1], spine[i + 1][0] - spine[i][0]); put(BONES[i], [spine[i][0], spine[i][1], 0], R_(e - a + (i === 0 ? tuck : i === 1 ? tuck * 0.2 : 0))); }
 
     const nod = mv * on * (W * 0.055 * C(2, 0.08) + T * 0.012 * C(2, 0.3) + G * mix(0.12, 0.1, quick) * sp * C(1, 0.02)), yl = s.yaw.x * (1 - 0.35 * s.reach.x), u1 = s.nod.x, over = air == null ? 0 : mix(0.16, -0.24, ss(0.05, 0.5, hop)) + 0.3 * ss(0.6, 1, hop);
-    const carry = (1 - gz) * (still * (0.16 + 0.3 * s.alert.x - 0.42 * s.reach.x) + mv * (W * 0.04 + T * 0.26 + G * mix(0.3, 0.1, quick)) + who.head) + gth * 0.26 + over - gz * 1.22;
-    const na = carry + nod + tossed * 0.22 + pit * 0.45 + u1 * 0.3 - (wy - upF * 0.3) * 0.5 * (1 - gz), ha = u1 * 0.6 + tossed * 0.3 - gz * 0.62 + s.reach.x * 0.25 + mv * (W * 0.02 + T * -0.02 + G * mix(0.02, 0.3, quick)) - nod * 0.6 + pit * 0.35 + over * 0.3 - gth * 0.08 + 0.012 * sin(t * 0.9) + (1 - gz) * still * s.alert.x * 0.12;
+    const carry = (1 - gz) * (still * (0.16 + 0.3 * s.alert.x - 0.42 * s.reach.x) + mv * (W * 0.04 + T * 0.26 + G * mix(0.3, 0.1, quick)) + who.head + poise[0]) + gth * 0.26 + over - gz * low;
+    const na = carry + nod + tossed * 0.22 + pit * 0.45 + u1 * 0.3 - (wy - upF * 0.3) * 0.5 * (1 - gz), ha = u1 * 0.6 + tossed * 0.3 - gz * 0.62 + s.reach.x * 0.25 + mv * (W * 0.02 + T * -0.02 + G * mix(0.02, 0.3, quick)) - nod * 0.6 + pit * 0.35 + over * 0.3 - gth * 0.08 + 0.012 * sin(t * 0.9) + (1 - gz) * (still * s.alert.x * 0.12 + mv * poise[1]);
     const HQ = mul(U_(yl), mul(F_(yl * -0.12 + s.tilt.x + s.lean.x * 0.55 + tossed * 0.12), R_(ha))), nr = N1[0]; let p = [N1[0], N1[1], 0]; for (const [b, q] of [['neck', mul(U_(yl * 0.32), R_(na * 0.92))], ['neck2', mul(U_(yl * 0.72), R_(na * 1.06 - gz * 0.1))]]) { put(b, p, q, nr); const d = rot(q, ...D[I[b]]); p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; } const hp = p; put('head', hp, HQ, nr);
     const onHead = (b, q) => { const a = R[I[b]], h = R[5], d = rot(HQ, a[0] - h[0], a[1] - h[1], a[2] - h[2]); put(b, [hp[0] + d[0], hp[1] + d[1], hp[2] + d[2]], q, nr); }, ea = clamp(s.ears.x + G * mv * 0.25, -0.3, 1);
-    onHead('jaw', mul(HQ, R_(-(s.jaw.x * 0.5 + gz * 0.06 * (1 + sin(t * 7.5)) + G * mv * quick * 0.05)))); for (const [b, k, i] of [['earl', -1, 0], ['earr', 1, 1]]) onHead(b, mul(HQ, mul(R_(0.95 * ea + 0.12 * this.flick[i].x), F_(k * (0.12 * ea + 0.16 * this.flick[i].x)))));
+    onHead('jaw', mul(HQ, R_(-(s.jaw.x * 0.5 + gz * 0.06 * (1 + sin(t * 7.5)) + G * mv * quick * 0.05)))); for (const [b, k, i] of [['earl', -1, 0], ['earr', 1, 1]]) onHead(b, mul(HQ, mul(R_(0.95 * ea + 0.12 * this.flick[i].x), F_(k * (this.built.splay + 0.12 * ea + 0.16 * this.flick[i].x)))));
 
-    const flag = G * mv * (mix(0.75, 1.15, quick) + who.tail) + T * mv * 0.42 + W * mv * 0.06 + tuck0 * 0.35 + s.alert.x * still * 0.14, pq = Q[0], pel = [pq[0], 0, 0, pq[3]], swish = ss(0, 0.15, this.swish) * ss(1.6, 0.9, this.swish) * sin(this.swish * 5.2) * 0.55, pp = 2 * Math.asin(clamp(pel[3], -1, 1));
+    const flag = (G * mv * (mix(0.75, 1.15, quick) + who.tail) + T * mv * 0.42 + W * mv * 0.06 + tuck0 * 0.35 + s.alert.x * still * 0.14) * this.built.stream, pq = Q[0], pel = [pq[0], 0, 0, pq[3]], swish = ss(0, 0.15, this.swish) * ss(1.6, 0.9, this.swish) * sin(this.swish * 5.2) * 0.55, pp = 2 * Math.asin(clamp(pel[3], -1, 1));
     let q0; { const a = R[9], d = rot(pel, a[0] - h0[0], a[1] - h0[1], 0); q0 = [H1[0] + d[0], H1[1] + d[1], 0]; }
     for (let i = 0; i < 5; i++) {
       const [q, r] = this.tl[i]; q.t = -flag * (0.75 + 0.14 * i) + 0.03 * sin(t * 1.1 - i * 0.8) + mv * on * (0.03 * W * sin(TAU * 2 * ph - i * 0.8) + 0.06 * T * sin(TAU * 2 * ph - i * 0.8) + 0.16 * G * sp * sin(TAU * ph - i * 0.7)) + pp * 0.4; r.t = 0.05 * sin(t * 0.8 - i * 0.6) + mv * on * (W * 0.06 + T * 0.05 + G * 0.05) * sin(TAU * ph - i * 0.55 + 0.6) - clamp(this.w, -3, 3) * 0.1 * (1 + i * 0.35) + swish * (0.4 + 0.25 * i) * (1 - 0.7 * mv);
@@ -165,6 +165,6 @@ export class HorseBody {
     return this;
   }
   at(i, p) { const M = this.M, j = i * 12; return [0, 4, 8].map(e => M[j + e] * p[0] + M[j + e + 1] * p[1] + M[j + e + 2] * p[2] + M[j + e + 3]); }
-  bone(n) { return this.at(I[n], REST[I[n]]); }
-  nose() { return this.at(I.head, [0.955 * TALL, 0.735 * TALL, 0]); }
+  bone(n) { return this.at(I[n], this.built.REST[I[n]]); }
+  nose() { return this.at(I.head, this.built.nose); }
 }

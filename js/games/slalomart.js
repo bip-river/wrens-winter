@@ -1466,6 +1466,7 @@ export function drawScene(g, view, S, o) {
       g.restore();
       const ask = tapAsk(S);
       if ((S.air > 0 && !held) || ask) drawGhost(g, u, S, typeof performance !== 'undefined' ? performance.now() : 0, ask);
+      if (S.world) o.brow = motion.face && !(S.down > 0) ? { x: mx + motion.face.x * k, y: my + motion.face.y * k } : null;
       if (LIFE.breath.show && !held) {
         const tt = S.started ? S.time + (o.stop ? o.stop.t : 0) : o.idle != null ? 100 + o.idle : null;
         const reach = setoffOn() && !S.started ? 1.9 : 0;

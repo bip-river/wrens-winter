@@ -15,7 +15,7 @@ export const FOAL_COAT = { coat: [0.315, 0.128, 0.050], low: [0.40, 0.235, 0.135
 export const YOUNG_COAT = { coat: [0.225, 0.066, 0.022], low: [0.125, 0.036, 0.016], hair: [[0.13, 0.045, 0.020], [0.40, 0.19, 0.08]], socks: [0, 0.14, 0.22, 0.18], blaze: [0.027, 0.06, 0.62], nose: 0.5, big: 1.0 };
 export const coatAt = k => { const A = FOAL_COAT, B = YOUNG_COAT, m = (a, b) => (Array.isArray(a) ? a.map((v, i) => m(v, b[i])) : a + (b - a) * k); return Object.fromEntries(Object.keys(A).map(n => [n, m(A[n], B[n])])); };
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float; precision highp int;
 `, SKIN = `uniform vec4 uB[96]; uniform vec4 uBox, uCast;
 mat3x4 bones(vec4 I, vec4 W){ mat3x4 m = mat3x4(0.); for (int i = 0; i < 4; i++) { int k = int(I[i] + .5) * 3; m[0] += uB[k] * W[i]; m[1] += uB[k + 1] * W[i]; m[2] += uB[k + 2] * W[i]; } return m; }
@@ -46,7 +46,7 @@ void main(){
   vec3 y = c * light(n, ao, .16) + vec3(1.5, 1.32, 1.05) * (gloss * smoothstep(-.05, .25, dot(n, SUN)) * (1. - .6 * white) + rim * .5 * ao * ao) * ao * (1. - .82 * uSoft) + vec3(.42, .60, .95) * pow(1. - nz, 4.) * .2 * ao * ao;
   if (vC.b > .5) { float up = clamp(dot(n, normalize(vec3(-.45, .1, .9))), 0., 1.); y = vec3(.018, .010, .008) + vec3(2.4) * pow(up, 40.) + vec3(.10, .15, .24) * pow(clamp(n.z, 0., 1.), 3.); }
   o = done(y, 1.); }`;
-const HAIR = `${HEAD}layout(location=0) in vec3 aP; layout(location=1) in vec3 aD; layout(location=2) in vec4 aL; layout(location=3) in vec4 aI; layout(location=4) in vec4 aW; layout(location=5) in vec2 aR;
+export const HAIR = `${HEAD}layout(location=0) in vec3 aP; layout(location=1) in vec3 aD; layout(location=2) in vec4 aL; layout(location=3) in vec4 aI; layout(location=4) in vec4 aW; layout(location=5) in vec2 aR;
 ${SKIN}uniform vec3 uLag[32], uBack; uniform float uTime, uWind, uThick, uShort; out vec3 vT; out vec4 vH; out float vO;
 void main(){ mat3x4 m = bones(aI, aW); vec3 R = vec4(aP, 1.) * m, D = vec4(aD.xy, aD.z * (1. - .55 * uWind), 0.) * m, g = vec3(0.); for (int i = 0; i < 4; i++) g += uLag[int(aI[i] + .5)] * aW[i]; float t = aL.y, L = aL.x * (1. - .62 * uShort), r = aR.x, wave = sin(uTime * (9. + 5. * r) + r * 40. - t * 3.5) * uWind; vec3 T = D;
   if (L > 0.) { vec3 f = vec3(0., 0., -1. + 1.1 * uShort) + g * 1.5 + uBack * uWind * (1.5 + .5 * r) + vec3(0., 0., 1.) * wave * .35 + D * .22; float l = length(f); f *= min(1., 1.25 / l); R += L * (D * (t - .42 * t * t) + f * t * t * .74); T = D * (1. - .84 * t) + f * t * 1.48; }

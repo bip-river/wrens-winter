@@ -244,10 +244,12 @@ let hoofT = 0;
 export function hoofLevel(S) {
   let n = 0;
   for (const h of S.herds || []) for (const e of h.elk || []) if (e.x != null && !e.gone && !e.stay) n += Math.exp(-(((e.x - S.x) / 45) ** 2) - ((e.y - S.y) / 60) ** 2) * (e.lead ? 1.5 : 1);
+  const near = e => Math.exp(-(((e[0] - S.x) / 45) ** 2) - ((e[1] - S.y) / 60) ** 2) * Math.min(1, e[3] / 40);
+  if (S.world && S.world.herd) for (const e of S.world.herd) n += 1.3 * near(e);
   return Math.min(1, n / 9) ** 0.8;
 }
 function hooves(S, dt) {
-  if (!S.herds || !S.herds.length) return;
+  if (!(S.herds && S.herds.length) && !(S.world && S.world.herd)) return;
   const k = S.ended ? 0 : hoofLevel(S), st = HERD_SOUND.settle;
   if (k < 0.02) { hoofT = 0; return; }
   hoofT += dt;

@@ -13,6 +13,8 @@ import { follow, steer, step, total, under } from './slalomski.js';
 import { GREATS, heldRound, footAt } from './slalomrace.js';
 import { freed } from './slalombowl.js';
 import { WALLS, leaped, unleaped } from './slalomwideopen.js';
+import { lost } from './slalomdawn.js';
+import { MANY } from './slalomelk.js';
 import { TURNS, kept, missed } from './slalomliftline.js';
 import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { ALL as APPLES, hanging } from './slalomorchard.js';
@@ -37,7 +39,6 @@ export function tally(S, ev, dt) {
   for (const e of ev) {
     if (e.pole) { T.touch++; at('touch'); }
     if (e.wobble) { T.wobble++; if (!e.grab) at('bump'); }
-    if (e.animal && herdOf(S)) { T.elk = (T.elk || 0) + 1; at('elk'); }
     if (e.grab) { T.grab = (T.grab || 0) + 1; at('grab'); }
     if (e.sink) { T.sink = (T.sink || 0) + 1; if (e.fall && e.fall.y0 != null) (T.sankIn || (T.sankIn = [])).push(e.fall.y0); }
     if (e.stumble) { T.stumble++; at('tree'); }
@@ -74,12 +75,9 @@ const TOUCHED = (S, T) => (T.touch ? `You touched ${times(T.touch, 'a flag', '# 
 const FELL = (S) => (S.falls ? `You fell ${times(S.falls, 'once', '# times')}.` : '');
 const touchy = (text, ok) => ({ text, ok, limits: { said: TOUCHED, slips: (S, T) => spots(T, 'touch') } });
 const NO_TOUCH = touchy('Touch no flag', (S, T) => !T.touch);
-export const WITH_HERD = { most: 0.7 };
-const herdOf = S => (S.herds || []).find(h => !h.band);
-const stayed = S => { const h = herdOf(S); return !!h && (h.tWith || 0) >= WITH_HERD.most * (h.t || 0); };
-const RUN_WITH_THEM = {
-  text: 'Run with the elk and touch none of them', ok: (S, T) => !T.elk && stayed(S),
-  limits: { said: (S, T) => (T.elk ? `You bumped ${times(T.elk, 'an elk', 'into elk # times')}.` : stayed(S) ? '' : 'You fell behind the herd.'), slips: (S, T) => spots(T, 'elk') },
+const BRING_HOME = {
+  text: 'Bring all twelve elk home', ok: S => !!S.world && S.world.n >= MANY,
+  limits: { said: S => { const n = S.world ? S.world.n : MANY; return n < MANY ? `You brought ${n} of ${MANY} home. Turn early and round, and swing by any that stray.` : ''; }, slips: S => (S.world ? lost(S) : []) },
 };
 export const LIE = { most: 0.75 };
 const heldFlat = S => (S.world ? GREATS.filter(b => heldRound(S, b.id) >= LIE.most) : []);
@@ -173,7 +171,7 @@ export const CHALLENGES = {
   lake: ONE_FLIGHT,
   tight: NO_TOUCH,
   jump: { text: 'Land every jump without crashing down', ok: (S, T) => !T.hard && !S.falls, limits: { said: (S, T) => [T.hard ? `You came down hard ${times(T.hard, 'once', '# times')}.` : '', FELL(S)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'hard') } },
-  dawn: RUN_WITH_THEM,
+  dawn: BRING_HOME,
   field: ALL_PILLOWS,
   giants: DODGE,
   fork3: {
@@ -476,7 +474,6 @@ export function goalChips(S, s = {}) {
 }
 export function thingY(S) {
   if (S.world) return worldSpot(S);
-  if (herdOf(S)) return herdOf(S).y0;
   if ((S.roofs || []).length) return S.roofs[0].y0 - S.roofs[0].drift;
   const ys = [];
   const add = (arr, f) => { for (const q of arr || []) { const y = f(q); if (y != null && y > 20) { ys.push(y); break; } } };
@@ -930,6 +927,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c9' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c9');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(12) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c12' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c12');
   },
 ];
 export const SAVES_V = UPGRADES.length;
