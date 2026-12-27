@@ -143,7 +143,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
 export const seats = (S, o, top, bottom) => (of(S).seats ? of(S).seats(S, o, top, bottom) : null);
 export const things = (S, ...q) => of(S).things(S, ...q);
 export const air = (g, S, ...q) => of(S).air(g, S, ...q);
-export const front = (g, S, ...q) => { const f = S.world && of(S).front; if (f) f(g, S, ...q); };
+export const front = (g, S, ...q) => { const f = S.world && of(S).front; return !!(f && f(g, S, ...q)); };
 const STILL = { z: 1, at: 0 };
 export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : STILL);
 export const muffled = S => !!S.world && !!of(S).muffled && of(S).muffled(S);

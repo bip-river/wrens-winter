@@ -70,25 +70,26 @@ function redone(im, [x, y, w, h], paint) {
   return c;
 }
 
+const footOf = (A, see, x, y) => (see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 });
 function pic(g, A, u, i, p, im = A.im, paint = null) { const [x, y, w, h, a, b] = A.s[i]; if (paint) g.drawImage(redone(im, A.s[i], paint), 0, 0, w, h, a * u, b * u, w / p * u, h / p * u); else g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
-function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
+function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part }) {
   const now = gateNow(S, q), t = S.time || 0, [lost, won] = fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 }; return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
+  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = footOf(A, see, x, y); return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
   const cloth = (m, was, at, p, im, paint) => { if (!was) return pic(g, A, u, at + m, p, im, paint); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im, paint); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im, paint); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;
   if (A.onto) A.onto(g, q, { u, sx, sy });
   const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
-  for (const { q0, x, y, k, f, a, m, was } of posts) {
+  for (const { q0, x, y, k, f, a, m, was } of part === 'flag' ? [] : posts) {
     const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && (a.dim ?? a.fade) != null) g.globalAlpha *= a.dim ?? a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k);
     if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a), A.slant); else if (A.slant) g.transform(...A.slant, 0, 0);
     if (A.fall != null) { const up = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(up, A.fall * (a && a.flat ? 1 - a.flat : up), 0, 1, 0, 0); }
     cloth(m, was, own, A.sp, inShade(A.im, A.shade)); g.restore();
   }
   g.restore();
-  for (const { x, y, k, i, a } of posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
-  for (const { q0, x, y, k, f, i, a, m, was } of posts) {
+  for (const { x, y, k, i, a } of part === 'flag' ? [] : posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
+  for (const { q0, x, y, k, f, i, a, m, was } of part === 'shadow' ? [] : posts) {
     g.save(); g.translate(x, y + (a && a.go ? a.go * u : 0)); if (k !== 1) g.scale(k, k); if (tilt) tilt(x, y);
     if (a && a.fade != null) g.globalAlpha *= a.fade;
     if (a && a.flat && A.wide) g.scale(1, -topOf(a)[1]);
@@ -104,4 +105,16 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
     g.restore();
   }
   g.restore();
+}
+let APART = null;
+export function hung(g, q, A, { u, sx, sy, see }, flags, her) {
+  const T = typeof document !== 'undefined' && g.getTransform && g.getTransform(); if (!T) { g.save(); flags(g); g.restore(); return; }
+  const k = Math.hypot(T.a, T.b), long = u * Math.max(...A.s.slice(0, SHADE[0]).map(([, , w, h, a, b]) => Math.hypot(Math.max(-a, a + w / A.p), Math.max(-b, b + h / A.p)))); let x0 = g.canvas.width, y0 = g.canvas.height, x1 = 0, y1 = 0;
+  for (const [x, y] of (A.posts || postsOf)(q)) { const p = footOf(A, see, x, y), r = 1.15 * long * p.k * k, X = T.a * sx(p.x) + T.c * sy(p.y) + T.e, Y = T.b * sx(p.x) + T.d * sy(p.y) + T.f; x0 = Math.min(x0, X - r); x1 = Math.max(x1, X + r); y0 = Math.min(y0, Y - r); y1 = Math.max(y1, Y + r); }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(g.canvas.width, Math.ceil(x1)) - x0, h = Math.min(g.canvas.height, Math.ceil(y1)) - y0; if (!(w > 0 && h > 0)) return;
+  if (!APART) APART = [0, 1].map(() => document.createElement('canvas').getContext('2d'));
+  const [a, b] = APART; for (const c of APART) { if (c.canvas.width < w || c.canvas.height < h) { c.canvas.width = Math.max(c.canvas.width, w); c.canvas.height = Math.max(c.canvas.height, h); } c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); }
+  for (const [c, f] of [[a, flags], [b, her]]) { c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.setTransform(T.a, T.b, T.c, T.d, T.e - x0, T.f - y0); f(c); c.restore(); }
+  a.save(); a.globalCompositeOperation = 'source-atop'; a.drawImage(b.canvas, 0, 0, w, h, 0, 0, w, h); a.restore();
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(a.canvas, 0, 0, w, h, x0, y0, w, h); g.restore();
 }

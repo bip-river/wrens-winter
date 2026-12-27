@@ -233,10 +233,12 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 
 export function front(g, S, o, u, sx, sy, top, bottom) {
   const A = openPictures(PICS), W = S.world, y = o.y, again = (name, [x, y0], tall, box) => { if (y0 - tall > bottom || y0 < top || !A.s[name]) return; g.save(); if (box) { g.beginPath(); g.rect(sx(box[0]), sy(box[1]), box[2] * u, box[3] * u); g.clip(); } standUp(g, A.s[name], x, y0, u, sx, sy); g.restore(); };
-  const near = [o.x - 17, y - 34, 34, 36], by = (name, p, r, tall) => { if (y > p[1] - tall && y < p[1] - 0.5 && Math.abs(o.x - p[0]) < r + 14) again(name, p, tall, near); };
-  if (!W.arch && y > G.arch[1] - 46 && y < G.arch[1] - 3) again('arch', G.arch, 44, near);
+  let beside = false;
+  const near = [o.x - 17, y - 34, 34, 36], by = (name, p, r, tall) => { if (y > p[1] - tall && y < p[1] - 0.5 && Math.abs(o.x - p[0]) < r + 14) { again(name, p, tall, near); beside = true; } };
+  if (!W.arch && y > G.arch[1] - 46 && y < G.arch[1] - 3) { again('arch', G.arch, 44, near); beside = true; }
   G.mons.forEach((p, i) => by('m' + i, p, p[2], p[3] + 6)); G.pil.forEach((p, i) => { if (!W.down[i]) by('p' + i, p, p[2], p[3] + 6); }); by('perch', G.perch, G.perch[2], 32);
   if (S.finish != null && S.finish < bottom + 40) G.far.forEach((p, i) => { if (p[1] > S.finish && p[1] < S.finish + 70) again('f' + i, p, p[3] + 10); });
+  return beside;
 }
 
 const VIEWS = [[0, 1, 0.25], [330, 1, 0.25], [440, 0.95, 0.40], [900, 0.95, 0.42], [1230, 0.96, 0.43], [1560, 0.97, 0.45], [1650, 0.95, 0.44], [1730, 0.88, 0.34], [1850, 0.92, 0.28], [2060, 0.96, 0.25], [9999, 1, 0.25]];
