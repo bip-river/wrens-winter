@@ -1160,7 +1160,7 @@ export function drawScene(g, view, S, o) {
 
   if (herd) { drawHerdTracks(g, u, S, sx, sy, top, bottom); drawHerdShadows(g, u, S, sx, sy, dpr, darkOf(S, o)); }
 
-  const surfAt = (x, y) => { if (S.powders && powderAt(S, y)) return 'powder'; for (const p of S.patches || []) if (p.kind === 'ice' && inP(p, x, y)) return 'ice'; return onSlush(S, y) ? 'deep' : null; };
+  const surfAt = (x, y) => { const own = WD.surf(S, x, y); if (own) return own; if (S.powders && powderAt(S, y)) return 'powder'; for (const p of S.patches || []) if (p.kind === 'ice' && inP(p, x, y)) return 'ice'; return onSlush(S, y) ? 'deep' : null; };
   const lies = (x, y) => pipeDip(S, x, y) - roofLift(S, x, y) - WD.lifted(S, x, y) - WD.rests(S, x, y), shaped = !!SEE || WD.lifts(S) || (S.pipes && S.pipes.length) || (S.roofs && S.roofs.length);
   const lay = cine ? p => { const z = WD.lifted(S, p.x, p.y), b = WD.rests(S, p.x, p.y); if (!z && !b) return p; const [x, y] = z ? cine.lift(p.x, p.y - b, z) : [p.x, p.y - b]; return { ...p, x, y, low: y - p.y }; } : p => { if (SEE) { const q = SEE.at(p.x, p.y); return { ...p, x: q.x, y: q.y, k: q.k, ...(SEE.lost && SEE.lost(p) ? { gap: true } : null) }; }
     const d = lies(p.x, p.y); return d ? { ...p, y: p.y + d, low: d } : p; };

@@ -150,6 +150,9 @@ SETTLED[10] = BEAVER_PONDS;
 export const ICE_SHEET = { world: 'melt', level: 'double', fast: 12, over: [0, 9, 4.5, 1.3, 0.15] };
 SETTLED[24] = ICE_SHEET;
 
+export const CREEK_CROSSING = { world: 'braids', level: 'back', fast: 12, over: [0, 9, 4.5, 1.7, 0.25] };
+SETTLED[26] = CREEK_CROSSING;
+
 export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
 SETTLED[16] = THE_PILLOWS;
 

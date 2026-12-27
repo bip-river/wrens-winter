@@ -41,7 +41,7 @@ export const WEATHER_OF = {
   larches: 'clear', deep: 'dust', lake: 'clear', tight: 'flurries', yard: 'clear', dawn: 'clear',
   field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', gully: 'graupel', cornice: 'clear',
   narrows: 'clear', kickers: 'clear', moonless: 'clear', ridge: 'blowing', glacier: 'clear', melt: 'clear',
-  delay: 'clear', bridge: 'steady', burn: 'clear', wall: 'clear', flowers: 'clear', slush: 'clear', sea: 'clear', gust: 'blowing',
+  delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', slush: 'clear', sea: 'clear', gust: 'blowing',
 };
 const KINDS = ['clear', 'clear', 'dust', 'light', 'flurries', 'flurries', 'steady', 'heavy', 'powder', 'blowing', 'graupel'];
 const OPEN_KINDS = ['light', 'flurries', 'steady', 'powder', 'flurries', 'blowing', 'graupel', 'heavy'];

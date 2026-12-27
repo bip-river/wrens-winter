@@ -1187,7 +1187,7 @@ export default class Slalom {
         if (this.lead) this.lead.gate(!!e.made);
         if (!e.made) {
           this.missAt = e.caught ? null : S.time;
-          if (timed(S) && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(e.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`, 'lost', { x: e.gate.x, y: e.gate.y }, 2.4);
+          if (timed(S) && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(e.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
         }
         if (this.ghostMode !== 'off' && this.ghost && e.made) {
           const t = ghostTimeAt(this.ghost, e.gate.y);
@@ -2035,7 +2035,7 @@ export default class Slalom {
     const hold = HINTS.button === 'hold';
     const pausedHere = hold && S.started && this.loop.held && this.banner.shown && !this.mapEl;
     if (!quiet && !pausedHere && (this.mapEl || this.banner.shown || (typeof document !== 'undefined' && document.querySelector('.scrim:not(.going)')))) return;
-    const reach = this.linePick(S) === 'always' ? HINT.reach + 2 : HINT.reach;
+    const reach = Math.max(this.linePick(S) === 'always' ? HINT.reach + 2 : HINT.reach, S.started ? 0 : (S.world && S.world.lead) || 0);
     this.lineTo = passed(S) + reach;
     this.hintPath = skied(S, reach);
     if (quiet) { if (this.loop.held) this.draw(0); return; }

@@ -17,6 +17,7 @@ export const SKIER = 1.6;
 export const GRACE = 0.6;
 export const FLAG_HIT = { mode: 'flex', cost: { down: 0.12 } };
 export function polesAt(gate, x, near = TUNE.pole) {
+  if (gate.stand) return [];
   const xs = gate.kind === 'single' ? [gate.pole] : gate.kind === 'closed' ? [gate.x] : [gate, gate.alt, gate.alt2].filter(Boolean).flatMap(a => [a.x - a.w / 2, a.x + a.w / 2]);
   return xs.map((px, i) => ({ x: px, i })).filter(p => Math.abs(p.x - x) < near);
 }
@@ -162,7 +163,7 @@ export const SIGS = {
   glacier: { name: 'The Glacier', how: 'Four deep cracks in the ice, and their bridges are giving way. Ski over, or go round between the ice towers. Every tower you pass close rings and stays lit, and so does every ramp. Light ten and evening comes.' },
   melt: { name: 'Carried Away', how: 'First the flags move: they stand on rafts of ice that slide across blue lakes, so aim for where they’ll be. Then you move: rivers of broken ice carry you, against your turn or with it. Near the end, both.' },
   delay: { name: 'Long Way Round', how: 'You set off alone, with no moon and few gates. Ski close by a lamp and your torch lights it, and a wolf made of stars comes to run with you. Twice a wall of rock parts the hill, with deep snow down one side. Tap to leap from the last rise.' },
-  bridge: { name: 'Creek Crossing', how: FEATURES.bridge.how },
+  bridge: { name: 'Creek Crossing', how: 'Two of you on one thumb: your friend does the opposite of you. Orange flags are yours, blue ones are your friend’s, so go as far the other way. The river comes up out of the crack down its middle: get out to the bank before it, then cross behind it. Dark water takes your feet; once it’s pale it carries you on.' },
   burn: { name: 'The Burn', how: 'A fire went through here, and the trees stand dead. Brush one and they knock each other down, all the way to the cliff. Ski around them. When one lies right across your way and catches the light, tap to jump it.' },
   wall: { name: 'The Wall', how: 'The way down is a cliff, and its snow is folded like a curtain. Turn on the crests, where your skis are light: between them the snow is deep. Then a crack in the rock: swing wide where it opens, and be straight before it closes. Last, one great leap: tap at the lip, and fly out into the sun.' },
   flowers: { name: 'First Flowers', how: 'The last snow of the winter, down a hill of flowers. Tap at the edge of each patch to leap to the next. The last one slides off with you on it: ride it home before it melts, and gather the snow left in the shade.' },
@@ -170,7 +171,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 3, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -260,7 +261,7 @@ export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 26, 14: 30, 15: 22, 16: 26, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 22, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 26, 14: 30, 15: 22, 16: 26, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

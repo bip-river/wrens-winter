@@ -1,5 +1,6 @@
 import { say } from './slalomtidy.js';
 import { LAY as DUNES_LAY } from './slalomduneslay.js';
+import { SURGES as WAVES } from './slalombraids.js';
 import { follow, steer, step, thingY, humanRun, MEDALS, WIDE, CEREMONY_AT, atOf } from './slalom.js';
 import { drawScene } from './slalomart.js';
 import { reducedMotion } from '../core/util.js';
@@ -38,7 +39,7 @@ export const SHOTS = {
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 318] },
   melt: { at: S => (S.world ? S.gates.find(g => g.raft === 12).y - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 330], brief: [0, 240] },
   delay: { at: S => (S.world ? S.gates[2].y : firstGate(S, g => g.delay)), mode: 'real', zoom: 1, thumb: true, span: [-198, 300], brief: [-20, 170] },
-  bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },
+  bridge: { at: S => (S.world ? WAVES[1].y : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-40, 180] },
   burn: { at: S => (S.world ? 767 : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 260], brief: [-120, 110] },
   wall: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 360], brief: [-60, 240] },
   flowers: { at: S => (S.world ? S.world.p.y : null), mode: 'real', zoom: 1, thumb: true, span: [-70, 420], brief: [-40, 180] },
