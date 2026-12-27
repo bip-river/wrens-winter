@@ -116,7 +116,10 @@ function choose(w, H, S, c, to, vw) {
 const PARTS = [[-0.6, 0.38], [0, 0.38], [0.5, 0.38], [0.95, 0.32], [1.38, 0.28]];
 export const partsOf = (w, o = own(w.a)) => PARTS.map(([m, r]) => [w.x + sin(o) * m * w.wide, w.y + cos(o) * m * w.wide * FLAT, r * w.wide, m > 0.7]);
 const lies = w => { const P = partsOf(w), p = P[0], q = P[P.length - 1], r = [p[0], p[1], q[0], q[1], 0.38 * w.wide]; r.dx = w.dx || 0; r.dy = w.dy || 0; return r; };
+const deep = (w, a) => { const P = partsOf(w, own(a)); let d = 0; for (const o of ALL.near(w.y - 16, w.y + 16)) for (const [x, y, r, head] of P) if (!(head && o.low)) d = max(d, r - gapTo(o, x, y)[0]); return d; };
 function moves(w, H, S, c, dt, sx = 0) {
+  if (w.v < 14 && !w.fly && w.had != null && w.had !== w.a) { const d = deep(w, w.a); if (d > 0.25 && d > deep(w, w.had)) w.a = w.had; }
+  w.had = w.a;
   const P = partsOf(w), s = sin(w.a), k = cos(w.a), L = all(H).filter(q => q !== w && (q.mode !== 'graze' || w.mode === 'graze') && (w.foal || !q.foal || w.mode === 'home' || q.y > w.y + 2)).map(lies), her = [c.x, c.y, S.down > 0 ? 5.5 : 3]; her.dx = H.went[0]; her.dy = H.went[1]; L.push(her); if (H.dog && (w.mode === 'home' || w.y > c.y - 60)) L.push(...H.dog(dt));
   const mx = w.mode === 'leaves' ? (s * w.v + sx) * dt : clamp(w.x + (s * w.v + sx) * dt, min(3, w.x), max(97, w.x)) - w.x, my = k * w.v * dt; let [dx, dy] = goes(P, mx, my, L, dt, w.foal ? 80 : 24); const ax = dx, ay = dy; [dx, dy] = goes(P, dx, dy, (w.fly || w.leaps ? OVER : ALL).near(w.y - 16, w.y + 16), dt);
   w.x += dx; w.y += dy; w.dx = dx; w.dy = dy; if (w.fly || !(dt > 0)) return;
@@ -173,7 +176,8 @@ export const GONE = { y: 610, apart: 9, over: [[24, 36, 48], [62, 50, 38]], ahea
 export const AGAIN = { from: 900, at: [[72, 1082], [79, 1064]], lets: 88, ahead: [108, 0, 92] };
 export const ALONG = { ahead: [98, 66], more: 18, less: [-4, 4, 10], wide: 40, stops: [[[848], [915]], null, [[848], [776, 1046]]], waits: [766], lets: [54, 44] };
 function stands(w, H, S, c, dt, side, walks = 0, x = c.x, y = c.y) {
-  const to = atan2(x - w.x, y - w.y) + 0.5 * side, off = spin(to - w.a) * (1 - ss((w.v - 11) / 14)); w.v += clamp((abs(off) > 0.5 ? 8 : walks) - w.v, -84 * dt, 30 * dt); w.turn += (clamp(off * 3, -2.7, 2.7) - w.turn) * min(1, dt * 7); w.a = spin(w.a + w.turn * dt); moves(w, H, S, c, dt);
+  const to = atan2(x - w.x, y - w.y) + 0.5 * side, round = spin(to - w.a); w.about = walks && abs(round) > 1.9 ? w.about || (cos(w.a) * (w.x - c.x) < sin(w.a) * (w.y - c.y) ? -1 : 1) : 0;
+  const off = (w.about ? abs(round) * w.about : round) * (1 - ss((w.v - 11) / 14)); w.v += clamp((abs(off) > 0.5 ? 8 : walks) - w.v, -84 * dt, 30 * dt); w.turn += (clamp(off * 3, -2.7, 2.7) - w.turn) * min(1, dt * 7); w.a = spin(w.a + w.turn * dt); moves(w, H, S, c, dt);
   Object.assign(w, { graze: 0, alert: 1, ears: 1, seen: 1, gather: 0, hurry: 1, shake: 0, sway: 0, lie: 0, tip: 0, rear: 0, leaps: false, edge: 0, step: 0, want: 0 });
 }
 function rounds(w, H, S, c, dt, to) {
@@ -270,7 +274,7 @@ function home(w, H, S, c, dt) {
   if (w.leg < 2 && !(c.t < w.pick)) { w.pick = c.t + 0.5; w.place = rests(w, H, c); }
   const by = w.seat === 2 || w.foal, stops = by || w.seat === BELOW;
   if (stops && w.leg) {
-    const [x, y] = w.foal ? flank(w, H[YOUNG.dam], c) : [c.x + w.by * 15, c.sy], d = by && !w.there ? hypot(x - w.x, (y - w.y) / FLAT) : 0; if (d < (w.foal ? 3 : 5) || c.t - w.since > 4) w.there = 1;
+    const [x, y] = w.foal ? flank(w, H[YOUNG.dam], c) : [c.x + w.by * 15, c.sy], d = by && !w.there ? hypot(x - w.x, (y - w.y) / FLAT) : 0; if ((d < (w.foal ? 3 : 5) && w.v < 25) || c.t - w.since > 4) w.there = 1;
     if (w.there) stands(w, H, S, c, dt, by ? 0 : w.x < c.x ? -1 : 1); else stands(w, H, S, c, dt, 0, w.foal ? 13 : 8, x, y);
     w.alert = by ? 0.3 : 0.9; w.reach = by && !w.foal && w.there && w.v < 1 ? 1 : 0; Object.assign(w.place, { x: w.x, y: w.y, o: own(w.a) }); return;
   }

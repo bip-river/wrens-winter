@@ -1,5 +1,7 @@
 import { askTap, tapSettled } from './slalomtap.js';
+import { lies, swells } from './slalomswell.js';
 import { PICS, GATES, LAY as G } from './slalomwideopenlay.js';
+import { SNOW } from './slalomwideopenland.js';
 const from = { horse: G.herd[0][1] - 40 }; for (const [, y, name] of G.trees) from[name] = Math.min(from[name] ?? 1e9, y - 34);
 Object.assign(PICS, { run: 165, from });
 export { G as LAYOUT, PICS, GATES };
@@ -15,6 +17,7 @@ const QUICK = 0.032;
 export const LEAP = { at: 13, tap: { early: 0.95, late: 0.26 }, off: 6, air: [0.84, 0.84, 1.3], arc: [7.5, 7.5, 12.5], clean: 0.17, kick: [3, 7], sling: [0.1, 0.24], shows: 0.6 };
 export const CLIP = { keep: 0.52, air: 0.46, reel: 1.1, throws: [0, 0, 1], down: [0.66, 0.95, 19] };
 export const WAY = 0.94;
+export const ROLL = { run: 6.2, back: 4.6, most: [-0.22, 0.34], over: 1.009, clear: [70, 34] };
 
 export const KNOWS = { comes: [[8, 8], [0, 0, 0, 4], [5, 8, 11, 14]], far: [88, 76, 62, 38, 15], shy: 48, go: [124, 74], beside: [742, 590] };
 export const LEAVES = 0, LOOKS = 1, KEEPS = 2, VISITS = 3, RUNS = 4;
@@ -35,11 +38,13 @@ export function driftAt(x, y) {
   for (const w of WALLS) if (y < w.y && y > w.y - w.up) return w.d * ((y - w.y + w.up) / w.up) ** 1.6 * ss((x - w.a + 12) / 14) * ss((w.b - x) / 13);
   return 0;
 }
+export const SNOWS = lies(SNOW);
+const roll = swells(SNOWS, (x, y) => WALLS.reduce((k, w) => k * Math.max(ss((w.y - ROLL.clear[0] - y) / 30), ss((y - w.y - ROLL.clear[1]) / 30)), 1) * ss((y - 20) / 40), ROLL);
 const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / (b[1] - a[1] || 1), 0, 1); return a[0] + (b[0] - a[0]) * q * q * (3 - 2 * q); };
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
-  S.world = { kind: 'open', ev: [], runs: 0, met: 0, by: [0, 0, 0], since: [0, 0, 0], n: 0, most: 0, g: 0, i: 0, tap: null, up: 0, eye: 0, eyeV: 0, hop: null, leapt: [], top: 1, last: WALLS[2].y };
+  S.world = { kind: 'open', ev: [], runs: 0, met: 0, by: [0, 0, 0], since: [0, 0, 0], n: 0, most: 0, g: 0, i: 0, tap: null, up: 0, eye: 0, eyeV: 0, hop: null, leapt: [], top: 1, pace: 1, swell: { top: 1 }, last: WALLS[2].y };
   nextWall(S.world);
   const put = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('first', 'First turns'); G.in.forEach(put);
@@ -84,7 +89,7 @@ export function step(S, dt, ev = [], down = null) {
   else { W.fell = 0; if (W.hop) fly(S, W); else walls(S, W, dt, ev, down); houses(S, dt); rails(S, dt); }
   { const w = 12, h = W.hop || W.over, up = W.up - (h && h.now || 0) * LEAP.shows; W.eyeV += (w * w * (up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
   const last = WALLS[W.i - 1], way = last && S.y < last.y + 12 && W.leapt[W.i - 1] === 'way' ? WAY : 1;
-  W.top += clamp((S.y > G.herd[0][1] ? 1 + QUICK : 1) * way - W.top, -0.4 * dt, 0.3 * dt);
+  W.pace += clamp((S.y > G.herd[0][1] ? 1 + QUICK : 1) * way - W.pace, -0.4 * dt, 0.3 * dt); W.top = W.pace * roll(S, W, dt);
 }
 const here = (W, i, y) => { const s = stageOf(i, W.runs); return s === RUNS || (s === VISITS && y > inAt(i, W.runs)); };
 function company(S, W) {
@@ -101,9 +106,12 @@ function company(S, W) {
   }
 }
 const onWall = (w, x) => x < w.b - 4;
+const LEAF = [4.7, 10];
+const clear = (S, w, k, dt) => { const m = S.x - w.gap[1] + LEAF[0] + 2.5; if (m > 0) shove(S, -k * Math.min(m, 60 * dt)); };
 function walls(S, W, dt, ev, down) {
-  W.up = driftAt(S.x, S.y); const w = WALLS[W.i], q = W.tap; if (!w || S.y < w.y - 70) return;
-  const d = S.y - w.y; if (d > -34 && d < 1.5) { const [g0, g1] = w.gap, k = ss((d + 34) / 26); if (S.x > w.b - 8 && S.x < g0 + 2.5) shove(S, k * Math.min(g0 + 2.5 - S.x, 60 * dt)); else if (S.x > g1 - 2.5) shove(S, -k * Math.min(S.x - g1 + 2.5, 60 * dt)); }
+  W.up = driftAt(S.x, S.y); const was = WALLS[W.i - 1]; if (was && S.y < was.y + LEAF[1] + 1 && S.x > was.b) clear(S, was, 1, dt);
+  const w = WALLS[W.i], q = W.tap; if (!w || S.y < w.y - 70) return;
+  const d = S.y - w.y, [g0, g1] = w.gap; if (d > -34 && d < 1.5 && S.x > w.b - 8 && S.x < g0 + 2.5) shove(S, ss((d + 34) / 26) * Math.min(g0 + 2.5 - S.x, 60 * dt)); else if (d > -54 && d < 1.5 && S.x > (g0 + g1) / 2) clear(S, w, ss((d + 54) / 26), dt);
   if (q.t != null && !W.set) { W.set = S.time; say(W, S, 'set'); }
   if (q.t != null && S.y >= w.y - LEAP.off && onWall(w, S.x)) return leap(S, W, w, ev);
   if (S.y < w.y - 1) return;

@@ -23,6 +23,7 @@ export const PICS = {
     ["birdshade","birdshade-de4088.webp",0,0,0,0],
     ["apples","apples-80985a.webp",0,0,0,0],
     ["gates","gates-ea461f.webp",0,0,0,0],
+    ["high","high-50f83b.webp",0,0,0,0],
   ],
 };
 export const LAY = {

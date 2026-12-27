@@ -1,6 +1,6 @@
 export const PICS = {
   dir: "01-wide-open-clears", p: 8, x0: -12, x1: 112, y0: -64, strip: 96,
-  g: ["g00-c22737.webp", "g01-855b4d.webp", "g02-947fbd.webp", "g03-b6ff56.webp", "g04-cc4612.webp", "g05-4676a9.webp", "g06-cc92a2.webp", "g07-654941.webp", "g08-cc89d7.webp", "../01-wide-open/g09-cf4f0d.webp", "../01-wide-open/g10-721bf3.webp", "../01-wide-open/g11-8c3f5a.webp", "../01-wide-open/g12-09e0b3.webp", "../01-wide-open/g13-dd92f0.webp", "../01-wide-open/g14-cc82a3.webp", "../01-wide-open/g15-2634cf.webp", "../01-wide-open/g16-c99a89.webp", "../01-wide-open/g17-6d3df9.webp", "../01-wide-open/g18-c73b8e.webp"],
+  g: ["g00-c22737.webp", "g01-9d4d86.webp", "g02-544074.webp", "g03-3fd1f4.webp", "g04-16c92c.webp", "g05-109f64.webp", "g06-1d126c.webp", "g07-ee53a4.webp", "g08-9b2783.webp", "../01-wide-open/g09-11d70e.webp", "../01-wide-open/g10-e7ffe3.webp", "../01-wide-open/g11-6d3a46.webp", "../01-wide-open/g12-09e0b3.webp", "../01-wide-open/g13-44df8c.webp", "../01-wide-open/g14-0dd73c.webp", "../01-wide-open/g15-a21a4d.webp", "../01-wide-open/g16-525831.webp", "../01-wide-open/g17-a1dd84.webp", "../01-wide-open/g18-cb9984.webp"],
   spr: [
     ["t0", "t0-8bf5eb.webp", -14.25, -40, 26.08, 40.58],
     ["t1", "t1-577e80.webp", -15.58, -40.08, 34.08, 40.67],

@@ -4,7 +4,8 @@ import { bell } from './slalomsong.js';
 import { lean } from './slalomdepth.js';
 import { openPictures } from './slalompictures.js';
 import { downOf, drawGate, leant, postsOf } from './slalomgates.js';
-import { FLAGS, GATES, GONE, LAYOUT as G, PICS, iceAt, seen, through } from './slalommoonless.js';
+import { FLAGS, GATES, GONE, LAYOUT as G, PICS, SNOWS, iceAt, seen, through } from './slalommoonless.js';
+import { RISE, fallAt, footOf, isUp, onFlag, pane, seat, shine, stand, windowIn } from './slalommoonlesshigh.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -61,8 +62,9 @@ function happen(R, [, k, a, x, y]) {
   else if (k === 'gone') snd(() => { play('silk', { gain: 0.8, rate: 0.6, lp: 2600 }); play('mist', { gain: 0.6, rate: 0.5, delay: 0.5 }); });
 }
 
-const SOLID = (G.trees || []).filter(t => t[4] && t[2] !== 'w'), KEPT = [...SOLID.filter(t => 'gi'.includes(t[2][0])).map(([x, y, n, k, r]) => ({ x, y, r, ice: n[0] === 'i', name: n, k })), ...(G.falls || []).map(([x, y]) => ({ x, y, r: 7, fall: 1 }))], BLOCKS = KEPT.filter(q => q.ice),
+const SOLID = (G.trees || []).filter(t => t[4] && t[2] !== 'w'), KEPT = [...SOLID.filter(t => 'gi'.includes(t[2][0])).map(t => ({ x: t[0], y: t[1], r: t[4], ice: t[2][0] === 'i', name: t[2], k: t[3], t })), ...(G.falls || []).map(([x, y], n) => ({ x, y, r: 7, fall: 1, n }))], BLOCKS = KEPT.filter(q => q.ice),
   PALE = SOLID.filter(([x, y, n]) => 'rg'.includes(n[0]) && !SOLID.some(t => t[1] > y && t[1] < y + 26 && Math.abs(t[0] - x) < 8));
+const keptAt = (q, up = 0) => (q.fall ? seat(q.x, q.y, 0, fallAt(q.n)) : seat(q.x, q.y, up, footOf(q.t)));
 function keepLight(R, S) {
   const dt = R.dt; for (const q of KEPT) { if (q.y < R.y - 130 || q.y > R.y + 170) continue; const i = KEPT.indexOf(q), d = Math.hypot(q.x - R.x, (q.y - R.y - 6) * 0.9), v = Math.max(R.on * ss((q.r * (q.fall ? 5 : 1) + 30 - d) / 22), 0.8 * R.sky); R.kept[i] = Math.max(v, (R.kept[i] || 0) * Math.exp(-dt / 2.6)); }
 }
@@ -77,11 +79,11 @@ function shadows(q, R, X, Y, top, bottom) {
     }
   }
 }
-const EYES = (() => { const at = Object.values(G.gates.firs || []), y0 = at[0] ? at[0][2] - 26 : 0, y1 = at.length ? at.at(-1)[2] + 30 : 0, T = (G.trees || []).filter(t => t[2][0] === 't' && t[1] > y0 && t[1] < y1 && ((t[0] > 14 && t[0] < 31) || (t[0] > 69 && t[0] < 86))), out = []; for (const [x, y, , k] of T) if (out.length < 9 && !out.some(e => Math.abs(e.y - y) < 21 && Math.abs(e.x - x) < 40)) out.push({ x: x + (x < 50 ? 4.4 : -4.4) * k, y: y - 1.5, s: hash(x + y) }); return out; })();
+const EYES = (() => { const at = Object.values(G.gates.firs || []), y0 = at[0] ? at[0][2] - 26 : 0, y1 = at.length ? at.at(-1)[2] + 30 : 0, T = (G.trees || []).filter(t => t[2][0] === 't' && t[1] > y0 && t[1] < y1 && ((t[0] > 14 && t[0] < 31) || (t[0] > 69 && t[0] < 86))), out = []; for (const [x, y, , k] of T) if (out.length < 9 && !out.some(e => Math.abs(e.y - y) < 21 && Math.abs(e.x - x) < 40)) out.push({ x: x + (x < 50 ? 4.4 : -4.4) * k, y: y - 1.5, s: hash(x + y), t: T.find(t => t[0] === x && t[1] === y) }); return out; })();
 function eyes(g, R, top, bottom, sx, sy, u) {
   const im = glow('190,255,170', 3.4), hot = glow('255,240,190', 2.2);
   for (const e of EYES) { if (e.y < top - 4 || e.y > bottom + 6) continue; const d = Math.hypot(e.x - R.x, e.y - R.y), t = R.now * 0.45 + e.s * 9, blink = (t % 1) < 0.06 || (t % 2.7 > 1.2 && t % 2.7 < 1.26) ? 0 : 1, a = blink * ss((110 - d) / 40) * ss((d - 24) / 8) * (R.y > e.y + 6 ? 0 : 1) * (0.3 + 0.7 * R.on); if (a < 0.03) continue;
-    const look = clamp((R.x - e.x) / 60, -1, 1) * 0.35; for (const s of [-0.95, 0.95]) { dab(g, im, sx(e.x + s + look), sy(e.y - 3.4), 1.9 * u, 1.7 * u, 0.75 * a); dab(g, hot, sx(e.x + s + look), sy(e.y - 3.4), 0.62 * u, 0.72 * u, a); } }
+    const look = clamp((R.x - e.x) / 60, -1, 1) * 0.35, [X, Y] = seat(e.x, e.y, 3.4, footOf(e.t)); for (const s of [-0.95, 0.95]) { dab(g, im, sx(X + s + look), sy(Y), 1.9 * u, 1.7 * u, 0.75 * a); dab(g, hot, sx(X + s + look), sy(Y), 0.62 * u, 0.72 * u, a); } }
 }
 const FROST = Array.from({ length: 260 }, (_, i) => [6 + 88 * hash(i * 2.3 + 1), 10 + 300 * hash(i * 4.1 + 2), hash(i * 6.7)]);
 function frost(g, R, top, bottom, sx, sy, u) {
@@ -96,8 +98,8 @@ function cracks(g, S, R, top, bottom, sx, sy, u) {
   bins.forEach((B, k) => { if (!B.length) return; g.beginPath(); for (const [P, i] of B) { g.moveTo(sx(P[i - 3][0]), sy(P[i - 3][1])); for (let j = i - 2; j <= i; j++) g.lineTo(sx(P[j][0]), sy(P[j][1])); } const v = (k + 0.7) / 4; for (const [w, a, c] of [[3.6, 0.10, `${r},${gg},${b}`], [1.1, 0.26, `${r},${gg},${b}`], [0.3, 0.75, LOOK22.near]]) { g.lineWidth = w * (0.45 + 0.75 * v) * u; g.strokeStyle = `rgba(${c},${(a * v).toFixed(3)})`; g.stroke(); } });
 }
 function blocks(g, R, top, bottom, sx, sy, u) {
-  const near = glow(LOOK22.near, 4); for (const [i, q] of KEPT.entries()) { const a = R.kept[i] || 0; if (!q.fall || a < 0.03 || q.y < top - 14 || q.y > bottom + 14) continue; dab(g, glow(hue(q.y).mid, 2), sx(q.x), sy(q.y), 9 * u, 11 * u, 0.4 * a); for (let j = 0; j < 14; j++) { const h = hash(j * 3.7 + i), b = Math.max(0, Math.sin(h * 40 + R.y * (0.12 + 0.1 * h) + R.now * (1 + h))) ** 6, r = (0.7 + 1.3 * hash(j * 5.3)) * u; dab(g, near, sx(q.x + 11 * (hash(j * 1.9 + i) - 0.5)), sy(q.y + 15 * (h - 0.5)), r, r, 0.9 * a * b); } }
-  const A = openPictures(PICS); for (const q of BLOCKS) { if (q.y < top - 2 || q.y > bottom + 12) continue; const s = A.s[q.name], a = 0.16 + 0.7 * (R.kept[KEPT.indexOf(q)] || 0); if (s) { g.globalAlpha = Math.min(1, a); g.drawImage(s.im, sx(q.x) + s.x * q.k * u, sy(q.y) + s.y * q.k * u, s.w * q.k * u, s.h * q.k * u); } dab(g, glow(hue(q.y).mid, 2.2), sx(q.x), sy(q.y - 3), 9 * u, 9 * u, 0.42 * (a - 0.1)); }
+  const near = glow(LOOK22.near, 4); for (const [i, q] of KEPT.entries()) { const a = R.kept[i] || 0; if (!q.fall || a < 0.03 || q.y < top - 24 || q.y > bottom + 24) continue; const [X, Y, k] = keptAt(q); dab(g, glow(hue(q.y).mid, 2), sx(X), sy(Y), 9 * k * u, 11 * k * u, 0.4 * a); for (let j = 0; j < 14; j++) { const h = hash(j * 3.7 + i), b = Math.max(0, Math.sin(h * 40 + R.y * (0.12 + 0.1 * h) + R.now * (1 + h))) ** 6, r = (0.7 + 1.3 * hash(j * 5.3)) * u; dab(g, near, sx(X + 11 * k * (hash(j * 1.9 + i) - 0.5)), sy(Y + 15 * k * (h - 0.5)), r, r, 0.9 * a * b); } }
+  const A = openPictures(PICS); for (const q of BLOCKS) { if (q.y < top - 2 || q.y > bottom + 12) continue; const s = A.s[q.name], a = 0.16 + 0.7 * (R.kept[KEPT.indexOf(q)] || 0); if (s) { g.globalAlpha = Math.min(1, a); shine(g, s, q.t, sx, sy, u); } const [X, Y] = keptAt(q, 3); dab(g, glow(hue(q.y).mid, 2.2), sx(X), sy(Y), 9 * u, 9 * u, 0.42 * (a - 0.1)); }
 }
 
 const STEP = 3;
@@ -138,8 +140,8 @@ function light(g, S, R, way, top, bottom, sx, sy, u) {
   const gold = glow([236, 190, 96], 2.2); for (const c of S.collect ? S.collect.items : []) if (!c.got && c.y > top - 6 && c.y < bottom + 6) dab(q, gold, X(c.x), Y(c.y - 2.4), 6 * P, 5 * P, 0.95);
   const cw = R.ahead; if (cw > 0.01) for (let i = 1; i < way.length; i += 2) { const [x, y] = way[i], d = y - R.y, w = wide(d), e = ss((R.front - y) / 22 + 0.15); dab(q, glow(hue(y).cold), X(x), Y(y), (7 + 2.1 * w) * P, 10 * P, cw * e * lerp(0.6, 0.3, ss(d / 90))); }
   for (let i = R.path.length - 1; i >= 0; i -= 3) { const p = R.path[i]; if (p.y < top - 12) break; dab(q, glow(hue(p.y).cold), X(p.x), Y(p.y), 9 * P, 9 * P, 0.42 * p.on * fade(R, p)); }
-  for (const [i, o] of KEPT.entries()) { if (o.y < top - 8 || o.y > bottom + 14) continue; const a = R.kept[i] || 0; if (o.fall) { for (const [r, b] of [[17, 0.8], [9, 1]]) dab(q, glow(hue(o.y).cold), X(o.x), Y(o.y), r * P, r * 1.15 * P, 0.12 + b * a); continue; } dab(q, glow(hue(o.y).cold), X(o.x), Y(o.y - 5), (o.r + 6) * P, (o.r + 9) * P, 1.2 * a); }
-  const A = openPictures(PICS); for (const [x, y, n, k] of PALE) { const s = A.s[n]; if (s && y > top - 3 && y < bottom + 22) { q.globalAlpha = n[0] === 'g' ? 0.34 : 0.46; q.drawImage(s.im, X(x + s.x * k), Y(y + s.y * k), s.w * k * P, s.h * k * P); } }
+  for (const [i, o] of KEPT.entries()) { if (o.y < top - 8 || o.y > bottom + 14) continue; const a = R.kept[i] || 0; const [x, y, k] = keptAt(o, 5); if (o.fall) { for (const [r, b] of [[17, 0.8], [9, 1]]) dab(q, glow(hue(o.y).cold), X(x), Y(y), r * k * P, r * 1.15 * k * P, 0.12 + b * a); continue; } dab(q, glow(hue(o.y).cold), X(x), Y(y), (o.r + 6) * P, (o.r + 9) * P, 1.2 * a); }
+  const A = openPictures(PICS); for (const t of PALE) { const [, y, n] = t, s = A.s[n]; if (s && y > top - 6 && y < bottom + 26) { q.globalAlpha = n[0] === 'g' ? 0.34 : 0.46; shine(q, s, t, X, Y, P); } }
   shadows(q, R, X, Y, top, bottom); q.globalCompositeOperation = 'lighter';
   dab(q, glow(L.her, 2), X(R.x), Y(R.y - 3), 17 * P, 17 * P, 1); dab(q, glow([90, 90, 90], 2), X(R.x), Y(R.y - 4), 9 * P, 10 * P, 0.9);
   g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.globalAlpha = 1; g.drawImage(c, 0, 0, W, H, sx(-12), sy(y0), WIDE * u, H / P * u); g.restore();
@@ -198,7 +200,7 @@ function veils(R, top, bottom) {
 function curtains(g, S, R, top, bottom, sx, sy, u) {
   if (R.sky < 0.01) return; const W = Math.ceil(148 * D), H = Math.ceil((bottom - top) * D), c = hang || (hang = canvas(W, H)), im = rays(), k = share(S.world), rise = R.sky, t = R.now; if (c.height < H) c.height = H; const q = c.getContext('2d'), X = x => (x + 24) * D, Y = y => (y - top) * D;
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.fillStyle = 'rgba(0,0,0,1)'; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'lighter';
-  const slip = (x0, y0, l0, x1, y1, l1, h, a, edge) => { let w = X(x1) - X(x0); const n = Math.abs(w); if (n < 1) w = w < 0 ? -1 : 1; q.globalAlpha = clamp(a * (Math.min(1, n) + edge), 0, 1); q.setTransform(w, Y(y1) - Y(y0), 0, 1, X(x0), Y(y0)); q.drawImage(im, (((l0 * FINE + t * 2.6) % 240) + 240) % 240, 0, clamp((l1 - l0) * FINE, 1, 15), 96, 0, -h * D, 1, h * D); };
+  const slip = (x0, y0, l0, x1, y1, l1, h, a, edge) => { let w = X(x1) - X(x0); const n = Math.abs(w); if (n < 1) w = w < 0 ? -1 : 1; q.globalAlpha = clamp(a * (Math.min(1, n) + edge), 0, 1); const [ux, uy] = seat(x0, y0, h); q.setTransform(w, Y(y1) - Y(y0), (x0 - ux) / h, (y0 - uy) / h, X(x0), Y(y0)); q.drawImage(im, (((l0 * FINE + t * 2.6) % 240) + 240) % 240, 0, clamp((l1 - l0) * FINE, 1, 15), 96, 0, -h * D, 1, h * D); };
   for (const [j, V] of R.veils.entries()) for (let i = 1; i < V.length; i++) { const [x1, y1, l1] = V[i], [x0, y0, l0] = V[i - 1], b = feet(y1); if (b > 0.01) slip(x0, y0, l0, x1, y1, l1, (j < 2 ? 58 : 74) * rise * (0.8 + 0.2 * wave(y1 * 0.03 + t * 0.2, j)), 0.5 * V.a * k * b * rise, 0.4); }
   if (R.end != null) { const e = R.t - R.end, T = R.path; for (let i = 1, l = 0; i < T.length; i++) {
     const p = T[i], o = T[i - 1], b = ss((e - 0.05 - (R.y - p.y) / 520) / 0.9), d = Math.hypot(p.x - o.x, p.y - o.y); l += d; if (b <= 0 || p.y < top - 2) continue;
@@ -209,14 +211,14 @@ function curtains(g, S, R, top, bottom, sx, sy, u) {
 
 export function ground(g, S, o) { runOf(S, o); }
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
-  const A = openPictures(PICS), out = [], hit = S.down > 0 && S.fall && S.fall.o;
-  for (const [x, y, name, k] of G.trees || []) {
-    if (y < top - 3 || y > bottom + 38) continue;
-    out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => { const s = A.s[name]; if (!s) return; g.translate(sx(x), sy(y)); if (!o.calm) lean(g, sx(x), sy(y), w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u); } });
+  const R = runOf(S, o), A = openPictures(PICS), out = [], hit = S.down > 0 && S.fall && S.fall.o;
+  for (const t of G.trees || []) {
+    const [x, y, name, k] = t; if (y < top - 12 || y > bottom + 48) continue; const open = windowIn(R, A.s[name], t, S, o);
+    out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => { const s = A.s[name]; if (!s) return; if (isUp()) { pane(g, o, sx, sy, u, open, h => stand(h, s, t, sx, sy, u)); return; } g.translate(sx(x), sy(y)); if (!o.calm) lean(g, sx(x), sy(y), w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u); } });
   }
   return out;
 }
-const cloths = (S, q, x, y) => postsOf(q).map(([px, py, f], i, all) => { const a = downOf(S, q, i, all.length), [dx, dy] = a ? leant(a, x * f, y) : [x * f, y]; return [px + dx, py + dy]; });
+const cloths = (S, q, x, y) => postsOf(q).map(([px, py, f], i, all) => { const a = downOf(S, q, i, all.length), [dx, dy] = a ? leant(a, x * f, y) : [x * f, y]; return onFlag(px, py, dx, dy); });
 export const unseen = (S, q) => { const i = S.gates.indexOf(q); return !q.state && !seen(S, i) && !((RUNS.get(S) || { lamps: [] }).lamps[i] > 0.02); };
 export function gate(g, S, q, at) {
   const s = GATES && openPictures(PICS).s.gates; if (!s) return; const R = RUNS.get(S), i = S.gates.indexOf(q), a = R ? clamp(R.lamps[i] * 2.4, q.state ? 0.4 : 0, 1) : 1;
@@ -233,6 +235,8 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
   }, null, []);
 }
 
+export { RISE };
+export const FEEL = { high: SNOWS, gain: 1.9, hop: 3, thump: 10, fall: 120, level: S => iceAt(S.x, S.y) };
 export const dark = () => true, haze = () => 0.8, cast = () => 0.35, shadow = () => 'rgba(20,30,96,.34)', falls = () => [0.5, 0.3];
 export const wisp = () => ['214,226,255', 1.5];
 export function view(S, o, tall) { const e = o.stop && !o.calm ? ss((o.stop.t - 0.3) / 2.2) : 0, Z = 0.82; return e > 0 ? { e, z: lerp(1, Z, e), top: S.finish + 104 - tall / Z } : null; }

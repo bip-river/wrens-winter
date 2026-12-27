@@ -11,7 +11,7 @@ export const PICS = {
     ["sun1","sun1-6ee38a.webp",-12,1664,124,96],
     ["sun2","sun2-db0b84.webp",-12,1760,124,96],
     ["after","after-2c5f56.webp",15.259999999999998,1619.55,87.48000000000002,83.70000000000005],
-    ["gates","gates-d701b9.webp",0,0,0,0],
+    ["high","high-9f05f8.webp",0,0,0,0],["gates","gates-d701b9.webp",0,0,0,0],
     ["marten","marten-cc2ea4.webp",0,0,0,0],
     ["martenshade","martenshade-5d92a1.webp",0,0,0,0],
     ["p0","p0-c2e062.webp",-0.5,-0.5,1,1],

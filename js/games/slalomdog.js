@@ -10,7 +10,7 @@ const { sin, cos, abs, min, max, sign, hypot, atan2, sqrt, PI } = Math, TAU = PI
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, spin = a => ((a + PI) % TAU + TAU) % TAU - PI;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-export const DOG = { k: 7.7, waits: [73, 396], wide: 12, fast: 118, turn: [3.4, 190], up: 95, down: 120, clear: [8, 13, 3], loose: [738, 850], gives: 1060, holds: 1.4 };
+export const DOG = { k: 7.7, waits: [73, 396], wide: 12, fast: 118, turn: [3.4, 190], up: 95, down: 120, clear: [8, 13, 3], loose: [722, 826], gives: 1060, holds: 1.4 };
 const SITS = [[73, 396, -1.1], [77, 352, -1.2], [70, 326, -1.0], [22, 318, 1.1], [26, 402, 1.3]];
 const COAT_ = { dark: [0, 0, 0], light: [1, 1, 1], frost: 0, big: 1, night: [[0, 0, 0], [0, 0, 0]], star: [0, 0, 0], veil: [0, 0, 0] };
 

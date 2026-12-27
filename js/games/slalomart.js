@@ -1002,14 +1002,14 @@ export function warmCourse(S, view, spans = []) {
   if (!S || !view || !view.w) return;
   warmWater(S, view, runsOf(S.slush), runsOf(S.walls), runsOf(S.flats));
   for (const [y0, y1] of spans) {
-    N.warmRelief(y0, y1);
+    if (!S.world) N.warmRelief(y0, y1);
     for (const p of S.patches || []) if (p.kind === 'berm' && p.y + p.ry > y0 && p.y - p.ry < y1) warmBerm(p, view.unit, view.dpr, p.y - p.ry);
   }
 }
 function warmAhead(S, u, dpr, top, bottom) {
   const scr = bottom - top, ahead = bottom + scr * 1.5;
   nearTo(ahead, bottom + scr * 0.5);
-  N.warmRelief(bottom, ahead);
+  if (!S.world) N.warmRelief(bottom, ahead);
   for (const p of S.patches || []) if (p.kind === 'berm' && p.y + p.ry > top && p.y - p.ry < ahead + scr) warmBerm(p, u, dpr, p.y - p.ry);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) warmPowder(S, bottom);
   if (S.pipes && S.pipes.length && !S.pipes[0].own) warmPipe(S, u, dpr, bottom);

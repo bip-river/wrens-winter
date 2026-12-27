@@ -5,7 +5,7 @@ export const PICS = {
   x1: 112,
   y0: -64,
   strip: 96,
-  g: ["g00-01bc99.webp","g01-cc53c0.webp","g02-fc172f.webp","g03-e9b9e5.webp","g04-5f8f02.webp","g05-6bea97.webp","g06-9a089e.webp","g07-38648b.webp","g08-524714.webp","g09-a5b815.webp","g10-54d381.webp","g11-9393e7.webp","g12-67aae8.webp","g13-a80866.webp","g14-1d9d02.webp","g15-88b6ac.webp","g16-eaed73.webp","g17-2b9af8.webp","g18-4ade9a.webp","g19-94c879.webp","g20-9397b5.webp","g21-875a73.webp","g22-3e51a9.webp","g23-eda198.webp","g24-5733cd.webp","g25-4c169b.webp","g26-730ee9.webp"],
+  g: ["g00-215b82.webp","g01-bb8e2f.webp","g02-e25dad.webp","g03-2183d0.webp","g04-bc47ed.webp","g05-60904f.webp","g06-bc04d4.webp","g07-40ef6d.webp","g08-a4aca2.webp","g09-b4ab6a.webp","g10-e079d8.webp","g11-f694c1.webp","g12-210742.webp","g13-ca4455.webp","g14-8e0bdf.webp","g15-9f09b9.webp","g16-afba97.webp","g17-866f4b.webp","g18-d36544.webp","g19-ef9c4c.webp","g20-a6db97.webp","g21-d2e3ae.webp","g22-70d9bb.webp","g23-9eba47.webp","g24-a987d3.webp","g25-1e7af5.webp","g26-57c8b7.webp"],
   spr: [
     ["t0","t0-235e5e.webp",-9.07,-28.25,16.88,34.25],
     ["t1","t1-541edb.webp",-8.35,-25.12,16.12,31.12],
@@ -40,6 +40,7 @@ export const PICS = {
     ["c7","c7-f0f948.webp",-3.4,-5,6.4,8.1],
     ["marmots","marmots-4fd339.webp",-3.4,-5.6,6.786,8.214],
     ["marmotshade","marmotshade-dff42e.webp",-3,-2,12,9],
+    ["high","high-4506f3.webp",0,0,0,0],
     ["gates","gates-d98745.webp",0,0,0,0],
   ],
 };

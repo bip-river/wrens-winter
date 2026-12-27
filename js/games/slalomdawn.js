@@ -3,6 +3,8 @@ import { PICS, GATES, LAY as G } from './slalomdawnlay.js';
 import { wayAlong } from './slalomdawnway.js';
 import { ELK, JUMP, MANY, WHO, herdRun, near, newHerd, placed } from './slalomelk.js';
 import { hitAnimal } from './slalomimpact.js';
+import { lies, swells } from './slalomswell.js';
+import { SNOW } from './slalomdawnland.js';
 export { G as LAYOUT, PICS, GATES };
 
 const { abs, min, max, sign, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -10,17 +12,21 @@ const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t
 
 export const RUN = { hear: 150, go: 84, from: 590, to: G.creek.y - 10, room: [4.5, 15], pace: [5, 24], gain: 0.34, rise: 0.8, fall: 0.5, hold: 0.9, lead: 26 };
 export const KEEP = { crowd: [5.6, 0.14], settle: 4.6, scatter: 0.6, apart: 0.5, near: [14, 20], pull: 0.12, knock: 5 };
-export const TOGETHER = { at: G.herd.slice(2, -3).filter((p, i, a) => p[0] < 45 || p[0] > 55), span: [26, 16], well: 0.8, up: 0.34, down: 0.5, late: 5, calm: 2, lead: 2 };
+export const TOGETHER = { at: G.herd.slice(2, -3).filter((p, i, a) => p[0] < 45 || p[0] > 55), span: [26, 16], well: 0.76, up: 0.34, down: 0.5, late: 5, calm: 2, lead: 2 };
 export const LEAP = { at: 13, tap: { early: 0.95, late: 0.26 }, off: 5, air: 0.98, arc: 9.5, clean: 0.17, kick: [3, 7], sling: [0.1, 0.26], ford: 0.86, wade: 0.7 };
+export const ROLL = { run: 6.5, back: 3.4, most: [-0.2, 0.34], over: 1.021, clear: [66, 60], herd: 0.6 };
 export const LANE = 1.09;
 
 export function driftAt(x, y) { const c = G.creek; return y < c.y && y > c.y - c.up ? c.d * ((y - c.y + c.up) / c.up) ** 1.6 * ss(c.a - 7, c.a + 4, x) * ss(c.b + 7, c.b - 4, x) : 0; }
+export const SNOWS = lies(SNOW);
+const roll = swells(SNOWS, (x, y) => ss(20, 60, y) * (1 - ROLL.herd * ss(RUN.from - 60, RUN.from, y) * ss(RUN.to + 60, RUN.to, y)) * max(ss(G.creek.y - ROLL.clear[0], G.creek.y - ROLL.clear[0] - 30, y), ss(G.creek.y + ROLL.clear[1], G.creek.y + ROLL.clear[1] + 30, y)), ROLL);
+export const knollAt = (x, y) => { const [a, b, w, l] = G.isle; return 5.2 * ss(1.06, 0.55, Math.hypot((x - a) / (w + 2.5), (y + 4.6 - b) / (l + 5))); };
 const onRamp = x => x > G.creek.a - 5 && x < G.creek.b + 5;
 
 const DOWN = -500;
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 0);
-  S.world = { kind: 'dawn', ev: [], herd: newHerd(), off: null, q: 0, n: MANY, out: 0, crowd: 0, last: -9, g: 0, back: 0, top: 1, lane: -1, wood: 0, file: 0, lead: 0, close: 0, near: 0, turn: 0, sum: 0, over: 0, good: 0, wary: -1, lip: G.creek.y, up: 0, eye: 0, eyeV: 0, hop: null, sun: DOWN, tap: { ...askTap('creek', G.creek.y - LEAP.at, LEAP.tap), ring: [0, 15] }, leapt: null };
+  S.world = { kind: 'dawn', ev: [], herd: newHerd(), off: null, q: 0, n: MANY, out: 0, crowd: 0, last: -9, g: 0, back: 0, top: 1, pace: 1, swell: { top: 1 }, lane: -1, wood: 0, file: 0, lead: 0, close: 0, near: 0, turn: 0, sum: 0, over: 0, good: 0, wary: -1, lip: G.creek.y, up: 0, eye: 0, eyeV: 0, hop: null, sun: DOWN, tap: { ...askTap('creek', G.creek.y - LEAP.at, LEAP.tap), ring: [0, 15] }, leapt: null };
   L.part('dark', 'Before sunrise'); for (const [x, w, y] of G.in) L.gate(x, y - L.y, w);
   L.part('herd', 'The herd', G.herd[1][1]);
   L.part('creek', 'The creek', G.creek.y - 60);
@@ -86,7 +92,8 @@ export function step(S, dt, ev = [], down = null) {
   { const w = 12; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
 }
 export const SUNUP = { from: G.creek.y - 292, over: G.creek.y - 166, high: 128, by: [0.62, 0.016] };
-export const edgeAt = (W, x) => W.sun + 0.30 * (x - 50) + 4.6 * Math.sin(x * 0.061 + 1.1) + 2.4 * Math.sin(x * 0.137 + 0.4) + Math.sin(x * 0.31);
+export const EDGE = { slant: 0.3, waves: [4.6, 0.061, 1.1, 2.4, 0.137, 0.4, 1, 0.31, 0] };
+export const edgeAt = (W, x) => { let y = W.sun + EDGE.slant * (x - 50); for (let i = 0; i < 9; i += 3) y += EDGE.waves[i] * Math.sin(x * EDGE.waves[i + 1] + EDGE.waves[i + 2]); return y; };
 function sunrise(S, W, dt) {
   if (S.y < SUNUP.from || W.sun > G.fin + 300) return; const d = S.y - SUNUP.over, at = S.y + (d < 0 ? -SUNUP.high * (-d / (SUNUP.over - SUNUP.from)) ** 1.1 : SUNUP.by[0] * d + SUNUP.by[1] * d * d);
   if (!W.rose) { W.rose = S.time; W.sun = at; say(W, S, 'sun'); } W.sun = max(W.sun + 26 * dt, at); if (W.lead < 1 && d > 0) { if (!W.lead) { W.shone = S.time; say(W, S, 'lead'); } W.lead = min(1, W.lead + dt / TOGETHER.lead); }
@@ -112,7 +119,7 @@ function herd(S, W, dt) {
       if (g.state === 2) { strays(S, W, 'gate'); strays(S, W, 'gate'); } else if (S.vx * out > T.late) slips(S, W, 'late', out); else { W.close = min(1, W.close + 0.25); well(S, W); } }
   }
   if (W.off != null && W.n < MANY && !(S.air > 0) && !(S.down > 0) && S.time - (W.got || -9) > 0.35) { const i = W.herd.findIndex(e => !e[4] && S.time - e[5] > 1.2 && abs(e[0] - S.x) < KEEP.near[0] && abs(e[1] - S.y) < KEEP.near[1]); if (i > 0) { W.got = S.time; returns(S, W, i); } }
-  W.top += clamp(top - W.top, -0.5 * dt, 0.45 * dt);
+  W.pace += clamp(top - W.pace, -0.5 * dt, 0.45 * dt); W.top = W.pace * roll(S, W, dt);
 }
 function isle(S, dt) {
   const [x, y, w, l] = G.isle, a = (S.x - x) / (w + 4), b = (S.y - y) / (l + 6), d = Math.hypot(a, b); if (d >= 1) return; const side = sign(S.x - x) || -1, m = side * min((1 - d) * (w + 4), 72 * dt);

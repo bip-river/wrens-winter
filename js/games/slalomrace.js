@@ -7,6 +7,9 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const WALL = { steep: 1.2, low: 0.18, high: 0.86, fast: 0.32, arc: 0.1, secs: 4, keep: 1.4, push: 26, carry: 0.5, drop: 0.5 };
 export const HAY = { room: 1.7, cost: 0.26, held: 0.5, back: 15, spare: 0.7, slide: 75 };
+export const SIDES = { net: 5.6, rope: 13.8, soon: 46, back: 80, room: 2.6, long: 15 };
+const IN = [1, -1].map(s => G.trees.map(([x, y]) => [s > 0 ? x : 100 - x, y]).filter(([x, y]) => x > SIDES.net - SIDES.room && x < 40 && y > 0 && y < G.fin));
+export const edges = y => IN.map((L, i) => { const a = L.reduce((q, t) => Math.max(q, t[0] + SIDES.room - 6 * ss((Math.abs(y - t[1]) - 3) / SIDES.long)), lerp(SIDES.net, SIDES.rope, ss((y - G.fin + 92 + SIDES.soon) / SIDES.soon))); return i ? 100 - a : a; });
 export const BODY = 1.6, LENGTH = 9;
 
 export const BANKS = G.banks;
@@ -75,13 +78,16 @@ const shove = (S, m) => { S.x += m; S.tx += m; S.carry = (S.carry || 0) + m; };
 export function step(S, dt, ev = []) {
   const W = S.world; if (!S.started) return;
   if (S.ended) { if (!W.home) { W.home = S.time; if (!W.foe.fin) W.gap = r1((S.y - W.foe.y) / LENGTH); } return; }
-  if (!(S.down > 0)) { if (S.air > 0) fly(S, W); else snow(S, W, dt, ev); }
+  if (!(S.down > 0)) { aside(S, dt); if (S.air > 0) fly(S, W); else snow(S, W, dt, ev); }
   W.fling *= W.lift ? 1 : Math.exp(-dt / (W.on ? WALL.drop : WALL.keep));
   W.top = 1 + W.fling;
   racer(S, W, dt);
-  const w = 11; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt;
+  const w = 5; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt;
 }
 
+function aside(S, dt) {
+  const [l, r] = edges(S.y), side = S.x < l ? 1 : S.x > r ? -1 : 0; if (side) { S.x = side > 0 ? Math.min(l, S.x + SIDES.back * dt) : Math.max(r, S.x - SIDES.back * dt); if (S.vx * side < 0) S.vx = 0; }
+}
 function snow(S, W, dt, ev) {
   const b = bankOn(S.y), k = b ? share(b, S.y) : 0; W.lift = 0;
   if (W.out) { W.out = 0; W.up = 0; say(W, S, 'land', r1(S.x), r1(S.y)); }
@@ -218,7 +224,6 @@ export function words(S, g) {
 
 export const lifted = (S, x, y) => highAt(x, y), lies = highAt;
 export const stands = S => !(S.air > 0);
-export const carried = S => (S.air > 0 ? 0 : S.world.up || 0);
-export const height = S => (S.air > 0 ? S.world.up || 0 : 0);
-export const lookUp = S => 0.85 * (S.world.eye || 0);
+export const over_ = (S, o = S) => (S.air > 0 ? Math.max(0, (S.world.up || 0) - highAt(o.x, o.y)) : 0);
+export const carried = () => 0, nearer = S => 0.6 * over_(S), height = over_;
 export const wall = S => { const W = S.world, b = W.on && !(S.air > 0) ? BANKS.find(q => q.id === W.on) : null; return b ? { dir: -b.side, q: clamp((W.u - 0.12) / 0.5, 0, 1) * share(b, S.y) } : null; };

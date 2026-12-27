@@ -1,13 +1,13 @@
 import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
-import { lean } from './slalomdepth.js';
+import { isUp, seenAt, standUp } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { snowGlints } from './slalomglints.js';
 import { SPRAY } from './slalomspray.js';
 import { trench } from './slalombowlart.js';
 import { PICS, LAY as Y } from './slalompillowslay.js';
-import { P, GREAT, TINY, rise, high, dent } from './slalompillows.js';
+import { P, GREAT, TINY, SNOWS, rise as rise_, high, dent, moguls } from './slalompillows.js';
 import { MARTEN, martenBy, martenGround, martenPose, martenThing, secs } from './slalommarten.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -20,6 +20,29 @@ const MADE = {}, once = (k, f) => MADE[k] || (MADE[k] = f());
 const soft = (k, rgb) => (blind() ? null : once(k, () => { const c = canvas(64, 64), g = c.getContext('2d'); keep(() => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of [[0, 1], [0.4, 0.62], [0.72, 0.18], [1, 0]]) q.addColorStop(a, `rgba(${rgb},${b})`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, null, []); return c; }));
 const dab = (g, im, x, y, rx, ry = rx) => im && g.drawImage(im, x - rx, y - ry, 2 * rx, 2 * ry);
 
+export const RISE = { cols: 4, lo: -1, hi: 23, eye: 230, down: 75 };
+export const FEEL = { high: SNOWS, gain: 7, hop: 3.5, thump: 10, fall: 120, level: S => S.y > P[0].near - 6 };
+const side = (x, y) => { const e = (a, b, v) => ss((v - a) / (b - a)); return 5.5 * (e(9, -16, x + 5 * Math.sin(y * 0.033)) + e(91, 116, x + 5 * Math.sin(y * 0.029 + 2))); };
+export function rise(S, o, top, bottom) {
+  const R = runOf(S, o), A = openPictures(PICS), edge = sunEdge(S, R.t - R.back), k = blown(S, R), over = given(S, R, A, top, bottom, true);
+  if (A.s.sun0 && edge <= BREAK + 10) over.push({ strips: SUNS.map(n => n && A.s[n] && A.s[n].im), dawn: [edge, SLANT, EDGE] });
+  return { over, fell: k ? { at: [GREAT.x, GREAT.y, 1.1 * GREAT.a, 1.3 * GREAT.a], left: lerp(1, LEFT, k) } : null };
+}
+const SUNS = PICS.g.map((_, i) => (['sun0', 'sun1', 'sun2'].find(n => PICS.spr.some(s => s[0] === n && s[3] === PICS.y0 + i * PICS.strip)))), LEFT = 0.25;
+function lay(S, x, y, t, z = null) {
+  if (y > GREAT.y + 60) { const q = STAND.find(s => Math.abs(s[0] - x) < 0.6 && Math.abs(s[1] - y) < 0.6); return q ? [q[2], moguls(x, y - q[2])] : [0, moguls(x, y)]; }
+  if (y < P[0].y - 40) return [0, side(x, y)];
+  const up = z ?? snowAt(S, x, y, t); if (up <= 0) return [0, side(x, y)]; let h = up; for (let i = 0; i < 4; i++) h = whole(S, x, y - up + h); return [up, h];
+}
+const whole = (S, x, y) => { let z = 0; for (const p of P) if (y > p.y - 1.15 * p.a && y < p.y + p.a) z = Math.max(z, rise_(p, x, y) * (p === GREAT && S.world.burst ? LEFT : 1)); return z; };
+const place = (S, x, y, t, z = 0, on = null) => { const [up, h] = lay(S, x, y, t, on); return seenAt(x, y - up + h, h + z); };
+const above = S => (S.air > 0 ? Math.max(0, upOf(S) - lay(S, S.x, S.y, S.time)[0]) : 0);
+export function seats(S, o, top, bottom) {
+  const R = runOf(S, o), t = R.t - R.back, at = (x, y, z = 0) => { const [X, Y, k] = place(S, x, y, t, z, x === o.x && y === o.y && !(S.air > 0) && y > P[0].near - 4 && y < GREAT.y + 40 ? upOf(S) : null); return { x: X, y: Y, k }; };
+  return { at, up: above(S), reach: [top - 14, bottom + 40], over: L => { let far = -1e9; return L.filter(p => p.y > far + 0.4 && ((far = p.y), true)); }, get her() { return at(o.x, o.y); } };
+}
+const TREE = v => Math.max(0, -0.9 * v), sized = (s, k) => s && { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k };
+
 const BREAK = 1836, TOP = PICS.spr.length ? 1572 : BREAK, EDGE = 30, SLANT = 0.28;
 export function sunEdge(S, t) {
   const W = S.world, q = W.burst ? ss((t - W.burst - 0.06) / 1.25) : ss((S.y - GREAT.y - 30) / 120);
@@ -29,7 +52,7 @@ const lit = (x, y, edge) => Math.max(ss((y - 1820) / 32), ss((y + SLANT * (x - 5
 
 const PRESS = new WeakMap(), pressOf = W => { let m = PRESS.get(W); if (!m) PRESS.set(W, m = {}); return m; };
 function sunk(p, D, x, y) {
-  const r = rise(p, x, y); if (r <= 0) return 0;
+  const r = rise_(p, x, y); if (r <= 0) return 0;
   const a = (x - D.x) / (0.56 * p.a), b = (y - D.y) / (0.60 * p.a); let d = D.d * (0.86 * Math.exp(-a * a - b * b) + 0.14 * Math.min(1, r / (0.7 * p.h)));
   if (D.s) { const c = (x - p.x - D.side * 0.86 * p.a) / (0.46 * p.a), e = (y - p.y - 0.18 * p.a) / (0.72 * p.a); d += D.s * Math.exp(-c * c - e * e); }
   return d * Math.min(1, r / (0.42 * p.h));
@@ -45,7 +68,7 @@ function trodden(S, i) { const k = P[i].kind === 'tiny' && HOPS.findIndex(h => h
 let NOW = null;
 function snowAt(S, x, y, t) {
   const W = S.world; let z = 0;
-  for (const p of P) { if (y < p.y - 1.15 * p.a || y > p.y + p.a || Math.abs(x - p.x) >= p.a) continue; if (p === GREAT && W.burst) { z = Math.max(z, 0.25 * rise(p, x, y)); continue; } const r = rise(p, x, y); if (r <= 0) continue; const D = dentOf(S, p.i, t); z = Math.max(z, r - (D ? sunk(p, D, x, y) : 0)); }
+  for (const p of P) { if (y < p.y - 1.15 * p.a || y > p.y + p.a || Math.abs(x - p.x) >= p.a) continue; if (p === GREAT && W.burst) { z = Math.max(z, LEFT * rise_(p, x, y)); continue; } const r = rise_(p, x, y); if (r <= 0) continue; const D = dentOf(S, p.i, t); z = Math.max(z, r - (D ? sunk(p, D, x, y) : 0)); }
   return z;
 }
 export const lifted = (S, x, y) => (y > P[0].y - 40 && y < GREAT.y + 40 ? snowAt(S, x, y, S.time) : 0);
@@ -148,7 +171,7 @@ function shake(R, S, n = 1) {
   }
 }
 
-const WARP = new Map();
+let made = 0; const WARP = new Map();
 const LEVELS = 15, SUN = [0.95, 1.1], WIDE = 1.22;
 const SWELL = 0.36;
 function piece(A, p) {
@@ -158,7 +181,7 @@ function piece(A, p) {
   for (let i = Math.floor((y0 - M.y0) / M.strip); M.y0 + i * M.strip < y1; i++) { const im = A.g[i]; if (!im) return null; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, (M.x0 - x0) * k, (M.y0 + i * M.strip - y0) * k, (M.x1 - M.x0) * k, M.strip * k); }
   try { q = { x0, y0, w, h, k, from: g.getImageData(0, 0, w, h), mid: new Uint8ClampedArray(w * h * 4), to: g.createImageData(w, h), c, g, key: '' }; } catch { q = { off: true }; }
   if (WARP.size > 5) WARP.delete(WARP.keys().next().value);
-  WARP.set(p.i, q); return q;
+  q.at = made++; WARP.set(p.i, q); return q;
 }
 function press(q, p, D) {
   const { x0, y0, w, h, k, from, to } = q, f = from.data, o = q.mid; new Uint32Array(o.buffer).set(new Uint32Array(f.buffer));
@@ -167,7 +190,7 @@ function press(q, p, D) {
     const x = x0 + (i + 0.5) / k, u = Math.abs(x - p.x) / p.a; if (u >= 0.995) continue;
     const e = (1 - u ** 2.5) ** 0.4, ya = p.y - 1.15 * p.a * e, yb = p.y + 0.82 * p.a * e; let any = 0, last = -1e9;
     for (let j = 0; j < LEVELS; j++) {
-      const c = j / (LEVELS - 1), y = lerp(ya, yb, c < 0.75 ? c * 1.12 : 0.84 + (c - 0.75) * 0.64), r = rise(p, x, y), d = sunk(p, D, x, y); any = Math.max(any, d);
+      const c = j / (LEVELS - 1), y = lerp(ya, yb, c < 0.75 ? c * 1.12 : 0.84 + (c - 0.75) * 0.64), r = rise_(p, x, y), d = sunk(p, D, x, y); any = Math.max(any, d);
       src[j] = (y - r - y0) * k; dst[j] = Math.max(last + 0.3, src[j] + d * k); last = dst[j];
       sh[j] = r > 0.4 * p.h ? clamp(-0.5 * (SUN[0] * (sunk(p, D, x + E, y) - sunk(p, D, x - E, y)) + SUN[1] * (sunk(p, D, x, y + E) - sunk(p, D, x, y - E))) / (2 * E) - 0.028 * Math.max(0, d), -0.22, 0.3) : 0;
     }
@@ -188,18 +211,22 @@ function press(q, p, D) {
       for (let j = 0; j < 3; j++) T[O + j] = o[P0 + j] + (o[P0 + 4 + j] - o[P0 + j]) * fr;
     }
   }
-  q.g.putImageData(to, 0, 0);
+  q.seen = false;
 }
-function pillows(g, S, R, A, top, bottom, sx, sy, u) {
-  const W = S.world; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+function given(S, R, A, top, bottom, raw = false) {
+  const W = S.world, L = [];
   for (const p of P) {
     if (p.y + p.a + 4 < top || p.y - 1.2 * p.a - p.h > bottom) { if (WARP.has(p.i)) WARP.delete(p.i); continue; }
-    if (p === GREAT && W.burst) { const s = A.s.after, k = ss((R.t - W.burst) / 0.12); if (s) { g.globalAlpha = k; g.drawImage(s.im, sx(s.x), sy(s.y), s.w * u, s.h * u); g.globalAlpha = 1; } if (k >= 1 || !s) continue; }
+    if (p === GREAT && W.burst) { const s = A.s.after, k = blown(S, R); if (s) L.push({ id: 'after', im: s.im, at: [s.x, s.y, s.w, s.h], a: k, key: 1 }); if (k >= 1 || !s) continue; }
     const D = dentOf(S, p.i, R.t - R.back); if (!D || blind()) continue;
     const q = piece(A, p); if (!q || q.off) continue; const key = D.still ? 'still' : R.n + '/' + R.back;
-    if (q.key !== key) { q.key = key; press(q, p, D); }
-    g.drawImage(q.c, sx(q.x0), sy(q.y0), q.w / q.k * u, q.h / q.k * u);
+    if (q.key !== key) { q.key = key; press(q, p, D); q.n = (q.n || 0) + 1; } if (!raw && !q.seen) { q.g.putImageData(q.to, 0, 0); q.seen = true; } L.push({ id: p.i, im: raw ? q.to : q.c, at: [q.x0, q.y0, q.w / q.k, q.h / q.k], a: 1, key: q.at + ':' + q.n });
   }
+  return L;
+}
+const blown = (S, R) => (S.world.burst ? ss((R.t - S.world.burst) / 0.12) : 0);
+function pillows(g, S, R, A, top, bottom, sx, sy, u) {
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; for (const { im, at: [x, y, w, h], a } of given(S, R, A, top, bottom)) { g.globalAlpha = a; g.drawImage(im, sx(x), sy(y), w * u, h * u); } g.globalAlpha = 1;
 }
 
 function sunUp(g, S, R, A, edge, top, bottom, sx, sy, u) {
@@ -226,14 +253,14 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   SPRAY.amount = R.y > Y.powder[0][0] && R.y < Y.powder[1][1] ? 0.45 : 1;
   keep(() => {
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
-    pillows(g, S, R, A, top, bottom, sx, sy, u); sunUp(g, S, R, A, edge, top, bottom, sx, sy, u);
-    snowGlints(g, A, R.now, sx, sy, u, Math.max(top, Math.min(edge, 1820)), bottom);
-    const t = S.time, z = (x, y) => (y > P[0].y - 40 && y < GREAT.y + 40 ? snowAt(S, x, y, t) : 0); let run = []; const T = R.trail;
-    const mark = (x, y, f) => { const v = y - z(x, y), l = run[run.length - 1]; if (!l || v > l.y + 0.5) run.push({ x, y: v, f }); };
-    const flush = () => { if (run.length > 3) trench(g, run, sx, sy, u, top - 30, bottom, 1, 1.15); run = []; };
+    if (!isUp()) { pillows(g, S, R, A, top, bottom, sx, sy, u); sunUp(g, S, R, A, edge, top, bottom, sx, sy, u); }
+    snowGlints(g, A, R.now, sx, sy, u, Math.max(top, Math.min(edge, 1820)), bottom, (x, y) => { const h = moguls(x, y); return seenAt(x, y + h, h); });
+    const t = S.time, z = (x, y) => (y > P[0].y - 40 && y < GREAT.y + 40 ? snowAt(S, x, y, t) : 0); let run = []; const T = R.trail, heights = new Map();
+    const mark = (x, y, f) => { const [up, h] = lay(S, x, y, t), v = y - up, l = run[run.length - 1]; if (!l || v > l.y + 0.5) { run.push({ x, y: v, f }); heights.set(v, h); } };
+    const flush = () => { if (run.length > 3) trench(g, run, sx, sy, u, top - 30, bottom, 1, 1.15, (x, v) => { const h = heights.get(v) || 0; return seenAt(x, v + h, h); }); run = []; };
     for (const q of T) { if (q.y < top - 26) continue; if (q.air || q.hard) flush(); else mark(q.x, q.y, q.f); } if (run.length && !(S.air > 0) && !(S.down > 0) && o.y < Y.powder[1][1]) mark(o.x, o.y + 0.5, S.float || 0); flush();
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    const J = soft('shade', '96,116,176'); for (const b of R.bits) { if (b.dot || b.tall) continue; const [x, y, h, p] = bitAt(b, R.t - R.back); if (p < 0 || p >= 1 || h < 0.5) continue; const r = b.r * (1 + (b.grow ?? 1) * p) * (b.lump != null ? 1 : 1.2); g.globalAlpha = (b.lump != null ? 0.5 : 0.16) * (1 - p) / (1 + (h / 12) ** 2); dab(g, J, sx(x + 0.95 * h), sy(y - z(x, y) + 0.8 * h), r * u, 0.75 * r * u); }
+    const J = soft('shade', '96,116,176'); for (const b of R.bits) { if (b.dot || b.tall) continue; const [x, y, h, p] = bitAt(b, R.t - R.back); if (p < 0 || p >= 1 || h < 0.5) continue; const r = b.r * (1 + (b.grow ?? 1) * p) * (b.lump != null ? 1 : 1.2); g.globalAlpha = (b.lump != null ? 0.5 : 0.16) * (1 - p) / (1 + (h / 12) ** 2); const [X, Y] = place(S, x, y, t); dab(g, J, sx(X + 0.95 * h), sy(Y + 0.8 * h), r * u, 0.75 * r * u); }
     g.globalAlpha = 1;
     each(R, (q, M, i) => { if (q.y + FAR(q) < top || q.y > bottom + 6) return; martenGround(g, A.s.martenshade, q.k, R.t - R.back - M.t0, M.go, [q.x, q.y], (x, y) => lifted(S, x, y), sx, sy, u); });
     g.restore();
@@ -254,10 +281,10 @@ const warmPuff = (A, n) => once('warm' + (n % 6), () => {
 function drawBits(g, R, A, pick, sx, sy, u, top, bottom) {
   const t = R.t - R.back, W = soft('white', '255,255,255'), edge = R.edge ?? 9e9, hy = R.y - (R.up || 0) - 3;
   for (const [i, b] of R.bits.entries()) {
-    if (!pick(b)) continue; const [x, y, z, p] = bitAt(b, t); if (p < 0 || p >= 1) continue; const Yy = y - z; if (Yy < top - 12 || Yy > bottom + 12) continue;
-    if (b.dot) { const r = b.r * u; g.globalAlpha = 1 - p * p; g.fillStyle = '#ffffff'; g.fillRect(sx(x) - r, sy(Yy) - r, 2 * r, 2 * r); continue; }
-    if (b.lump != null) { lump(g, b, sx(x), sy(Yy), b.r * u, (t - b.at) * (3 + b.lump % 4), z > 0.05 ? 1 : 1 - ss((p - 0.6) / 0.4), lit(x, y, edge) > 0.5); continue; }
-    const s = puffPic(A, Math.floor(b.r * 971)), r = b.r * (1 + (b.grow ?? 1) * (1 - (1 - p) ** 2)), d = b.behind || b.tall ? 1 : Math.hypot(x - R.x, Yy - hy);
+    if (!pick(b)) continue; const [x0, y, z, p] = bitAt(b, t); if (p < 0 || p >= 1) continue; const [x, Yy, near] = seenAt(x0, y, z); if (Yy < top - 12 || Yy > bottom + 12) continue;
+    if (b.dot) { const r = near * b.r * u; g.globalAlpha = 1 - p * p; g.fillStyle = '#ffffff'; g.fillRect(sx(x) - r, sy(Yy) - r, 2 * r, 2 * r); continue; }
+    if (b.lump != null) { lump(g, b, sx(x), sy(Yy), near * b.r * u, (t - b.at) * (3 + b.lump % 4), z > 0.05 ? 1 : 1 - ss((p - 0.6) / 0.4), lit(x, y, edge) > 0.5); continue; }
+    const s = puffPic(A, Math.floor(b.r * 971)), r = near * b.r * (1 + (b.grow ?? 1) * (1 - (1 - p) ** 2)), d = b.behind || b.tall ? 1 : Math.hypot(x - R.x, Yy - hy);
     g.globalAlpha = Math.min(1, p * 12) * (1 - p) ** 1.2 * 0.95 * (b.behind || b.tall ? 1 : 1 - 0.75 * Math.exp(-d * d / 60)); if (s) dab(g, !blind() && lit(x, y - 14 * (b.r % 1), edge) > 0.5 ? warmPuff(A, Math.floor(b.r * 971)) : s.im, sx(x), sy(Yy), 1.25 * r * u); else dab(g, W, sx(x), sy(Yy), r * u); void i;
   }
   g.globalAlpha = 1;
@@ -268,15 +295,14 @@ function lump(g, b, x, y, r, turn, a, warm) {
 }
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm, t = R.now, edge = R.edge ?? 9e9;
-  const pic = (g, s, k) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
   Y.wood && Y.wood.forEach((T, i) => {
-    const [x, y, v, k] = T; if (y < top - 3 || y - 54 > bottom) return; const s = A.s['t' + v], q = A.s['t' + v + 'w'], c = q ? lit(x, y, edge) : 0; if (!s && !q) return;
+    const [x, y, v, k] = T; if (y < top - 3 || y - 62 > bottom) return; const s = A.s['t' + v], q = A.s['t' + v + 'w'], c = q ? lit(x, y, edge) : 0; if (!s && !q) return;
     out.push({ y, real: g => {
-      g.translate(sx(x), sy(y)); if (live) { lean(g, sx(x), sy(y), w, h); const f = R.falls.find(e => e.i === T), e = f ? R.t - f.at : -1; g.transform(1, 0, 0.004 * Math.sin(t * 0.9 + x * 0.3 + y * 0.05) + (e > 0 ? 0.03 * Math.exp(-2.2 * e) * Math.sin(9 * e) : 0), 1, 0, 0); }
-      if (c < 1) pic(g, s, k); if (c > 0) { g.globalAlpha = c; pic(g, q, k); g.globalAlpha = 1; }
+      if (live) { g.translate(sx(x), sy(y)); const f = R.falls.find(e => e.i === T), e = f ? R.t - f.at : -1; g.transform(1, 0, 0.004 * Math.sin(t * 0.9 + x * 0.3 + y * 0.05) + (e > 0 ? 0.03 * Math.exp(-2.2 * e) * Math.sin(9 * e) : 0), 1, 0, 0); g.translate(-sx(x), -sy(y)); }
+      const z = side(x, y), put = im => standUp(g, sized(im, k), x, y + z, u, sx, sy, z, TREE, 4); if (c < 1) put(s); if (c > 0) { g.globalAlpha = c; put(q); g.globalAlpha = 1; }
     } });
   });
-  Y.stumps.forEach(([x, y, , H], i) => { if (y < top - 3 || y - H - 6 > bottom) return; out.push({ y, real: g => { g.translate(sx(x), sy(y)); if (live) lean(g, sx(x), sy(y), w, h); pic(g, A.s['s' + i], 1); } }); });
+  Y.stumps.forEach(([x, y, , H], i) => { if (y < top - 3 || y - H - 6 > bottom) return; out.push({ y, real: g => standUp(g, A.s['s' + i], x, y, u, sx, sy) }); });
   each(R, (q, M) => { const e = R.t - R.back - M.t0, at = martenPose(q.k, e, M.go); if (q.y > bottom + 8 || q.y + FAR(q) < top || (!at && e > (q.k > 1 ? secs(q.k) : Math.max(M.go, 1.2) + 0.3) + 0.8)) return; out.push({ y: q.y + (at ? at.y : MARTEN.dive[Math.max(0, q.k - 2)][2]), real: g => keep(() => martenThing(g, A.s.marten, A.s.p1, q.k, e, M.go, [q.x, q.y], (x, y) => lifted(S, x, y), sx, sy, u), null, []) }); });
   out.push({ y: R.y + over(S) - 0.6, real: g => keep(() => drawBits(g, R, A, b => b.behind, sx, sy, u, top, bottom), null, []) });
   for (const f of R.falls) out.push({ y: f.i[1] + 0.3, real: g => keep(() => drawBits(g, R, A, b => b.tall && Math.abs(b.y - f.i[1]) < 1.6, sx, sy, u, top, bottom), null, []) });
@@ -301,27 +327,24 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
       }
     }
     const q = W.hop, fast = S.down > 0 || S.ended || !q || q.soft || !(S.air > 0) ? 0 : q.big ? 0.9 : 0.18 + 0.5 * clamp((S.speed - 60) / 50, 0, 1);
-    if (fast > 0.05) { g.lineCap = 'round'; g.strokeStyle = '#ffffff'; const Yy = R.y - (W.up || 0), v = Math.sin(Math.PI * clamp(1 - S.air / q.T, 0, 1)); for (let j = 0; j < 22; j++) { const h = hash(j * 4.3), c = (R.t * (2.2 + h) + h * 7) % 1, x = R.x + (j % 2 ? 1 : -1) * (5 + 17 * hash(j * 2.9)), y = Yy + 34 - 84 * c, l = 6 + 11 * h; g.globalAlpha = 0.5 * fast * v * Math.sin(Math.PI * c); g.lineWidth = (0.2 + 0.26 * h) * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x), sy(y - l)); g.stroke(); } }
+    if (fast > 0.05) { g.lineCap = 'round'; g.strokeStyle = '#ffffff'; const [hx, Yy] = seenAt(R.x, R.y, W.up || 0), v = Math.sin(Math.PI * clamp(1 - S.air / q.T, 0, 1)); for (let j = 0; j < 22; j++) { const h = hash(j * 4.3), c = (R.t * (2.2 + h) + h * 7) % 1, x = hx + (j % 2 ? 1 : -1) * (5 + 17 * hash(j * 2.9)), y = Yy + 34 - 84 * c, l = 6 + 11 * h; g.globalAlpha = 0.5 * fast * v * Math.sin(Math.PI * c); g.lineWidth = (0.2 + 0.26 * h) * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x), sy(y - l)); g.stroke(); } }
     g.globalAlpha = 1; g.restore();
   }, null, []);
 }
 
 const UPS = new WeakMap(), upOf = S => { const q = UPS.get(S); return q && q.t === S.time ? q.d : S.world.up || 0; };
-export const height = S => (S.air > 0 ? upOf(S) : 0);
-export const carried = S => (S.air > 0 ? 0 : upOf(S));
-export const up = upOf;
+export const height = above, carried = () => 0;
 export const stands = S => !(S.air > 0);
-export const floor = S => (S.air > 0 ? lifted(S, S.x, S.y) : 0);
 export const over = S => (S.world.big && S.air > 0 ? 44 : upOf(S) > 0.5 ? 14 : 0);
 export const under = S => over(S) - 0.5;
 export function lookUp(S, o) {
   const z = S.world.up || 0, was = UPS.get(S), t = S.time, q = was && was.t === t ? was : { t, up: z, from: was && t > was.t && t - was.t < 0.1 ? was : { t: t - 1, up: z }, eye: was && t > was.t && t - was.t < 0.1 ? lerp(was.eye, z, 1 - Math.exp(-(t - was.t) / 0.4)) : z };
   q.d = lerp(q.up, q.from.up, clamp((o && o.back ? o.back : 0) / (t - q.from.t), 0, 1)); const eye = lerp(q.eye, q.from.eye ?? q.eye, clamp((o && o.back ? o.back : 0) / (t - q.from.t), 0, 1)); delete q.from.from; UPS.set(S, q);
-  return 0.8 * eye;
+  const z1 = 0.8 * eye; return (RISE.down + z1) / (1 - z1 / RISE.eye) - RISE.down;
 }
 export function camera(S, o) {
   if (o.calm) return { z: 1, at: 0 };
-  const y = o.y, k = ss((y - 330) / 60) * (1 - ss((y - 1900) / 120)), b = ss((y - 1640) / 20) * (1 - ss((y - 1900) / 120)); return { z: 1 - 0.05 * k - 0.05 * b, at: 0.02 * k };
+  const b = ss((o.y - GREAT.y + 85) / 85) * (1 - ss((o.y - GREAT.y - 160) / 95)); return { z: 1 - 0.12 * b, at: 0.02 * b };
 }
 export function stance(S) {
   const W = S.world; if (S.down > 0) return null;

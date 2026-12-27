@@ -20,9 +20,6 @@ export function groundUp(g, W, P, A, S, o, top, bottom, sx, sy, u) {
 export function layerUp(P, s, high, shape) {
   const it = now && s && high ? reliefOf(P, high, shape) : null; if (!it) return s; const [x, y, w, h] = now.box; it.draw([s.im], now.box, now.u, [now.x, now.y], { up: [now.nought, 1e6, 2e6, 0] }); return { im: it.canvas, x, y, w, h };
 }
-export function stripsUp(P, strips, high, shape) {
-  const it = now && high ? reliefOf(P, high, shape) : null; if (!it) return null; const [x, y, w, h] = now.box; it.draw(strips, now.box, now.u, [now.x, now.y], { up: [now.nought, 1e6, 2e6, 0], of: 1 }); return { im: it.canvas, x, y, w, h };
-}
 export function asPainted(g, P, A, path, sx, sy, u, rule) {
   if (!now) return; const [, y0, , h] = now.box; g.save(); g.beginPath(); path(); g.clip(rule || 'nonzero'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (!A) g.drawImage(P.im, sx(P.x), sy(P.y), P.w * u, P.h * u);
@@ -32,7 +29,7 @@ export function asPainted(g, P, A, path, sx, sy, u, rule) {
 const nearer = h => { const z = h - now.nought; return 1 / Math.max(0.2, 1 - (z < 0 ? z * now.deep : z) / now.up); };
 export const isUp = () => !!(now && now.box);
 export const seenAt = (x, y, z, deeper = null) => { if (!now) return [x, y - z, 1]; const k = nearer(z - (deeper ?? sunk(y - z))); return [now.x + (x - now.x) * k, now.y + (y - z - now.y) * k, k]; };
-export const seated = (high, up, seen = false, over = null) => (S, o, top, bottom) => { const far = over && up(S, o), more = far > 0 ? over(S) / far : 0, at = (x, y, z = 0) => { const h = high(x, y), [X, Y, k] = seenAt(x, seen ? y + h : y, h + z, more && z > 0 ? sunk(y) - more * Math.min(z, far) : null); return { x: X, y: Y, k }; }; return { at, up: up(S, o), reach: [top - 14, bottom + 40], get her() { return at(o.x, o.y); } }; };
+export const seated = (high, up, seen = false, over = null) => (S, o, top, bottom) => { const far = now && over && up(S, o), more = far > 0 ? over(S) / far : 0, at = (x, y, z = 0) => { const h = high(x, y), [X, Y, k] = seenAt(x, seen ? y + h : y, h + z, more && z > 0 ? sunk(y) - more * Math.min(z, far) : null); return { x: X, y: Y, k }; }; return { at, up: up(S, o), reach: [top - 14, bottom + 40], get her() { return at(o.x, o.y); } }; };
 export function stood(g, x, y, z, tall, u, sx, sy) { const [X0, Y0, k0] = seenAt(x, y, z), [X1, Y1, k1] = seenAt(x, y, z + tall); g.translate(sx(X0), sy(Y0)); g.transform((k0 + k1) / 2, 0, (X0 - X1) / tall, (Y0 - Y1) / tall, 0, 0); }
 export function allAt(g, z, sx, sy) { if (!now) return; const k = nearer(z), X = sx(now.x), Y = sy(now.y); g.translate(X, Y); g.scale(k, k); g.translate(-X, -Y); }
 export const eyeNow = () => now && [now.x, now.y, now.up, now.nought];

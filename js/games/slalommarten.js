@@ -1,4 +1,5 @@
 import { MARTEN } from './slalommartenlay.js';
+import { seenAt } from './slalomrise.js';
 export { MARTEN };
 
 const FIRST = MARTEN.n.map((_, k) => MARTEN.n.slice(0, k).reduce((a, b) => a + b, 0));
@@ -32,7 +33,7 @@ export function martenBy(k, dx, dy) { const W = MARTEN.way[k - 2]; let at = 0, d
 export function martenGround(g, sheet, k, e, go, [x0, y0], z, sx, sy, u) {
   const P = martenPose(k, e, go); if (e < 0) return;
   const hole = (x, y, q) => {
-    if (q <= 0) return; const X = sx(x), Y = sy(y - z(x, y));
+    if (q <= 0) return; const [X0, Y0, k] = seenAt(x, y, z(x, y)), X = sx(X0), Y = sy(Y0); q *= k;
     g.fillStyle = `rgba(255,255,255,${0.75 * q})`; g.beginPath(); g.ellipse(X + 0.1 * u, Y + 0.2 * u, 1.75 * u * q, 1.2 * u * q, 0, 0, 7); g.fill();
     g.fillStyle = `rgba(92,116,186,${0.8 * q})`; g.beginPath(); g.ellipse(X, Y, 1.1 * u * q, 0.72 * u * q, 0, 0, 7); g.fill();
     g.fillStyle = `rgba(52,68,128,${0.7 * q})`; g.beginPath(); g.ellipse(X - 0.1 * u, Y - 0.08 * u, 0.8 * u * q, 0.45 * u * q, 0, 0, 7); g.fill();
@@ -43,22 +44,22 @@ export function martenGround(g, sheet, k, e, go, [x0, y0], z, sx, sy, u) {
     const [t, x, y] = MARTEN.dive[k - 2]; hole(x0 + x, y0 + y, ss((e - t) / 0.12));
   }
   const q = P && SHADE[P.i]; if (!sheet || !q) return;
-  const s = u / MARTEN.soft, zz = z(x0 + P.x, y0 + P.y); g.globalAlpha = 0.5; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply';
-  g.drawImage(sheet.im, q[0], q[1], q[2], q[3], sx(x0 + P.x + q[4]), sy(y0 + P.y - zz + q[5]), q[2] * s, q[3] * s); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  const [X, Y, near] = seenAt(x0 + P.x, y0 + P.y, z(x0 + P.x, y0 + P.y)), s = near * u / MARTEN.soft; g.globalAlpha = 0.5; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply';
+  g.drawImage(sheet.im, q[0], q[1], q[2], q[3], sx(X + near * q[4]), sy(Y + near * q[5]), q[2] * s, q[3] * s); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 }
 function print(g, x, y, hind, a, z, sx, sy, u) {
-  const X = sx(x), Y = sy(y - z(x, y)), l = (hind ? 0.42 : 0.34) * u, w = 0.26 * u;
+  const [X0, Y0] = seenAt(x, y, z(x, y)), X = sx(X0), Y = sy(Y0), l = (hind ? 0.42 : 0.34) * u, w = 0.26 * u;
   g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(X + 0.12 * u, Y + 0.14 * u, l * 1.2, w * 1.25, a, 0, 7); g.fill();
   g.fillStyle = 'rgba(84,110,190,.74)'; g.beginPath(); g.ellipse(X, Y, l, w, a, 0, 7); g.fill();
 }
 export function martenThing(g, sheet, puff, k, e, go, [x0, y0], z, sx, sy, u) {
   const P = martenPose(k, e, go);
-  if (sheet && P) { const q = BODY[P.i], s = u / MARTEN.dots, zz = k > 1 ? aloft(k, e, x0, y0, z) : z(x0, y0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sheet.im, q[0], q[1], q[2], q[3], sx(x0 + P.x + q[4]), sy(y0 + P.y - zz + q[5]), q[2] * s, q[3] * s); }
+  if (sheet && P) { const q = BODY[P.i], [X, Y, near] = seenAt(x0 + P.x, y0 + P.y, k > 1 ? aloft(k, e, x0, y0, z) : z(x0, y0)), s = near * u / MARTEN.dots; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sheet.im, q[0], q[1], q[2], q[3], sx(X + near * q[4]), sy(Y + near * q[5]), q[2] * s, q[3] * s); }
   const burst = (t, x, y, big, n) => {
-    const a = e - t; if (a < 0 || a > 0.75) return; const c = 1 - Math.exp(-6 * a), X = x0 + x, Y = y0 + y, zz = z(X, Y);
-    if (puff) for (let i = 0; i < big; i++) { const h = hash(n * 3.3 + i * 7.1), r = (0.5 + 1.7 * c * (0.6 + 0.6 * h)) * u; g.globalAlpha = 0.8 * (1 - ss(a / 0.65)); g.drawImage(puff.im, sx(X + (h - 0.5) * 3.4 * c) - r, sy(Y - zz - 1.2 * c * hash(i + n)) - r, 2 * r, 2 * r); }
+    const a = e - t; if (a < 0 || a > 0.75) return; const c = 1 - Math.exp(-6 * a), [X, Y] = seenAt(x0 + x, y0 + y, z(x0 + x, y0 + y));
+    if (puff) for (let i = 0; i < big; i++) { const h = hash(n * 3.3 + i * 7.1), r = (0.5 + 1.7 * c * (0.6 + 0.6 * h)) * u; g.globalAlpha = 0.8 * (1 - ss(a / 0.65)); g.drawImage(puff.im, sx(X + (h - 0.5) * 3.4 * c) - r, sy(Y - 1.2 * c * hash(i + n)) - r, 2 * r, 2 * r); }
     g.globalAlpha = 1 - ss((a - 0.3) / 0.4); g.fillStyle = '#ffffff'; g.beginPath();
-    for (let i = 0; i < 6 * big; i++) { const b = hash(n * 7 + i * 3.1), d = hash(n * 3 + i * 5.7), h = (6 + 11 * d) * a - 30 * a * a; if (h < -0.1) continue; const px = sx(X + (b - 0.5) * 11 * a), py = sy(Y - zz + (d - 0.5) * 4 * a - h), r = (0.1 + 0.15 * b) * u; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); }
+    for (let i = 0; i < 6 * big; i++) { const b = hash(n * 7 + i * 3.1), d = hash(n * 3 + i * 5.7), h = (6 + 11 * d) * a - 30 * a * a; if (h < -0.1) continue; const px = sx(X + (b - 0.5) * 11 * a), py = sy(Y + (d - 0.5) * 4 * a - h), r = (0.1 + 0.15 * b) * u; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); }
     g.fill(); g.globalAlpha = 1;
   };
   burst(0, 0, 0, 3, 1);

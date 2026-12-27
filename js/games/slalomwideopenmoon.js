@@ -1,6 +1,6 @@
 export const PICS = {
   dir: "01-wide-open-moon", p: 8, x0: -12, x1: 112, y0: -64, strip: 96,
-  g: ["g00-54079f.webp", "g01-66cc24.webp", "g02-37cbd4.webp", "g03-aa967e.webp", "g04-cb26d0.webp", "g05-38b3a3.webp", "g06-5fb9cc.webp", "g07-e16ea8.webp", "g08-ccd2f0.webp", "g09-1cd556.webp", "g10-ff1c5c.webp", "g11-342d52.webp", "g12-eb8ade.webp", "g13-512eaf.webp", "g14-7333e2.webp", "g15-cbf34c.webp", "g16-6f7ed4.webp", "g17-a54b48.webp", "g18-049bf9.webp"],
+  g: ["g00-f18ff6.webp", "g01-37e09c.webp", "g02-0827f6.webp", "g03-e99c00.webp", "g04-b8f25d.webp", "g05-8fdd97.webp", "g06-cdfdbd.webp", "g07-397e56.webp", "g08-d5ff9f.webp", "g09-bfabff.webp", "g10-0e2bf0.webp", "g11-45d113.webp", "g12-eb8ade.webp", "g13-6d073f.webp", "g14-9cce39.webp", "g15-fc464f.webp", "g16-63000e.webp", "g17-bd1294.webp", "g18-c4951a.webp"],
   spr: [
     ["t0", "t0-f34bd3.webp", -14.17, -39.75, 25.92, 40.33],
     ["t1", "t1-dafb7f.webp", -15.58, -40.08, 34, 40.67],

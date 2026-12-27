@@ -1,5 +1,7 @@
 import { askTap, tapSettled } from './slalomtap.js';
+import { lies, swells } from './slalomswell.js';
 import { PICS, GATES, LAY as G } from './slalompillowslay.js';
+import { BUMPS, SNOW } from './slalompillowsland.js';
 export { G as LAYOUT, PICS, GATES };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -29,6 +31,9 @@ export function rise(p, x, y) {
   const q = u ** 2.5 + v ** 2.5; return q >= 1 ? 0 : p.h * Math.sqrt(1 - q ** 1.5);
 }
 export function high(x, y) { let z = 0; for (const p of P) if (y > p.y - 1.15 * p.a && y < p.y + p.a) z = Math.max(z, rise(p, x, y)); return z; }
+export const SNOWS = lies(SNOW), ROLL = { run: 8, back: 4, most: [-0.2, 0.34], over: 1.06 };
+const roll = swells(SNOWS, (x, y) => ss((y - 20) / 40) * ss((FIRST.near - 20 - y) / 40), ROLL), knolls = lies(BUMPS);
+export const moguls = (x, y) => (y > G.moguls[0] - 8 && y < G.moguls[1] + 12 ? Math.max(0, knolls(x, y)) : 0);
 export function dent(H, t) {
   if (!H) return 0; const s = t - H[0], [, , ts, d] = H; if (s < 0) return 0;
   if (s < ts) return d * Math.sin(Math.PI * (s / ts) ** 0.8);
@@ -37,7 +42,7 @@ export function dent(H, t) {
 
 export function lay(S, plan, L) {
   S.fast = (S.fast || 0) + (plan.fast ?? 0);
-  S.world = { kind: 'pillows', ev: [], i: -1, on: 0, hop: null, up: 0, n: 0, best: 0, tap: null, hit: {}, slump: {}, burst: 0, far: 0, down: 0, leap: 0, top: 1, vx: null };
+  S.world = { kind: 'pillows', ev: [], i: -1, on: 0, hop: null, up: 0, n: 0, best: 0, tap: null, hit: {}, slump: {}, burst: 0, far: 0, down: 0, leap: 0, top: 1, swell: { top: 1 }, vx: null };
   const put = ([x, w, y]) => L.gate(x, y - L.y, w), on = p => L.gate(p.x, p.y - L.y, p === GREAT ? 17 : r1(1.24 * p.a));
   L.part('cedars', 'Under the cedars'); G.gates.cedars.forEach(put);
   L.part('first', 'The first pillow'); on(FIRST);
@@ -61,7 +66,7 @@ export const tally = (S, most = 0) => { const n = S.world.best; return n || most
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);
 const steerTo = (S, to, dt, [k, v, a]) => { S.vx += clamp(clamp((to - S.x) * k, -v, v) - S.vx, -a * dt, a * dt); };
 export function step(S, dt, ev = []) {
-  const W = S.world; if (!S.started || S.ended) return;
+  const W = S.world; if (!S.started || S.ended) return; W.top = roll(S, W, dt);
   if (W.vx != null) { S.tx = clamp(S.tx - W.vx * dt, 3, 97); W.vx = null; }
   if (S.down > 0) { if (!W.was) { W.n = 0; W.i = -1; W.on = 0; W.hop = null; W.leap = 0; W.tap = null; } W.was = 1; W.up = high(S.x, S.y); return; }
   W.was = 0; if (W.big && !W.hop && S.y > G.gates.bumps[1][2]) W.big = 0;

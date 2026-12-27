@@ -1,6 +1,8 @@
 import { askTap, tapSettled } from './slalomtap.js';
 import { fallFrom } from './slalomimpact.js';
 import { PICS, GATES, LAY as G } from './slalomlakelay.js';
+import { SNOW } from './slalomlakeland.js';
+import { lies, swells } from './slalomswell.js';
 export { G as LAYOUT, PICS, GATES };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -22,7 +24,7 @@ const airOf = pow => lerp(...FLY.air, pow ** FLY.fuller);
 export const METER = 5.3;
 export const PASS = { x: G.pass[0], w: G.pass[1], y: G.pass[2], high: G.pass[3], side: G.pass[1] / 2 + 5.2, foot: 58 };
 
-const fresh = S => ({ st: 'start', began: 0, went: 0, fell: null, up: 0, vz: 0, pow: 0, kx: 0, kv: 0, ku: 0, sag: 1, way: 0, turn: 0, grip: 1, drive: 0, long: 0, in: null, fly: null, flown: [], onto: null, best: 0, loops: 0, wind: -1, caught: [], gap: 0, leap: 0, tap: null, at: { on: 0, land: -9, loop: -9, wind: -9, tip: -9, dir: 1 }, hi: 0, dug: 0, tip: 0, split: null, was: null, seen: S.next, ev: S.world?.ev || [], top: 1 });
+const fresh = S => ({ st: 'start', began: 0, went: 0, fell: null, up: 0, vz: 0, pow: 0, kx: 0, kv: 0, ku: 0, sag: 1, way: 0, turn: 0, grip: 1, drive: 0, long: 0, in: null, fly: null, flown: [], onto: null, best: 0, loops: 0, wind: -1, caught: [], gap: 0, leap: 0, tap: null, at: { on: 0, land: -9, loop: -9, wind: -9, tip: -9, dir: 1 }, hi: 0, dug: 0, tip: 0, split: null, was: null, seen: S.next, ev: S.world?.ev || [], top: 1, swell: { top: 1 } });
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 0); S.world = { kind: 'lake', lip: G.leaps[1], lane: [G.leaps[1], G.leaps[1] + FLY.far[1]], rows: [G.gap[0][1], G.gap.at(-1)[1]], ev: [], top: 1, ...fresh(S) };
   const put = ([x, w, y]) => L.gate(x, y - L.y, w);
@@ -32,7 +34,7 @@ export function lay(S, P, L) {
   L.part('four', 'The last wood'); G.four.forEach(put);
   L.end = G.fin - 45;
   [-1, 1].forEach(e => S.obs.push({ x: PASS.x + e * PASS.side, y: PASS.y, r: 5, kind: 'tree', edge: 1, bare: 1 }));
-  S.obs.push({ x: G.boat[0], y: G.boat[1], r: 5, kind: 'tree', edge: 1, bare: 1 });
+  for (const [x, y, r] of BOAT) S.obs.push({ x, y, r, kind: 'tree', edge: 1, bare: 1 });
   for (const [x, y, r] of TREES) if (x > 0 && x < 100 && y > 8) S.obs.push({ x, y, r, kind: 'tree', edge: 1, bare: 1 });
 }
 export const wayAt = y => { const q = clamp(y / G.step, 0, G.way.length - 1.001), a = Math.floor(q); return lerp(G.way[a], G.way[a + 1], q - a); };
@@ -86,16 +88,17 @@ export const shoreAt = y => 9 * bump(y, [G.ice[1] - 6, G.ice[1] + 34]);
 export const rampAt = (x, y) => { for (const [lip, back, high, mid, half] of G.ramps) if (y > lip - back && y <= lip + 0.01 && Math.abs(x - mid) <= half + 0.5) return high * clamp((y - lip + back) / back, 0, 1) ** 1.45; return 0; };
 export const landAt = (x, y) => Math.max(ridgeAt(x, y), shoreAt(y));
 const FIRS = [27, 31, 22, 34, 25, 16], TRUNKS = [19, 23, 15, 21, 13, 17], TREES = [...[...G.wood, ...G.firs].map(([x, y, v, k]) => [x, y, r1(1.9 * k), FIRS[v] * k]), ...G.drowned.map(([x, y, v, k]) => [x, y, r1(1.5 * k), TRUNKS[v] * k])].sort((a, b) => a[1] - b[1]);
-const HARD = [...TREES, [G.boat[0], G.boat[1], 5, 3], ...[-1, 1].map(e => [PASS.x + e * PASS.side, PASS.y, 5, PASS.high])];
+const BOAT = [[-3, -11.5, 4.4], [-1.4, -6, 4.8], [0, 0, 5], [2.6, 6, 4]].map(([x, y, r]) => [r1(G.boat[0] + x), G.boat[1] + y, r]), HARD = [...TREES, ...BOAT.map(q => [...q, 3]), ...[-1, 1].map(e => [PASS.x + e * PASS.side, PASS.y, 5, PASS.high])];
 export const treeBy = (x, y, d) => TREES.some(q => Math.abs(q[1] - y) < d + 3 && Math.hypot(q[0] - x, q[1] - y) < d + q[2]);
 const ROUND = [...TREES, ...[-12, 0, 12].map(d => [G.boat[0] + d * 0.25, G.boat[1] + d, 5.5, 3])];
 const byBoat = (x, y) => Math.hypot((x - G.boat[0]) / 11, (y - G.boat[1]) / 19) < 1;
 export const amongTrees = (x, y) => TREES.filter(q => Math.hypot(q[0] - x, q[1] - y) < FELL.near + q[2]).length > 1 || TREES.some(q => q[1] > y - 2 && Math.hypot(q[0] - x, q[1] - y) < FELL.ahead + q[2]);
 export const roomFor = (x, y) => { const [a, b, on] = FELL.kite; return !HARD.some(q => Math.abs(q[1] - y - on) < b + q[2] && Math.abs(q[0] - x) < a + q[2]) && !(waterAt(y + on) >= 0 || ridgeAt(x, y + on) > 1); };
 export const highAt = y => { let m = 0; for (const [a, b] of G.high) m = Math.max(m, ss((y - a + 46) / 42) * ss((b + 16 - y) / 30)); return m; };
+const barred = (x, y, g) => !!g && TREES.some(q => q[1] > y - 2 && q[1] < Math.min(g.y, y + 50) && q[0] > Math.min(x, g.x) - 3 && q[0] < Math.max(x, g.x) + 3);
 export function spotNear(S, y0) {
   const n = S.next, from = Math.max(12, (n > 1 ? S.gates[n - 2].y : 12) + 4), to = Math.min(HOME - 12, (S.gates[n] ? S.gates[n].y : HOME) - 24); let best = null, least = Infinity;
-  for (let y = from; y <= to; y += 2) { const x = wayAt(y); if (treeBy(x, y, 7) || !roomFor(x, y) || waterAt(y) >= 0 || landAt(x, y) > 0.5 || G.ramps.some(([lip, back]) => y > lip - back - 60 && y < lip + 8)) continue; const c = y >= y0 ? y - y0 : 1.5 * (y0 - y) + 10; if (c < least) { least = c; best = [r1(x), y]; } }
+  for (let y = from; y <= to; y += 2) { const x = wayAt(y); if (treeBy(x, y, 7) || !roomFor(x, y) || waterAt(y) >= 0 || landAt(x, y) > 0.5 || G.ramps.some(([lip, back]) => y > lip - back - 60 && y < lip + 8)) continue; const c = (y >= y0 ? y - y0 : 1.5 * (y0 - y) + 10) + (barred(x, y, S.gates[n]) ? 200 : 0); if (c < least) { least = c; best = [r1(x), y]; } }
   return best;
 }
 
@@ -160,6 +163,8 @@ export const kiteAt = (S, W = S.world) => { const a = W.kx * SWING.far, e = lerp
 export const windOf = (n, y) => { const [w, y0, st, ...X] = G.winds[n], q = clamp((y - y0) / st, 0, X.length - 1.001), a = Math.floor(q); return [lerp(X[a], X[a + 1], q - a), w, y0, y0 + st * (X.length - 1)]; };
 export const windAt = (x, y) => { for (let n = 0; n < G.winds.length; n++) { const [cx, w, a, b] = windOf(n, y); if (y > a && y < b && Math.abs(x - cx) < w * Math.min(1, 0.45 + Math.min(y - a, b - y) / 40)) return n; } return -1; };
 export const leeAt = (x, y) => y > G.gap[1][1] && y < G.gap[5][1] && x < G.isles[1][0] - 24;
+export const SNOWS = lies(SNOW), ROLL = { run: 17, back: 10, most: [-0.2, 0.34] };
+const roll = swells(SNOWS, (x, y) => ss((y - 2620) / 60) * ss((G.fin - 20 - y) / 40), ROLL);
 function ride(S, W, dt, ev) {
   const v = Math.abs(W.kv), full = W.pow > 0.985; if (W.kv * W.way < 0 || !W.way) { W.way = Math.sign(W.kv); W.turn = W.kx; }
   const i0 = windAt(...kiteAt(S, W)); if (i0 >= 0 && i0 !== W.wind && !W.caught.includes(i0)) { W.caught.push(i0); W.at.wind = S.time; say(W, S, 'wind', i0); W.long = 0; } W.wind = i0;
@@ -172,6 +177,7 @@ function ride(S, W, dt, ev) {
   const i = waterAt(S.y), h = landAt(S.x, S.y), was = W.in; W.in = i >= 0 || soaked(S) ? 'water' : h > 1.5 ? 'ridge' : null;
   if (W.in !== was) { W.at.in = S.time; say(W, S, W.in ? W.in : 'out', r1(S.x), r1(S.y)); if (i >= 0) S.speed *= 0.5; if (W.in === 'ridge' && S.y < G.ridge.y[1]) { S.speed *= 0.6; S.stumble = { at: S.time, side: W.kx > 0 ? 1 : -1 }; S.wob = { at: S.time, dur: 0.8, amp: 1, side: W.kx > 0 ? 1 : -1, style: 'rock', what: 'ice' }; } }
   if (W.in) { to = W.in === 'water' ? 28 + 14 * Math.max(0, W.hi) : 22; q = W.in === 'water' ? 5 : 9; W.pow = Math.max(PULL.least, W.pow - dt * (S.time - W.at.in > LIP.late ? 0.9 : 0.2)); }
+  if (S.y > G.ice[1]) to *= roll(S, W, dt);
   W.up = Math.max(W.in === 'ridge' ? h : 0, rampAt(S.x, S.y)); S.speed += (to - S.speed) * (1 - Math.exp(-q * dt));
   const Q = G.ramps.find(r => S.y > r[0] - r[1] + LIP.from && S.y <= r[0] + 0.01);
   if (!Q) { if (W.onto && S.y < W.onto[0] - W.onto[1]) W.onto = null; } else {

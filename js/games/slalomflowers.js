@@ -1,6 +1,8 @@
 import { askTap, tapSettled } from './slalomtap.js';
 import { TUNE } from './slalomhill.js';
 import { PICS, GATES, LAY as G } from './slalomflowerslay.js';
+import { HILL } from './slalomflowersland.js';
+import { lies, swells } from './slalomswell.js';
 export { G as LAYOUT, PICS, GATES };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -11,6 +13,10 @@ export const GRASS = { top: 0.68, hold: 0.22 };
 export const LEAP = { tap: { early: 0.6, late: 0.18 }, soon: 0.2, into: 3, air: [0.4, 1.35], high: 12, bend: 2.6, clean: 0.13, kick: 5, sling: 0.16 };
 export const PATCH = { half: [3, 12.5], long: 1.36, lasts: 424, bit: 0.22, full: 1.12, reach: [3, 0.8], top: 1.07, follow: [2.6, 5.4], across: 48, turn: [110, 260], ease: [12, 12], on: 2.5, bump: 0.08, kick: 4, sling: 0.12 };
 export const OVER = { straight: 15, off: 0.1, high: 11 };
+
+export const KNOLLS = lies(HILL), ROLL = { run: 1.4, back: 1, most: [-0.18, 0.3], over: 1.005 };
+const calm = (x, y) => ss((y - 40) / 40) * (1 - ss((y - 625) / 30) * ss((1330 - y) / 40)) * (1 - ss((y - 1730) / 30) * ss((1870 - y) / 30)) * ss((G.fin - 20 - y) / 40);
+const roll = swells(KNOLLS, calm, ROLL);
 
 export const halfOf = f => lerp(PATCH.half[0], PATCH.half[1], clamp(f, 0, PATCH.full) ** 0.75);
 const mix = (a, f) => lerp(a[1], a[0], clamp(f, 0, 1));
@@ -29,7 +35,7 @@ const TALL = [0, 0, 0, 0, 16, 14.7], YOUNG = k => clamp((k - 8) / 6, 0, 1), TRUN
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? -2);
-  S.world = { kind: 'flowers', lane: [G.leaps[N - 1][1], G.last.y], ev: [], top: 1, up: 0, lean: 0, wet: 0, tap: null, i: 0, hop: null, leapt: 0, clean: 0, said: 0, n: 0, got: {}, hit: {},
+  S.world = { kind: 'flowers', swell: { top: 1 }, lane: [G.leaps[N - 1][1], G.last.y], ev: [], top: 1, up: 0, lean: 0, wet: 0, tap: null, i: 0, hop: null, leapt: 0, clean: 0, said: 0, n: 0, got: {}, hit: {},
     f: 1, ride: 0, lock: 0, c: 0, slide: 0, brook: 0, melt: 0, p: { x: G.last.x, y: G.last.y, v: 0, vx: 0, st: 'rest', k: -1 } };
   nextEdge(S.world);
   const put = ([x, w, y]) => L.gate(x, y - L.y, w);
@@ -93,7 +99,7 @@ export function step(S, dt, ev = []) {
   else if (!W.hop && !(S.down > 0) && W.p.st === 'wait') board(S, W);
   const grass = !W.ride && !W.hop && !(S.air > 0) && !onSnow(S.x, S.y); if (grass && !W.in) say(W, S, 'grass', r1(S.x), r1(S.y)); W.in = grass ? 1 : 0;
   W.wet += clamp((grass ? 1 : 0) - W.wet, -dt / 0.12, dt / GRASS.hold);
-  W.top = W.ride ? lerp(1, PATCH.top, ss((S.time - W.ride) / 1.2)) : lerp(1, GRASS.top, W.wet);
+  W.top = (W.ride ? lerp(1, PATCH.top, ss((S.time - W.ride) / 1.2)) : lerp(1, GRASS.top, W.wet)) * roll(S, W, dt);
 }
 function watch(S, W) { const e = G.leaps[W.said]; if (e && S.y > e[1] - Math.max(45, S.speed) * 1.05) { say(W, S, 'whistle', W.said); W.said++; } }
 
@@ -130,7 +136,7 @@ function brook(S, W, ev) {
   const T = clamp((b.land - S.y) / Math.max(38, S.speed), 0.6, 1.5); say(W, S, 'over', W.ride ? 1 : 0); leap(S, W, T, { i: 'brook', h: OVER.high * T }, ev);
 }
 
-const SLIDE = 7;
+const SLIDE = 7, SHOVE = 80;
 function climb(S, W, fine) {
   const P = W.p, h = halfOf(W.f), v = Math.max(40, S.speed), o = clamp(S.y - P.y, -h * PATCH.long * 0.8, -4); P.st = 'ride'; W.ride = S.time; W.lock = 0; P.v = 0; P.vx = 0; P.ax = 0; P.y = S.y - o; P.a = v * v / (2 * (1.5 - o));
   W.c = S.x - P.x; W.slide = S.vx; settle(S, S.vx * TUNE.follow / SLIDE); if (fine) push(S, LEAP.kick, LEAP.sling); W.leapt++; say(W, S, 'on', r1(S.x), r1(S.y), fine ? 1 : 0);
@@ -166,8 +172,9 @@ function carry(S, W, dt, ev) {
     W.got[j] = S.time; W.n++; W.f = Math.min(PATCH.full, W.f + PATCH.bit); push(S, PATCH.kick, PATCH.sling); say(W, S, 'bit', j, W.n);
   });
   if (!fly) FIRS.forEach(([x, y, , k], j) => {
-    const r = 1.4 * k + h * 0.62, dx = P.x - x, dy = P.y - y; if (W.hit[j] || Math.abs(dy) > 5 + h * 0.5 || Math.abs(dx) > r) return;
-    const side = Math.sign(dx) || 1; W.hit[j] = S.time; P.vx = side * 26; P.ax = 0; P.x = x + side * r; W.f -= PATCH.bump; S.speed *= 0.82; S.stumble = { at: S.time, side }; ev.push({ wobble: true }); say(W, S, 'bump', j, side); for (const o of S.obs) if (o.i === j) o.hit = true;
+    const r = 1.4 * k + h * 0.62, dx = P.x - x, dy = P.y - y; if (W.hit[j] || (dx / r) ** 2 + (dy / (1.4 * k + h * 0.62 * PATCH.long * 1.5)) ** 2 > 1) return;
+    const side = Math.sign(dx) || 1; W.hit[j] = S.time; P.vx = side * 26; P.ax = 0; W.shove = [x + side * r, side]; W.f -= PATCH.bump; S.speed *= 0.82; S.stumble = { at: S.time, side }; ev.push({ wobble: true }); say(W, S, 'bump', j, side); for (const o of S.obs) if (o.i === j) o.hit = true;
   });
+  if (W.shove) { const [to, side] = W.shove, left = (to - P.x) * side, by = Math.min(left, SHOVE * dt); if (left > 0 && !fly) { P.x += side * by; S.x = clamp(S.x + side * by, 3, 97); } if (left <= by || fly) W.shove = null; }
   if (W.f <= 0) { W.f = 0; W.ride = 0; W.melt = r1(S.y); P.st = 'gone'; settle(S, P.vx); say(W, S, 'melt', r1(S.x), r1(S.y)); }
 }

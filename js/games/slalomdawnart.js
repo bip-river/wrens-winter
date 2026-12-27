@@ -2,12 +2,12 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { lean } from './slalomdepth.js';
+import { seated, seenAt, seenOn, standUp, stood, isUp, through } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { wildLoad, wildSound } from './slalomwildsound.js';
 import { PICS, LAY as G } from './slalomdawnlay.js';
-import { SUNUP, driftAt, edgeAt } from './slalomdawn.js';
+import { EDGE, SNOWS as SWELLS, SUNUP, driftAt, edgeAt, knollAt } from './slalomdawn.js';
 import { JUMP, WHO, herdHome } from './slalomelk.js';
 import { DAY, deepSnow } from './slalomlongwaysnow.js';
 
@@ -17,10 +17,16 @@ export const herdHere = () => coming ||= Promise.all([import('./slalomhorsebody.
 const { sin, cos, atan2, hypot, abs, min, max, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, spin = a => ((a + PI) % TAU + TAU) % TAU - PI;
 const hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const drawSpr = (g, s, u, k) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
 const snd = f => { try { f(); } catch {  } };
 const SUN = G.sun, SHADE = '#8498d8', PRINT = '#8096d2', FAR = 16, CREEK = G.creek;
 export const SNOW = '#c3cce4', snowAt = y => (y < CREEK.y - 200 ? SNOW : '#f4f1ee');
+
+export const RISE = { cols: 4, lo: -7, hi: 9, eye: 230, down: 75 };
+const above = S => (S.air > 0 ? max(0, (S.world.up || 0) - driftAt(S.x, S.y)) : 0);
+export const seats = seated(driftAt, above);
+export const FEEL = { high: SWELLS, gain: 4, hop: 3.5, thump: 10, fall: 125, level: S => S.world.up > 0 };
+const TREE = v => max(0, -0.9 * v);
+const sized = (s, k) => s && { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k };
 
 const DEEP = [98, 120, 192], PALE = [140, 156, 214], SOFT = 9, night = y => { const k = ss((y - 120) / (SUNUP.from - 160)); return DEEP.map((v, n) => lerp(v, PALE[n], k)); };
 export const sunAt = (S, x, y) => ss((edgeAt(S.world, x) - y + SOFT) / (2 * SOFT));
@@ -59,7 +65,7 @@ const RUNS = new WeakMap();
 function runOf(S, o) {
   let R = RUNS.get(S); if (!o) return R;
   const end = o.stop ? o.stop.t : 0, t = S.started ? (S.time || 0) + end : 0, now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
-  if (!R || t < R.t - 0.05) { RUNS.set(S, R = { t, dt: 0, n: 0, seen: S.world.ev.length, bits: [], prints: [], herd: [], clock: 0, frost: new Map(), quiet: !!o.calm }); herdHere(); }
+  if (!R || t < R.t - 0.05) { RUNS.set(S, R = { t, dt: 0, n: 0, seen: S.world.ev.length, bits: [], prints: [], herd: [], clock: 0, frost: new Map(), veil: new Map(), quiet: !!o.calm }); herdHere(); }
   if (Q && !R.herd.length) R.herd = WHO.map(newElk);
   const dt = S.started ? t - R.t : o.idle != null || o.live ? now - (R.now ?? now) : 0;
   if (t !== R.t || (dt > 0 && now !== R.now)) { R.dt = clamp(dt, 0, 0.05); R.t = t; R.n++; }
@@ -147,7 +153,7 @@ function poses(S, R, w, e, dt) {
   if (inn && dt) { const l = D.cut.at(-1); if (!l || y - l.y > 2) D.cut.push({ x, y, w: 0 }); } D.was = inn; while (D.cut.length && D.cut[0] && D.cut[0].y < R.y - 95) D.cut.shift();
 }
 function hoof(R, w, x, y, hind, v) {
-  if (y < R.y - 80 || y > R.y + 190) return; const deep = deepAt(y), wet = y > CREEK.y - 1 && y < CREEK.y + CREEK.w + 3; if (hind && deep < 0.5 && !wet && y < G.fin + 44) R.prints.push([x, y - driftAt(x, y), w.a]);
+  if (y < R.y - 80 || y > R.y + 190) return; const deep = deepAt(y), wet = y > CREEK.y - 1 && y < CREEK.y + CREEK.w + 3; if (hind && deep < 0.5 && !wet && y < G.fin + 44) R.prints.push([x, y, w.a, driftAt(x, y)]);
   if (v < 1 && !deep) return; const near = abs(y - R.y) < 45;
   if (v < 4) { bit(R, { by: w.i, x, y, z: 0.2, vx: 0, vy: 0, vz: 3, r: 0.5, life: 0.4 }); return; }
   const s = sin(w.a), c = cos(w.a), z0 = driftAt(x, y), k = clamp(w.v / 60, 0.3, 1.2);
@@ -187,19 +193,23 @@ function plain(g, w, X, Y, u, dark) {
   if (w.kind === 'bull') { g.strokeStyle = HORN; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 0.045 * k; g.beginPath(); for (const s of [-1, 1]) { const P = BEAM.map(([f, up, r]) => at(B.at(5, [f * 1.5, up * 1.5, r * 1.5 * s]))); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); for (const [i, f, up, r] of TINES) { g.moveTo(...P[i]); g.lineTo(...at(B.at(5, [f * 1.5, up * 1.5, r * 1.5 * s]))); } } g.stroke(); }
 }
 const live = w => w.pic && Q.theElk();
-const elk = (g, w, R, sx, sy, u) => { const H = live(w), q = 1 + 0.011 * w.up, X = sx(seenX(w, R)), Y = sy(seenY(w, R) - w.floor + 1.5 * w.sn.q); if (H) cell(g, H.canvas, w.pic.it, w.pic.box, X, Y, w.k * u * q); else plain(g, w, X, Y, u); };
+const elk = (g, w, R, sx, sy, u) => { const H = live(w), [X0, Y0, near] = seenAt(seenX(w, R), seenY(w, R) + 1.5 * w.sn.q, w.floor), q = near * (1 + 0.011 * w.up), X = sx(X0), Y = sy(Y0); if (H) cell(g, H.canvas, w.pic.it, w.pic.box, X, Y, w.k * u * q); else plain(g, w, X, Y, u); };
 function ploughs(g, w, R, sx, sy, u) {
   const q = w.sn.q; if (q < 0.03 || !cloud('puff', 0)) return; const s = sin(w.a), c = cos(w.a), run = clamp(w.v / 30, 0, 1), X = seenX(w, R), Y = seenY(w, R) - w.floor + 1.5 * q;
   for (let j = 0; j < 11; j++) { const f = (j / 10 - 0.5) * 2, h = hash(j * 3.7 + w.i), x = X + s * f * 0.62 * w.k + c * (h - 0.5) * 2.2, y = Y + c * f * 0.62 * w.k * Q.FLAT + 0.5, up = run * (0.5 + 0.5 * f) * (1.4 + 1.1 * sin(R.clock * (13 + 6 * h) + j * 2.1)), r = (1.1 + 0.5 * h + 0.6 * run) * q; g.globalAlpha = 0.86 * q; g.drawImage(cloud('puff', j + w.i), sx(x) - 1.5 * r * u, sy(y - 0.35 * up) - 1.15 * r * u, 3 * r * u, 2.3 * r * u); }
   g.globalAlpha = 1;
 }
-const FADE = Array.from({ length: 9 }, (_, i) => [-7 + 1.75 * i, 1 - (1 - ss((i + 1) / 9)) / (1 - ss(i / 9))]);
+const FADE_BY = 1.75, FADE = Array.from({ length: 9 }, (_, i) => [-7 + FADE_BY * i, 1 - (1 - ss((i + 1) / 9)) / (1 - ss(i / 9))]);
+export function rise(S, o, top, bottom) {
+  const W = S.world, A = openPictures(PICS); if (W.sun > bottom + 30) return null; const N = PICS.g.map((_, i) => A.s['n' + i]), first = N.findIndex(q => q); if (first < 0 || PICS.y0 + (first - 1) * PICS.strip > bottom) return null;
+  return { over: [{ strips: N.map((q, i) => (q ? q.im : i === first - 1 && A.g[i])), dawn: [W.sun + FADE[0][0], -EDGE.slant, 9 * FADE_BY], waves: EDGE.waves }] };
+}
 function blueHour(g, S, A, top, bottom, sx, sy, u) {
-  const W = S.world; if (W.sun > bottom + 30) return;
-  for (const [name, s] of Object.entries(A.s)) {
-    if (!/^n\d\d$/.test(name) || s.y > bottom || s.y + s.h < top || W.sun - 26 > s.y + s.h) continue; const put = () => g.drawImage(s.im, sx(s.x), sy(s.y), s.w * u, s.h * u + 0.8); if (W.sun + 34 < s.y) { put(); continue; }
-    const line = (x, d) => g.lineTo(sx(x), sy(clamp(edgeAt(W, x) + d, s.y - 2, s.y + s.h + 2)));
-    for (const [d, a] of FADE) { g.save(); g.beginPath(); for (let x = -12; x <= 112; x += 4) line(x, d); for (let x = 112; x >= -12; x -= 4) line(x, a < 1 ? 8 : 999); g.closePath(); g.clip(); g.globalAlpha = a; put(); g.restore(); }
+  const W = S.world; if (isUp() || W.sun > bottom + 30) return; const N = PICS.g.map((_, i) => A.s['n' + i]);
+  for (const s of N) {
+    if (!s || s.y > bottom || s.y + s.h < top || W.sun - 26 > s.y + s.h) continue; const put = () => g.drawImage(s.im, sx(s.x), sy(s.y), s.w * u, s.h * u + 0.8); if (W.sun + 34 < s.y) { put(); continue; }
+    const x0 = 4 * Math.floor(s.x / 4), x1 = s.x + s.w + 4, line = (x, d) => g.lineTo(sx(x), sy(clamp(edgeAt(W, x) + d, s.y - 2, s.y + s.h + 2)));
+    for (const [d, a] of FADE) { g.save(); g.beginPath(); for (let x = x0; x <= x1; x += 4) line(x, d); for (let x = x1 - (x1 - x0) % 4; x >= x0; x -= 4) line(x, a < 1 ? 8 : 999); g.closePath(); g.clip(); g.globalAlpha = a; put(); g.restore(); }
   }
 }
 export function ground(g, S, o, top, bottom, sx, sy, u) {
@@ -210,12 +220,12 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   }, null, []);
   snowGlints(g, A, R.now, sx, sy, u, top, min(bottom, W.sun - 22));
   keep(() => {
-    g.save(); for (const [c, dx, dy, a, z] of [['#ffffff', 0.12, 0.15, 0.2, 1.1], [PRINT, 0, 0, 0.26, 1.15], [PRINT, -0.05, -0.06, 0.4, 0.75]]) { g.globalCompositeOperation = c === PRINT ? 'multiply' : 'source-over'; g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (const [x, y, an] of R.prints) { if (y < top - 2 || y > bottom + 2) continue; const X = sx(x + dx), Y = sy(y + dy), ca = cos(an); g.moveTo(X + 0.36 * z * u * ca, Y - 0.36 * z * u * sin(an)); g.ellipse(X, Y, 0.36 * z * u, 0.56 * z * u, -an, 0, TAU); } g.fill(); } g.restore();
+    g.save(); for (const [c, dx, dy, a, z] of [['#ffffff', 0.12, 0.15, 0.2, 1.1], [PRINT, 0, 0, 0.26, 1.15], [PRINT, -0.05, -0.06, 0.4, 0.75]]) { g.globalCompositeOperation = c === PRINT ? 'multiply' : 'source-over'; g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (const [x, y, an, up] of R.prints) { if (y < top - 2 || y > bottom + 8) continue; const [X0, Y0] = up ? seenAt(x, y, up) : [x, y], X = sx(X0 + dx), Y = sy(Y0 + dy), ca = cos(an); g.moveTo(X + 0.36 * z * u * ca, Y - 0.36 * z * u * sin(an)); g.ellipse(X, Y, 0.36 * z * u, 0.56 * z * u, -an, 0, TAU); } g.fill(); } g.restore();
     g.save(); for (const w of R.herd) if (w.sn && w.sn.snow.cut.length > 3) SNOWS.trenches(g, w.sn, sx, sy, u, top, bottom); SNOWS.trenches(g, R, sx, sy, u, top, bottom); g.restore();
     drawHerd(R, S, A, g, u, top, bottom);
     const I = soft('shade'); g.save(); g.globalCompositeOperation = 'darken'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     for (const w of R.herd) {
-      if (w.y < top - FAR || w.y > bottom + FAR || !w.body.now[2]) continue; const X = sx(seenX(w, R)), Y = sy(seenY(w, R) - w.floor), k = sunAt(S, w.x, w.y);
+      if (w.y < top - FAR || w.y > bottom + FAR || !w.body.now[2]) continue; const [X0, Y0] = seenAt(seenX(w, R), seenY(w, R), w.floor), X = sx(X0), Y = sy(Y0), k = sunAt(S, w.x, w.y);
       const f = k > 0.02 ? k : live(w) ? w.lamp : 0; if (f > 0.02) for (const [how, a] of [['darken', 0.62 * (1 - grass(w.y))], ['multiply', 0.36 + 0.34 * grass(w.y)]]) if (a > 0.05) { g.globalCompositeOperation = how; g.globalAlpha = (a - 0.014 * w.up) * f; if (live(w)) cell(g, DARK, w.pic.dark, w.pic.floor, X, Y, w.k * u); else plain(g, w, X, Y, u, true); }
       g.globalCompositeOperation = 'darken';
       if (k < 0.98 && I) { g.globalAlpha = 0.75 * (1 - k) * (1 - 0.08 * w.up); g.save(); g.translate(X, Y); g.rotate(-w.a); const z = w.k * u * w.body.built.S / 1.5; g.drawImage(I, -0.62 * z, -1.15 * z, 1.24 * z, 2.3 * z); g.restore(); }
@@ -226,16 +236,17 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
 }
 
 const LAMPS = G.in.flatMap(([x, w, y], i) => [[x - w / 2 - 2.4, y + 0.6, -1, i], [x + w / 2 + 2.4, y + 0.6, 1, i]]);
-const STEM = [[16, 0.3], [12, 0.5], [8, 1]];
-const THIN = 0.36, through = (s, x, y, k, o) => { if (!s || o.y > y - 3) return 1; const dx = min(o.x - x - s.x * k, x + (s.x + s.w) * k - o.x), dy = min(o.y - y - s.y * k, y - o.y); return 1 - (1 - THIN) * ss((min(dx, dy) + 4) / 7); };
+const hides = (s, x, y, k, px, py) => { if (!s) return false; const [d, v] = seenOn(x, y, px, py - 3, TREE), h = -s.y * k; return v < -2 && v > -h * 0.97 && abs(d - (s.x + s.w / 2) * k) < s.w * k * 0.5 + 1.5; };
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = openPictures(PICS), out = [], moves = !o.calm, t = R.now;
   for (const [x, y, name, k] of G.trees) {
-    if (y < top - 3 || y > bottom + 52) continue; const v = +name.slice(1), sway = v < 4 ? 0 : v < 8 ? 0.009 : 0.004, hit = S.down > 0 && S.fall && S.fall.o, lit = sunAt(S, x, y - 16 * k), seen = moves ? through(A.s[name], x, y, k, o) : 1;
-    out.push({ y: hit && abs(hit.x - x) < 1 && abs(hit.y - y) < 6 ? min(y, o.y - 0.02) : y, real: g => { g.translate(sx(x), sy(y)); if (moves && sway) { lean(g, sx(x), sy(y), w, h); g.transform(1, 0, sway * sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); } const put = part => { g.save(); g.globalAlpha *= part; if (lit < 1) drawSpr(g, A.s['n' + name], u, k); if (lit > 0) { g.globalAlpha *= lit; drawSpr(g, A.s[name], u, k); } g.restore(); };
-      put(seen); if (seen < 1) for (const [up, part] of STEM) { g.save(); g.beginPath(); g.rect(-20 * u * k, -up * u * k, 40 * u * k, (up + 3) * u * k); g.clip(); put(part); g.restore(); } } });
+    if (y < top - 3 || y > bottom + 60) continue; const v = +name.slice(1), sway = v < 4 ? 0 : v < 8 ? 0.009 : 0.004, hit = S.down > 0 && S.fall && S.fall.o, lit = sunAt(S, x, y - 16 * k), up = v < 4 ? knollAt(x, y) : 0, id = x * 1e4 + y;
+    const hid = y > o.y + 3 && y < o.y + 60 && !(S.air > 0) && [0, 0.1, 0.2].some(q => hides(A.s[name], x, y, k, o.x + S.vx * q, o.y + S.speed * q)), veil = clamp((R.veil.get(id) || 0) + (hid ? 7 : -5) * R.dt, 0, 1); if (veil) R.veil.set(id, veil); else R.veil.delete(id);
+    out.push({ y: hit && abs(hit.x - x) < 1 && abs(hit.y - y) < 6 ? min(y, o.y - 0.02) : y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.82 * ss(veil), g => {
+      if (moves && sway) { g.translate(sx(x), sy(y)); g.transform(1, 0, sway * sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(x), -sy(y)); }
+      const put = s => standUp(g, sized(s, k), x, y + up, u, sx, sy, up, TREE, v < 4 ? 6 : 3), was = g.globalAlpha; if (lit < 1) put(A.s['n' + name]); if (lit > 0) { g.globalAlpha = was * lit; put(A.s[name]); g.globalAlpha = was; } }) });
   }
-  for (const [x, y, side] of LAMPS) if (y > top - 2 && y < bottom + 12) out.push({ y, real: g => { g.translate(sx(x), sy(y)); g.scale(side, 1); drawSpr(g, A.s.lamp, u, 1); } });
+  for (const [x, y, side] of LAMPS) if (y > top - 2 && y < bottom + 12) out.push({ y, real: g => { const s = A.s.lamp; if (!s) return; stood(g, x, y, 0, 9, u, sx, sy); g.scale(side, 1); g.drawImage(s.im, s.x * u, s.y * u, s.w * u, s.h * u); } });
   for (const w1 of R.herd) if (w1.sn && w1.y > top - FAR && w1.y - w1.up < bottom + FAR) out.push({ y: seenY(w1, R) + (w1.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, w1.i, sx, sy, u, top, bottom); g.restore(); elk(g, w1, R, sx, sy, u); ploughs(g, w1, R, sx, sy, u); }, null, []) });
   if (!o.calm) SNOWS.snowThings(S, R, out, sx, sy, u, top, bottom);
   return out;
@@ -244,9 +255,9 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
 function drawBits(g, R, by, sx, sy, u, top, bottom) {
   if (!cloud('puff', 0)) return; const dots = [], gold = R.gold > 0.04;
   for (const b of R.bits) {
-    if (b.by !== by || b.rime) continue; const [x, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const Y = y - z; if (Y < top - 5 || Y > bottom + 5) continue;
-    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, b.r * 0.85 * (1 - 0.6 * p)]); continue; }
-    const e = R.clock - b.at, r = b.r * (0.4 + 0.6 * ss(e / 0.12)) * (1 + (b.breath ? 2.6 : 1.5) * p) * 1.2, i = Math.floor(b.r * 977), a = (b.breath ? 0.5 : 0.72) * (1 - p) ** 1.3 * ss(e / 0.05), k = gold && y < R.edge(x) ? R.gold : 0;
+    if (b.by !== by || b.rime) continue; const [x0, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const [x, Y, near] = seenAt(x0, y, z); if (Y < top - 5 || Y > bottom + 5) continue;
+    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, near * b.r * 0.85 * (1 - 0.6 * p)]); continue; }
+    const e = R.clock - b.at, r = near * b.r * (0.4 + 0.6 * ss(e / 0.12)) * (1 + (b.breath ? 2.6 : 1.5) * p) * 1.2, i = Math.floor(b.r * 977), a = (b.breath ? 0.5 : 0.72) * (1 - p) ** 1.3 * ss(e / 0.05), k = gold && y < R.edge(x) ? R.gold : 0;
     for (const [hue, f] of b.breath ? [['breath', 1 - k], ['mist', k * 1.3]] : [['puff', 1 - k], ['dawn', k]]) if (f > 0.03) { g.globalAlpha = min(1, a * f); g.drawImage(cloud(hue, i), sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); }
   }
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fffdf8'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
@@ -286,19 +297,19 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   if (under) return; const R = runOf(S, o), W = S.world; if (!soft('lamp')) return;
   keep(() => {
     const creek = top < CREEK.y + 30 && bottom > CREEK.y - 20, x0 = sx(-12), wide = sx(112) - x0; g.imageSmoothingEnabled = true;
-    if (creek) steam(R, (x, y, z, r, a, h) => { const k = sunAt(S, x, y - z), i = Math.floor(h * 97); blob(g, cloud('breath', i), x, y - z, r * 1.5, r * 1.15, 0.46 * a * (1 - k), sx, sy, u); blob(g, cloud('mist', i), x, y - z, r * 1.5, r * 1.15, 0.5 * a * k, sx, sy, u); });
+    if (creek) steam(R, (x0, y0, z, r0, a, h) => { const k = sunAt(S, x0, y0 - z), i = Math.floor(h * 97), [x, y, near] = seenAt(x0, y0, z), r = near * r0; blob(g, cloud('breath', i), x, y, r * 1.5, r * 1.15, 0.46 * a * (1 - k), sx, sy, u); blob(g, cloud('mist', i), x, y, r * 1.5, r * 1.15, 0.5 * a * k, sx, sy, u); });
     drawBits(g, R, undefined, sx, sy, u, top, bottom); g.globalAlpha = 1;
     if (W.sun < bottom + 34) dusk(g, S, R, sx, sy, u, top, bottom);
     dayspring(g, S, sx, sy, u, top, bottom, x0, wide);
     g.save();
     const L = lampAt(S), lamp = soft('lamp'), core = soft('core');
-    if (L > 0) for (const [x, y, side, i] of LAMPS) { if (y < top - 20 || y - 22 > bottom) continue; const f = L * flare(S, R, i, x, y); blob(g, lamp, x + 1.4 * side, y - 0.5, 17, 11, 0.26 * f, sx, sy, u); g.globalCompositeOperation = 'lighter'; blob(g, lamp, x + 1.6 * side, y - 6.1, 6.5, 6.5, 0.45 * f, sx, sy, u); blob(g, core, x + 1.6 * side, y - 6.1, 2.4, 2.4, 0.9 * f, sx, sy, u); g.globalCompositeOperation = 'source-over'; }
+    if (L > 0) for (const [x, y, side, i] of LAMPS) { if (y < top - 20 || y - 22 > bottom) continue; const f = L * flare(S, R, i, x, y); blob(g, lamp, x + 1.4 * side, y - 0.5, 17, 11, 0.26 * f, sx, sy, u); g.globalCompositeOperation = 'lighter'; const [X, Y] = seenAt(x + 1.6 * side, y, 6.1); blob(g, lamp, X, Y, 6.7, 6.7, 0.45 * f, sx, sy, u); blob(g, core, X, Y, 2.5, 2.5, 0.9 * f, sx, sy, u); g.globalCompositeOperation = 'source-over'; }
     if (L > 0.02 && !(S.down > 0)) { g.globalCompositeOperation = 'lighter'; const a = R.beam || 0; blob(g, lamp, R.x + 22 * sin(a), R.y + 22 * cos(a), 22, 26, 0.16 * L, sx, sy, u); if (o.brow) { const { x, y } = o.brow; blob(g, core, x, y - 0.5, 3.6, 3.6, 0.45 * L, sx, sy, u); blob(g, core, x, y - 0.5, 0.8, 0.8, L, sx, sy, u); } }
     g.globalCompositeOperation = 'lighter';
     if (W.sun < bottom) { g.fillStyle = '#bcd0ff'; const y0 = Math.floor(top / 30) * 30; for (let y1 = y0; y1 < bottom; y1 += 30) for (let j = 0; j < 9; j++) { const n = j * 3.7 + y1 * 0.61, tw = sin(R.now * (1.1 + 2 * hash(n)) + 40 * hash(n + 5)); if (tw < 0.55) continue; const x = 100 * hash(n + 1), y = y1 + 30 * hash(n + 2); if (edgeAt(W, x) > y) continue; const r = (0.05 + 0.16 * (tw - 0.55) / 0.45) * u; g.globalAlpha = 0.8; g.fillRect(sx(x) - r * 2.2, sy(y) - r * 0.3, r * 4.4, r * 0.6); g.fillRect(sx(x) - r * 0.3, sy(y) - r * 2.2, r * 0.6, r * 4.4); } }
     const near = W.rose != null ? ss((S.time - W.rose) / 0.5) : 0; if (near && W.sun > top - 60 && W.sun < bottom + 170) { for (const [how, a, im] of [['multiply', 0.46, honey()], ['lighter', 0.1, blaze()]]) { g.globalCompositeOperation = how; g.globalAlpha = a * near; g.drawImage(im, x0, sy(W.sun - 150), wide, 190 * u); } }
     if (near) { g.fillStyle = '#ffe9b8'; const y0 = Math.floor(top / 40) * 40; for (let y1 = y0; y1 < bottom; y1 += 40) for (let j = 0; j < 7; j++) { const n = j * 5.3 + y1 * 0.37, h = hash(n), x = (100 * hash(n + 3) + R.now * (1.5 + 2 * h) + 4 * sin(R.now * 0.6 + n)) % 104 - 2, y = y1 + 40 * ((hash(n + 7) + R.now * 0.03 * (1 + h)) % 1), tw = sin(R.now * (3 + 3 * h) + n * 9); if (tw < 0.2 || edgeAt(W, x) < y || y > W.sun) continue; const r = (0.1 + 0.16 * h) * u * tw; g.globalAlpha = 0.9 * near; g.beginPath(); g.arc(sx(x), sy(y), r, 0, 7); g.fill(); } }
-    for (const b of R.bits) { if (!b.rime) continue; const [x, y, z, p] = bitAt(b, R.clock), Y = y - z; if (p >= 1 || p <= 0 || Y < top - 4 || Y > bottom + 4) continue; const tw = 0.5 + 0.5 * sin(R.clock * 17 + b.r * 190), r = b.r * (0.6 + 0.9 * tw) * u; g.globalAlpha = (0.35 + 0.65 * tw) * min(1, 4 * (1 - p)); g.fillStyle = tw > 0.6 ? '#fff6dc' : '#ffd98e'; g.beginPath(); g.arc(sx(x), sy(Y), r, 0, 7); g.fill(); }
+    for (const b of R.bits) { if (!b.rime) continue; const [x0, y, z, p] = bitAt(b, R.clock), [x, Y] = seenAt(x0, y, z); if (p >= 1 || p <= 0 || Y < top - 4 || Y > bottom + 4) continue; const tw = 0.5 + 0.5 * sin(R.clock * 17 + b.r * 190), r = b.r * (0.6 + 0.9 * tw) * u; g.globalAlpha = (0.35 + 0.65 * tw) * min(1, 4 * (1 - p)); g.fillStyle = tw > 0.6 ? '#fff6dc' : '#ffd98e'; g.beginPath(); g.arc(sx(x), sy(Y), r, 0, 7); g.fill(); }
     g.restore();
     tells(g, S, R, sx, sy, u, top, bottom);
   }, null, []);
@@ -307,16 +318,14 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 export const dress = (g, u, S) => { const R = RUNS.get(S), h = R && !(S.air > 0) && !(S.down > 0) ? SNOWS.lifted(R) : 0; if (h) g.translate(0, -h * u); };
 export const dark = S => !(S.world.lead > 0 || edgeAt(S.world, 80) > S.y - 44), haze = lampAt;
 export const muffled = S => S.world.rose != null && !(S.world.lead > 0) && S.y > SUNUP.over - 110;
-export const height = S => (S.air > 0 ? S.world.up || 0 : 0);
-export const carried = S => (S.air > 0 ? 0 : S.world.up || 0);
+export const height = above, carried = () => 0;
 export const stands = S => !(S.air > 0);
 export const shadow = S => `rgba(104,124,198,${(0.6 * (0.3 + 0.7 * sunAt(S, S.x, S.y))).toFixed(2)})`;
 export const falls = S => { const R = RUNS.get(S), k = R ? longer(R, R.lit || null) : 1; return k > 1.01 ? SUN.map(v => v * k) : SUN; };
-export const floor = S => (S.air > 0 ? driftAt(S.x, S.y) : 0);
 export function camera(S, o) {
-  if (o.calm || S.ended) return { z: 1, at: 0 }; const q = ss((o.y - SUNUP.from - 5) / 80) * ss((G.fork[0][2] - 14 - o.y) / 105); return { z: 1 - 0.13 * q, at: 0.12 * q };
+  if (o.calm || S.ended) return { z: 1, at: 0 }; const q = ss((o.y - G.creek.y + 125) / 100) * ss((G.creek.y + 170 - o.y) / 100); return { z: 1 - 0.13 * q, at: 0.12 * q };
 }
-export const lookUp = S => 0.8 * (S.world.eye || 0);
+export const lookUp = S => { const z = 0.8 * (S.world.eye || 0); return (RISE.down + z) / (1 - z / RISE.eye) - RISE.down; };
 export const lifted = (S, x, y) => driftAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };
 export function stance(S) {

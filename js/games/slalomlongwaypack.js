@@ -124,7 +124,7 @@ function come(w, pack, S, c) {
   if (!w.land) { const y1 = S.y + S.speed * (COME - e); let best = null, bad = 1e9; for (let n = 0; n < 40; n++) { const y = y1 + 2 + 44 * rnd(w), hx = lineX(S, y), x = 6 + 88 * rnd(w), m = parting(y) ? min(abs(x - LEFT(y)), abs(x - RIGHT(y)), abs(x - hx)) : abs(x - hx); let c1 = abs(m - 30) / 12 + (m < 22 ? 9 : 0) + (sign(x - hx) === side ? 0 : 0.8) + abs(y - y1 - 14) / 40; for (let j = 0; j < 4; j++) if (taken(near(y - 16 + j * 7), x, y + j * 7, 2.4)) c1 += 4 - j; if (c1 < bad && inAt(w, x, y) > -1) c1 += 60; for (const p of pack) if (p.here && hypot(p.x - x, p.y + p.v * (COME - e) - y) < 18) c1 += 3; if (c1 < bad) { bad = c1; best = [x, y]; } } w.land = best; w.v = max(50, S.speed); side = w.side = sign(best[0] - lineX(S, best[1])) || side; }
   const [lx, ly] = w.land, p = ss(q), q2 = q * q, q3 = q2 * q; w.q = q; w.z = 33 * (1 - q) ** 1.3 + 16 * sin(PI * q) * (1 - q) ** 0.6; w.y = (2 * q3 - 3 * q2 + 1) * w.y0 + (q3 - 2 * q2 + q) * 30 + (3 * q2 - 2 * q3) * ly + (q3 - q2) * w.v * FALL; w.x = lerp(w.x0, lx, p) + 5 * sin(q * 5.2 + w.id) * (1 - q) * q * 2; w.a = 0;
   { const h = w.y - w.z - S.y; w.x += side * max(0, 11 - side * (w.x - S.x)) * ss(1 - abs(h + 2) / 28); }
-  if (q > 0) { w.trail.push([w.x, w.y - w.z, c.t]); if (w.trail.length > 46) w.trail.shift(); }
+  if (q > 0) { w.trail.push([w.x, w.y - w.z, c.t, w.z]); if (w.trail.length > 46) w.trail.shift(); }
   w.form = ss((q - 0.76) / 0.2); w.air = w.form > 0 ? 0.5 + 0.5 * clamp((q - 0.76) / 0.24, 0, 1) : null;
   if (q >= 1) { w.here = c.t; w.z = 0; w.form = 1; w.air = null; w.x = lx; w.y = ly; w.landed = c.t; w.joy = c.t; if (w.at > c.t - 8) c.on.land(w, true); }
 }

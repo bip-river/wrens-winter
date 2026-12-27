@@ -5,7 +5,7 @@ export const PICS = {
   x1: 112,
   y0: -64,
   strip: 96,
-  g: ["g00-7b04a4.webp","g01-02f3dd.webp","g02-8c3677.webp","g03-4722c0.webp","g04-e24cfc.webp","g05-13b690.webp","g06-1dc38a.webp","g07-d18136.webp","g08-9947d4.webp","g09-cf4f0d.webp","g10-721bf3.webp","g11-8c3f5a.webp","g12-09e0b3.webp","g13-dd92f0.webp","g14-cc82a3.webp","g15-2634cf.webp","g16-c99a89.webp","g17-6d3df9.webp","g18-c73b8e.webp"],
+  g: ["g00-e7b966.webp","g01-9235f6.webp","g02-0d5da7.webp","g03-ab1591.webp","g04-e75150.webp","g05-2f47e0.webp","g06-6ccb2a.webp","g07-78b33d.webp","g08-12c888.webp","g09-11d70e.webp","g10-e7ffe3.webp","g11-6d3a46.webp","g12-09e0b3.webp","g13-44df8c.webp","g14-0dd73c.webp","g15-a21a4d.webp","g16-525831.webp","g17-a1dd84.webp","g18-cb9984.webp"],
   spr: [
     ["t0","t0-7ea715.webp",-14.17,-39.75,25.92,40.33],
     ["t1","t1-a02854.webp",-15.58,-40.08,34,40.67],
@@ -22,6 +22,7 @@ export const PICS = {
     ["t12","t12-43e068.webp",-17.83,-29.67,35.58,42.08],
     ["horse","horse-36a88b.bin",0,0,0,0],
     ["gates","gates-3ec0ca.webp",0,0,0,0],
+    ["high","high-bd28c6.webp",0,0,0,0],
   ],
 };
 export const LAY = {

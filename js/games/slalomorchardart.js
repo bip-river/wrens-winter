@@ -2,12 +2,12 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { WAXWINGS, play, want } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { lean } from './slalomdepth.js';
+import { hidesHer, opening, seated, seenAt, standUp, through } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { trickPose } from './slalomtricks.js';
 import { PICS, LAY as G } from './slalomorchardlay.js';
-import { ALL, APPLES, DOOR, FLIGHT, deepAt, groundAt, rollAt } from './slalomorchard.js';
+import { ALL, APPLES, DOOR, FLIGHT, deepAt, groundAt, over_, rollAt } from './slalomorchard.js';
 import { pipeFloor, pipeHalf, pipeMid } from './slalompipe.js';
 import { pipeShade } from './slalompipeart.js';
 import { APPLE } from './slalomwaxwinglay.js';
@@ -18,6 +18,12 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const snd = f => { try { f(); } catch {  } };
 const P = G.pipe, SUN = G.sun || [1.3, 0.52], SHADE = '118,138,210', TREES = G.trees || [], pan = x => clamp((x - 50) / 60, -0.7, 0.7);
 const inPipe = y => y > P.y0 && y < P.y1, GRAV = 52;
+
+export const RISE = { cols: 4, lo: -18, hi: 22, eye: 200, down: 70 };
+export const seats = seated(groundAt, over_);
+export const lookUp = S => { const z = 0.7 * (S.world.eye || 0); return (RISE.down + z) / (1 - z / RISE.eye) - RISE.down; };
+const TALL = v => Math.max(0, -0.8 * v), treeAt = new Map(TREES.map(t => [Math.round(t[1] * 10), t]));
+const among = (x, y, z, front) => { const t = treeAt.get(Math.round(front * 10)); if (!t) return seenAt(x, y, z); const h = t[2] + TALL(y - z - t[1] + t[2]); return seenAt(x, y - z + h, h); };
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -227,10 +233,10 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
   keep(() => {
     g.save(); g.fillStyle = `rgb(${SHADE})`; g.globalCompositeOperation = 'darken';
-    for (const L of [R.rolls, R.left]) for (const a of L) { const z = groundAt(a.x, a.y), h = a.z - z, y = a.y - z; if (y < top - 4 || y > bottom + 4) continue; const r = SIZE * a.r, X = a.x + (0.85 * r + h) * SUN[0], Y = y + (0.85 * r + h) * SUN[1]; g.globalAlpha = 0.74 * (1 - 0.75 * shadeAt(X, y)); appleShade(g, sx(X), sy(Y), r * u, h); }
+    for (const L of [R.rolls, R.left]) for (const a of L) { const z = groundAt(a.x, a.y), h = a.z - z, y = a.y - z; if (y < top - 4 || y > bottom + 4) continue; const r = SIZE * a.r, X = a.x + (0.85 * r + h) * SUN[0], Y = y + (0.85 * r + h) * SUN[1]; g.globalAlpha = 0.74 * (1 - 0.75 * shadeAt(X, y)); const [Xs, Ys, near] = seenAt(X, Y + z, z); appleShade(g, sx(Xs), sy(Ys), r * u * near, h); }
     g.restore();
-    for (const q of R.specks) { g.fillStyle = q.c; g.beginPath(); g.arc(sx(q.x), sy(q.y - groundAt(q.x, q.y)), q.r * u, 0, 7); g.fill(); }
-    for (const b of R.birds) { if (b.gone || (b.sit && (!b.home || b.away))) continue; const h = b.z - groundAt(b.x, b.y), x = b.x + h * SUN[0], y = b.y + h * SUN[1], z = groundAt(x, y); if (y - z < top - 4 || y - z > bottom + 4) continue; g.save(); g.translate(sx(x), sy(y - z)); g.globalCompositeOperation = 'darken'; g.globalAlpha = 1 - 0.85 * shadeAt(x, y); drawBird(g, A.s, u, b, true); g.restore(); }
+    for (const q of R.specks) { g.fillStyle = q.c; g.beginPath(); const [X, Y, near] = seenAt(q.x, q.y, groundAt(q.x, q.y)); g.arc(sx(X), sy(Y), q.r * u * near, 0, 7); g.fill(); }
+    for (const b of R.birds) { if (b.gone || (b.sit && (!b.home || b.away))) continue; const h = b.z - groundAt(b.x, b.y), x = b.x + h * SUN[0], y = b.y + h * SUN[1], z = groundAt(x, y); if (y - z < top - 4 || y - z > bottom + 4) continue; const [X, Y, near] = seenAt(x, y, z); g.save(); g.translate(sx(X), sy(Y)); g.scale(near, near); g.globalCompositeOperation = 'darken'; g.globalAlpha = 1 - 0.85 * shadeAt(x, y); drawBird(g, A.s, u, b, true); g.restore(); }
   }, null, []);
 }
 
@@ -242,15 +248,16 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     const [x, y, z, name, k, s] = q; if (y - z < top - 4 || y - z > bottom + (name === 'z' ? 60 : 40)) continue;
     const a = A.s['t' + name + 0], b = A.s['t' + name + 1]; if (!a || !b) continue;
     const at = R.shook.get(q), e = at == null ? 99 : R.d - at, bare = at == null ? 0 : ss(e / 0.45), give = e < GIVE.long ? 0.075 * Math.exp(-2.6 * e) * Math.sin(GIVE.rate * e + 0.5) * (1 + 0.3 * (name === 'z' ? -1 : 1)) : 0;
-    out.push({ y, real: g => { g.translate(sx(x), sy(y - z)); if (live) { lean(g, sx(x), sy(y - z), w, h); g.transform(1, 0, give + 0.006 * Math.sin(R.now * 1.1 + x * 0.3 + y * 0.05), 1, 0, 0); } keep(() => {
-      const put = (c, f) => { if (f <= 0) return; g.globalAlpha = f; g.drawImage(c.im, c.x * s * u, c.y * s * u, c.w * s * u, c.h * s * u); g.globalAlpha = 1; };
+    const open = opening(R.windows || (R.windows = new Map()), q, hidesHer({ x: a.x * s, y: a.y * s, w: a.w * s }, x, y, z, TALL, S, o), R.dt);
+    out.push({ y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.6 * open, g => { if (live) { const [X, Y] = seenAt(x, y, z); g.translate(sx(X), sy(Y)); g.transform(1, 0, give + 0.006 * Math.sin(R.now * 1.1 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(X), -sy(Y)); } keep(() => {
+      const put = (c, f) => { if (f <= 0) return; g.globalAlpha = f; standUp(g, { im: c.im, x: c.x * s, y: c.y * s, w: c.w * s, h: c.h * s }, x, y, u, sx, sy, z, TALL, 4); g.globalAlpha = 1; };
       if (bare < 1) put(a, 1); put(b, bare);
-    }, null, []); } });
+    }, null, []); }) });
   }
   for (let i = 0; i < ALL; i++) if (!W.A[i]) { const a = HANG[i]; if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue;
-    out.push({ y: a.front, real: g => keep(() => { const sway = (live ? 0.16 * Math.sin(R.now * 1.4 + a.h * 9) : 0) + 0.5 * rock(R, a)[0], X = sx(a.x + sway), Y = sy(a.y - a.z), r = SIZE * a.r * u; g.strokeStyle = '#4b382c'; g.lineWidth = 0.2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - r * (AT - 0.12)); g.quadraticCurveTo(X + 0.15 * u, Y - r * AT - 0.7 * u, sx(a.x) + 0.7 * u * (a.h - 0.5), Y - r * AT - 1.3 * u); g.stroke(); apple(g, A.s, X, Y, u, a, true); }, null, []) }); }
-  for (const L of [R.rolls, R.left]) for (const a of L) { if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue; const [kx, ky] = rock(R, a); out.push({ y: a.y, real: g => keep(() => { g.imageSmoothingEnabled = true; apple(g, A.s, sx(a.x + 0.13 * kx), sy(a.y + 0.1 * ky - a.z) - SIZE * a.r * u * 0.8, u, a, false); }, null, []) }); }
-  for (const b of R.birds) { if (b.gone) continue; const y = b.y - b.z; if (y < top - 3 || y > bottom + 3) continue; if (b.sit) out.push({ y: b.home && !b.away ? b.y : b.front || b.y + 20, real: g => { g.translate(sx(b.x), sy(y)); keep(() => drawBird(g, A.s, u, b), null, []); } }); }
+    out.push({ y: a.front, real: g => keep(() => { const sway = (live ? 0.16 * Math.sin(R.now * 1.4 + a.h * 9) : 0) + 0.5 * rock(R, a)[0], [X0, Y0, near] = among(a.x, a.y, a.z, a.front - 0.3), X = sx(X0 + sway), Y = sy(Y0), r = SIZE * a.r * u * near; g.strokeStyle = '#4b382c'; g.lineWidth = 0.2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - r * (AT - 0.12)); g.quadraticCurveTo(X + 0.15 * u, Y - r * AT - 0.7 * u, sx(X0) + 0.7 * u * (a.h - 0.5), Y - r * AT - 1.3 * u); g.stroke(); apple(g, A.s, X, Y, u * near, a, true); }, null, []) }); }
+  for (const L of [R.rolls, R.left]) for (const a of L) { if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue; const [kx, ky] = rock(R, a); out.push({ y: a.y, real: g => keep(() => { g.imageSmoothingEnabled = true; const [X, Y, near] = seenAt(a.x + 0.13 * kx, a.y + 0.1 * ky, a.z); apple(g, A.s, sx(X), sy(Y) - SIZE * a.r * u * near * 0.8, u * near, a, false); }, null, []) }); }
+  for (const b of R.birds) { if (b.gone) continue; const y = b.y - b.z; if (y < top - 3 || y > bottom + 3) continue; if (b.sit) out.push({ y: b.home && !b.away ? b.y : b.front || b.y + 20, real: g => { const [X, Y, near] = b.front && !b.home ? among(b.x, b.y, b.z, b.front - (b.great && b.at == null ? 0.02 : 0.32)) : seenAt(b.x, b.y, b.z); g.translate(sx(X), sy(Y)); g.scale(near, near); keep(() => drawBird(g, A.s, u, b), null, []); } }); }
   return out;
 }
 
@@ -259,12 +266,12 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   const R = now(S, o), A = openPictures(PICS), I = soft(255, 253, 250);
   keep(() => {
     if (I) for (const b of R.bits) {
-      const [x, y, z, p] = bitAt(b, R.d); if (p >= 1 || p <= 0) continue; const Y = y - z; if (Y < top - 5 || Y > bottom + 5) continue; const e = R.d - b.at;
-      if (b.dot) { g.globalAlpha = 1 - ss((p - 0.7) / 0.3); g.fillStyle = b.c || '#fffdf8'; g.beginPath(); g.arc(sx(x), sy(Y), b.r * 0.36 * u, 0, 7); g.fill(); continue; }
-      const r = b.r * (0.5 + 0.5 * ss(e / 0.14)) * (1 + 1.2 * p); g.globalAlpha = (b.pale ? 0.42 : 0.8) * (1 - p) * ss(e / 0.06); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
+      const [x0, y, z, p] = bitAt(b, R.d); if (p >= 1 || p <= 0) continue; const [x, Y, near] = seenAt(x0, y, z); if (Y < top - 5 || Y > bottom + 5) continue; const e = R.d - b.at;
+      if (b.dot) { g.globalAlpha = 1 - ss((p - 0.7) / 0.3); g.fillStyle = b.c || '#fffdf8'; g.beginPath(); g.arc(sx(x), sy(Y), near * b.r * 0.36 * u, 0, 7); g.fill(); continue; }
+      const r = near * b.r * (0.5 + 0.5 * ss(e / 0.14)) * (1 + 1.2 * p); g.globalAlpha = (b.pale ? 0.42 : 0.8) * (1 - p) * ss(e / 0.06); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
     }
     g.globalAlpha = 1; g.imageSmoothingEnabled = true;
-    for (const b of R.birds) { if (b.gone || b.sit) continue; const y = b.y - b.z; if (y < top - 4 || y > bottom + 4) continue; g.save(); g.translate(sx(b.x), sy(y)); g.scale(1 + 0.008 * b.z, 1 + 0.008 * b.z); drawBird(g, A.s, u, b); g.restore(); }
+    for (const b of R.birds) { if (b.gone || b.sit) continue; const y = b.y - b.z; if (y < top - 4 || y > bottom + 4) continue; const [X, Y, near] = seenAt(b.x, b.y, b.z); g.save(); g.translate(sx(X), sy(Y)); g.scale(near, near); drawBird(g, A.s, u, b); g.restore(); }
   }, null, []);
 }
 

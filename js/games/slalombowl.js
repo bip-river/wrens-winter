@@ -1,4 +1,6 @@
 import { powderAt } from './slalomfloat.js';
+import { lies, swells } from './slalomswell.js';
+import { HIGH, SNOW } from './slalombowlland.js';
 import { PICS, GATES, LAY as LAYOUT } from './slalombowllay.js';
 export { LAYOUT, PICS, GATES };
 
@@ -8,10 +10,13 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const BOWL = {
   grow: 0.105, wide: [20, 42], even: [0.5, 0.78], spoil: 0.62, still: 0.85, sink: 0.5, low: 1.24, high: 1.5,
-  air: [0.4, 0.92], reach: [10, 28], load: 0.035, float: 0.5, wade: 0.28, mud: [30, 1.1], loose: 210, puff: 7, great: 0.6, out: [52, 74, 90],
+  air: [0.4, 0.92], reach: [10, 28], load: 0.035, float: 0.5, wade: 0.28, foot: 38, mud: [30, 1.3], loose: 210, puff: 7, great: 0.6, out: [52, 74, 90],
 };
 
 const Y = LAYOUT;
+export const SNOWS = lies(SNOW), highAt = lies(HIGH);
+export const ROLL = { run: 5, back: 3, most: [-0.2, 0.3], over: 1.02 };
+const roll = swells(SNOWS, (x, y) => ss((y - 20) / 40) * Math.max(ss((Y.lip - 130 - y) / 60), ss((y - Y.lip - 130) / 40)) * Math.max(ss((Y.pillows[0] - 40 - y) / 30), ss((y - Y.pillows.at(-1) - 50) / 30)), ROLL);
 export const WAIT = 3400;
 export const ownPowder = true;
 export const led = (S, y) => y > LAYOUT.lip && y < LAYOUT.turns.at(-1)[1] + 45;
@@ -33,7 +38,7 @@ export function words(S, g) {
 const WIDTH = { first: 21, soft: 28 };
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 3);
-  S.world = { kind: 'bowl', lip: Y.lip, p: 0, h: 0, n: 0, ax: 50, wd: 0, side: 0, still: 0, gold: {}, ev: [], leap: null, top: 1 };
+  S.world = { kind: 'bowl', lip: Y.lip, p: 0, h: 0, n: 0, ax: 50, wd: 0, side: 0, still: 0, gold: {}, ev: [], leap: null, top: 1, swell: { top: 1 } };
   const pair = ([x, y, w]) => L.gate(x, y - L.y, w);
   L.part('run', 'On the packed snow'); Y.run.forEach(pair);
   L.part('first', 'First powder'); Y.first.forEach(([x, y]) => pair([x, y, WIDTH.first]));
@@ -56,6 +61,7 @@ export function step(S, dt, ev) {
   const W = S.world;
   if (!S.started || S.ended) return;
   const say = (k, ...a) => W.ev.push([S.time, k, ...a]);
+  W.top = roll(S, W, dt);
   const flying = S.air > 0, down = S.down > 0, w = powderAt(S), lip = S.ramps.find(r => r.lip), over = S.y >= W.lip;
   if (lip && !lip.used) lip.air = BOWL.air[0] + (BOWL.air[1] - BOWL.air[0]) * W.p;
   if (!W.leap && over) { W.leap = W.p >= BOWL.float ? 'fly' : W.p >= BOWL.wade ? 'low' : 'sink'; say('lip', W.leap); W.wd = 0; }
@@ -68,6 +74,7 @@ export function step(S, dt, ev) {
     if (e.land) e.deep = true;
     if (e.land && !W.landed && over) { W.landed = S.time; W.ax = S.x; say('down', W.leap, r1(S.x), r1(S.y)); if (W.leap === 'sink') W.mud = S.time + BOWL.mud[1]; }
   }
+  if (flying && over && !W.landed) S.y += Math.max(0, (W.lip + BOWL.foot - S.y) / Math.max(S.air, dt) - S.speed) * dt;
   W.edge = S.edgeA || 0;
   if (W.mud && S.time < W.mud && S.speed > BOWL.mud[0]) S.speed = Math.max(BOWL.mud[0], S.speed - 260 * dt);
   if (w) w.high = BOWL.low + (BOWL.high - BOWL.low) * W.p;

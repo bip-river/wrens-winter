@@ -6,8 +6,9 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, GATES, LAY as G } from './slalomflowerslay.js';
 import { bentAt } from './slalomimpact.js';
-import { FIRS, PATCH, halfOf, onSnow } from './slalomflowers.js';
+import { FIRS, KNOLLS, PATCH, halfOf, onSnow } from './slalomflowers.js';
 import { FLAT, Solids, goes, wayRound } from './slalomsolid.js';
+import { RISE, brookAt, fir, isUp, seat, sinks, slab } from './slalomflowershigh.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -26,13 +27,13 @@ const shade = s => s && once(s.im, () => keep(() => { const c = canvas(Math.ceil
 const SIZES = [1.12, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.41, 0.33, 0.25, 0.18, 0.12, 0.06, 0];
 function sizeOf(f) { let i = 0; while (i < SIZES.length - 2 && f < SIZES[i + 1]) i++; return [i, clamp((f - SIZES[i + 1]) / (SIZES[i] - SIZES[i + 1]), 0, 1)]; }
 const pic = (A, i) => A.s['p' + String(i).padStart(2, '0')];
-function drawPatch(g, A, f, u, cast = false) {
-  const [i, q] = sizeOf(f), put = (s, a) => { if (!s || a < 0.02) return; g.globalAlpha *= a; g.drawImage(cast ? shade(s) : s.im, s.x * u, s.y * u, s.w * u, s.h * u); };
+function drawPatch(g, A, f, u, cast = false, as = s => s) {
+  const [i, q] = sizeOf(f), put = (s, a) => { if (!s || a < 0.02) return; g.globalAlpha *= a; g.drawImage(cast ? shade(s) : as(s).im, s.x * u, s.y * u, s.w * u, s.h * u); };
   if (cast) { put(pic(A, q > 0.5 ? i : i + 1), 1); return; }
   g.save(); put(pic(A, i + 1), 1); g.restore(); g.save(); put(pic(A, i), ss(q)); g.restore();
 }
 function lying(S, R) { const W = S.world, P = W.p, v = Math.max(20, P.v || 0), e = P.v > 8 && !S.ended ? 1 : 0; return { x: W.ride ? R.x - (S.x - P.x) : P.x - (P.vx || 0) * R.back, y: W.ride ? R.y - (S.y - P.y) : P.y - (P.v || 0) * R.back, turn: -0.55 * Math.atan2(P.vx || 0, v) + e * 0.008 * Math.sin(R.s * 7.3), jog: e * 0.09 * Math.sin(R.s * 11) }; }
-const HIGH = 1.3, topOf = f => HIGH * ss(halfOf(f) / 7);
+const HIGH = 1.3, topOf = f => HIGH * ss(halfOf(f) / 7), thickOf = f => (isUp() ? 2.2 : 0.9) * ss(halfOf(f) / 7);
 
 const KINDS = [['#ffd62e', '#ffe98a'], ['#8f63e6', '#b795f4'], ['#ffffff', '#f7f1e2'], ['#ff7a26', '#f8a02c']];
 const streamAt = x => { const q = clamp((x + 5) / 5, 0, G.stream.length - 1.001), i = Math.floor(q); return [lerp(G.stream[i][0], G.stream[i + 1][0], q - i), lerp(G.stream[i][1], G.stream[i + 1][1], q - i)]; };
@@ -114,7 +115,7 @@ function bitAt(b, t) { const e = t - b.at, dr = b.drag ?? 1.6, q = (1 - Math.exp
 const inkAt = (x, y) => { let k = -1, d = 900; for (const c of CLUMPS) { const q = (c[0] - x) ** 2 + (c[1] - y) ** 2; if (q < d) { d = q; k = c[2] >> 1; } } return k < 0 ? 0 : k; };
 function fling(R, n, x, y, f, grass = 0.35) { const k = inkAt(x, y); for (let j = 0; j < n; j++) { const h = Math.random(), h2 = Math.random(), h3 = Math.random(), c = Math.random() < grass ? 8 + Math.floor(1.99 * h2) : (Math.random() < 0.72 ? k : Math.floor(3.99 * h3)) * 2 + (h > 0.5 ? 1 : 0); R.thrown.push(petal({ at: R.t, x, y, z: 0.4, vx: 0, vy: 0, up: 16, vf: 8 + 6 * h2, w: 6.28 * h, r: 0.34 + 0.26 * h3, drag: 1.6, c, ...f(h, h2, h3) })); } }
 function see(S, R) {
-  if (R.shown === R.n) return R; R.shown = R.n;
+  if (R.shown === R.n) return R; R.shown = R.n; sinks(R, S);
   const W = S.world, E = W.ev, P = W.p, t = R.t, dt = R.dt, riding = W.ride !== 0, fast = Math.max(30, S.speed || 0), L = lying(S, R);
   R.f += (W.f - R.f) * Math.min(1, dt * 7); if (P.st !== 'gone') { R.px = L.x; R.py = L.y; } else R.f = Math.max(0, R.f - dt);
   if (R.seen > E.length) R.seen = 0;
@@ -184,28 +185,28 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
   if (G.brook.y0 - 14 < bottom && G.brook.y1 + 14 > top) keep(() => {
     g.save(); g.fillStyle = '#fbffff';
-    for (let i = 0; i < 90; i++) { const h = hash(i * 3.1), h2 = hash(i * 7.7), v = 13 + 12 * h * (1 - h2 * h2), x = (h2 * 977 + R.now * v) % 126 - 13, q = (hash(i * 5.3) - 0.5) * 1.5, [m, w] = streamAt(x), y = m + q * w + 0.3 * Math.sin(x * 0.9 + i), l = 0.6 + 1.5 * h; g.globalAlpha = 0.62 * Math.sin(Math.PI * clamp((x + 13) / 126, 0, 1)) ** 0.3 * (0.45 + 0.55 * Math.sin(R.now * 3 + i * 1.7) ** 2); g.beginPath(); g.ellipse(sx(x), sy(y), l * u, (0.09 + 0.14 * hash(i * 9.1)) * u, 0.12 * Math.sin(x * 0.2 + i), 0, 7); g.fill(); }
+    for (let i = 0; i < 90; i++) { const h = hash(i * 3.1), h2 = hash(i * 7.7), v = 13 + 12 * h * (1 - h2 * h2), x = (h2 * 977 + R.now * v) % 126 - 13, q = (hash(i * 5.3) - 0.5) * 1.5, [m, w] = streamAt(x), y0 = m + q * w + 0.3 * Math.sin(x * 0.9 + i), [X, y] = brookAt(x, y0), l = 0.6 + 1.5 * h; g.globalAlpha = 0.62 * Math.sin(Math.PI * clamp((x + 13) / 126, 0, 1)) ** 0.3 * (0.45 + 0.55 * Math.sin(R.now * 3 + i * 1.7) ** 2); g.beginPath(); g.ellipse(sx(X), sy(y), l * u, (0.09 + 0.14 * hash(i * 9.1)) * u, 0.12 * Math.sin(x * 0.2 + i), 0, 7); g.fill(); }
     g.restore();
   }, null, []);
   keep(() => {
     g.save(); g.globalCompositeOperation = 'multiply';
     if (R.trail.length) for (const [k, c] of [[1.03, 'rgba(216,222,176,.5)'], [0.95, 'rgba(214,220,170,.55)'], [0.8, 'rgba(220,226,180,.5)']]) { g.fillStyle = c; g.beginPath(); strip(g, R.trail, sx, sy, top, bottom, k); g.fill(); }
-    if (R.skis.length) { g.strokeStyle = 'rgba(70,88,34,.6)'; g.lineWidth = 0.55 * u; g.lineCap = g.lineJoin = 'round'; for (const d of [-0.9, 0.9]) { g.beginPath(); for (const [x, y, first] of R.skis) { if (y < top - 4 || y > bottom + 4) continue; if (first) g.moveTo(sx(x + d), sy(y)); else g.lineTo(sx(x + d), sy(y)); } g.stroke(); } }
+    if (R.skis.length) { g.strokeStyle = 'rgba(70,88,34,.6)'; g.lineWidth = 0.55 * u; g.lineCap = g.lineJoin = 'round'; for (const d of [-0.9, 0.9]) { g.beginPath(); for (const [x, y, first] of R.skis) { if (y < top - 4 || y > bottom + 4) continue; const [X, Y] = seat(x + d, y); if (first) g.moveTo(sx(X), sy(Y)); else g.lineTo(sx(X), sy(Y)); } g.stroke(); } }
     g.restore();
     G.bits.forEach(([x, y], j) => {
       if (y < top - 14 || y > bottom + 14) return; const s = A.s['b' + j % 3], at = W.got[j], e = at == null ? 0 : clamp((R.s - at) / 0.42, 0, 1); if (!s || e >= 1) return;
       const L = lying(S, R), q = ss(e), h = halfOf(R.f), sd = Math.sign(x - L.x) || 1, X = lerp(x, L.x + sd * h * 0.7, q), Y = lerp(y, L.y + h * 0.3, q), k = 1 - 0.5 * q; g.save(); g.translate(sx(X), sy(Y));
-      g.save(); g.globalAlpha = 0.5 * (1 - q); g.drawImage(shade(s), (s.x + 0.7) * u, (s.y + 0.6) * u, s.w * u, s.h * u); g.restore(); g.globalAlpha = 1 - ss((e - 0.7) / 0.3); g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u); g.restore();
+      g.save(); g.globalAlpha = 0.5 * (1 - q); g.drawImage(shade(s), (s.x + 0.7) * u, (s.y + 0.6) * u, s.w * u, s.h * u); g.restore(); g.globalAlpha = 1 - ss((e - 0.7) / 0.3); slab(g, 1.5 * (1 - q), u, u * (o.dpr || 2), 0, (h2, as) => h2.drawImage(as(s).im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u)); g.restore();
     });
-    const L = []; for (const q of R.thrown) { const e = R.s - q.at; if (e >= q.T) { const [x, y, , a] = petalAt(q, e); if (y > top - 2 && y < bottom + 2) L.push([x, y, a, q.r, q.c, 1]); } } if (L.length) drawPetals(g, L, sx, sy, u);
-    if (J) { g.globalAlpha = 0.34; for (let i = 0; i < CLUMPS.length; i++) { const c = CLUMPS[i]; if (c[1] > top - 3 && c[1] < bottom + 3 && !R.flat.has(i)) g.drawImage(J, sx(c[0] - 2.2), sy(c[1] - 1.1), 6.4 * u, 3.6 * u); } g.globalAlpha = 1; }
+    const L = []; for (const q of R.thrown) { const e = R.s - q.at; if (e >= q.T) { const [x, y, , a] = petalAt(q, e); if (y > top - 5 && y < bottom + 5) { const [X, Y] = seat(x, y); L.push([X, Y, a, q.r, q.c, 1]); } } } if (L.length) drawPetals(g, L, sx, sy, u);
+    if (J) { g.globalAlpha = 0.34; for (let i = 0; i < CLUMPS.length; i++) { const c = CLUMPS[i]; if (c[1] > top - 6 && c[1] < bottom + 6 && !R.flat.has(i)) { const [X, Y] = seat(c[0], c[1]); g.drawImage(J, sx(X - 2.2), sy(Y - 1.1), 6.4 * u, 3.6 * u); } } g.globalAlpha = 1; }
     lain(g, S, R, A, sx, sy, u);
     const up = W.ride && W.hop ? W.up : 0, l = lying(S, R), H = halfOf(R.f) * 2;
     if (R.f > 0.004 && l.y > top - H && l.y < bottom + H + 10) {
-      const z = up + 0.9; g.save(); g.translate(sx(l.x + SUN[0] * z), sy(l.y + SUN[1] * z)); g.rotate(l.turn); g.globalAlpha = up > 0 ? 0.42 : 0.55; g.imageSmoothingEnabled = true; drawPatch(g, A, R.f, u, true); g.restore();
-      if (!up) { g.save(); g.translate(sx(l.x), sy(l.y + l.jog)); g.rotate(l.turn); drawPatch(g, A, R.f, u); g.restore(); }
+      const z = up + thickOf(R.f), [px, py] = seat(l.x, l.y); g.save(); g.translate(sx(px + SUN[0] * z), sy(py + SUN[1] * z)); g.rotate(l.turn); g.globalAlpha = up > 0 ? 0.42 : 0.55; g.imageSmoothingEnabled = true; drawPatch(g, A, R.f, u, true); g.restore();
+      if (!up) { g.save(); g.translate(sx(px), sy(py + l.jog)); slab(g, thickOf(R.f), u, u * (o.dpr || 2), l.turn, (h, as) => drawPatch(h, A, R.f, u, false, as)); g.restore(); }
     }
-    g.globalAlpha = 0.5; G.watch.forEach(([x, y], j) => { if (y < top - 8 || y > bottom + 8) return; g.save(); g.translate(sx(x), sy(y)); drawMarmot(g, A, R.watch[j].i, u, true); g.restore(); });
+    g.globalAlpha = 0.5; G.watch.forEach(([x, y], j) => { if (y < top - 8 || y > bottom + 8) return; const [X, Y] = seat(x, y); g.save(); g.translate(sx(X), sy(Y)); drawMarmot(g, A, R.watch[j].i, u, true); g.restore(); });
     const m = R.rider, [mx, my] = riderAt(S, R); if (m.i != null && my > top - 8 && my < bottom + 8) { const f = m.z * (m.off || up ? 1 : 0); g.save(); g.translate(sx(mx + SUN[0] * f), sy(my + SUN[1] * f - (m.off || up ? 0 : m.z))); drawMarmot(g, A, m.i, u, true); g.restore(); }
     g.globalAlpha = 1;
   }, null, []);
@@ -228,17 +229,22 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), W = S.world, A = openPictures(PICS), out = [], live = !o.calm, t = R.now, up = W.ride && W.hop ? W.up : 0;
   const met = []; for (const q of S.obs) if (q.i != null) met[q.i] = q;
   const tree = ([x, y, v, k], j) => {
-    if (y < top - 3 || y > bottom + 38) return;
+    if (y < top - 6 || y > bottom + 44) return;
     const q = met[j], B = q && q.bend, since = B ? R.s - B.at : 9, down = S.down > 0 && S.fall && S.fall.o && S.fall.o.i === j, e = Math.min(R.shake && R.shake.j === j ? R.s - R.shake.t : 9, q && q.shook != null && R.s >= q.shook ? R.s - q.shook : 9);
-    out.push({ y: down || since < 0.7 ? Math.min(y, R.y - 0.05) : y, real: g => { g.translate(sx(x), sy(y)); if (live) { lean(g, sx(x), sy(y), w, h); if (since < BENT) { drawBent(g, A.s['t' + v], u, k, bentAt(B, Math.max(0, since)), B.dx); return; } g.transform(1, 0, 0.010 * Math.sin(t * 1.1 + x * 0.3 + y * 0.05) + (e < 2 ? 0.05 * Math.exp(-3 * e) * Math.sin(e * 20) : 0), 1, 0, 0); } drawSpr(g, A.s['t' + v], u, k); } });
+    out.push({ y: down || since < 0.7 ? Math.min(y, R.y - 0.05) : y, real: g => {
+      const [X, Y] = seat(x, y), sway = live ? 0.010 * Math.sin(t * 1.1 + x * 0.3 + y * 0.05) + (e < 2 ? 0.05 * Math.exp(-3 * e) * Math.sin(e * 20) : 0) : 0; g.translate(sx(X), sy(Y));
+      if (live && since < BENT) { lean(g, sx(X), sy(Y), w, h); drawBent(g, A.s['t' + v], u, k, bentAt(B, Math.max(0, since)), B.dx); return; }
+      if (!isUp()) { if (live) lean(g, sx(x), sy(y), w, h); g.transform(1, 0, sway, 1, 0, 0); drawSpr(g, A.s['t' + v], u, k); return; }
+      g.transform(1, 0, sway, 1, 0, 0); g.translate(-sx(X), -sy(Y)); fir(g, A.s['t' + v], x, y, k, S, R, j, sx, sy, u);
+    } });
   };
-  FIRS.forEach(tree); FAR.forEach(q => tree(q));
+  FIRS.forEach(tree); FAR.forEach((q, j) => tree(q, 1000 + j));
   for (let i = 0; i < CLUMPS.length; i++) {
     const [x, y, v, k] = CLUMPS[i]; if (y < top - 2 || y > bottom + 8 || R.flat.has(i)) continue;
     const b = R.bent.get(i), e = b ? R.s - b[0] : 9, push = b && e < 2.5 ? b[1] * b[2] * 0.95 * Math.min(1, e / 0.07) * Math.exp(-2.4 * e) * Math.cos(6.5 * Math.max(0, e - 0.07)) : 0;
-    out.push({ y, real: g => { g.translate(sx(x), sy(y)); g.transform(1, 0, -push - (live ? 0.055 * Math.sin(t * 1.5 + x * 0.21 + y * 0.09) + 0.03 * Math.sin(t * 3.7 + i) : 0), 1 - 0.3 * Math.abs(push), 0, 0); drawSpr(g, A.s['c' + v], u, k); } });
+    out.push({ y, real: g => { const [X, Y] = seat(x, y); g.translate(sx(X), sy(Y)); if (isUp()) lean(g, sx(X), sy(Y), w, h); g.transform(1, 0, -push - (live ? 0.055 * Math.sin(t * 1.5 + x * 0.21 + y * 0.09) + 0.03 * Math.sin(t * 3.7 + i) : 0), 1 - 0.3 * Math.abs(push), 0, 0); drawSpr(g, A.s['c' + v], u, k); } });
   }
-  G.watch.forEach(([x, y], j) => { if (y < top - 3 || y > bottom + 8) return; out.push({ y: y + 0.3, real: g => { g.translate(sx(x), sy(y)); drawMarmot(g, A, R.watch[j].i, u); } }); });
+  G.watch.forEach(([x, y], j) => { if (y < top - 3 || y > bottom + 8) return; out.push({ y: y + 0.3, real: g => { const [X, Y, k] = seat(x, y); g.translate(sx(X), sy(Y)); g.scale(k, k); drawMarmot(g, A, R.watch[j].i, u); } }); });
   const m = R.rider, [mx, my] = riderAt(S, R), her = R.y + over(S); if (m.i != null && my > top - 6 && my < bottom + 10) out.push({ y: up ? her + 0.02 : my, real: g => { g.translate(sx(mx), sy(my - m.z)); drawMarmot(g, A, m.i, u); } });
   if (up) { const l = lying(S, R); out.push({ y: her - 0.04, real: g => { g.translate(sx(l.x), sy(l.y - up)); g.rotate(l.turn); drawPatch(g, A, R.f, u); } }); }
   out.push({ y: her - 0.03, real: g => keep(() => { const J = soft('shade'); if (W.ride && J) { g.globalAlpha = 0.4; g.drawImage(J, sx(R.x + 0.6) - 3 * u, sy(R.y - up - topOf(R.f) + 0.6) - 1.8 * u, 6 * u, 3.6 * u); g.globalAlpha = 1; } drawBits(g, R, true, sx, sy, u, top, bottom); const f = flying(R, true); if (f.length) drawPetals(g, f, sx, sy, u); }, null, []) });
@@ -248,13 +254,13 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
 function drawBits(g, R, low, sx, sy, u, top, bottom) {
   const I = soft('snow'); if (!I) return; const dots = [];
   for (const b of R.bits) {
-    if (!!b.low !== low) continue; const [x, y, z, p] = bitAt(b, R.s); if (p >= 1 || p <= 0) continue; const Y = y - z; if (Y < top - 5 || Y > bottom + 5) continue;
+    if (!!b.low !== low) continue; const [x0, y0, z, p] = bitAt(b, R.s); if (p >= 1 || p <= 0) continue; const [x, Y] = seat(x0, y0, z); if (Y < top - 5 || Y > bottom + 5) continue;
     if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, b.r * (1 - 0.6 * p)]); continue; }
     const e = R.s - b.at, r = b.r * (0.35 + 0.65 * ss(e / 0.14)) * (1 + 1.5 * p); g.globalAlpha = 0.72 * (1 - p) * ss(e / 0.07); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
   }
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fdffff'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
 }
-const flying = (R, low) => R.thrown.flatMap(q => { const e = R.s - q.at; if (!!q.low !== low || e < 0 || e >= q.T) return []; const [x, y, z, a] = petalAt(q, e); return [[x, y - z, a, q.r, q.c]]; });
+const flying = (R, low) => R.thrown.flatMap(q => { const e = R.s - q.at; if (!!q.low !== low || e < 0 || e >= q.T) return []; const [x, y, z, a] = petalAt(q, e), [X, Y] = seat(x, y, z); return [[X, Y, a, q.r, q.c]]; });
 function drawBlue(g, x, y, open, turn, u) { const r = 0.62 * u; g.save(); g.translate(x, y); g.rotate(turn); for (const sd of [-1, 1]) { g.save(); g.scale(sd * Math.max(0.12, open), 1); g.fillStyle = '#5b83ee'; g.beginPath(); g.ellipse(0.62 * r, -0.30 * r, 0.62 * r, 0.52 * r, -0.5, 0, 7); g.fill(); g.fillStyle = '#7da0f8'; g.beginPath(); g.ellipse(0.48 * r, 0.38 * r, 0.44 * r, 0.40 * r, 0.5, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#2a2a3a'; g.fillRect(-0.08 * r, -0.5 * r, 0.16 * r, r); g.restore(); }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   if (under) return;
@@ -262,8 +268,8 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   keep(() => {
     BLUES.forEach(([bx, by], i) => { if (by < top - 60 || by > bottom + 20) return; for (let j = 0; j < 5; j++) {
       const h = hash(i * 17 + j * 3.3), h2 = hash(i * 5.7 + j * 9.1), x0 = bx + (h - 0.5) * 9, y0 = by + (h2 - 0.5) * 7, e = R.blues[i] == null ? -1 : R.s - R.blues[i] - 0.12 * j;
-      if (e <= 0) { const q = Math.sin(t * (1.4 + h) + 7 * h2); drawBlue(g, sx(x0), sy(y0), 0.25 + 0.75 * q * q, 6.28 * h, u); continue; } if (e > 5) continue;
-      const a = 6.28 * h + 1.3 * Math.sin(e * (1.6 + h2)), z = 9 * ss(e / 1.6) + 2 * Math.sin(e * 5 + 6 * h2), x = x0 + Math.cos(6.28 * h) * 9 * e ** 0.8 + 2.2 * Math.sin(e * 3.1 + 6 * h2), y = y0 + 16 * e ** 0.85 * (0.5 + h2) - z; g.globalAlpha = 1 - ss((e - 4) / 1); drawBlue(g, sx(x), sy(y), Math.abs(Math.sin(e * 19 + 5 * h)), a, u); g.globalAlpha = 1;
+      if (e <= 0) { const q = Math.sin(t * (1.4 + h) + 7 * h2), [X, Y] = seat(x0, y0, 1); drawBlue(g, sx(X), sy(Y), 0.25 + 0.75 * q * q, 6.28 * h, u); continue; } if (e > 5) continue;
+      const a = 6.28 * h + 1.3 * Math.sin(e * (1.6 + h2)), z = 9 * ss(e / 1.6) + 2 * Math.sin(e * 5 + 6 * h2), x = x0 + Math.cos(6.28 * h) * 9 * e ** 0.8 + 2.2 * Math.sin(e * 3.1 + 6 * h2), [X, Y] = seat(x, y0 + 16 * e ** 0.85 * (0.5 + h2), z); g.globalAlpha = 1 - ss((e - 4) / 1); drawBlue(g, sx(X), sy(Y), Math.abs(Math.sin(e * 19 + 5 * h)), a, u); g.globalAlpha = 1;
     } });
     drawBits(g, R, false, sx, sy, u, top, bottom); drawPetals(g, flying(R, false), sx, sy, u);
     const rush = clamp((S.sling || 0) / 0.2, 0, 1) * (S.down > 0 || S.ended ? 0 : 1);
@@ -272,6 +278,9 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 }
 
 const OVER = { down: 0.1, up: 0.15 };
+export { RISE };
+export const FEEL = { high: KNOLLS, gain: 3, hop: 3.5, thump: 10, fall: 120, level: S => !!(S.world.ride || S.world.hop || S.world.in) || S.y > 640 };
+export const rise = (S, o) => ({ nought: runOf(S, o).low || 0 });
 export function bends(S, q, i) {
   const R = RUNS.get(S), p = R && R.posts.get(q.n * 2 + i); if (!p) return null;
   const e = R.s - p.at, f = p.up == null ? -1 : R.s - p.up - OVER.up; if (f < 0) return e > OVER.down ? { gone: true } : { ax: 0, ay: 1.45 * ss(e / OVER.down) };
@@ -305,7 +314,7 @@ export function stance(S) {
 function holds(S) {
   const W = S.world, ln = clamp(S.vx / 62, -0.95, 0.95), hump = (x, c, w) => Math.max(0, 1 - ((x - c) / w) ** 2); if (S.down > 0) return null;
   if (W.hop && S.air > 0) { const q = clamp(1 - S.air / W.hop.T, 0, 1); return W.ride ? { as: 'fly', lift: 0, ln: 0.4 * ln, trick: { spread: 0.8 * hump(q, 0.5, 0.6), absorb: 0.5 + 0.35 * hump(q, 1, 0.25), arms: 0.4 } } : { as: 'hop', lift: 0.3 * Math.sin(Math.PI * q), ln: ln * 0.8, trick: { ext: Math.max(hump(q, 0, 0.25), 0.7 * hump(q, 0.94, 0.22)), tuck: 0.55 * hump(q, 0.42, 0.36), spread: 0.65 * hump(q, 0.55, 0.45) } }; }
-  if (W.ride) { const e = S.time - W.ride, r = Math.max(1, halfOf(W.f)); return { as: 'on', lift: 0, ln: clamp(0.55 * ln + 0.2 * (W.c / r), -0.7, 0.7), trick: { spread: 0.42 * ss(e / 0.3) + 0.1 * Math.sin(e * 2.3), absorb: Math.max(0.85 * (1 - ss(e / 0.5)), 0.22 + 0.06 * Math.sin(e * 5)) } }; }
+  if (W.ride) { const e = S.time - W.ride, r = Math.max(1, halfOf(W.f)); return { as: 'on', lift: 0, ln: clamp(0.55 * ln + 0.2 * (W.c / r), -0.7, 0.7), trick: { spread: 0.42 * ss(e / 0.3) + 0.1 * Math.sin(e * 2.3), absorb: Math.max(0.85 * (1 - ss(e / 0.5)), 0.22 + 0.06 * Math.sin(e * 5) + clamp((1 - W.swell.top) * 1.8, -0.2, 0.2)) } }; }
   if (W.crouch) return { as: 'set', lift: 0, ln, trick: { absorb: 0.8 } };
   return null;
 }

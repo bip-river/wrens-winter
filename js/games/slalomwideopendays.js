@@ -1,4 +1,5 @@
 import { keep } from './slalompalette.js';
+import { seenAt } from './slalomrise.js';
 import { LAY as G } from './slalomwideopenlay.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n;
@@ -45,5 +46,5 @@ export function moonlight(g, S, R, top, bottom, sx, sy, u, dark) {
   N.forEach(([x, y], i) => put(glow(WARM), x, y - 1, 21, 17, flick(t, i))); for (const [x, y] of Q) put(glow(WARM), x, y + 9, 26, 24, 0.9);
   g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalAlpha = 1; g.drawImage(c, 0, 0, W, H, sx(-12), sy(y0), W * u, H * u); g.restore();
   g.save(); const I = lantern(); for (const [i, [x, y]] of N.entries()) { const w = 1.9 * u; g.globalAlpha = 1; if (I) g.drawImage(I, sx(x) - w / 2, sy(y) - w * 1.42, w, w * 1.5); }
-  g.globalCompositeOperation = 'lighter'; const A = glow([255, 150, 60]); N.forEach(([x, y], i) => { g.globalAlpha = 0.5 * flick(t, i); g.drawImage(A, sx(x) - 3.2 * u, sy(y - 1.2) - 3.2 * u, 6.4 * u, 6.4 * u); }); for (const [x, y] of Q) { g.globalAlpha = 0.5; g.drawImage(A, sx(x) - 9 * u, sy(y) - 7 * u, 18 * u, 14 * u); } g.restore();
+  g.globalCompositeOperation = 'lighter'; const A = glow([255, 150, 60]); N.forEach(([x, y], i) => { g.globalAlpha = 0.5 * flick(t, i); g.drawImage(A, sx(x) - 3.2 * u, sy(y - 1.2) - 3.2 * u, 6.4 * u, 6.4 * u); }); for (const [x, y] of Q) { const [X, Y] = seenAt(x, y + 4, 4); g.globalAlpha = 0.5; g.drawImage(A, sx(X) - 9 * u, sy(Y) - 7 * u, 18 * u, 14 * u); } g.restore();
 }

@@ -2,11 +2,11 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { DOGS, FROST as ICY, HORSES, play, want } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { lean } from './slalomdepth.js';
+import { hidesHer, isUp, opening, seated, seenAt, sheetUp, standUp, stood, through } from './slalomrise.js';
 import { hasPictures, openPictures, storePictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomwideopenlay.js';
-import { WALLS, dayOf, driftAt, setRun } from './slalomwideopen.js';
+import { SNOWS, WALLS, dayOf, driftAt, setRun } from './slalomwideopen.js';
 import { PICS as CLEARS } from './slalomwideopenclears.js';
 import { PICS as MOONLIT } from './slalomwideopenmoon.js';
 import { PICS as DAWNING } from './slalomwideopendawn.js';
@@ -22,7 +22,12 @@ export const herdHere = () => coming ||= Promise.all([import('./slalomhorses.js'
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const drawSpr = (g, s, u, k) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
+export const RISE = { cols: 4, lo: -2, hi: 14, eye: 230, down: 75 };
+const above = S => (S.air > 0 || S.world.over ? Math.max(0, (S.world.up || 0) - driftAt(S.x, S.y)) : 0);
+export const seats = seated(driftAt, above);
+export const FEEL = { high: SNOWS, gain: 10, hop: 4, thump: 10, fall: 110, level: S => S.world.up > 0 };
+const TREE = v => Math.max(0, -0.9 * v), STACK = v => Math.max(0, 0.64 * (4.8 - v)), HUT = [-18.4, -9, 0, 9, 18.4], house = tilt => [d => [-29.7, 30], d => [-23.6 + tilt * d, 23], d => [5.6 + tilt * d, 6.6], d => [12.2 + tilt * d, 0]];
+const stands_ = (g, s, name, x, y, k, u, sx, sy) => { if (!s) return; const n = +name.slice(1), q = { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k }; if (n > 10) sheetUp(g, q, x, y, u, sx, sy, HUT.map(d => d * k), house(n === 11 ? -0.1 : 0.1).map(f => d => f(d / k).map(v => v * k))); else standUp(g, q, x, y, u, sx, sy, 0, n > 8 ? STACK : TREE, 6); };
 const snd = f => { try { f(); } catch {  } };
 const SHADE = '#8fa3da', PRINT = '#93a9dd', SUN = G.sun, FAR = 15;
 export const SNOW = '#d6d8e9', snowAt = (y, S = null) => (S && y < parted(S) ? '#e4e7ef' : y < 300 ? SNOW : '#f1f3fb');
@@ -42,7 +47,7 @@ const SILVER = deepSnow({ lit: [255, 255, 255], mid: [205, 212, 228], dark: [118
 export const ownPowder = true, leafy = S => inDeep(S.x, S.y);
 
 const shared = f => `../${PICS.dir}/${f}`, DOGGED = { ...PICS, dir: PICS.dir + '-dog', g: PICS.g.map(shared), spr: [...PICS.spr.map(([n, f, ...at]) => [n, shared(f), ...at]), ['dog', '../25-long-way-round/wolfbody-732638.bin', 0, 0, 0, 0]] };
-export const SKIES = [CLEARS, MOONLIT, DAWNING, FROSTED, DOGGED]; for (const P of SKIES) Object.assign(P, { run: PICS.run, from: PICS.from });
+export const SKIES = [CLEARS, MOONLIT, DAWNING, FROSTED, DOGGED]; for (const P of SKIES) { Object.assign(P, { run: PICS.run, from: PICS.from }); if (!P.spr.some(s => s[0] === 'high')) P.spr.push(['high', shared(PICS.spr.find(s => s[0] === 'high')[1]), 0, 0, 0, 0]); }
 const kindOf = S => S.world.day, moonlit = S => kindOf(S) === 'moon', clears = S => kindOf(S) === 'clears', asleep = S => kindOf(S) === 'asleep', frosty = S => kindOf(S) === 'frost';
 const parted = S => (clears(S) ? 704 : asleep(S) ? DAWN : 0);
 export const edge = (x, y = 704) => y - 0.42 * (x - 50) + 8 * Math.sin(x * 0.058 + 0.6) + 4 * Math.sin(x * 0.131 + 2.2) + 1.6 * Math.sin(x * 0.33);
@@ -134,7 +139,7 @@ const icy = R => R.icy || (R.icy = { shed(i, x, y) { if (Math.abs(y - R.y) > 170
 const calls = (w, delay) => snd(() => play('neigh2', { gain: 0.5, rate: 1.5, delay, pan: clamp((w.x - 50) / 60, -0.6, 0.6) }));
 const doing = R => ({
   step(w, x, y, hind, v) {
-    const deep = deepAt(y); R.prints.push([x, y - driftAt(x, y), w.a, 0]); if (deep > 0.5) R.prints.pop(); if (v < 4) { if (v > 1 || deep) bit(R, { by: w.i, x, y, z: 0.2, vx: 0, vy: 0, vz: 3, r: 0.5, life: 0.4 }); return; }
+    const deep = deepAt(y); R.prints.push([x, y, w.a, 0, driftAt(x, y)]); if (deep > 0.5) R.prints.pop(); if (v < 4) { if (v > 1 || deep) bit(R, { by: w.i, x, y, z: 0.2, vx: 0, vy: 0, vz: 3, r: 0.5, life: 0.4 }); return; }
     const s = Math.sin(w.a), c = Math.cos(w.a), z0 = driftAt(x, y), k = clamp(w.v / 50, 0.3, 1.2);
     puffs(R, hind ? 3 + Math.round(5 * deep) : 1 + Math.round(4 * deep), (h, h2) => ({ by: w.i, x: x + (h - 0.5) * 1.6, y: y - z0 + (h2 - 0.5), z: 0.2, vx: s * w.v * 0.35 + (h - 0.5) * 16 * k, vy: c * w.v * (0.2 + 0.3 * h2), vz: (4 + 13 * h2) * k * (1 + 0.6 * deep), r: (0.45 + 0.75 * h2) * (1 + 0.7 * deep), life: 0.35 + 0.3 * h, drag: 2, g: 34 }));
     if (hind) puffs(R, 5, (h, h2) => ({ by: w.i, dot: 1, x: x + (h - 0.5), y: y - z0, z: 0.4, vx: s * w.v * 0.4 + (h - 0.5) * 30, vy: c * w.v * (0.1 + 0.45 * h2), vz: 10 + 24 * h2 * k, r: 0.12 + 0.2 * h, life: 0.55 + 0.25 * h2, drag: 0.7, g: 62 }));
@@ -148,7 +153,7 @@ const doing = R => ({
   start(w) { puffs(R, 10, (h, h2) => ({ by: w.i, x: w.x + (h - 0.5) * 5, y: w.y - 2 * h2, z: 0.3, vx: (h - 0.5) * 20, vy: -10 * h2, vz: 6 + 12 * h2, r: 0.6 + 0.8 * h2, life: 0.5 + 0.3 * h, g: 30 })); if (w.foal) calls(w, 0.55); },
 });
 const dogs = R => ({
-  step(w, x, y, hind) { R.prints.push([x, y - driftAt(x, y), w.a, 1]); if (w.v > 18) puffs(R, hind ? 3 : 1, (h, h2) => ({ by: 9, x: x + (h - 0.5), y: y - driftAt(x, y), z: 0.2, vx: Math.sin(w.a) * w.v * 0.3 + (h - 0.5) * 12, vy: Math.cos(w.a) * w.v * 0.25, vz: 3 + 8 * h2, r: 0.3 + 0.5 * h2, life: 0.3 + 0.2 * h, g: 34 })); },
+  step(w, x, y, hind) { R.prints.push([x, y, w.a, 1, driftAt(x, y)]); if (w.v > 18) puffs(R, hind ? 3 : 1, (h, h2) => ({ by: 9, x: x + (h - 0.5), y: y - driftAt(x, y), z: 0.2, vx: Math.sin(w.a) * w.v * 0.3 + (h - 0.5) * 12, vy: Math.cos(w.a) * w.v * 0.25, vz: 3 + 8 * h2, r: 0.3 + 0.5 * h2, life: 0.3 + 0.2 * h, g: 34 })); },
   off() {}, land(w) { ring(R, 9, w.x, w.y + 1, 1.2, 15, 18, 9); snd(() => play('land', { gain: 0.3, rate: 1.4, pan: clamp((w.x - 50) / 60, -0.6, 0.6) })); },
   shy(w) { snd(() => play('snort2', { gain: 0.8, rate: 1.1, pan: clamp((w.x - 50) / 60, -0.6, 0.6) })); },
   back(w) { snd(() => { [0, 2, 4, 7].forEach((s, i) => bell(s, { vel: 0.4, after: 0.08 * i, pan: (w.x - 50) / 90 })); play('snort1', { gain: 0.5, delay: 0.15, pan: clamp((w.x - 50) / 60, -0.6, 0.6) }); }); },
@@ -171,7 +176,7 @@ function drawHerd(R, S, A, g, u, top, bottom) {
   const c = DARK || (DARK = canvas(16, 16)), q = c.getContext('2d'); if (c.width !== H.canvas.width || c.height !== H.canvas.height) { c.width = H.canvas.width; c.height = H.canvas.height; }
   q.globalCompositeOperation = 'copy'; q.fillStyle = moonlit(S) ? '#454e68' : SHADE; q.drawImage(H.canvas, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillRect(0, 0, c.width, c.height); Q.pace(clock);
 }
-const horse = (g, w, R, sx, sy, u) => { const H = w.pic && Q.theHorses(), q = 1 + 0.011 * w.up, X = sx(seenX(w, R)), Y = sy(seenY(w, R) - w.floor + 1.3 * sunkIn(w)); if (H) cell(g, H.canvas, w.pic.it, w.pic.box, X, Y, w.k * u * q); else Q.drawPlain(g, w.body, w.coat, X, Y, w.k * u); };
+const horse = (g, w, R, sx, sy, u) => { const H = w.pic && Q.theHorses(), [X0, Y0, near] = seenAt(seenX(w, R), seenY(w, R) + 1.3 * sunkIn(w), w.floor), q = near * (1 + 0.011 * w.up), X = sx(X0), Y = sy(Y0); if (H) cell(g, H.canvas, w.pic.it, w.pic.box, X, Y, w.k * u * q); else Q.drawPlain(g, w.body, w.coat, X, Y, w.k * u); };
 
 const dogOf = S => { const q = Q && openPictures(picsFor(S)).s.dog; return q ? Q.theDog(q.im, Q.SHOW.any) : null; };
 const sunkIn = w => (w.sn && w.sn.snow ? w.sn.snow.q : 0);
@@ -187,14 +192,14 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   if (R.ice) keep(() => { hoar(g, R.y, R.now, top, bottom, sx, sy, u); frostWaves(g, R.ice, R.clock, top, bottom, sx, sy, u); }, null, []);
   if (R.beds) keep(() => hollows(g, R.beds, sx, sy, u, top, bottom, 0), null, []);
   keep(() => {
-    g.save(); for (const [c, dx, dy, a] of [['#ffffff', 0.12, 0.16, 0.75], [PRINT, 0, 0, 0.62]]) { g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (const [x, y, an] of R.prints) { if (y < top - 2 || y > bottom + 2) continue; const X = sx(x + dx), Y = sy(y + dy); g.moveTo(X + 0.44 * u * Math.cos(an), Y); g.ellipse(X, Y, 0.44 * u, 0.38 * u, -an, 0, TAU); } g.fill(); } g.restore();
+    g.save(); for (const [c, dx, dy, a] of [['#ffffff', 0.12, 0.16, 0.75], [PRINT, 0, 0, 0.62]]) { g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (const [x, y, an, , z] of R.prints) { if (y < top - 2 || y > bottom + 12) continue; const [X0, Y0] = z ? seenAt(x, y, z) : [x, y], X = sx(X0 + dx), Y = sy(Y0 + dy); g.moveTo(X + 0.44 * u * Math.cos(an), Y); g.ellipse(X, Y, 0.44 * u, 0.38 * u, -an, 0, TAU); } g.fill(); } g.restore();
     g.save(); for (const w of R.all) if (w.sn) snowsOf(S).trenches(g, w.sn, sx, sy, u, top, bottom); snowsOf(S).trenches(g, R, sx, sy, u, top, bottom); g.restore();
     drawHerd(R, S, A, g, u, top, bottom);
     { const D = R.dog; if (D) { D.pic = null; const T = D.body.now && D.y > top - 14 && D.y < bottom + 14 && dogOf(S); if (T) { D.pic = Q.drawDog(T, D, u * g.getTransform().a, R.clock);
       const c = once('dogdark', () => canvas(16, 16)), q = c.getContext('2d'); if (c.width !== T.canvas.width || c.height !== T.canvas.height) { c.width = T.canvas.width; c.height = T.canvas.height; } q.globalCompositeOperation = 'copy'; q.fillStyle = SHADE; q.drawImage(T.canvas, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillRect(0, 0, c.width, c.height);
-      g.save(); g.globalCompositeOperation = 'darken'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.86 * sun(D.x, D.y); cell(g, c, D.pic.dark, D.pic.floor, sx(seenX(D, R)), sy(seenY(D, R) - D.floor), Q.DOG.k * u); g.restore(); } } }
+      g.save(); g.globalCompositeOperation = 'darken'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.86 * sun(D.x, D.y); { const [X, Y, near] = seenAt(seenX(D, R), seenY(D, R), D.floor); cell(g, c, D.pic.dark, D.pic.floor, sx(X), sy(Y), Q.DOG.k * u * near); } g.restore(); } } }
     g.save(); g.globalCompositeOperation = 'darken'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; const live = Q && Q.theHorses();
-    for (const w of R.all) { if (w.y < top - FAR || w.y > bottom + FAR) continue; const X = sx(seenX(w, R)), Y = sy(seenY(w, R) - w.floor); g.globalAlpha = (0.88 - 0.02 * w.up) * sun(w.x, w.y); if (!g.globalAlpha) continue; if (w.pic && live) cell(g, DARK, w.pic.dark, w.pic.floor, X, Y, w.k * u); else Q.drawPlain(g, w.body, w.coat, X, Y, w.k * u, SUN, moonlit(S) ? '#454e68' : SHADE); }
+    for (const w of R.all) { if (w.y < top - FAR || w.y > bottom + FAR) continue; const [X0, Y0] = seenAt(seenX(w, R), seenY(w, R), w.floor), X = sx(X0), Y = sy(Y0); g.globalAlpha = (0.88 - 0.02 * w.up) * sun(w.x, w.y); if (!g.globalAlpha) continue; if (w.pic && live) cell(g, DARK, w.pic.dark, w.pic.floor, X, Y, w.k * u); else Q.drawPlain(g, w.body, w.coat, X, Y, w.k * u, SUN, moonlit(S) ? '#454e68' : SHADE); }
     g.restore();
     const I = soft('shade'); if (I && parted(S)) { g.save(); for (const w of R.all) { const dim = 1 - sun(w.x, w.y); if (w.y < top - FAR || w.y > bottom + FAR || dim < 0.02) continue; const s = Math.sin(w.a), c = Math.cos(w.a), X = seenX(w, R), Y = seenY(w, R) - w.floor, far = 1 / (1 + 0.16 * w.up); g.globalAlpha = 0.5 * far * dim; for (const [f, r] of [[-0.42, 0.52], [0, 0.58], [0.4, 0.5]]) { const q = r * w.wide * (1 + 0.05 * w.up) * u; g.drawImage(I, sx(X + s * f * w.wide) - 1.25 * q, sy(Y + c * f * w.wide * Q.FLAT) - 0.8 * q, 2.5 * q, 1.6 * q); } } g.restore(); }
     g.save(); for (const b of R.bits) { if (b.dot || b.breath) continue; const [x, y, z, p] = bitAt(b, R.clock); if (p <= 0 || p >= 1 || z < 1 || y < top || y > bottom) continue; const r = b.r * (1.1 + p) * u; g.globalAlpha = 0.3 * (1 - p) * Math.min(1, z / 5); g.drawImage(I, sx(x + z * SUN[0] * 0.5) - r, sy(y + z * SUN[1] * 0.5) - 0.6 * r, 2 * r, 1.2 * r); } g.restore();
@@ -205,10 +210,11 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = openPictures(picsFor(S)), out = [], live = !o.calm, t = R.now;
   for (const [i, [x, y, name, k]] of G.trees.entries()) {
     if (y < top - 3 || y > bottom + 44) continue; const sway = +name.slice(1) < 9 ? 0.008 : 0;
-    const hit = S.down > 0 && S.fall && S.fall.o; out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => { g.translate(sx(x), sy(y)); if (live && sway) { lean(g, sx(x), sy(y), w, h); g.transform(1, 0, sway * Math.sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); } const bare = A.s['s' + name.slice(1)]; if (R.ice && +name.slice(1) < 11) { g.globalAlpha = 1; frostTree(g, R.ice, i, R.clock, A.s[name], k, 0, 0, u, a => { g.globalAlpha = a; drawSpr(g, A.s[name], u, k); }, () => drawSpr(g, bare, u, k)); } else drawSpr(g, parted(S) && y > edge(x, parted(S)) - 6 ? bare : A.s[name], u, k); } });
+    const hit = S.down > 0 && S.fall && S.fall.o, n = +name.slice(1), pic = A.s[name]; if (!pic) continue; const open = n > 10 || !isUp() ? 0 : opening(R.windows || (R.windows = new Map()), i, hidesHer({ x: pic.x * k, y: pic.y * k, w: pic.w * k }, x, y, 0, n > 8 ? STACK : TREE, S, o), R.dt);
+    out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 && (n < 9 || !isUp()) ? Math.min(y, o.y - 0.02) : y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.6 * open, g => { if (live && sway) { g.translate(sx(x), sy(y)); g.transform(1, 0, sway * Math.sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(x), -sy(y)); } const bare = A.s['s' + name.slice(1)], put = s => stands_(g, s, name, x, y, k, u, sx, sy); if (R.ice && +name.slice(1) < 11) { g.globalAlpha = 1; const flat = g.getTransform(), up = f => a => { g.save(); g.setTransform(flat); if (a != null) g.globalAlpha = a; f(); g.restore(); }; stood(g, x, y, 0, 28, u, sx, sy); frostTree(g, R.ice, i, R.clock, A.s[name], k, 0, 0, u, up(() => put(A.s[name])), up(() => put(bare))); } else put(parted(S) && y > edge(x, parted(S)) - 6 ? bare : A.s[name]); } ) });
   }
   if (R.bits.some(b => b.by === HERS)) out.push({ y: o.y - 0.5, real: g => keep(() => { g.save(); drawBits(g, R, HERS, sx, sy, u, top, bottom); g.restore(); }, null, []) });
-  const D = R.dog; if (D && D.pic && D.y > top - 12 && D.y - D.up < bottom + 12) out.push({ y: seenY(D, R) + (D.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, 9, sx, sy, u, top, bottom); g.restore(); const T = dogOf(S); if (T) cell(g, T.canvas, D.pic.it, D.pic.box, sx(seenX(D, R)), sy(seenY(D, R) - D.floor - D.up), Q.DOG.k * u * (1 + 0.011 * D.up)); }, null, []) });
+  const D = R.dog; if (D && D.pic && D.y > top - 12 && D.y - D.up < bottom + 12) out.push({ y: seenY(D, R) + (D.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, 9, sx, sy, u, top, bottom); g.restore(); const T = dogOf(S); if (T) { const [X, Y, near] = seenAt(seenX(D, R), seenY(D, R), D.floor + D.up); cell(g, T.canvas, D.pic.it, D.pic.box, sx(X), sy(Y), Q.DOG.k * u * near * (1 + 0.007 * D.up)); } }, null, []) });
   for (const w1 of R.all) if (w1.y > top - FAR && w1.y - w1.z < bottom + FAR) out.push({ y: seenY(w1, R) + (w1.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, w1.i, sx, sy, u, top, bottom); g.restore(); horse(g, w1, R, sx, sy, u); ploughs(g, w1, R, sx, sy, u); }, null, []) });
   if (!o.calm) snowsOf(S).snowThings(S, R, out, sx, sy, u, top, bottom);
   return out;
@@ -217,18 +223,18 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
 function drawBits(g, R, by, sx, sy, u, top, bottom) {
   const I = soft('snow'), B = soft('breath'); if (!I) return; const dots = [];
   for (const b of R.bits) {
-    if (b.by !== by) continue; const [x, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const Y = y - z; if (Y < top - 5 || Y > bottom + 5) continue;
-    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, b.r * (1 - 0.6 * p)]); continue; }
-    if (b.by === HERS) { const r = b.r * (0.9 + 1.4 * p); g.globalAlpha = 0.85 * (1 - p) * ss((R.clock - b.at) / 0.05); g.drawImage(soft('shade'), sx(x + 0.45) - r * u, sy(Y + 0.8) - r * u, 2 * r * u, 2 * r * u); }
-    const e = R.clock - b.at, r = b.r * (0.35 + 0.65 * ss(e / 0.12)) * (1 + (b.breath ? 2.6 : 1.4) * p); g.globalAlpha = (b.breath ? 0.5 : 0.8) * (1 - p) * ss(e / 0.05); g.drawImage(b.breath ? B : I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
+    if (b.by !== by) continue; const [x0, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const [x, Y, near] = seenAt(x0, y, z); if (Y < top - 5 || Y > bottom + 5) continue;
+    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, near * b.r * (1 - 0.6 * p)]); continue; }
+    if (b.by === HERS) { const r = near * b.r * (0.9 + 1.4 * p); g.globalAlpha = 0.85 * (1 - p) * ss((R.clock - b.at) / 0.05); g.drawImage(soft('shade'), sx(x + 0.45) - r * u, sy(Y + 0.8) - r * u, 2 * r * u, 2 * r * u); }
+    const e = R.clock - b.at, r = near * b.r * (0.35 + 0.65 * ss(e / 0.12)) * (1 + (b.breath ? 2.6 : 1.4) * p); g.globalAlpha = (b.breath ? 0.5 : 0.8) * (1 - p) * ss(e / 0.05); g.drawImage(b.breath ? B : I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
   }
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fffdf8'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   if (under) return; const R = runOf(S, o), A = openPictures(picsFor(S));
   keep(() => {
-    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { const X = x + dx, Y = y - z; if (Y < top - 5 || Y - 60 > bottom) continue; for (let j = 0; j < 16; j++) { const q = (R.now * 0.07 + j / 16 + i * 0.3) % 1, r = 1.1 + 6.4 * q, a = 0.55 * ss(q / 0.08) * (1 - q) ** 1.2; g.globalAlpha = a; g.drawImage(I, sx(X + 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q) - r * u, sy(Y - 46 * q) - r * u, 2 * r * u, 2 * r * u); } }
-    const N = soft('snow'); if (N) for (const w of WALLS) { if (w.y < top - 6 || w.y - 20 > bottom) continue; for (let j = 0; j < 12; j++) { const q = (R.now * 0.16 + hash(j * 3.1 + w.y)) % 1, x = w.a - 10 + 74 * hash(j * 7.7 + w.y) + 16 * q, r = 0.6 + 1.7 * q; g.globalAlpha = 0.5 * ss(q / 0.15) * (1 - q); g.drawImage(N, sx(x) - r * u, sy(w.y - w.h - 0.6 - 1.5 * q + 3 * q * q) - 0.6 * r * u, 2.6 * r * u, 1.2 * r * u); } }
+    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { if (y - z < top - 14 || y - z - 60 > bottom) continue; for (let j = 0; j < 16; j++) { const q = (R.now * 0.07 + j / 16 + i * 0.3) % 1, [X, Y, near] = seenAt(x + dx + 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, y, z + 40 * q), r = near * (1.1 + 6.4 * q), a = 0.55 * ss(q / 0.08) * (1 - q) ** 1.2; g.globalAlpha = a; g.drawImage(I, sx(X) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); } }
+    const N = soft('snow'); if (N) for (const w of WALLS) { if (w.y < top - 6 || w.y - 20 > bottom) continue; for (let j = 0; j < 12; j++) { const q = (R.now * 0.16 + hash(j * 3.1 + w.y)) % 1, x = w.a - 10 + 74 * hash(j * 7.7 + w.y) + 16 * q, r = 0.6 + 1.7 * q; const [X, Y] = seenAt(x, w.y, w.h + 0.6 + 1.5 * q - 3 * q * q); g.globalAlpha = 0.5 * ss(q / 0.15) * (1 - q); g.drawImage(N, sx(X) - r * u, sy(Y) - 0.6 * r * u, 2.6 * r * u, 1.2 * r * u); } }
     drawBits(g, R, undefined, sx, sy, u, top, bottom);
     const M = !parted(S) && top < ENDS && shade(moonlit(S) ? NIGHT : DIM); if (M && !moonlit(S)) { g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.drawImage(M, sx(-12), sy(-400), sx(112) - sx(-12), sy(ENDS) - sy(-400)); g.restore(); }
     if (clears(S) && top < GLOOMS) { const D = gloom(); if (D) { g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.drawImage(D, sx(-12), sy(-400), sx(112) - sx(-12), sy(GLOOMS) - sy(-400)); g.restore(); } snowfall(g, R.now, top, bottom, sx, sy, u, 2.3, (x, y) => 1 - ss((y - edge(x) + 26) / 40)); }
@@ -241,14 +247,12 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 }
 
 export const dress = (g, u, S) => { const R = RUNS.get(S), h = R && !(S.air > 0) && !(S.down > 0) ? snowsOf(S).lifted(R) : 0; if (h) g.translate(0, -h * u); };
-export const height = S => (S.air > 0 ? S.world.up || 0 : 0);
-export const carried = S => (S.air > 0 ? 0 : S.world.up || 0);
+export const height = above, carried = () => 0;
 export const stands = S => !(S.air > 0);
 export const shadow = S => `rgba(104,126,196,${(0.6 * (0.3 + 0.7 * sunOf(S)(S.x, S.y))).toFixed(2)})`, castFor = S => sunOf(S);
 export const nearer = S => { const W = S.world, h = W.hop, o = W.over, up = W.up || 0; if (W.set > 0 && !(S.air > 0) && !(S.down > 0)) return 0.25 * up - 4 * ss((S.time - W.set) / 0.16); if (h && S.air > 0) return 0.25 * up + (h.clip ? 1 : 1.8) * h.arc * Math.sin(Math.PI * clamp(1 - S.air / h.T, 0, 1)); return o && S.down > 0 ? 0.25 * up + 1.5 * o.arc * Math.sin(Math.PI * clamp((S.time - o.t) / o.T, 0, 1)) : 0.25 * up; };
 export const falls = S => (parted(S) && sunOf(S)(S.x, S.y) < 0.5 ? [0.2, 0.1] : SUN);
-export const floor = S => (S.air > 0 ? driftAt(S.x, S.y) : 0);
-export const lookUp = S => 0.8 * (S.world.eye || 0);
+export const lookUp = S => { const z = 0.8 * (S.world.eye || 0); return (RISE.down + z) / (1 - z / RISE.eye) - RISE.down; };
 export const lifted = (S, x, y) => driftAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };
 export function stance(S) {

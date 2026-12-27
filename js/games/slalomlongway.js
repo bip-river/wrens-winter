@@ -1,5 +1,7 @@
 import { askTap, tapSettled } from './slalomtap.js';
 import { levelLand } from './slalomlevel.js';
+import { lies, swells } from './slalomswell.js';
+import { SNOW } from './slalomlongwayland.js';
 import { PICS, LAY as Y } from './slalomlongwaylay.js';
 export { PICS };
 export const LAYOUT = Y;
@@ -33,6 +35,10 @@ const TUMBLE = { most: 34, wall: 11, room: 3.4, t: 0.95, up: 1.45 };
 const MEND = { own: 1.7, long: 2.8, far: 130, more: 2, room: 2.6, see: 30, most: 58, fast: 60, out: 150 };
 const POST = { r: 2.9, slows: 0.08 };
 export const TREE = { from: 12, air: 0.62, tap: { early: 0.75, late: 0.1, own: 0.05 } }, STAR = { lead: 2.1, fall: 1, r: 3.4, near: 10, gain: 0.12 };
+export const SNOWS = lies(SNOW), ROLL = { run: 3.6, back: 2.4, most: [-0.18, 0.28], over: 1.024 };
+const PLAIN = [...FORKS.map(f => [f.nose - 60, f.nose + 30]), [Y.trunk.y - 50, Y.trunk.y + 30]], calm = (x, y) => (inSnow(x, y) ? 0 : PLAIN.reduce((k, [a, b]) => k * (1 - ss((y - a + 30) / 30) * ss((b + 30 - y) / 30)), ss((y - 60) / 50) * ss((Y.lip - 70 - y) / 50)));
+const roll = swells(SNOWS, calm, ROLL);
+export const level = S => S.y > Y.lip - 70 || inSnow(S.x, S.y) || Math.abs(S.y - Y.trunk.y) < 40;
 export function bankAt(x, y) {
   for (const [, fy, px, how] of Y.fires) {
     if (how === 'gate' || how === 'den' || Math.abs(y - fy) > 78 || (x - 50) * (px - 50) < 0) continue;
@@ -43,7 +49,7 @@ export function bankAt(x, y) {
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + PACK.fast + (P.fast || 0) + Y.fast;
-  S.world = { kind: 'longway', led: 1, lip: Y.lip, ev: [], lit: Y.fires.map(() => 0), n: 0, torch: 1, fi: 0, flame: PACK.flame.start, skid: 0, row: 0, den: 0, by: 99, bk: 0, top: 1, leap: null, up: 0, had: 0, sides: FORKS.map(f => -f.snow), sideAt: -9, sky: Y.stars.map(() => 0), hole: Y.stars.map(() => 0), past: 0, tap: askTap('tree', Y.trunk.y - TREE.from, TREE.tap) };
+  S.world = { kind: 'longway', led: 1, swell: { top: 1 }, lip: Y.lip, ev: [], lit: Y.fires.map(() => 0), n: 0, torch: 1, fi: 0, flame: PACK.flame.start, skid: 0, row: 0, den: 0, by: 99, bk: 0, top: 1, leap: null, up: 0, had: 0, sides: FORKS.map(f => -f.snow), sideAt: -9, sky: Y.stars.map(() => 0), hole: Y.stars.map(() => 0), past: 0, tap: askTap('tree', Y.trunk.y - TREE.from, TREE.tap) };
   const parts = [['first', 'The first fire', 0], ['stand', 'The old spruces', 548], ['gully', 'The snow gully', 742], ['rocks', 'The boulders', 1120], ['wall', 'The great wall', 1470], ['stars', 'The falling stars', 2150], ['last', 'The last fire', 2540]];
   for (const [x, w, y] of Y.gates) { const p = parts[0]; if (p && y > p[2]) { L.part(p[0], p[1]); parts.shift(); } const q = L.gate(x, y - L.y, w), a = Y.alts.find(a => a[2] === y); if (a) q.alt = { x: a[0], w: a[1], plain: 1 }; }
   S.ramps.push({ x: Y.hop[0], y: Y.hop[1], half: Y.hop[2], air: 0.62, roll: true });
@@ -171,7 +177,7 @@ export function step(S, dt, ev) {
   const b = flying || lying ? 0 : bankAt(S.x, S.y);
   if (b > W.bk) W.bk = Math.min(b, W.bk + PACK.bank[1] * dt); else W.bk = Math.max(0, W.bk - dt / PACK.bank[2]);
   const deep = !flying && !lying && inSnow(S.x, S.y); if (deep && !S.powders.length) S.powders = [{ y0: F2.from, y1: F2.to, ...PACK.snow }]; else if (!deep && S.powders.length && !flying) S.powders = [];
-  W.top = (1 - F.slow + (F.slow + F.fast) * W.flame) * (1 + PACK.bank[0] * W.bk);
+  W.top = (1 - F.slow + (F.slow + F.fast) * W.flame) * (1 + PACK.bank[0] * W.bk) * roll(S, W, dt);
   const q = W.leap;
   if (q && q.n < 0 && !q.down && W.tap.t != null && flying) { q.n = W.n; q.at = S.time; q.from = W.up; S.air = airOf(W); S.flight = { air: S.air, zone: null, jump: true, over: Y.rough[1] }; tapSettled(S); say('leap', W.n, r1(S.x), r1(S.y), r1(S.air), W.leap.beat); }
   if (q && q.n < 0 && !q.told && S.time - W.tap.at > W.tap.late) { q.told = 1; tapSettled(S); }

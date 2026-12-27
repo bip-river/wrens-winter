@@ -1,6 +1,6 @@
 import { LAY as G } from './slalomdawnlay.js';
 import { wayAlong } from './slalomdawnway.js';
-import { Solids, goes } from './slalomsolid.js';
+import { Solids, gapTo, goes } from './slalomsolid.js';
 
 const { sin, cos, abs, min, max, sign, atan2, hypot, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, spin = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
@@ -56,13 +56,17 @@ export function near(e, x, y) { const s = sin(e[2]), c = cos(e[2]) * 0.8, dx = x
 
 const PARTS = [[-4, 1.7], [-1.4, 1.7], [1.4, 1.7], [4.2, 1.3], [6.6, 1]];
 export const partsOf = e => { const s = sin(e[2]), c = cos(e[2]) * 0.8; return PARTS.map(([m, r]) => [e[0] + s * m, e[1] + c * m, r]); };
+function kept(e, P, mx, my, T) {
+  const x = clamp(e[0] + mx, 4, 96) - e[0]; if (x !== mx && T.some(s => P.some(([a, b, r]) => { const g = gapTo(s, a + x, b + my)[0] - r; return g < 0 && g < gapTo(s, a, b)[0] - r; }))) return false;
+  e[0] += x; e[1] += my; return true;
+}
 function shoulders(H, dt) {
   const P = H.map(partsOf), most = 34 * dt;
   for (let n = 0; n < 2; n++) for (let i = 1; i < H.length; i++) for (let k = 0; k < i; k++) {
     if (abs(H[i][1] - H[k][1]) > 13 || abs(H[i][0] - H[k][0]) > 13) continue; let deep = 0.1, nx = 0, ny = 0;
     for (const a of P[i]) for (const b of P[k]) { const dx = a[0] - b[0], dy = (a[1] - b[1]) / 0.8, r = hypot(dx, dy) || 1, d = a[2] + b[2] - r; if (d > deep) { deep = d; nx = dx / r; ny = dy / r; } }
     if (deep <= 0.1) continue; const m = min(deep, most);
-    for (const [j, s] of [[i, 1], [k, -1]]) { const e = H[j], [mx, my] = goes(P[j], s * nx * m, s * ny * m * 0.8, STANDS.near(e[1] - 10, e[1] + 14), dt, 60, 24); e[0] = clamp(e[0] + mx, 4, 96); e[1] += my; P[j] = partsOf(e); }
+    for (const [j, s] of [[i, 1], [k, -1]]) { const e = H[j], T = STANDS.near(e[1] - 10, e[1] + 14), [mx, my] = goes(P[j], s * nx * m, s * ny * m * 0.8, T, dt, 60, 24); kept(e, P[j], mx, my, T); P[j] = partsOf(e); }
   }
 }
 const lies = (e, dt) => { const s = sin(e[2]), c = cos(e[2]) * 0.8, r = [e[0] - 4 * s, e[1] - 4 * c, e[0] + 6 * s, e[1] + 6 * c, 1.6]; r.dx = s * e[3] * dt; r.dy = c / 0.8 * e[3] * dt; return r; };
@@ -88,7 +92,7 @@ export function herdRun(S, dt, on, back) {
     if (S.ended || (e[1] > JUMP[0] - 12 && e[1] < JUMP[1])) vy = max(vy, S.ended ? 40 : 60);
     for (const [ox, oy, r] of STANDS.near(e[1], e[1] + 44)) { const d = oy - e[1]; if (d < 1 || d > 44) continue; const x = e[0] + (gx - e[0]) * min(1, d / look), m = r + ELK.wide + 1.5 - abs(x - ox); if (m > 0) { const own = laneX(i, oy, S, e, max(0, d)) - ox, s = ox > 89 ? -1 : ox < 11 ? 1 : d < 9 || abs(own) < 1 ? sign(x - ox) || 1 : sign(own); gx += s * (s === sign(x - ox) ? m : r + ELK.wide + 1.5 + abs(x - ox)) * max(1, look / d) * 1.1; } }
     let want = atan2(gx - e[0], look); if (vy < 4 && e[3] < 6) want = e[2];
-    const turn = clamp(spin(want - e[2]) * 5.5, -ELK.turn, ELK.turn) * ss(0, 7, e[3]); e[2] = spin(e[2] + turn * dt); const off = abs(spin(want - e[2])); if (late > 1.6 && off < 1.4) e[2] = clamp(e[2], -1.35, 1.35);
+    const faced = e[2], turn = clamp(spin(want - e[2]) * 5.5, -ELK.turn, ELK.turn) * ss(0, 7, e[3]); e[2] = spin(e[2] + turn * dt); const off = abs(spin(want - e[2])); if (late > 1.6 && off < 1.4) e[2] = clamp(e[2], -1.35, 1.35);
     const go = vy / max(0.6, cos(e[2])) * lerp(1, 0.35, ss(0.7, 1.9, off));
     let push = 0, hold = 0, block = 0, cap = 99; if (!down && e[1] < S.y - 2 && e[1] > S.y - 34 && abs(e[0] + sin(e[2]) * e[3] * 0.25 - S.x - S.vx * 0.25) < 9) cap = max(6, v + (S.y - e[1] - 17) * 2.6); for (let k = 0; k < H.length; k++) { if (k === i) continue; const q = H[k], dy = abs(q[1] - e[1]) / ELK.apart[1]; if (dy > 1) continue; const dx = e[0] - q[0]; if (abs(dx) < 5 && (q[1] > e[1] || (q[1] === e[1] && k < i))) { block = max(block, (1 - dy) * 34); if (abs(dx) < 4.2) cap = min(cap, max(8, q[3] + ((q[1] - e[1]) / 0.8 - 13) * 2.4)); } const m = ELK.apart[0] * (1 - dy * dy); if (abs(dx) < m) push += (m - abs(dx)) * (dx || i - k > 0 ? sign(dx || i - k) : -1) * 3.2 * (i === 0 ? 0.35 : k === 0 ? 1.6 : 1); }
     const berth = ELK.room + (abs(ty - e[1]) > 9 ? 2.5 : 0); if (!down) for (const t of [0, 0.2, 0.4]) {
@@ -97,7 +101,8 @@ export function herdRun(S, dt, on, back) {
     e[3] += clamp(min(go - block, cap) + hold * (e[1] > S.y ? 24 : -24) - e[3], -ELK.down * dt, ELK.up * dt * (1 + hold)); e[3] = max(0, e[3]);
     e[6] += clamp(push * 0.09, -9, 9) * dt * 3 - e[6] * 0.9 * dt; const sx = clamp(push, -ELK.aside, ELK.aside);
     let mx = (sin(e[2]) * e[3] + sx * ss(3, 20, e[3])) * dt, my = cos(e[2]) * e[3] * dt; const P = partsOf(e), L = []; for (let k = 0; k < H.length; k++) if (k !== i && abs(H[k][1] - e[1]) < 20 && abs(H[k][0] - e[0]) < 20) L.push(lies(H[k], dt));
-    if (L.length) [mx, my] = goes(P, mx, my, L, dt, 20); [mx, my] = goes(P, mx, my, STANDS.near(e[1] - 10, e[1] + 14), dt, 60, 24); e[0] = clamp(e[0] + mx, 4, 96); e[1] += my;
+    if (L.length) [mx, my] = goes(P, mx, my, L, dt, 20); const T = STANDS.near(e[1] - 10, e[1] + 14); [mx, my] = goes(P, mx, my, T, dt, 60, 24);
+    if (!kept(e, P, mx, my, T)) { e[2] = faced; e[1] -= 20 * dt; e[3] = max(5, e[3] - 2 * ELK.down * dt); }
   }
   shoulders(H, dt);
 }

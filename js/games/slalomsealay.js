@@ -7,6 +7,7 @@ export const PICS = {
   strip: 96,
   g: ["g00-ffa6a4.webp","g01-b4bcf6.webp","g02-399f96.webp","g03-fdb323.webp","g04-ff9343.webp","g05-28cbf6.webp","g06-8dc01a.webp","g07-b87eb9.webp","g08-8618d6.webp","g09-551508.webp","g10-4b10ec.webp","g11-d4f953.webp","g12-d05f44.webp","g13-aead30.webp","g14-f9d68a.webp","g15-7c8b40.webp","g16-c42570.webp","g17-0379c0.webp","g18-1e8567.webp","g19-ea56cf.webp","g20-fc25c5.webp","g21-b5bd33.webp","g22-990f98.webp","g23-92cf06.webp","g24-4fb862.webp","g25-59ec21.webp","g26-89e2a6.webp","g27-e40277.webp","g28-fd7140.webp"],
   spr: [
+    ["high","high-69014c.webp",0,0,0,0],
     ["br10","br10-2cca15.webp",-24.83,-36.67,55,43.5],
     ["br11","br11-f5c334.webp",-22.67,-38.5,52.83,44.33],
     ["br12","br12-64171e.webp",-20,-38.5,49.67,44.33],

@@ -3,6 +3,7 @@ import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
 import { FRIENDS, friendAt } from './slalomseamore.js';
 import { LAY as LAYOUT } from './slalomsealay.js';
+import { BERG, WATER, ice, lying } from './slalomseahigh.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -126,11 +127,11 @@ export function friendsSea(g, S, R, A, sx, sy, u, top, bottom, high) {
   }
 }
 export function friendsStand(S, R, A, out, sx, sy, u, top, bottom) {
-  const F = R.fr, W = S.world, t = R.now; if (!F) return; const M = R.lk || (R.lk = {});
+  const F = R.fr, W = S.world, t = R.now; if (!F) return; const M = R.lk || (R.lk = {}), at0 = [sx, sy, u];
   for (const f of FRIENDS) {
     const q = F.in[f.id];
-    if (f.kind === 'lion' && bottom > 2370 && (q ? q.C[0].landed : lives(F, f.id))) { const [x, y, fl] = BERTH[f.n], e = q ? ss((R.t - q.C[0].landed) / 0.35) : 1; out.push({ y: y + 0.5, real: g => { g.translate(sx(x), sy(y + 0.4 * Math.sin(t * 1.1 + x))); smooth(g); g.save(); const s = A[fl]; if (s) g.drawImage(s.im, s.x * u, s.y * u, s.w * u, s.h * u); g.restore(); g.translate(0, (-0.8 + 5 * (1 - e)) * u); g.globalAlpha = e; onIce(g, A, M['h' + f.id] || (M['h' + f.id] = {}), f.n * 3 + 1, t, R.dt || 0.016, u, 0.9, { near: Math.abs(R.y - y) < 90 || !!R.stop, loud: true, right: x > 26 }); } }); }
-    if (f.kind === 'puffin' && bottom > 2400 && !q && lives(F, f.id)) for (let j = 0; j < 3; j++) { const [x, y] = RAIL(f.n, j); if (y > top - 4 && y < bottom + 6) out.push({ y: y + 1, real: g => { g.translate(sx(x), sy(y - 1.6)); puffin(g, A, f.n * 7 + j, t, u, 0.95); } }); }
+    if (f.kind === 'lion' && bottom > 2370 && (q ? q.C[0].landed : lives(F, f.id))) { const [x, y, fl] = BERTH[f.n], e = q ? ss((R.t - q.C[0].landed) / 0.35) : 1; out.push({ y: y + 0.5, real: g => { smooth(g); const yy = y + 0.4 * Math.sin(t * 1.1 + x), [sx, sy, u] = lying(WATER + BERG, ...at0); ice(g, A[fl], 1, x, yy, 0, BERG, ...at0); g.translate(sx(x), sy(yy)); g.translate(0, (-0.8 + 5 * (1 - e)) * u); g.globalAlpha = e; onIce(g, A, M['h' + f.id] || (M['h' + f.id] = {}), f.n * 3 + 1, t, R.dt || 0.016, u, 0.9, { near: Math.abs(R.y - y) < 90 || !!R.stop, loud: true, right: x > 26 }); } }); }
+    if (f.kind === 'puffin' && bottom > 2400 && !q && lives(F, f.id)) for (let j = 0; j < 3; j++) { const [x, y] = RAIL(f.n, j); if (y > top - 4 && y < bottom + 6) out.push({ y: y + 1, real: g => { const [sx, sy, u] = lying(3, ...at0); g.translate(sx(x), sy(y - 1.6)); puffin(g, A, f.n * 7 + j, t, u, 0.95); } }); }
   }
 }
 export const railOf = RAIL;

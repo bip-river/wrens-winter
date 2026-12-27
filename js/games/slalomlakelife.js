@@ -1,6 +1,7 @@
 import { LAY as G } from './slalomlakelay.js';
 import { POLES, gapAt, wayAt } from './slalomlake.js';
 import { keep } from './slalompalette.js';
+import { allAt, isUp, seenAt } from './slalomrise.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -47,19 +48,21 @@ function fish(g, X, Y, dir, L, p, sw, c, a, T = BODY, n = 9) {
 const CHAR = ['#20383c', '#5d7a68', '#f08a4c'];
 export const SHOALS = [[7, 226, 16, 10]];
 const SHOAL = SHOALS.map(([o, y, n, w], k) => { const x = clamp(wayAt(y) + o, 14, 86); return { x, y, dir: 1.2 * (k % 2 ? 1 : -1) + 0.4 * k, f: Array.from({ length: n }, (_, i) => { const r = j => hash(k * 91.7 + i * 7.3 + j * 13.9), a = TAU * r(1), d = Math.sqrt(r(2)) * w; return { dx: Math.cos(a) * d * 1.25, dy: Math.sin(a) * d, r1: r(3), r2: r(4), r3: r(5), L: 3.4 + 1.6 * r(6) }; }) }; });
+const DEEP = 10;
 function shoals(g, R, top, bottom, sx, sy, u) {
+  const cast = isUp() ? 3.4 : 2.1;
   SHOAL.forEach((s, k) => {
     if (s.y < top - 60 || s.y > bottom + 24) return; if (R.shoal[k] == null && R.y > s.y - 58) R.shoal[k] = R.d; const e = R.shoal[k] != null ? R.d - R.shoal[k] : -1, cx = lerp(s.x, R.x, 0.35), t = R.wind;
     for (const f of s.f) {
       let x = s.x + f.dx + 1.6 * Math.sin(t * 0.5 + f.r1 * 9), y = s.y + f.dy + 1.2 * Math.cos(t * 0.43 + f.r2 * 9), dir = s.dir + 0.35 * Math.sin(t * 0.6 + f.r3 * 7), sw = 0.5, p = t * 6 + f.r1 * 9, a = 1; const w = e - 0.16 * f.r2;
       if (w > 0) { const out = Math.atan2(x - cx + 6 * (f.r3 - 0.5), y - s.y + 9 + 5 * f.r1), D = 19 + 26 * f.r2, go = D * (1 - Math.exp(-3.1 * w)) + 3.5 * w; x += Math.sin(out) * go; y += Math.cos(out) * go; dir = turnTo(dir, out + 0.3 * Math.sin(w * 3 + f.r1 * 6), ss(w / 0.13)); sw = 0.5 + 1.5 * Math.exp(-1.8 * w); p += 20 * (1 - Math.exp(-2.2 * w)); a = 1 - ss((w - 1.6) / 1.4); }
       if (a < 0.02 || y < top - 4 || y > bottom + 4) continue; const X = sx(x), Y = sy(y);
-      { g.globalAlpha = 0.24 * a; g.fillStyle = '#081416'; g.save(); g.translate(X + 2.1 * u, Y + 1.5 * u); g.rotate(-dir); g.beginPath(); g.ellipse(0, 0, 0.13 * f.L * u, 0.46 * f.L * u, 0, 0, TAU); g.fill(); g.restore(); }
+      { g.globalAlpha = 0.24 * a; g.fillStyle = '#081416'; g.save(); g.translate(X + cast * u, Y + 0.7 * cast * u); g.rotate(-dir); g.beginPath(); g.ellipse(0, 0, 0.13 * f.L * u, 0.46 * f.L * u, 0, 0, TAU); g.fill(); g.restore(); }
       fish(g, X, Y, dir, f.L * u, p, sw, CHAR, 0.86 * a);
     }
   });
 }
-export function under(g, R, top, bottom, sx, sy, u) { g.save(); g.lineCap = g.lineJoin = 'round'; shoals(g, R, top, bottom, sx, sy, u); g.restore(); }
+export function under(g, R, top, bottom, sx, sy, u) { g.save(); allAt(g, -DEEP, sx, sy); g.lineCap = g.lineJoin = 'round'; shoals(g, R, top, bottom, sx, sy, u); g.restore(); }
 
 function line(x, y, dir, n, step, seed, w, D) { const P = [[x, y, 0]]; let d = dir, off = 0; for (let i = 1; i <= n; i++) { off = off * 0.8 + (hash(seed + i * 3.7) - 0.5) * 0.62; const s = step * (0.5 + hash(seed + i * 9.1)); if (hash(seed * 1.3 + i * 5.1) < 0.08) d += (hash(seed + i) - 0.5) * 0.7; x += Math.sin(d + off) * s; y += Math.cos(d + off) * s; P.push([x, y, P[i - 1][2] + s]); } return { P, w, D }; }
 export function crack(R, x, y, dir, long, w = 0.34) {
@@ -106,10 +109,10 @@ export function drawSwans(g, R, im, soft, which, sx, sy, u) {
 
 export function streamers(T, R, u, sx, sy, top, bottom) {
   for (const [x, y, i] of POLES) { if (y < top - 26 || y - 18 > bottom) continue; T.push({ y, real: g => keep(() => {
-    const t = R.wind * 1.0 + i * 1.9, H = 15, n = 16, P = q => [x + (0.6 + 2.1 * q) * Math.sin(t * 5.2 - q * 5.5) * q + 1.2 * q * Math.sin(t * 1.3), y + 19 * q, H - 0.9 - 5.5 * q * q + 0.8 * q * Math.sin(t * 4.1 - q * 7)], X = (p, d = 0) => [sx(p[0]), sy(p[1] - p[2] + d)];
+    const t = R.wind * 1.0 + i * 1.9, H = 15, n = 16, P = q => [x + (0.6 + 2.1 * q) * Math.sin(t * 5.2 - q * 5.5) * q + 1.2 * q * Math.sin(t * 1.3), y + 19 * q, H - 0.9 - 5.5 * q * q + 0.8 * q * Math.sin(t * 4.1 - q * 7)], X = (p, d = 0) => { const [a, b] = seenAt(p[0], p[1] + d, p[2]); return [sx(a), sy(b)]; }, pole = d => { g.moveTo(sx(x + d), sy(y + 0.2)); g.lineTo(...X([x + d, y, H])); }, [tx, ty] = X([x, y, H + 0.3]);
     g.save(); g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 0.22; g.strokeStyle = '#1a1c50'; g.lineWidth = 0.5 * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x + H), sy(y + H * 0.62)); g.stroke(); g.globalAlpha = 1;
-    g.strokeStyle = '#4a2f30'; g.lineWidth = 0.62 * u; g.beginPath(); g.moveTo(sx(x), sy(y + 0.2)); g.lineTo(sx(x), sy(y - H)); g.stroke(); g.strokeStyle = '#a87a5c'; g.lineWidth = 0.2 * u; g.beginPath(); g.moveTo(sx(x - 0.16), sy(y)); g.lineTo(sx(x - 0.16), sy(y - H)); g.stroke();
+    g.strokeStyle = '#4a2f30'; g.lineWidth = 0.62 * u; g.beginPath(); pole(0); g.stroke(); g.strokeStyle = '#a87a5c'; g.lineWidth = 0.2 * u; g.beginPath(); pole(-0.16); g.stroke();
     for (let j = 0; j < n; j++) { const a = P(j / n), b = P((j + 1) / n), w0 = 1.5 - 0.9 * j / n, w1 = 1.5 - 0.9 * (j + 1) / n, l = clamp(0.5 + 0.42 * Math.cos(t * 5.2 - j / n * 5.5) + 0.12 * Math.sin(j * 1.9 + t * 3), 0, 1), A = [a[0] - w0, a[1], a[2] + 0.25 * w0], B = [a[0] + w0, a[1], a[2] - 0.25 * w0], C = [b[0] + w1, b[1], b[2] - 0.25 * w1], D = [b[0] - w1, b[1], b[2] + 0.25 * w1]; g.fillStyle = g.strokeStyle = `rgb(${Math.round(lerp(150, 250, l))},${Math.round(lerp(22, 74, l))},${Math.round(lerp(44, 70, l))})`; g.lineWidth = 0.1 * u; g.beginPath(); g.moveTo(...X(A)); g.lineTo(...X(B)); g.lineTo(...X(C)); g.lineTo(...X(D)); g.closePath(); g.fill(); g.stroke(); }
-    g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(sx(x), sy(y - H - 0.3), 0.62 * u, 0, TAU); g.fill(); g.restore();
+    g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(tx, ty, 0.62 * u, 0, TAU); g.fill(); g.restore();
   }, null, []) }); }
 }

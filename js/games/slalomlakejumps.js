@@ -1,6 +1,8 @@
 import { LAY as G } from './slalomlakelay.js';
 import { keep } from './slalompalette.js';
 import { inLight } from './slalompictures.js';
+import { isUp, seenAt } from './slalomrise.js';
+import { before, house, ramp, wall } from './slalomlakehigh.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -8,7 +10,7 @@ const RAMPS = ['snow0', 'ice0', 'wood2'];
 const set = (g, s, x, y, sx, sy, u) => g.drawImage(s.im, sx(x + s.x), sy(y + s.y), s.w * u, s.h * u);
 
 export function ramps(g, P, top, bottom, sx, sy, u) {
-  G.ramps.forEach(([lip, back, , mid], i) => { const s = P[RAMPS[i]]; if (s && lip + 26 > top && lip - back - 18 < bottom) set(g, s, mid, lip, sx, sy, u); });
+  G.ramps.forEach(([lip, back, high, mid], i) => { const s = P[RAMPS[i]]; if (!s || lip + 26 < top || lip - back - 18 > bottom) return; if (isUp()) ramp(g, s, RAMPS[i], mid, lip, back, high, sx, sy, u); else set(g, s, mid, lip, sx, sy, u); });
 }
 
 const SEA = { w: 64, h: 66, n: 12, across: 3, fast: 6 };
@@ -35,20 +37,23 @@ export function water(g, R, P, soft, top, bottom, sx, sy, u) {
 }
 
 export function iceWall(T, P, sx, sy, u, top, bottom) {
-  const [a, b] = G.ridge.y; if (P.peaks && b + 46 > top && a - 60 < bottom) T.push({ y: a - 5, real: g => keep(() => set(g, P.peaks, 0, G.ridge.at, sx, sy, u), null, []) });
-  if (P.wall && b + 12 > top && a - 24 < bottom) T.push({ y: a - 4, real: g => keep(() => set(g, P.wall, 0, G.ridge.at, sx, sy, u), null, []) });
+  const [a, b] = G.ridge.y, stands = (g, s, high) => { if (isUp()) wall(g, s, high, G.ridge.at, sx, sy, u); else set(g, s, 0, G.ridge.at, sx, sy, u); }; if (P.peaks && b + 46 > top && a - 60 < bottom) T.push({ y: a - 5, real: g => keep(() => stands(g, P.peaks, true), null, []) });
+  if (P.wall && b + 12 > top && a - 24 < bottom) T.push({ y: a - 4, real: g => keep(() => stands(g, P.wall, false), null, []) });
 }
 const SMOKE = { 0: [6, -20, 28], 2: [6.5, -21, 29] }, BACK = Math.min(...G.houses.map(q => q[1])) - 38;
 export function houses(T, R, P, soft, dusk, sx, sy, u, top, bottom) {
   G.houses.forEach(([x, y, i], n) => {
     const s = P['house' + i]; if (!s || y + 22 < top || y - 72 > bottom) return; T.push({ y: BACK + n * 0.01, real: g => keep(() => {
-      g.drawImage(inLight(s.im, dusk), sx(x + s.x), sy(y + s.y), s.w * u, s.h * u); const c = SMOKE[i]; if (!c || !soft[0]) return;
-      g.save(); for (let j = 0; j < 14; j++) { const q = ((R.wind * 0.16 + j / 14) % 1), r = 1.2 + 6.5 * q; g.globalAlpha = 0.22 * ss(q * 8) * (1 - q) ** 1.3; g.drawImage(inLight(soft[0], dusk), sx(x + c[0] + 7 * q * q + 1.6 * Math.sin(j * 2.4 + R.wind * 0.8) * q) - r * u, sy(y + c[1] - c[2] + 13 * q * q - 7 * q) - r * u, 2 * r * u, 2 * r * u); } g.restore();
+      if (isUp()) house(g, s, P['glow' + i], dusk, i, x, y, sx, sy, u); else g.drawImage(inLight(s.im, dusk), sx(x + s.x), sy(y + s.y), s.w * u, s.h * u); const c = SMOKE[i]; if (!c || !soft[0]) return;
+      g.save(); for (let j = 0; j < 14; j++) { const q = ((R.wind * 0.16 + j / 14) % 1), r = 1.2 + 6.5 * q, [X, Y] = seenAt(x + c[0] + 7 * q * q + 1.6 * Math.sin(j * 2.4 + R.wind * 0.8) * q, y + c[1] + 13 * q * q + 3 * q, c[2] + 10 * q); g.globalAlpha = 0.22 * ss(q * 8) * (1 - q) ** 1.3; g.drawImage(inLight(soft[0], dusk), sx(X) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); } g.restore();
     }, null, []) });
   });
 }
 export function lit(g, R, P, soft, n, top, bottom, sx, sy, u) {
   g.save(); g.globalCompositeOperation = 'lighter'; const [lip, back, high, mid, half] = G.ramps[2];
-  if (lip + 10 > top && lip - back < bottom) for (const [x, y, rx, ry, a] of [[-half, lip - high - 3, 20, 13, 0.3], [half, lip - high - 3, 20, 13, 0.3], [0, lip - high + 1, half + 8, 7, 0.26], [-half, lip - back + 3, 17, 11, 0.2], [half, lip - back + 3, 17, 11, 0.2]]) { g.globalAlpha = a * n; g.drawImage(soft[2], sx(mid + x) - rx * u, sy(y) - ry * u, 2 * rx * u, 2 * ry * u); }
-  G.houses.forEach(([x, y, i], j) => { const s = P['glow' + i]; if (!s || y + 22 < top || y - 40 > bottom) return; g.globalAlpha = clamp(n * (0.95 + 0.05 * Math.sin(R.wind * 7 + j * 2.1) * Math.sin(R.wind * 4.3 + j)), 0, 1); set(g, s, x, y, sx, sy, u); }); g.restore();
+  if (lip + 10 > top && lip - back < bottom) for (const [x, y, rx, ry, a, z] of [[-half, lip - 3, 20, 13, 0.3, high], [half, lip - 3, 20, 13, 0.3, high], [0, lip + 1, half + 8, 7, 0.26, high], [-half, lip - back + 3, 17, 11, 0.2, 0], [half, lip - back + 3, 17, 11, 0.2, 0]]) { const [X, Y] = seenAt(mid + x, y, z); g.globalAlpha = a * n; g.drawImage(soft[2], sx(X) - rx * u, sy(Y) - ry * u, 2 * rx * u, 2 * ry * u); }
+  if (!isUp()) G.houses.forEach(([x, y, i], j) => { const s = P['glow' + i]; if (!s || y + 22 < top || y - 40 > bottom) return; g.globalAlpha = clamp(n * (0.95 + 0.05 * Math.sin(R.wind * 7 + j * 2.1) * Math.sin(R.wind * 4.3 + j)), 0, 1); set(g, s, x, y, sx, sy, u); }); g.restore();
+}
+export function doorsteps(g, R, P, n, top, bottom, sx, sy, u) {
+  if (!isUp() || n <= 0.02) return; g.save(); g.globalCompositeOperation = 'lighter'; G.houses.forEach(([x, y, i], j) => { const s = P['glow' + i]; if (!s || y + 22 < top || y - 40 > bottom) return; g.globalAlpha = clamp(n * (0.95 + 0.05 * Math.sin(R.wind * 7 + j * 2.1) * Math.sin(R.wind * 4.3 + j)), 0, 1); before(g, s, x, y, sx, sy, u); }); g.restore();
 }
