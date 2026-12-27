@@ -364,6 +364,9 @@ html:not(.sl-full) .sl-combo { display: none; }
 .slx-stack { margin-top: 6px; display: inline-flex; flex-direction: column; align-items: flex-end; animation: slx-in .18s ease-out; }
 .slx-line { font-size: 14px; font-weight: 500; opacity: .78; line-height: 1.35; }
 .slx-line:last-of-type { opacity: .95; }
+.slx-stack.big { animation: none; margin-top: 8px; }
+.slx-stack.big .slx-line { font-size: 15px; font-weight: 500; opacity: .95; }
+.slx-stack.big .slx-line:first-child { font-size: 27px; font-weight: 700; line-height: 1.1; opacity: 1; font-variant-numeric: tabular-nums lining-nums; }
 .slx-stack.done { animation: slx-out 1.6s ease-in forwards; }
 .slx-stack.done .slx-line { color: #1f7a45; opacity: 1; }
 html.sl-full .sl-combo.lit, html.sl-full .sl-take.lit { color: #f1f5f8; text-shadow: 0 0 2px #0b1524, 0 0 6px #0b1524, 0 0 12px #0b1524b3; }

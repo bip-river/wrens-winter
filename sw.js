@@ -1,5 +1,5 @@
 
-const VERSION = '0.114.0';
+const VERSION = '0.115.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -56,6 +56,7 @@ const FILES = [
   'assets/sounds/sfx/carveice.mp3',
   'assets/sounds/sfx/carveslush.mp3',
   'assets/sounds/sfx/carvewater.mp3',
+  'assets/sounds/sfx/chainsaw.mp3',
   'assets/sounds/sfx/cheer.mp3',
   'assets/sounds/sfx/chuff.mp3',
   'assets/sounds/sfx/clatter1.mp3',
@@ -87,6 +88,7 @@ const FILES = [
   'assets/sounds/sfx/count-spring-go.mp3',
   'assets/sounds/sfx/cowbell.mp3',
   'assets/sounds/sfx/crowd.mp3',
+  'assets/sounds/sfx/diesel.mp3',
   'assets/sounds/sfx/dogbark1.mp3',
   'assets/sounds/sfx/dogbark2.mp3',
   'assets/sounds/sfx/edge.mp3',
@@ -255,6 +257,7 @@ const FILES = [
   'js/games/slalomchairs.js',
   'js/games/slalomchough.js',
   'js/games/slalomchoughlay.js',
+  'js/games/slalomcinema.js',
   'js/games/slalomclear.js',
   'js/games/slalomcliff.js',
   'js/games/slalomcliffair.js',
@@ -474,6 +477,13 @@ const FILES = [
   'js/games/slalomwrengrain.js',
   'js/games/slalomwrenlive.js',
   'js/games/slalomwrenpost.js',
+  'js/games/slalomyard.js',
+  'js/games/slalomyard3.js',
+  'js/games/slalomyardart.js',
+  'js/games/slalomyardhills.js',
+  'js/games/slalomyardhit.js',
+  'js/games/slalomyardlay.js',
+  'js/games/slalomyardwork.js',
   'js/main.js',
   'manifest.webmanifest',
 ];

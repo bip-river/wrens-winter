@@ -33,6 +33,7 @@ import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbo
 import { drawWoods } from './slalomtopoart.js';
 import { DEPTH, LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
 import { pushShare, slidX, upShare } from './slalomski.js';
+import { develop, sheet, shot } from './slalomcinema.js';
 import { REAL, pitchAt, peopleAt, sunPhase, sunShadow, windOf } from './slalomreal.js';
 import { setBeastLook } from './slalombeast.js';
 import { job, need, pending, nearTo } from './slalomwork.js';
@@ -1044,23 +1045,25 @@ export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.
 export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
-  const cam = cameraOf(S, o), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + (wv && wv.x != null ? (WIDE_ / 2 - wv.x) * u * wv.e : 0);
+  const cam = cameraOf(S, o), film = S.world ? WD.cine(S, o) : null, cine = film ? shot(S, o, view, film, o.at || 0) : null, screen = g; if (cine) { o.cine = cine; if (cine.lens) { g = sheet(cine, dpr); flipWords(g).on = !!S.mirror; } }
+  const own = WD.camera(S, o), wv = S.world && !cine ? WD.worldView(S, o, H0 / u) : null, Z = cine ? cine.z : (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = (cine ? cine.h : H0) / Z, ox = cine ? cine.ox : (w / 2) * (1 / Z - 1) + (wv && wv.x != null ? (WIDE_ / 2 - wv.x) * u * wv.e : 0);
   const up = riseOf(S, S.world ? WD.lookUp(S, o) : o.calm ? 0 : DLOOK.roof * roofUp(S), !!o.live);
-  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at)) / (Z * u) - up, top = wv && wv.top != null ? top0 + (wv.top - top0) * wv.e : top0;
+  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at)) / (Z * u) - up, top = cine ? cine.top : wv && wv.top != null ? top0 + (wv.top - top0) * wv.e : top0;
   const sy = y => (y - top) * u, sx = x => x * u;
   const bottom = top + h / u;
   const SEE = S.world ? WD.seats(S, o, top, bottom) : null, [far0, far1] = SEE ? SEE.reach : [top, bottom];
   const seat = SEE && ((gg, x, y, z = 0) => { const q = SEE.at(x, y, z); gg.translate(sx(q.x), sy(q.y)); gg.scale(q.k, q.k); gg.translate(-sx(x), -sy(y)); });
-  const X0 = -ox, X1 = w / Z - ox, wide = X0 < -0.01 || X1 > w + 0.01;
+  const X0 = -ox, X1 = (cine ? cine.w : w) / Z - ox, wide = X0 < -0.01 || X1 > w + 0.01;
   const vw = Z === 1 && !wide ? view : { ...view, h, h0: H0, x0: X0, x1: X1 };
   g.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * Z * ox, 0);
+  const upTo = (gg, x, y, H) => { const [X, Y] = cine.lift(x, y, H.over); gg.translate(sx(X), sy(Y)); if (H.tip) gg.rotate(H.tip); const k = cine.big(H.over); gg.scale(k, k); };
   const across = f => { if (!wide) return f(w); g.save(); g.translate(X0, 0); f(X1 - X0); g.restore(); };
   if (wide) {
     const snow = g.createLinearGradient(0, 0, w, h);
     snow.addColorStop(0, '#fbfaf5'); snow.addColorStop(1, '#e6ecf1');
     g.fillStyle = snow; g.fillRect(X0, 0, X1 - X0, h);
   }
-  const tilt = DEPTH.lean && !o.calm ? (X, Y) => lean(g, X, Y, w, h) : null;
+  const tilt = cine ? (X, Y) => cine.tilt(g, X, Y) : DEPTH.lean && !o.calm ? (X, Y) => lean(g, X, Y, w, h) : null;
   P.setDpr(dpr);
   { const W = windOf(S, S.time || 0); P.BLOW.x = W ? W.x : null; }
   P.lifeStep(S, S.obs.filter(t => Math.abs(t.y - S.y) < 4), under(S));
@@ -1164,12 +1167,13 @@ export function drawScene(g, view, S, o) {
   if (herd) { drawHerdTracks(g, u, S, sx, sy, top, bottom); drawHerdShadows(g, u, S, sx, sy, dpr, darkOf(S, o)); }
 
   const surfAt = (x, y) => { if (S.powders && powderAt(S, y)) return 'powder'; for (const p of S.patches || []) if (p.kind === 'ice' && inP(p, x, y)) return 'ice'; return onSlush(S, y) ? 'deep' : null; };
-  const lies = (x, y) => pipeDip(S, x, y) - roofLift(S, x, y) - WD.lifted(S, x, y), shaped = !!SEE || WD.lifts(S) || (S.pipes && S.pipes.length) || (S.roofs && S.roofs.length);
-  const lay = p => { if (SEE) { const q = SEE.at(p.x, p.y); return { ...p, x: q.x, y: q.y, k: q.k, ...(SEE.lost && SEE.lost(p) ? { gap: true } : null) }; }
+  const lies = (x, y) => pipeDip(S, x, y) - roofLift(S, x, y) - WD.lifted(S, x, y) - WD.rests(S, x, y), shaped = !!SEE || WD.lifts(S) || (S.pipes && S.pipes.length) || (S.roofs && S.roofs.length);
+  const lay = cine ? p => { const z = WD.lifted(S, p.x, p.y), b = WD.rests(S, p.x, p.y); if (!z && !b) return p; const [x, y] = z ? cine.lift(p.x, p.y - b, z) : [p.x, p.y - b]; return { ...p, x, y, low: y - p.y }; } : p => { if (SEE) { const q = SEE.at(p.x, p.y); return { ...p, x: q.x, y: q.y, k: q.k, ...(SEE.lost && SEE.lost(p) ? { gap: true } : null) }; }
     const d = lies(p.x, p.y); return d ? { ...p, y: p.y + d, low: d } : p; };
   if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies);
-  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)), trail: (o.trail || []).map(lay) } : o;
-  const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, y: o.y } : low;
+  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (o.trail || []).map(lay) } : o;
+  const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, x: o.x, y: o.y } : low;
+  const base = S.world ? WD.base(S) : 0;
   N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, setoffOn() && (S.mode !== 'open' || opensOn()) ? 0 : null);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) { drawTrench(g, u, S, o.trail, o, sx, sy, top); drawPlumes(g, u, S, sx, sy); }
   for (const q of S.pipes && S.pipes.length && !S.pipes[0].own ? S.gates : []) if (q.pipe && q.y > top - 20 && q.y < bottom + 20) {
@@ -1198,7 +1202,7 @@ export function drawScene(g, view, S, o) {
       }
       const end = Math.min(q.y1, o.y), k = q.y1 > q.y0 ? (end - q.y0) / (q.y1 - q.y0) : 0;
       if (k <= 0) continue;
-      const across = y => { const p = (y - q.y0) / (q.y1 - q.y0); return WD.within(S, q.f && q.f.slant ? slidX(q.f, p) : q.x0 + (q.x1 - q.x0) * p, y); };
+      const across = y => { const p = (y - q.y0) / (q.y1 - q.y0); return WD.within(S, q.f && q.f.slant ? slidX(S, q.f, p) : q.x0 + (q.x1 - q.x0) * p, y); };
       const way = [[q.x0, q.y0]]; if (SEE || WD.walled(S) || (q.f && q.f.slant)) for (let y = q.y0 + 2; y < end; y += 2) way.push([across(y), y]); way.push([across(end), end]);
       const draw = off => { g.beginPath(); way.forEach(([x, y], i) => { const p = SEE ? SEE.at(x + off, y) : { x: x + off, y }; g[i ? 'lineTo' : 'moveTo'](sx(p.x), sy(p.y)); }); g.stroke(); };
       g.strokeStyle = `rgba(${blue},.28)`; g.lineWidth = 3.6 * u;
@@ -1213,7 +1217,7 @@ export function drawScene(g, view, S, o) {
   if (o.line && o.line.length > 1) inPaint(() => {
     g.save();
     const share = o.lineIn ?? 1, all = shaped ? o.line.map(lay) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
-    if (o.gapAt && o.gapAt.r > 1) { g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(o.gapAt.x, o.gapAt.y, o.gapAt.r, 0, 7); g.clip('evenodd'); }
+    if (o.gapAt && o.gapAt.r > 1) { const [gx, gy] = cine ? cine.under(o.gapAt.x, o.gapAt.y) : [o.gapAt.x, o.gapAt.y]; g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(gx, gy, o.gapAt.r / (cine ? Z : 1), 0, 7); g.clip('evenodd'); }
     const clear = setoffOn() && S.time < 3 ? o.y + 6 : -Infinity;
     const pts = (till == null ? all : all.filter(p => p.t <= till)).filter(p => p.y >= clear).map(p => ({ x: sx(p.x), y: sy(p.y) }));
     if (o.line[1].t != null) {
@@ -1304,11 +1308,11 @@ export function drawScene(g, view, S, o) {
   for (const q of S.gates) if (q.alt && !q.alt.plain && q.y > top - 30 && q.y < bottom + 30) for (const sg of forkSigns(q)) things.push({ y: sg.y, sign: sg });
   if (S.collect) {
     const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
-    for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null)) things.push(v);
+    for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null, S.world ? (x, y) => WD.rests(S, x, y) : null)) things.push(v);
     if (!o.calm) {
       const on = S.world ? WD.over(S) : 0, H = S.world ? heldUp(S, o.x) : null, M = motionOf(S), body = bodyOn() && !lofty, hop = body && S.air > 0 && M.tie && M.aloft ? { x: M.aloft.x - M.tie.x, y: M.aloft.y - M.tie.y } : null;
-      const far = (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * wv.e : far);
-      const withHer = gg => { if (seat) seat(gg, o.x, o.y); if (H) { gg.translate(sx(o.x), sy(o.y)); raise(gg, uk, H); WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
+      const far = cine ? cine.her : (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * wv.e : far);
+      const withHer = gg => { if (seat) seat(gg, o.x, o.y); if (H) { if (cine) upTo(gg, o.x, o.y - base, H); else { gg.translate(sx(o.x), sy(o.y - base)); raise(gg, uk, H); } WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
       const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
       if (!under) {
         things.push({ y: o.y + on - 0.02, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
@@ -1318,10 +1322,10 @@ export function drawScene(g, view, S, o) {
   }
   if (herd) for (const v of herdThings(S, u, dpr, sx, sy, top, bottom)) things.push({ y: v.y, real: v.draw });
   if (S.roofs && S.roofs.length) for (const v of roofThings(S, u, sx, sy, top, bottom, dpr, !!o.calm, (S.started ? S.time : o.idle || 0) + (o.stop ? o.stop.t : 0))) things.push({ y: v.y, real: v.draw });
-  o.size = (o.far || 1) / Z;
+  o.size = cine ? cine.her : (o.far || 1) / Z;
   if (S.world) { for (const v of WD.things(S, o, u, sx, sy, far0, far1, w, h)) things.push(v); things.push({ y: o.y + WD.under(S), real: gg => WD.air(gg, S, o, u, sx, sy, far0, far1, true) }); }
   things.push({ y: o.y + (S.flight && (S.flight.pipe || S.flight.roof) && S.air > 0 ? 24 : 0) + (S.world ? WD.over(S) : 0), me: true });
-  if (low !== o && !o.calm && !WD.ownPowder(S)) things.push({ y: o.y - 0.015, real: gg => drawDust(gg, u, S, low, sx, sy) });
+  if (low !== o && !o.calm && !WD.ownPowder(S) && !(S.world && WD.wet(S))) things.push({ y: o.y - 0.015, real: gg => drawDust(gg, u, S, low, sx, sy) });
   if (S.puffs) things.push({ y: o.y - 0.01, real: gg => drawPuffs(gg, u, S, sx, sy) });
   for (const t of S.powders && S.powders.length && !WD.ownPowder(S) ? S.obs : []) if (t.burst != null && S.time - t.burst < 1.7 && t.y > top - 6) things.push({ y: Math.max(t.y, o.y) + 0.02, real: gg => { gg.translate(sx(t.x), sy(t.y)); drawGhostFall(gg, u, t, S.time - t.burst); } });
   if (S.plume && S.plume.length && !(S.down > 0) && !WD.ownPowder(S)) things.push({ y: o.y + 0.01, real: gg => drawPlumes(gg, u, S, sx, sy, true) });
@@ -1443,10 +1447,10 @@ export function drawScene(g, view, S, o) {
         }
       }
     } else if (it.me) {
-      const mx = o.x + (o.stop ? o.stop.dx : 0), my = (S.world ? o.y : low.y) + (o.stop ? o.stop.dy : 0);
+      const mx = o.x + (o.stop ? o.stop.dx : 0), my = (S.world ? o.y - base : low.y) + (o.stop ? o.stop.dy : 0);
       if (seat) seat(g, mx, my);
-      g.translate(sx(mx), sy(my));
-      { const q = (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
+      if (cine) upTo(g, mx, my, heldUp(S, mx)); else g.translate(sx(mx), sy(my));
+      { const q = cine ? cine.her : (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
       else if (o.rush > 0 && S.down === 0 && S.air <= 0 && !WD.ownWind(S)) windStreaks(g, u, S, o.rush);
       else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
@@ -1463,7 +1467,7 @@ export function drawScene(g, view, S, o) {
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
       g.save(); if (sunk && !sunk.hide) { sunk.clip(g); g.scale(sunk.k, sunk.k); }
       const up = pipeUp(S), piped = S.flight && S.flight.pipe; if (up || piped) { const q = 1 + 0.1 * (piped ? 1 : up); g.scale(q, q); }
-      raise(g, u, H);
+      if (!cine) raise(g, u, H);
       const land = S.landAt != null ? S.time - S.landAt : 9;
       if (land < 0.3 && !bodyOn()) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
@@ -1472,7 +1476,7 @@ export function drawScene(g, view, S, o) {
         torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
         water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
-        below: over && !WD.stands(S) ? (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0, grown: H.q,
+        below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
         fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, poling: f ? pushShare(f, e) : null, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
@@ -1581,9 +1585,10 @@ export function drawScene(g, view, S, o) {
     if (A.k > 0.01 && A.kind) across(W => BR.drawAurora(g, W, h, Math.min(1, (S.dark - 0.5) * 2) * (o.calm ? 0.6 : 1), o.calm ? 0 : S.time, A));
   }
 
+  if (cine && cine.lens) { develop(screen, cine, view); g = screen; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const SX = Z === 1 && !ox ? sx : x => Z * (sx(x) + ox), SY = Z === 1 ? sy : y => Z * sy(y);
-  if (DEPTH.haze) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
+  const SX = cine ? (x, y = o.y) => cine.point(x, y)[0] : Z === 1 && !ox ? sx : x => Z * (sx(x) + ox), SY = cine ? y => cine.point(50, y)[1] : Z === 1 ? sy : y => Z * sy(y);
+  if (DEPTH.haze && !(cine && cine.lens)) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
   if (LIFE.snow.weather !== 'off') drawSnow(g, view, S, top, lit, !!o.calm);
   if (DEPTH.near && !o.calm && S.started) {
     const snowing = LIFE.snow.weather !== 'off' && FALLING.on ? snowAmount(S, S.time || 0) : 0;
@@ -1625,7 +1630,7 @@ export function drawScene(g, view, S, o) {
   for (const l of S.landings || []) {
     const a = S.time - l.at - 0.16;
     if (a < 0 || a > 1.5) continue;
-    const x = SX(l.x), y = SY(l.y);
+    const x = SX(l.x, l.y), y = SY(l.y);
     if (l.how === 'in' && a < 0.5) {
       g.save(); g.globalAlpha = 1 - a / 0.5; g.strokeStyle = '#d9a63a'; g.lineWidth = Math.max(2, 0.7 * u);
       g.beginPath(); g.ellipse(x, y, (3 + a * 22) * u, (2 + a * 13) * u, 0, 0, 7); g.stroke(); g.restore();
@@ -1652,7 +1657,7 @@ export function drawScene(g, view, S, o) {
     g.font = `700 ${Math.max(14, 3.6 * u)}px "Libre Caslon Text", Georgia, serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(text).width, ph = Math.max(24, 6.4 * u), pop = a < 0.18 ? 1 + 0.25 * (1 - a / 0.18) : 1;
-    const half = (tw + ph) / 2, x = Math.max(half + 6, Math.min(w - half - 6, SX(q.kind === 'single' ? q.pole : q.x))), cy = SY(S.y) - (9 + a * 4) * u;
+    const half = (tw + ph) / 2, x = Math.max(half + 6, Math.min(w - half - 6, SX(q.kind === 'single' ? q.pole : q.x, q.y))), cy = SY(S.y) - (9 + a * 4) * u;
     g.translate(x, cy); g.scale(pop, pop);
     g.shadowColor = 'rgba(22,38,58,.35)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
     g.fillStyle = '#c8322a';
@@ -1678,7 +1683,7 @@ export function drawScene(g, view, S, o) {
     for (let i = o.bare ? 0 : 1; i < 2; i++) g.fillText(text, w / 2, y + 0.5);
     g.restore();
   }
-  return { top, z: Z, ox };
+  return cine ? { top, z: Z, ox, point: (x, y) => cine.point(x, y - WD.rests(S, x, y)), bottom } : { top, z: Z, ox };
 }
 
 export { BEND_LOOK };

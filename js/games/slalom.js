@@ -1312,7 +1312,8 @@ export default class Slalom {
     c.classList.toggle('by', on && (S.mirror ? 100 - S.x : S.x) > (c.classList.contains('by') ? 64 : 68));
     for (const n of [c, this.take]) if (n) n.classList.toggle('lit', on && worldInky(S));
     let st = on ? chainOf(S) : null; const row = on ? worldRow(S) : 0;
-    if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), typeof row === 'string' ? row : `${row} in a row`] };
+    if (row && typeof row === 'object') st = { kind: 'big', lines: [row.text, ...(row.sub ? [row.sub] : [])] };
+    else if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), typeof row === 'string' ? row : `${row} in a row`] };
     const sea = on && FLOW.season === 'play' ? farText(skiedLive(S)) : null;
     const key = on ? JSON.stringify([st, sea]) : '';
     if (key === this.comboKey) return;
@@ -1918,13 +1919,14 @@ export default class Slalom {
       line: !S.ended && !this.startScr && !this.teach && passed(S) < this.lineTo && !(S.world && S.world.led && !S.helped && this.linePick(S) !== 'always') ? (this.hintPath ? this.lineFrom(S) : line(S, Math.max(1, this.lineTo - passed(S)))) : null,
     });
     const top = cam ? cam.top : y - (this.h * (SKIER_AT - at)) / this.unit, z = cam ? cam.z : 1, ox = cam ? cam.ox : 0;
-    this.viewBottom = top + this.h / (z * this.unit);
+    this.viewBottom = cam && cam.bottom ? cam.bottom : top + this.h / (z * this.unit);
     this.shownZ = z;
-    this.drawMark(S, top, z, ox);
+    const spot = cam && cam.point ? cam.point : (px, py) => [z * (px * this.unit + ox), z * (py - top) * this.unit];
+    this.drawMark(S, spot);
     if (this.hud) {
       const cr = this.canvas.getBoundingClientRect(), hr = this.hud.root.getBoundingClientRect(), mir = !!S.mirror, u = this.unit, w = this.w, h = this.h;
       this.hud.place((px, py) => {
-        const sy = z * (py - top) * u, sx = z * (px * u + ox);
+        const [sx, sy] = spot(px, py);
         return { x: cr.left - hr.left + (mir ? w - sx : sx), y: cr.top - hr.top + Math.min(sy, h - 70), w: hr.width, below: sy > h - 70 };
       });
     }
@@ -1992,13 +1994,13 @@ export default class Slalom {
       night: C.night, run: S.mode === 'course' ? runOf(S.course) : null, under: C.under };
   }
 
-  drawMark(S, top, z = 1, ox = 0) {
+  drawMark(S, spot) {
     const m = this.mark;
     if (!m || S.ended) return;
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     if (now > m.until + 0.4) { this.mark = null; return; }
     const k = Math.min(1, (now - m.from) / 0.25) * Math.min(1, (m.until + 0.4 - now) / 0.4);
-    const g = this.g, u = this.unit, X = z * (m.x * u + ox), cx = S.mirror ? this.w - X : X, cy = z * (m.y - top) * u;
+    const g = this.g, u = this.unit, [X, cy] = spot(m.x, m.y), cx = S.mirror ? this.w - X : X;
     const r = Math.max(30, 7.5 * u) * (1 + 0.06 * Math.sin((now - m.from) * 5));
     g.save();
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

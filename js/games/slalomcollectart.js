@@ -166,7 +166,7 @@ function came(C, S, it) {
   return 1 - (1 - k) ** 3;
 }
 
-export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null) {
+export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, rests = null) {
   sunThere = sun;
   const C = S.collect;
   if (!C) return [];
@@ -186,7 +186,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null) {
   for (const q of C.loose) {
     if (q.got || q.under) continue;
     const e = t - q.at, k = Math.min(1, e / 0.75), m = 1 - (1 - k) * (1 - k);
-    const x = q.fx + (q.x - q.fx) * m, y = q.fy + (q.y - q.fy) * m, hop = Math.sin(Math.PI * k) * 5.5;
+    const x = q.fx + (q.x - q.fx) * m, y = q.fy + (q.y - q.fy) * m, hop = Math.sin(Math.PI * k) * 5.5 + (rests ? rests(x, y) : 0);
     if (y < top - 6 || y > bottom + 6) continue;
     const down = q.sinks ? Math.min(1, Math.max(0, e - 0.3) / 0.6) : 0; if (down >= 1) continue;
     const blink = q.until - t < 2 ? (Math.sin(t * 18) > 0 ? 1 : 0.25) : 1;

@@ -38,7 +38,8 @@ export function laneX(S, y) {
   for (const r of S.ridges || []) if (y >= r.y0 && y <= r.y1) return ridgeAt(r, y).x;
   return clearX(S, y);
 }
-export function steer(S, tx) { S.hold = false; S.lead = 0; S.tx = clamp(tx, EDGE, WIDE - EDGE); S.raw = tx; }
+export const across = (S, x) => (S.sides ? clamp(x, S.sides[0], S.sides[1]) : clamp(x, EDGE, WIDE - EDGE));
+export function steer(S, tx) { S.hold = false; S.lead = 0; S.tx = across(S, tx); S.raw = tx; }
 
 export function under(S) {
   if (S.air > 0) return null;
@@ -74,7 +75,7 @@ export function goDown(S, what, from, rise, st = null) {
   const t = dist > 0 && v > 0 ? (2 * dist) / v : 0;
   S.fall = { at: S.time, x: S.x, y: S.y, v, vx: S.vx, what, dist, dx, t, hard: v > 26, own: rise == null && dist > 0 && [dx, dist] };
   if (st) Object.assign(S.fall, { how: st.how, spin: st.spin || 0, gear: st.gear || [], hit: st.hit || null, up: TUNE.down * (st.up || 1), animal: st.animal || null, o: from && OBSTACLE_KINDS.has(from.kind) ? from : null });
-  if (dist > 0) (S.grooves = S.grooves || []).push({ x0: S.x, y0: S.y, x1: clamp(S.x + dx * dist, EDGE, WIDE - EDGE), y1: S.y + dist, how: st ? st.how : null, f: S.fall });
+  if (dist > 0) (S.grooves = S.grooves || []).push({ x0: S.x, y0: S.y, x1: across(S, S.x + dx * dist), y1: S.y + dist, how: st ? st.how : null, f: S.fall });
   S.down = (S.fall.up || TUNE.down) + t; S.vx = 0; S.speed = 0;
   S.rise = rise;
 }
@@ -108,10 +109,10 @@ function struck(S, v, ev) {
 const SLANT = 0.75;
 function slantOf(S, f) {
   if (!f.own || S.rise != null || f.own[0] !== f.dx || f.own[1] !== f.dist) return 0;
-  const y = f.y + f.dist, x = clamp(f.x + f.dx * f.dist, EDGE, WIDE - EDGE), to = clamp(laneX(S, y) - x, -SLANT * f.dist, SLANT * f.dist);
+  const y = f.y + f.dist, x = across(S, f.x + f.dx * f.dist), to = clamp(laneX(S, y) - x, -SLANT * f.dist, SLANT * f.dist);
   return to * ([1, 0.75, 0.5, 0.25].find(k => !(S.obs || []).some(o => Math.abs(o.y - y) < 9 && Math.hypot(o.x - x - to * k, o.y - y) < (o.r || 2) + 3)) || 0);
 }
-export const slidX = (f, p) => clamp(f.x + f.dx * f.dist * p + (f.slant || 0) * p * p, EDGE, WIDE - EDGE);
+export const slidX = (S, f, p) => across(S, f.x + f.dx * f.dist * p + (f.slant || 0) * p * p);
 
 const CROSS = 34;
 const PUSH = 0.66;
@@ -125,7 +126,7 @@ export function rising(S, dt, ev = []) {
     const k = e / f.t, p = k * (2 - k);
     if (f.slant == null) f.slant = slantOf(S, f);
     S.y = f.y + f.dist * p;
-    S.x = slidX(f, p);
+    S.x = slidX(S, f, p);
     return ev;
   }
   if (S.rise == null && f) S.rise = S.herds && S.herds.length && herdPath(S, S.y) != null ? laneX(S, S.y) : clearX(S);
@@ -192,7 +193,7 @@ function stepOn(S, dt) {
   if (S.pipes && S.pipes.length) pipeRound(S);
   if (flying) {
     const piped = !!(S.flight && S.flight.pipe);
-    if (!piped) S.tx = clamp(S.tx + S.vx * dt, EDGE, WIDE - EDGE);
+    if (!piped) S.tx = across(S, S.tx + S.vx * dt);
     S.air = Math.max(0, S.air - dt);
     if (piped) { if (S.air) pipeFly(S); else pipeLand(S, S.flight.pipe); }
     if (S.air) trickStep(S);
@@ -221,9 +222,9 @@ function stepOn(S, dt) {
   } else if (S.rail) {
     railStep(S, dt, g.speed, ev);
   } else {
-    if (S.hold && S.time < S.hold) S.tx = clamp(laneX(S, S.y + 3), EDGE, WIDE - EDGE);
+    if (S.hold && S.time < S.hold) S.tx = across(S, laneX(S, S.y + 3));
     else S.hold = false;
-    if (S.lead) { if (S.time < S.lead && !(S.down > 0)) S.tx = clamp(follow(S), EDGE, WIDE - EDGE); else S.lead = 0; }
+    if (S.lead) { if (S.time < S.lead && !(S.down > 0)) S.tx = across(S, follow(S)); else S.lead = 0; }
     const on = under(S);
     const want = clamp((S.tx - S.x) * TUNE.follow, -TUNE.maxv, TUNE.maxv);
     const d = on === 'moguls' ? dip(S) : 1;
@@ -238,7 +239,7 @@ function stepOn(S, dt) {
     if (!inPipe) S.vx += clamp(want - S.vx, -carve * (glide ? SKIM.grip : 1), carve * (glide ? SKIM.grip : 1));
     if (on !== 'ice' && on !== 'powder' && !glide && !inPipe) skidStep(S, Math.abs(want - vx0), carve / dt, dt, ev);
     else if (S.pivot) S.pivot = 0;
-    if (glide) { const m = S.vx * (1 - SKIM.grip) * dt; S.tx = clamp(S.tx + m, EDGE, WIDE - EDGE); S.carry = (S.carry || 0) + m; }
+    if (glide) { const m = S.vx * (1 - SKIM.grip) * dt; S.tx = across(S, S.tx + m); S.carry = (S.carry || 0) + m; }
     if (on === 'ice' && driftOf(S)) S.slip = (S.slip || 0) - (S.vx - vx0) * driftOf(S);
     S.need = on === 'ice' ? Math.abs(want - S.vx) : 0;
     if (on === 'ice' && ICE.skid && S.need > ICE.skid && !(S.skidAt > S.time - 0.45) && Math.abs(S.vx) > 6) {
@@ -363,7 +364,7 @@ function stepOn(S, dt) {
   S.wind = S.down > 0 ? 0 : gustAt(S);
   if (S.wind) S.x += S.wind * dt;
   if (!S.rail && !(S.flight && S.flight.pipe)) S.x += (S.vx + (S.slip || 0)) * (S.pipes && S.pipes.length ? pipeLean(S) : 1) * dt;
-  if (S.x < EDGE || S.x > WIDE - EDGE) { S.x = clamp(S.x, EDGE, WIDE - EDGE); S.vx = 0; S.slip = 0; }
+  { const x = across(S, S.x); if (x !== S.x) { S.x = x; S.vx = 0; S.slip = 0; } }
   if (!S.rail) S.y += S.speed * dt;
   if (S.rails && !flying && S.down === 0 && !S.rail) railCatch(S, y0, ev);
   if (S.roofs && S.roofs.length && S.down === 0) roofStep(S, y0, dt, g.speed, ev);
@@ -635,7 +636,7 @@ export function humanRun(S0, y1) {
 
 export function follow(S) {
   const wp = S.world ? worldPath(S) : null;
-  if (wp != null) return clamp(wp, EDGE, WIDE - EDGE);
+  if (wp != null) return across(S, wp);
   const g = S.gates[S.next];
   if (!g) return S.x;
   const p0 = S.gates[S.next - 1] || { x: WIDE / 2, y: 0 };
@@ -706,7 +707,7 @@ export function follow(S) {
   if (rl) on += (rl.x0 - on) * clamp((34 - (rl.y0 - S.y)) / 14, 0, 1);
   if (S.rail) return S.x;
   const pa = S.pipes ? pipeAim(S, ahead) : null;
-  if (pa != null) return clamp(pa, EDGE, WIDE - EDGE);
+  if (pa != null) return across(S, pa);
   let aim = on + (on - S.x) * (sl ? SLUSH_AIM.lean : zig ? SETTER.lean : 0.6);
   if (sl && SLUSH_AIM.tau > 0) {
     const F = S.fs && S.time - S.fs.t < 0.1 ? S.fs : { x: S.fa != null && S.time - S.faT < 0.1 ? S.fa : aim, t: S.time };

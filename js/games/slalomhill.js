@@ -147,7 +147,7 @@ export const SIGS = {
   deep: { name: 'Powder Bowl', how: 'Big, even turns grow the plume of snow behind you. It carries you faster, shakes buried larches gold, and flies you off the lip.' },
   lake: { name: 'Glass Lake', how: 'A silk kite pulls you over the ice. Sweep your thumb wide, and it drags you after it. Slide down and it flies low and fast, up and it floats. Tap at the top of a ramp, and it lifts you over what lies beyond.' },
   tight: { name: 'Twin Pines', how: FEATURES.tight.how },
-  jump: { name: 'Log Hop', how: FEATURES.jump.how },
+  yard: { name: 'The Log Yard', how: 'Ski in the icy ruts: they hold your skis and carry you faster. Knock the red wedge out from under the flags and a log comes loose. In the flume, steer for the blue ice on the outside of each bend. Every log slides under the ramp at the end and lifts it. Tap at its red edge to leap over the mill: the more logs, the farther you fly.' },
   dawn: { name: 'First Light', how: 'Elk are feeding in the last of the dark. Run in among them and turn when they turn, until the sun comes up and they turn with you. Tap to leap the creek together. Bring all twelve of them home.' },
   field: { name: 'The Pillows', how: 'Deep snow lies in great round pillows on a field of boulders. Come down on one, tap as it springs, and it throws you to the next. The last one bursts.' },
   giants: { name: 'The Giants', how: 'Trees as wide as houses. Swing round them and ski through them. Tap to jump up on a fallen one, ride its back and leap off its roots. Then dodge the snow they let go.' },
@@ -170,7 +170,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 5, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 3, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 4, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 5, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 3, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -185,7 +185,7 @@ const SPECS = {
   8: { t: 0.45, gates: 23, feat: ['deep'], sig: 'deep' },
   9: { t: 0.5, gates: 22, feat: [], sig: 'lake' },
   10: { t: 0.65, gates: 22, feat: ['tight'], sig: 'tight' },
-  11: { t: 0.55, gates: 22, feat: ['jump'], sig: 'jump' },
+  11: { t: 0.55, gates: 19, feat: ['jump'], sig: 'yard' },
   12: { t: 0.9, gates: 16, feat: ['deep'], sig: 'dawn' },
   13: { ...BLACK, t: 1, gates: 22, feat: [], sig: 'field' },
   14: { ...BLACK, t: 1.04, gates: 19, feat: ['single'], sig: 'giants' },

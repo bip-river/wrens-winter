@@ -108,6 +108,8 @@ SETTLED[12] = FIRST_LIGHT;
 
 export const LIFT_LINE = { world: 'lift', fast: -5, level: 'green' };
 SETTLED[4] = LIFT_LINE;
+export const LOG_YARD = { world: 'yard', level: 'blue', over: [0, 9, 5, 2.4, 1] };
+SETTLED[11] = LOG_YARD;
 
 export const GIANT = { world: 'race', level: 'green', over: [0, 10, 6, 3, 0.2] };
 SETTLED[5] = GIANT;

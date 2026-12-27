@@ -65,7 +65,7 @@ export function measureStep(S, ev) {
       const sp = touched ? null : spareOf(S, e.gate);
       if (sp != null) {
         if (m.close == null || sp < m.close) m.close = sp;
-        if (sp <= TIGHT.m) { m.tight++; if (MEASURE.chain) link('tight'); }
+        if (sp <= TIGHT.m) { m.tight++; if (MEASURE.chain && !(S.world && S.world.carries)) link('tight'); }
       }
     }
     if (e.bank) m.banks++;

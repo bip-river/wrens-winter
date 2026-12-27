@@ -40,7 +40,7 @@ const ACTS = {
   deep: (i, n, t, L) => { const k = O((t - i * 0.08) / 0.8); return { dy: (1 - k) * L * 0.7, a: E(k * 2), clip: k, puff: t - i * 0.08 }; },
   lake: (i, n, t, L, hx, W) => { const k = t - i * 0.05; return { dx: -(1 - B(k / 1.2)) * W * 0.9, r: -0.12 * (1 - O(k / 1.2)), a: E(k / 0.3), reflect: 1 }; },
   tight: (i, n, t, L, hx, W, w2) => ({ dx: (w2 ? 1 : -1) * (1 - O(t / 1.2)) * W * 0.5, a: E(t / 0.4) }),
-  jump: (i, n, t, L) => { const k = (t - i * 0.11) / 0.55; return { dx: -(1 - O(k)) * L * 1.2, dy: -Math.sin(Math.PI * clamp(k, 0, 1)) * L * 0.9, a: E(k * 4) }; },
+  yard: (i, n, t, L, hx, W) => { const k = O((t - (n - 1 - i) * 0.05) / 1.1); return { dx: -(1 - k) * W * 0.7, r: -(1 - k) * 6.28, a: E(k * 3) }; },
   dawn: (i, n, t, L, hx, W) => { const k = (t * 1.0 - 0.15) - (hx + W / 2) / W * 0.9; return { a: E(k / 0.35), warm: clamp(1 - (k - 0.3) / 0.8, 0, 1) }; },
   gully: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.2), u = hx / (W / 2); return { dy: (1 - k) * u * u * L * 1.4, r: (1 - k) * u * 0.5, dx: -(1 - k) * W * 0.4, a: E(k * 2) }; },
   giants: (i, n, t, L) => { const k = (t - ((i * 7) % n) * 0.09) / 0.42, q = clamp(k, 0, 1), s = k > 1 ? 0.22 * decay((k - 1) * 0.42, 0.14) : 0; return { dy: -(1 - q * q) * L * 3.2, sx: 1 + s, sy: 1 - s, a: E(k * 3) }; },

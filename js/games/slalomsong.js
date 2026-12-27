@@ -8,6 +8,7 @@ import { LAY as LAKE_LAY } from './slalomlakelay.js';
 import { LAY as MELT_LAY } from './slalommeltlay.js';
 import { LAY as BURN_LAY } from './slalomburnlay.js';
 import { LAY as DUNES_LAY } from './slalomduneslay.js';
+import { LAY as YARD_LAY } from './slalomyardlay.js';
 import { LAY as MOONLESS_LAY } from './slalommoonlesslay.js';
 import { LAY as ORCHARD_LAY } from './slalomorchardlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
@@ -178,6 +179,7 @@ const MOMENTS = {
   cliff: S => !!S.world.leap || (S.world.far > 0 && S.y < S.gates.at(-3).y),
   avalanche: S => { const W = S.world; return !!W.on || !!W.leap || (W.off != null && S.time - W.off < 6 && !W.in && W.lost == null && !(S.down > 0)); },
   moonless: S => { const W = S.world; return !!W.gone && S.time > W.gone + 2 && W.n * 2 > W.at && S.y < MOONLESS_LAY.gates.sky[5][2]; },
+  yard: S => S.world.leapt > 0 && S.y < YARD_LAY.home[1].y,
   orchard: S => S.world.with > 11 && S.y > ORCHARD_LAY.flags.at(-1)[1] && S.y < ORCHARD_LAY.pipe.y1 + 40,
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
   longway: S => { const W = S.world, i = W.lit.length - 1; return (W.lit[i] && S.y > LONGWAY_LAY.fires[i][1] - 20) || (!!W.leap && !W.leap.down); },
