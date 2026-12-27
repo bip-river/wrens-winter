@@ -347,6 +347,7 @@ function stepOn(S, dt) {
   if (cg && cg.kind === 'closed' && cg.top == null && S.y >= cg.y - cg.h / 2) { cg.top = Math.sign(S.x - cg.x) || 1; cg.topNear = !flying && Math.abs(S.x - cg.x) < TUNE.pole; }
   while (S.next < S.gates.length && (S.gates[S.next].kind === 'closed' ? S.gates[S.next].y + S.gates[S.next].h / 2 : S.gates[S.next].y) <= S.y) {
     const gate = S.gates[S.next++], over = !!S.world && worldRiding(S), says = S.world ? worldJudge(S, gate) : null;
+    if (says === 'none') { gate.state = 1; gate.at = -9; continue; }
     const made = over || (says != null ? says : gate.kind === 'closed' ? gate.top != null && (Math.sign(S.x - gate.x) || 1) !== gate.top
       : gate.kind === 'single' ? (S.x - gate.pole) * gate.pass >= 1
       : Math.abs(S.x - gate.x) <= gate.w / 2 || (!!gate.alt && Math.abs(S.x - gate.alt.x) <= gate.alt.w / 2) || (!!gate.alt2 && Math.abs(S.x - gate.alt2.x) <= gate.alt2.w / 2));

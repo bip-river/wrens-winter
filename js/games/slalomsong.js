@@ -171,6 +171,7 @@ const MOMENTS = {
   lake: S => S.world.leap > 2 && S.y < LAKE_LAY.four[0][2],
   burn: S => S.world.flew > 0 && S.y < BURN_LAY.gates.at(-2)[2],
   cliff: S => !!S.world.leap || (S.world.far > 0 && S.y < S.gates.at(-3).y),
+  avalanche: S => { const W = S.world; return !!W.on || !!W.leap || (W.off != null && S.time - W.off < 6 && !W.in && W.lost == null && !(S.down > 0)); },
   moonless: S => { const W = S.world; return !!W.gone && S.time > W.gone + 2 && W.n * 2 > W.at && S.y < MOONLESS_LAY.gates.sky[5][2]; },
   orchard: S => S.world.with > 11 && S.y > ORCHARD_LAY.flags.at(-1)[1] && S.y < ORCHARD_LAY.pipe.y1 + 40,
   sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },

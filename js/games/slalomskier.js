@@ -70,6 +70,7 @@ function lifeStep(S, st, dt) {
       const gx = last.kind === 'single' ? last.pole : last.x;
       st.glance = { at: S.time, side: Math.sign(gx - S.x) || 1, k: 1 };
     }
+    if (S.back && S.back !== st.behind) { st.behind = S.back; if (S.time - S.back.at < 0.5) st.glance = { at: S.back.at, side: S.back.side, k: 1 }; }
     if (!st.glance || S.time - st.glance.at > 1.2) {
       for (const o of S.obs || []) {
         if (o.hit || o.bend || Math.abs(o.y - S.y) > 0.9 || (o.kind !== 'tree' && o.kind !== 'rock' && o.kind !== 'birch')) continue;

@@ -8,13 +8,15 @@ export const tapClock = (S, q = S.world.tap) => (q.at != null ? S.time - q.at : 
 const open = (S, q) => { if (q.t != null || !S.started || S.ended || S.down > 0) return false; const t = tapClock(S, q); return t >= -q.early && t <= q.late; };
 
 export function tapTouch(S) {
-  const q = S && S.world && S.world.tap;
+  const q = S && S.world && S.world.tap, many = S && S.started && !S.ended && S.world && S.world.taps;
+  if (many) { many.n++; return true; }
   if (!q || !open(S, q)) return false;
   q.t = tapClock(S, q);
   return true;
 }
 export function tapStep(S) {
-  const q = S.world.tap;
+  const q = S.world.tap, many = S.world.taps;
+  if (many && !S.hand) many.n = Math.max(many.n, Math.floor((S.time - many.at - many.own[1]) * many.own[0]) + 1);
   if (!q) return;
   if (q.at == null && S.down > 0) q.t = null;
   if (q.at == null && S.y >= q.y) q.at = S.time;

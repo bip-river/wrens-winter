@@ -148,7 +148,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1) {
   const t = S.time || 0, out = [];
   her = S.started && !(S.down > 0) ? { x: S.x, y: S.y } : null; knotsNow = C.knots || [];
   for (const it of C.items) {
-    if (it.y < top - 8 || it.y > bottom + 8) continue;
+    if (it.under || it.y < top - 8 || it.y > bottom + 8) continue;
     if (it.got && !real()) continue;
     const up = came(C, S, it);
     if (up <= 0.01) continue;
@@ -159,7 +159,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1) {
     }) });
   }
   for (const q of C.loose) {
-    if (q.got) continue;
+    if (q.got || q.under) continue;
     const e = t - q.at, k = Math.min(1, e / 0.75), m = 1 - (1 - k) * (1 - k);
     const x = q.fx + (q.x - q.fx) * m, y = q.fy + (q.y - q.fy) * m, hop = Math.sin(Math.PI * k) * 5.5;
     if (y < top - 6 || y > bottom + 6) continue;
@@ -234,7 +234,7 @@ export function drawRibbonScreen(g, u, S, SX, SY) {
       g.restore();
       if (k > 0.82) glint(g, u, countAt.x, countAt.y, 1.1 * Math.sin((k - 0.82) / 0.18 * Math.PI));
     }
-    if (S.ended && !C.shower && C.held > 0) {
+    if (S.ended && !C.shower && C.held > 0 && !(S.world && S.world.lost != null)) {
       C.shower = { at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, x: SX(S.x), y: SY(S.y) - 3 * u, n: Math.min(32, 8 + Math.round(C.held * 1.4)) };
     }
     const sh = C.shower;

@@ -29,7 +29,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, skims, dusky, twoWay } from './slalomworlds.js';
+import { PICTURED, REINS, keepsThumb, muffled, worldAboard, worldBeside, worldDark, worldEnding, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, skims, dusky, twoWay } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -1156,7 +1156,7 @@ export default class Slalom {
     else if (met.length) haptics.run(feelOf('slalom', 'animal'));
     for (const e of events) {
       if (e.up && this.drag) { this.drag.x0 = this.drag.at; this.drag.y0 = this.drag.yw = this.drag.y; if (S.world) S.ty = 0; this.drag.tx0 = S.x; this.drag.c0 = S.carry || 0; this.drag.off = 0; }
-      { const pick = this.linePick(S);
+      { const pick = S.world && worldAboard(S) ? null : this.linePick(S);
         if (pick === 'slip' && ((e.gate && !e.made) || e.up)) this.showHint(true);
         else if (pick === 'always' && (e.up || (e.gate && this.lineTo - passed(S) < 2))) this.showHint(true); }
       if (((e.gate && !e.made) || e.fall) && S.started && !S.ended) { this.retryShow(S); this.teachSlip(S); }
@@ -1415,6 +1415,7 @@ export default class Slalom {
   earned() { const S = this.S; return !S || !timed(S) || S.practice ? null : medal(S, total(S)); }
   end() {
     const S = this.S;
+    if (worldEnding(S)) { this.endThere(S); return; }
     this.retryHide();
     if (this.lead) this.lead.drop();
     skiedAdd(S, true);
@@ -1688,6 +1689,22 @@ export default class Slalom {
     this.cardNow = finale || hill || S.world ? () => { clearTimeout(this.endTimer); card(); } : null;
     if (finale && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0, side: 1, v0: 0, vx0: 0, none: true });
   }
+  endThere(S) {
+    this.retryHide(); if (this.lead) this.lead.drop();
+    skiedAdd(S, true); ribbonsKeep(S); haptics.dragging(false);
+    this.loop.hold('ended'); this.banner.hide(); store.del('save:slalom');
+    this.record(S); this.refresh(); this.draw(0);
+    const wait = this.calm ? 1200 : 4300, again = { label: 'Again', primary: true, onTap: () => this.newRun() };
+    this.stopLoop({ S, at: performance.now() / 1000, T: 0, side: 1, v0: 0, vx0: 0, none: true, stand: true, until: wait / 1000 + 6 });
+    const card = () => {
+      if (this.dead || this.S !== S) return;
+      this.cardNow = null; const w = worldEnding(S);
+      this.shell.dialog({ title: w.title, text: w.text, center: true, rows: [['Flags made', `${S.made} of ${S.gates.length}`]], dismissable: false, stick: true,
+        actions: S.practice ? [{ label: 'Full run', onTap: () => { this.practiceAt = 0; this.newRun(); } }, again] : [again] });
+    };
+    this.endTimer = setTimeout(card, wait);
+    let last = performance.now(); this.cardNow = () => { const now = performance.now(), rest = now - last; last = now; if (rest > 900) { clearTimeout(this.endTimer); card(); } };
+  }
   finishLine(S) {
     const m = medal(S, total(S)), c = this.clock;
     silkSound(clamp((S.x - 50) / 90, -0.4, 0.4));
@@ -1730,7 +1747,7 @@ export default class Slalom {
     s.played++;
     s.gates = (s.gates || 0) + S.made;
     let best = false, earned = 0, challenge = false, goals = null, level = 0, was = null, tally = null;
-    if (timed(S) && S.ended) {
+    if (timed(S) && S.ended && !worldEnding(S)) {
       s.won++;
       if (challengeDone(S) && !s.challenge) { s.challenge = true; challenge = true; }
       if (!S.missed && !S.falls) s.clean = (s.clean || 0) + 1;

@@ -38,9 +38,11 @@ import * as moonless from './slalommoonless.js';
 import * as moonlessArt from './slalommoonlessart.js';
 import * as cliff from './slalomcliff.js';
 import * as cliffArt from './slalomcliffart.js';
+import * as avalanche from './slalomavalanche.js';
+import * as avalancheArt from './slalomavalancheart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, moonless: { ...moonless, ...moonlessArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, moonless: { ...moonless, ...moonlessArt }, avalanche: { ...avalanche, ...avalancheArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -54,6 +56,7 @@ export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
 export const worldStrings = S => (S.world && of(S).strings ? of(S).strings(S) : null);
 export const worldGaps = (S, y0, y1) => (of(S).gaps ? of(S).gaps(S, y0, y1) : worldFlown(S, y0) || worldFlown(S, y1));
 export const worldJudge = (S, gate) => (of(S).judge ? of(S).judge(S, gate) : null);
+export const worldEnding = S => (S && S.world && S.world.lost != null && of(S).ending ? of(S).ending(S) : null);
 export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
 export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));
