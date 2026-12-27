@@ -248,7 +248,4 @@ export const falls = () => SUN;
 export const beside = () => ({ show: 0 });
 export const light = S => { const k = Math.round(goldAt(S.y + 40) * 4) / 4; if (!k) return null; const c = v => Math.round(255 + (v - 255) * k); return `rgb(255,${c(233)},${c(196)})`; };
 export const shade = S => (goldAt(S.y + 40) > 0.5 ? SHADE.gold : null);
-export function posts(q) {
-  const b = q.bank && BANKS.find(z => z.id === q.bank);
-  return postsOf(q).map(([x, y], i) => { const f = i % 2 ? 1 : -1; return [b && b.hay && f === b.side && upAt(b, x, y) > 0.7 ? rimAt(b, y) + b.side * 3.2 : x, y, f]; });
-}
+export const posts = q => postsOf(q).map(([x, y], i) => [x, y, i % 2 ? 1 : -1]);

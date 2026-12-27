@@ -26,12 +26,18 @@ export const highAt = (x, y) => { const b = bankOn(y); return b ? tallAt(b, y) *
 const share = (b, y) => clamp(tallAt(b, y) / b.tall, 0, 1);
 const pull = u => ss((u - WALL.low) / (WALL.high - WALL.low));
 
+const BEHIND = 3.2;
+const gateOn = (L, b, [x, w, y]) => {
+  const near = x - b.side * w / 2, far = b.hay ? rimAt(b, y) + b.side * BEHIND : x + b.side * w / 2, wide = r1(Math.abs(far - near)), mid = near + b.side * wide / 2;
+  Object.assign(L.gate(mid, y - L.y, wide), { x: mid, bank: b.id, way: [x, w] });
+};
+
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 10);
   const pace = 40 + 28 * S.t + S.fast;
   S.world = { kind: 'race', ev: [], up: 0, eye: 0, eyeV: 0, top: 1, fling: 0, arc: 0, best: 0, u: 0, on: '', hay: 0, held: 0, q: {}, pace: r1(pace), gap: 0, rival: 0,
     foe: { x: 36, y: 0, v: 0, vx: 0, u: 0.4, h: 0, side: -1, air: 0, high: 0, next: 0, missed: 0, sorry: -9, apart: FOE.apart } };
-  const pair = ([x, w, y]) => L.gate(x, y - L.y, w), bank = id => { const b = BANKS.find(q => q.id === id); for (const [x, w, y] of b.gates) { const g = L.gate(x, y - L.y, w); g.bank = id; } };
+  const pair = ([x, w, y]) => L.gate(x, y - L.y, w), bank = id => { const b = BANKS.find(q => q.id === id); for (const g of b.gates) gateOn(L, b, g); };
   L.part('first', 'Out of the gate'); G.first.forEach(pair);
   L.part('pair', 'Bank to bank', BANKS[0].y0); bank('a'); bank('b');
   L.part('sweeps', 'The whole hill'); G.sweeps.forEach(pair);
@@ -135,15 +141,15 @@ export const OUT = { tau: 0.6, aside: 18 };
 export const runOut = (F, t) => { const q = 1 - Math.exp(-t / OUT.tau); return { x: lerp(F.x0, clamp(F.x0 + F.way * OUT.aside, 20, 80), ss(q)), y: G.fin + F.v0 * OUT.tau * q, v: F.v0 * (1 - q) }; };
 const roomAt = y => { const b = bankOn(y) || bankOn(y + 45); if (!b) return [5, 95]; const most = clamp(rimAt(b, Math.max(y, b.y0)) - b.side * (HAY.room + 0.4) + b.side * (Math.max(0, b.y0 - y) * 0.9 + 7 * (1 - ss(share(b, y) / 0.25))), 5, 95); return b.side < 0 ? [most, 95] : [5, most]; };
 function tight(S, W, F, g, lo, hi) {
-  const t = (g.y - S.y) / Math.max(30, S.speed), r = g.w / 2, plan = clamp(wayAt(g.y, W.on ? clamp(W.u, 0.3, 0.85) : 0.6), g.x - r + 2, g.x + r - 2);
-  const at = lerp(plan, clamp(S.x + S.vx * Math.min(t, THEIRS.late), g.x - r, g.x + r), ss(((RIVALS[W.rival].wary ? WARY.see : THEIRS.late) - t) / 0.3)); return (F.side > 0 ? hi - at : at - lo) < THEIRS[g.bank ? 'lying' : 'beside'] + 0.3;
+  const [mid, w] = g.way || [g.x, g.w], t = (g.y - S.y) / Math.max(30, S.speed), r = w / 2, plan = clamp(wayAt(g.y, W.on ? clamp(W.u, 0.3, 0.85) : 0.6), mid - r + 2, mid + r - 2);
+  const at = lerp(plan, clamp(S.x + S.vx * Math.min(t, THEIRS.late), mid - r, mid + r), ss(((RIVALS[W.rival].wary ? WARY.see : THEIRS.late) - t) / 0.3)); return (F.side > 0 ? hi - at : at - lo) < THEIRS[g.bank ? 'lying' : 'beside'] + 0.3;
 }
 const swung = (v, t) => { const q = Math.min(t, (76 - v) / 380); return v * q + 190 * q * q + 76 * (t - q); };
 function racer(S, W, dt) {
   const F = W.foe; if (F.fin) { Object.assign(F, runOut(F, S.time - F.fin)); F.vx = 0; F.h = 0; return; }
   const me = RIVALS[W.rival], gate = S.gates[F.next], to = gate ? gate.y - F.y : 999, D = F.y - S.y, X = F.x - S.x, b = bankOn(F.y), k = b ? share(b, F.y) : 0, honest = F.y > HONEST || S.y > HONEST;
   const edge = roomAt(F.y + F.v * 0.25);
-  const wall = gate && gate.bank ? BANKS.find(q => q.id === gate.bank).side : 0, lo = gate ? gate.x - gate.w / 2 + (wall > 0 ? THEIRS.over : THEIRS.in) : 0, hi = gate ? gate.x + gate.w / 2 - (wall < 0 ? THEIRS.over : THEIRS.in) : 100, full = gate && !(F.air > 0) && to < THEIRS.look && Math.abs(D) < CROSS.clear + 6 && gate.y > S.y && tight(S, W, F, gate, lo, hi);
+  const wall = gate && gate.bank ? BANKS.find(q => q.id === gate.bank).side : 0, [mid, wide] = !gate ? [50, 100] : gate.way || [gate.x, gate.w], lo = gate ? mid - wide / 2 + (wall > 0 ? THEIRS.over : THEIRS.in) : 0, hi = gate ? mid + wide / 2 - (wall < 0 ? THEIRS.over : THEIRS.in) : 100, full = gate && !(F.air > 0) && to < THEIRS.look && Math.abs(D) < CROSS.clear + 6 && gate.y > S.y && tight(S, W, F, gate, lo, hi);
   F.apart += clamp((to < 46 ? THEIRS[gate.bank ? 'lying' : 'beside'] : k > 0.3 ? THEIRS.lying : FOE.apart) - F.apart, -14 * dt, 9 * dt);
   const Dn = D + (F.v - S.speed) * 0.22, Xn = X + (F.vx - S.vx) * 0.22, near = Math.min(Math.abs(D), Math.abs(Dn)), room = near < FOE.near ? F.apart * Math.sqrt(1 - (near / FOE.near) ** 2) : 0;
   if (!room) F.side = Math.sign(Xn) || F.side;
