@@ -495,7 +495,7 @@ export function feelsOf(events) {
   for (const e of events) {
     if (e.gate && e.made) out.push(e.last ? 'success' : e.streak && e.streak % 5 === 0 ? 'medium' : 'light');
     if (e.fall) out.push('heavy');
-    else if (e.pole) out.push('rigid');
+    else if (e.pole || e.sign) out.push('rigid');
     if (e.land && (e.zone || e.hard)) out.push(e.hard ? 'heavy' : 'medium');
     if (e.thump) out.push(e.thump > 45 ? 'medium' : 'soft');
     if (e.stumble || e.edge) out.push('rigid');

@@ -137,10 +137,10 @@ export function actionSound(e, S, ctx) {
     if (mode === 'layers' && e.hard) play('skid', shaped(f * 0.8, { delay: 0.05 }));
     ctx.air = 0;
   }
-  if (e.pole && !e.fall) {
+  if ((e.pole || e.sign) && !e.fall) {
     felt('brush');
     const h = e.hit || {}, k = e.square ?? 0.5;
-    const f = clamp(h.force ?? sp * (0.3 + 0.7 * k), 0, 1), pan = side(e.pole.hit ? e.pole.hit.x : e.pole.x) * 0.45;
+    const f = clamp(h.force ?? sp * (0.3 + 0.7 * k), 0, 1), pan = side((e.sign || e.pole.hit || e.pole).x) * 0.45;
     if (mode === 'shape') play('thwack', shaped(f, { pan }));
     else objectSound('pole', h.glance ? Math.min(f, 0.3) : f, { pan });
   }
@@ -192,7 +192,7 @@ function fixed(e, S, ctx) {
   }
   if (e.jump) sound.play('skijump');
   if (e.land) play('land', e.soft ? { gain: 0.3, rate: 1.3 } : e.zone ? { gain: 0.75, rate: 1.08 } : { gain: 1, rate: 0.92 });
-  if (e.pole) sound.play('brush', { side: side(e.pole.hit ? e.pole.hit.x : e.pole.x) });
+  if (e.pole || e.sign) sound.play('brush', { side: side((e.sign || e.pole.hit || e.pole).x) });
   if (e.fall) sound.play('spill');
   if (e.stumble) sound.play('brush', { side: side(e.stumble.x) });
   if (e.wobble) sound.play('brush', { side: side(S.x) });

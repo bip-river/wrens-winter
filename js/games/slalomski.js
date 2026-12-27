@@ -149,8 +149,11 @@ function slantOf(S, f) {
 export const slidX = (S, f, p) => across(S, f.x + f.dx * f.dist * p + (f.slant || 0) * p * p);
 
 const CROSS = 34;
-const PUSH = 0.66;
-export function pushShare(f, e) { const c = f.cross || 0, u = e - f.t - 0.7 * (f.up || TUNE.down); if (c < 0.4 || u <= 0 || u >= c) return null; const n = Math.max(1, Math.round(c / PUSH)); return (u / c * n) % 1; }
+const PUSH = 0.66, SET = 0.16;
+export function pushShare(f, e) {
+  const up = f.up || TUNE.down, c = f.cross || 0, T = 0.3 * up + c, u = (e - f.t - 0.55 * up) / T;
+  return !(f.far > 3) || u < 0 || u >= 1 ? null : (SET + u * (Math.max(1, Math.round(T / PUSH)) - SET)) % 1;
+}
 export function upShare(f, e) { const u = e - f.t, up = f.up || TUNE.down, c = f.cross || 0; return clamp((u <= 0.7 * up ? u : Math.max(0.7 * up, u - c)) / up, 0, 1); }
 
 function acrossTo(S, x) {
@@ -175,7 +178,7 @@ export function rising(S, dt, ev = []) {
     if (f) {
       const up = f.up || TUNE.down;
       if (f.from == null) {
-        f.from = S.x; f.cross = f.climb == null ? Math.max(0, Math.abs(S.rise - S.x) / CROSS - 0.3 * up) : 0; S.down += f.cross;
+        f.from = S.x; f.far = f.climb == null ? Math.abs(S.rise - S.x) : 0; f.cross = f.climb == null ? Math.max(0, Math.abs(S.rise - S.x) / CROSS - 0.3 * up) : 0; S.down += f.cross;
         if (f.climb == null && Math.abs(S.rise - S.x) > 3) (S.grooves = S.grooves || []).push({ skis: true, x0: S.x, x1: S.rise, y0: S.y, y1: S.y, f });
       }
       const q = clamp((e - f.t - 0.55 * up) / ((f.climb == null ? 0.3 : 0.45) * up + f.cross), 0, 1);
@@ -191,6 +194,13 @@ export function rising(S, dt, ev = []) {
   return ev;
 }
 
+const SIGN = { half: 5.2, tips: 2.4 };
+export function forkSigns(q) {
+  const ways = [{ x: q.x, w: q.w, k: 'narrow' }, { ...q.alt, k: 'wide' }, q.alt2 && { ...q.alt2, k: 'mid' }].filter(Boolean).sort((a, b) => a.x - b.x);
+  const out = [];
+  for (let i = 0; i + 1 < ways.length; i++) out.push({ x: (ways[i].x + ways[i].w / 2 + ways[i + 1].x - ways[i + 1].w / 2) / 2, y: q.y - 23, left: ways[i].k, right: ways[i + 1].k });
+  return out;
+}
 export function step(S, dt) {
   const ev = stepOn(S, dt);
   if (S.world) { worldStep(S, dt, ev, goDown); if (S.world.pit && !S.world.pit.in) pitFall(S, ev); }
@@ -440,6 +450,12 @@ function stepOn(S, dt) {
       if (near) gate.flap = { i: near.i, at: S.time };
     }
   }
+  if (!flying) for (const q of S.gates.slice(S.next, S.next + 2)) if (q.alt && !q.alt.plain) forkSigns(q).forEach((sg, i) => {
+    const y = sg.y - SIGN.tips, k = 1 - Math.abs(S.x - sg.x) / SIGN.half; if (y0 >= y || S.y < y || k <= 0) return;
+    const v = Math.hypot(S.vx, S.speed) || 1;
+    (q.signs = q.signs || [])[i] = { x: sg.x, at: S.time, ux: S.vx / v, uy: S.speed / v, a: clamp((0.45 + 0.9 * k) * Math.min(1, v / 24), 0.3, 1.35) };
+    ev.push({ sign: q.signs[i], square: k });
+  });
   if (!flying && CRESTS.hop && S.crests) {
     for (const c of S.crests) {
       if (c.hopped || c.y <= y0 || c.y > S.y) continue;

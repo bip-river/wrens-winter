@@ -71,19 +71,20 @@ export function step(S, dt, ev = []) {
 function snow(S, W, dt, ev) {
   W.up = high(S.x, S.y);
   if (S.y < FIELD[0] - 2 || S.y > GREAT.near + 8 || S.air > 0) return;
-  const p = P.find(q => q.i !== W.i && S.y >= q.near && S.y < q.near + 6 && Math.abs(S.x - q.x) <= HOLD.roll * q.a); if (p) touch(S, W, p, ev, 1);
+  const p = P.find(q => q.i !== W.i && S.y >= q.near && S.y < q.near + 6 && Math.abs(S.x - q.x) <= HOLD.roll * q.a); if (p) touch(S, W, p, dt, ev, 1);
 }
-function touch(S, W, p, ev, rolled = 0) {
+function touch(S, W, p, dt, ev, rolled = 0) {
   const ts = p.give + (rolled ? GIVE.rolled : 0), d = (p.kind === 'great' ? 0.6 : 0.54) * p.h * (rolled ? 0.85 : 1);
   W.i = p.i; W.on = S.time; W.ts = ts; W.y0 = S.y; W.v0 = S.speed; W.rolled = rolled; W.n++; W.best = Math.max(W.best, W.n); W.hit[p.i] = [S.time, r1(S.x), ts, d]; W.leap = 0;
   if (!W.tap || rolled) W.tap = ask(p, 0); W.tap.at = S.time + ts; S.sling = 0;
+  S.speed = clamp((along(W, p, dt) - S.y) / dt, 8, 130);
   say(W, S, 'on', p.i, r1(S.x), r1(S.y), W.n, rolled); if (p.kind === 'great') say(W, S, 'great', W.n);
 }
 const ask = (p, more) => Object.assign(askTap('pillow', p.y, { early: p.give + GIVE.rolled + TAP.early, late: TAP.late }), { quiet: true, more });
+const along = (W, p, s) => { const c = clamp(s / W.ts, 0, 1), k = W.rolled ? 0.25 : 0.55; return W.y0 + (p.off - W.y0) * (c + k * Math.sin(2 * Math.PI * c) / (2 * Math.PI)) + 44 * Math.max(0, s - W.ts); };
 function give(S, W, dt, ev) {
   const p = P[W.i], t = S.time - W.on, ts = W.ts, q = W.tap;
-  const k = W.rolled ? 0.25 : 0.55, at = s => { const c = clamp(s / ts, 0, 1); return W.y0 + (p.off - W.y0) * (c + k * Math.sin(2 * Math.PI * c) / (2 * Math.PI)) + 44 * Math.max(0, s - ts); };
-  S.speed = clamp((at(t + dt) - S.y) / dt, 8, 130); S.vx = clamp(S.vx, -ON, ON); S.x = clamp(S.x, p.x - 0.8 * p.a, p.x + 0.8 * p.a); S.pivot = 0; S.float = SOFT.float;
+  S.speed = clamp((along(W, p, t + dt) - S.y) / dt, 8, 130); S.vx = clamp(S.vx, -ON, ON); S.x = clamp(S.x, p.x - 0.8 * p.a, p.x + 0.8 * p.a); S.pivot = 0; S.float = SOFT.float;
   W.up = Math.max(0, high(S.x, S.y) - dent(W.hit[p.i], S.time)); q.quiet = t < ts - 0.34;
   if (q.t != null && t >= ts - 0.03) return thrown(S, W, p, ev);
   if (t > ts + TAP.late) { tapSettled(S); W.tap = null; say(W, S, 'roll', p.i, r1(S.x), r1(S.y), W.n); drop(S, W, p, 0); }
@@ -109,7 +110,7 @@ function fly(S, W, dt, ev) {
     if (h.v && P[h.i].to.length > 1 && S.air > 0.45 * h.T) { const j = aim(S, P[h.i]); if (j.i !== h.j) { h.j = j.i; h.h1 = 0.8 * j.h; } }
     const c = clamp(1 - S.air / h.T, 0, 1); W.up = h.soft ? h.h0 * (1 - c * c) : lerp(h.h0, h.h1, c) + 4 * h.H * c * (1 - c);
     if (h.big) S.speed = lerp(...BURST.v, c);
-    if (h.j >= 0) S.speed = clamp((P[h.j].near - S.y) / Math.max(dt, S.air), 30, 135);
+    if (h.j >= 0 && S.air > dt) S.speed = clamp((P[h.j].near - S.y) / S.air, 30, 135);
     if (h.soft) S.vx = lerp(h.side * 30, 0, c); else steerTo(S, S.tx, dt, LEAN);
     return;
   }
@@ -117,7 +118,7 @@ function fly(S, W, dt, ev) {
   if (h.big) { W.up = 0; W.i = -1; W.far = r1((S.y - h.y0) / 5.3); W.down = S.time; S.wobbleAt = S.time; say(W, S, 'far', r1(S.x), r1(S.y), W.n, W.far); W.n = 0; return; }
   if (h.soft) { W.up = high(S.x, S.y); S.float = SOFT.float; S.speed = Math.min(S.speed, SOFT.roll); say(W, S, 'sink', r1(S.x), r1(S.y)); return; }
   const j = P[h.j], d = (S.x - j.x) / j.a;
-  if (Math.abs(d) <= HOLD.on) return touch(S, W, j, ev);
+  if (Math.abs(d) <= HOLD.on) return touch(S, W, j, dt, ev);
   if (Math.abs(d) <= HOLD.shoulder) { W.i = j.i; W.up = rise(j, S.x, S.y); W.slump[j.i] = [S.time, Math.sign(d), r1(S.x)]; say(W, S, 'slump', j.i, r1(S.x), r1(S.y), W.n, Math.sign(d)); return drop(S, W, j, Math.sign(d)); }
   W.i = j.i; W.up = high(S.x, S.y); W.tap = null; say(W, S, 'flop', r1(S.x), r1(S.y), W.n); W.n = 0; S.speed *= SOFT.flop; S.vx *= 0.4; S.float = SOFT.float;
 }

@@ -209,8 +209,14 @@ export function lost(f) {
   for (const q of f.gear || []) { const o = q.what === 'ski' ? 0 : 2; let i = q.off > 0 ? 1 : 0; if (out[o + i]) i = 1 - i; out[o + i] = q; }
   return out;
 }
-const poled = (yaw, w) => {
-  const g = clamp((w - 0.16) / 0.4, 0, 1), k = ease(w / 0.16) * (1 - ease((w - 0.6) / 0.4)), fold = hump(clamp((w - 0.06) / 0.8, 0, 1)), P = upright(yaw, yaw, yaw, 0, 0), at = (x, y, z, v) => { const q = turn([lerp(x, v[0], k), lerp(y, v[1], k), 0], yaw); return [q[0], q[1], lerp(z, v[2], k)]; };
+export function stray(f, q, i, { slid, p, back, hill, side }) {
+  const up = f.up || 1, D = [f.dx * f.dist / hill, f.dist / hill], S = (f.slant || 0) / hill, m = q.at * (2 - q.at), age = f.t * (slid - q.at) + p * up, hop = Math.max(0, 1 - age / 0.4), sd = i % 2 ? 1 : -1;
+  const w = clamp(age / (f.t * (1 - q.at) + (RISE.clip - 0.03) * up), 0, 1), go = w * (2 - w), rest = slid < 1 ? [back.x + D[0] + S, back.y + D[1]] : [0, 0];
+  const by = i < 2 ? [0.2 * side, 0.75 - side * sd * 0.5] : [2.2 * sd, 0.4], lies = lerp((q.a - 1.55) * 0.35, -side * 1.5, ease((w - 0.6) / 0.4));
+  return { at: [lerp(back.x + D[0] * m + S * q.at * q.at, rest[0] + by[0], go) + q.off * 0.8 * Math.sin(Math.PI * go), lerp(back.y + D[1] * m, rest[1] + by[1], go), 6.4 * hop * (1 - hop)], yaw: lerp(lies, q.a * 2 - 3, hop) + hop * 5 * sd, roll: hop * 7 * sd };
+}
+const poled = (yaw, w, l = yaw, r = yaw, zl = 0, zr = 0) => {
+  const g = clamp((w - 0.16) / 0.4, 0, 1), k = ease(w / 0.16) * (1 - ease((w - 0.6) / 0.4)), fold = hump(clamp((w - 0.06) / 0.8, 0, 1)), P = upright(yaw, l, r, zl, zr), at = (x, y, z, v) => { const q = turn([lerp(x, v[0], k), lerp(y, v[1], k), 0], yaw); return [q[0], q[1], lerp(z, v[2], k)]; };
   const hip = turn([0, -0.55 * fold, 0], yaw); P.p = [P.p[0] + hip[0], P.p[1] + hip[1], P.p[2] - 0.7 * fold]; P.q = face(yaw * 0.9, 0, 0.34 + 0.5 * fold); P.chest = [P.chest[0], 0, 0.3 + 0.2 * fold]; P.head = [P.head[0], 0, -0.55 - 0.3 * fold];
   P.hand = both(sd => at(sd * 1.95, 1.75, 3.6, [sd * 1.35, lerp(3.1, -1.3, ease(g)), lerp(4.3, 2.7, ease(g))])); P.tip = both(sd => at(sd * 2.9, -1.9, 0.35, [sd * 1.8, 3.5 - 7.6 * g, 0]));
   return P;
@@ -249,8 +255,8 @@ export function falling(info, s) {
     else {
       const q = clamp((p - R.stand) / (0.985 - R.stand), 0, 1), w = a => clamp((q - a) / 0.31, 0, 1);
       const low = go > 0 ? 0 : 1, yaw = go * ACROSS, a = i => { const k = i === low ? [0, 0.46] : [0.23, 0.69]; return [yaw * (1 - 0.5 * ease(w(k[0])) - 0.5 * ease(w(k[1]))), 0.55 * (hump(w(k[0])) + hump(w(k[1])))]; };
-      const [l, zl] = a(0), [r, zr] = a(1), U = upright((l + r) / 2, l, r, zl, zr);
-      P = p < R.stand ? mix(own2(UP.push()), U, ease((p - R.push) / (R.stand - R.push))) : info.poling != null ? poled(yaw, info.poling) : U;
+      const [l, zl] = a(0), [r, zr] = a(1), U = info.poling != null ? poled((l + r) / 2, info.poling, l, r, zl, zr) : upright((l + r) / 2, l, r, zl, zr);
+      P = p < R.stand ? mix(own2(UP.push()), U, ease((p - R.push) / (R.stand - R.push))) : U;
     }
   }
   lost(f).forEach((q, i) => { if (q && slid >= q.at && p < RISE.clip) (i < 2 ? P.on : P.held)[i % 2] = 0; });

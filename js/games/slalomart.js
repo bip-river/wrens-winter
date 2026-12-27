@@ -32,7 +32,7 @@ import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
 import { drawWoods } from './slalomtopoart.js';
 import { DEPTH, LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
-import { pushShare, slidX, upShare } from './slalomski.js';
+import { forkSigns, pushShare, slidX, upShare } from './slalomski.js';
 import { develop, sheet, shot } from './slalomcinema.js';
 import { REAL, pitchAt, peopleAt, sunPhase, sunShadow, windOf } from './slalomreal.js';
 import { setBeastLook } from './slalombeast.js';
@@ -556,12 +556,6 @@ function bermLit(g, u, p) {
   g.drawImage(c.cv, -(p.rx + pad) * u, -(p.ry + pad) * u, (p.rx + pad) * 2 * u, (p.ry + pad) * 2 * u);
 }
 
-function forkSigns(q) {
-  const ways = [{ x: q.x, w: q.w, k: 'narrow' }, { ...q.alt, k: 'wide' }, q.alt2 && { ...q.alt2, k: 'mid' }].filter(Boolean).sort((a, b) => a.x - b.x);
-  const out = [];
-  for (let i = 0; i + 1 < ways.length; i++) out.push({ x: (ways[i].x + ways[i].w / 2 + ways[i + 1].x - ways[i + 1].w / 2) / 2, y: q.y - 23, left: ways[i].k, right: ways[i + 1].k });
-  return out;
-}
 function towerNo(S, t) { let n = 1; for (const o of S.obs) if (o.kind === 'tower' && o.y > t.y) n++; return n; }
 
 function chuteFloor(g, u, S, sx, sy, top, bottom) {
@@ -1307,7 +1301,7 @@ export function drawScene(g, view, S, o) {
   for (const c of S.cornices || []) if (c.y > top - 24 && c.y < bottom + 6) things.push({ y: c.y, edge: c });
   for (const c of S.crests || []) if (c.y > top - 4 && c.y < bottom + 2) things.push({ y: c.y, post: c });
   for (const l of S.lifts || []) for (const end of ['top', 'bottom']) if (l[end] != null && l[end] > top - 24 && l[end] < bottom + 22) things.push({ y: l[end], station: end, l });
-  for (const q of S.gates) if (q.alt && !q.alt.plain && q.y > top - 30 && q.y < bottom + 30) for (const sg of forkSigns(q)) things.push({ y: sg.y, sign: sg });
+  for (const q of S.gates) if (q.alt && !q.alt.plain && q.y > top - 30 && q.y < bottom + 30) for (const [i, sg] of forkSigns(q).entries()) { const hit = q.signs && q.signs[i]; things.push({ y: hit && S.time - hit.at < 1 ? Math.min(sg.y, o.y - 0.06) : sg.y, sign: sg, hit }); }
   if (S.collect) {
     const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
     for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null, S.world ? (x, y) => WD.rests(S, x, y) : null)) things.push(v);
@@ -1531,6 +1525,7 @@ export function drawScene(g, view, S, o) {
     } else if (it.sign) {
       g.translate(sx(it.sign.x), sy(it.sign.y));
       if (tilt) tilt(sx(it.sign.x), sy(it.sign.y));
+      const a = P.poleTilt(it.hit, S.time); if (a) { const [tx, ty] = topOf(a); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
       K.drawSign(g, u, it.sign, dpr);
     } else if (it.post) {
       C.post(g, u, it.post, sx, sy);

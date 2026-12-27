@@ -3,7 +3,7 @@ import { REAL } from './slalomreal.js';
 import * as P from './slalompaper.js';
 import { LIFE, stopAt } from './slalomlife.js';
 import { bodyOn, shape, paint, lastRig, loose, mix, ease as smooth } from './slalombody.js';
-import { skiing, falling, lost, RISE } from './slalomposes.js';
+import { skiing, falling, lost, stray, RISE } from './slalomposes.js';
 import { sprayStep, drawSpray, burst, thump, drawBank } from './slalomspray.js';
 import { PUSH, headFloor, setoffOn } from './slalomsetoff.js';
 
@@ -814,15 +814,13 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   }
   if (here) drawSpray(g, u, s, here, false);
   if (f && f.gear && f.gear.length && (info.p || 0) < RISE.clip) {
-    const back = info.back || { x: 0, y: 0 }, D = [f.dx * f.dist / hill, f.dist / hill], slid = info.slid ?? 1, came = smooth(((info.p || 0) - 0.12) / (RISE.clip - 0.12)), side = (Math.abs(info.go || 0) > 1.2 ? Math.sign(info.go) : Math.sign(f.dx || f.vx) || 1);
+    const back = info.back || { x: 0, y: 0 }, slid = info.slid ?? 1, came = smooth(((info.p || 0) - 0.12) / (RISE.clip - 0.12)), side = (Math.abs(info.go || 0) > 1.2 ? Math.sign(info.go) : Math.sign(f.dx || f.vx) || 1);
     if (f.toss) { g.save(); g.translate(0, (info.below || 0) * u); g.scale(1 / (info.grown || 1), 1 / (info.grown || 1)); }
     lost(f).forEach((q, i) => {
       if (!q || slid < q.at) return;
       if (q.to) { flies(g, u, q, i, t - f.at, back, came, hill, side, info, k); return; }
-      const m = q.at * (2 - q.at), age = f.t * (slid - q.at) + (info.p || 0) * (f.up || 1), hop = Math.max(0, 1 - age / 0.4), sd = i % 2 ? 1 : -1;
-      const x0 = back.x + D[0] * m + q.off * 0.5 * Math.min(1, age / 0.4), y0 = back.y + D[1] * m;
-      const x1 = i < 2 ? 0.2 * side : 2.2 * sd, y1 = i < 2 ? 0.75 - side * sd * 0.5 : 0.4, a0 = q.a * 2 - 3 + hop * 5 * sd, a1 = -side * 1.5;
-      loose(g, u, i < 2 ? 'ski' : 'pole', [x0 + (x1 - x0) * came, y0 + (y1 - y0) * came, 1.6 * hop * (1 - hop) * 4], a0 + (a1 - a0) * came, hop * 7 * sd, info.shade, { jacket: k.jacket, helmet: k.helmet });
+      const { at, yaw, roll } = stray(f, q, i, { slid, p: info.p || 0, back, hill, side });
+      loose(g, u, i < 2 ? 'ski' : 'pole', at, yaw, roll, info.shade, { jacket: k.jacket, helmet: k.helmet });
     });
     if (f.toss) g.restore();
     shape(P, o);
