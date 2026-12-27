@@ -32,6 +32,8 @@ import * as lake from './slalomlake.js';
 import * as lakeArt from './slalomlakeart.js';
 import * as lift from './slalomliftline.js';
 import * as liftArt from './slalomliftlineart.js';
+import * as beavers from './slalombeavers.js';
+import * as beaversArt from './slalombeaversart.js';
 import * as orchard from './slalomorchard.js';
 import * as orchardArt from './slalomorchardart.js';
 import * as burn from './slalomburn.js';
@@ -52,7 +54,7 @@ import * as melt from './slalommelt.js';
 import * as meltArt from './slalommeltart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt } };
+export const WORLDS = { larches, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -115,7 +117,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
   const own = !!W.paint && W.paint(g, S, o, A, M, top, bottom, sx, sy, u);
   for (let i = Math.max(0, Math.floor((top - M.y0) / M.strip)); i < M.n && !own; i++) {
     const y = M.y0 + i * M.strip; if (y > bottom) break;
-    const im = A.g[i], x = sx(M.x0), w = (M.x1 - M.x0) * u;
+    const im = W.strip ? W.strip(i) : A.g[i], x = sx(M.x0), w = (M.x1 - M.x0) * u;
     const h = W.beneath && im ? (im.height - W.GAP) / 2 : 0;
     if (h >= tall) g.drawImage(im, 0, 0, im.width, h, x, sy(y), w, h / M.p * u);
     else if (im) g.drawImage(im, x, sy(y), w, im.height / M.p * u + 0.8);

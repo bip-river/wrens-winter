@@ -39,7 +39,7 @@ const ACTS = {
   larches: (i, n, t, L) => { const u = (t - ((i * 5) % n) * 0.07) / 1.25, k = O(u), away = 1 - k; return { dx: Math.sin(u * 5.5 + i * 1.7) * L * 0.75 * away, dy: -away * L * 2.1, r: Math.sin(u * 5.5 + i * 1.7 + 0.9) * 0.85 * away, a: E(u * 2.4) }; },
   deep: (i, n, t, L) => { const k = O((t - i * 0.08) / 0.8); return { dy: (1 - k) * L * 0.7, a: E(k * 2), clip: k, puff: t - i * 0.08 }; },
   lake: (i, n, t, L, hx, W) => { const k = t - i * 0.05; return { dx: -(1 - B(k / 1.2)) * W * 0.9, r: -0.12 * (1 - O(k / 1.2)), a: E(k / 0.3), reflect: 1 }; },
-  tight: (i, n, t, L, hx, W, w2) => ({ dx: (w2 ? 1 : -1) * (1 - O(t / 1.2)) * W * 0.5, a: E(t / 0.4) }),
+  tight: (i, n, t, L, hx, W, w2) => { const k = O(t / 1.5), away = 1 - k, w = t * 4.4 - i * 0.7; return { dx: (w2 ? 1 : -1) * away * W * 0.55, dy: Math.sin(w) * L * 0.3 * away, r: Math.cos(w) * 0.16 * away, a: E(t / 0.4), reflect: 1, ripple: k }; },
   yard: (i, n, t, L, hx, W) => { const k = O((t - (n - 1 - i) * 0.05) / 1.1); return { dx: -(1 - k) * W * 0.7, r: -(1 - k) * 6.28, a: E(k * 3) }; },
   dawn: (i, n, t, L, hx, W) => { const k = (t * 1.0 - 0.15) - (hx + W / 2) / W * 0.9; return { a: E(k / 0.35), warm: clamp(1 - (k - 0.3) / 0.8, 0, 1) }; },
   gully: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.2), u = hx / (W / 2); return { dy: (1 - k) * u * u * L * 1.4, r: (1 - k) * u * 0.5, dx: -(1 - k) * W * 0.4, a: E(k * 2) }; },

@@ -80,7 +80,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
   g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;
   const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
   for (const { q0, x, y, k, f, a, m, was } of posts) {
-    const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k);
+    const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && (a.dim ?? a.fade) != null) g.globalAlpha *= a.dim ?? a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k);
     if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a), A.slant); else if (A.slant) g.transform(...A.slant, 0, 0);
     if (A.fall != null) { const up = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(up, A.fall * (a && a.flat ? 1 - a.flat : up), 0, 1, 0, 0); }
     cloth(m, was, own, A.sp, inShade(A.im, A.shade)); g.restore();
@@ -88,7 +88,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
   g.restore();
   for (const { x, y, k, i, a } of posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
   for (const { q0, x, y, k, f, i, a, m, was } of posts) {
-    g.save(); g.translate(x, y); if (k !== 1) g.scale(k, k); if (tilt) tilt(x, y);
+    g.save(); g.translate(x, y + (a && a.go ? a.go * u : 0)); if (k !== 1) g.scale(k, k); if (tilt) tilt(x, y);
     if (a && a.fade != null) g.globalAlpha *= a.fade;
     if (a && a.flat && A.wide) g.scale(1, -topOf(a)[1]);
     else if (a) { g.rotate(turnOf(a)); g.scale(1, Math.max(0.12, Math.hypot(...topOf(a)))); }

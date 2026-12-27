@@ -18,6 +18,7 @@ const DID = {
   train: ['fell off the train', 'fell off the train # times'],
   melt: ['ran out of snow', 'ran out of snow # times'],
   pillow: ['broke your row', 'broke your row # times'],
+  water: ['let some water go', 'let water go # times'],
   flight: ['came down short', 'came down short # times'],
   trunk: ['clipped a jump', 'clipped # jumps'],
   wet: ['went into the water', 'went into the water # times'],
@@ -31,7 +32,7 @@ const ONLY = {
   bank: 'Practice the banks you missed', fork: 'Practice the narrow ways you missed', crest: 'Practice the crests you missed',
   birch: 'Practice the birches you missed', wall: 'Practice the walls', apple: 'Practice the rows of apples', log: 'Practice the logs you missed', wide: 'Practice the bridges you missed', pool: 'Practice the pools you missed', ring: 'Practice the narrow crest', drift: 'Practice the drifts you left', ripple: 'Practice the rippled snow', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
-  sea: 'Practice the sea', train: 'Practice getting on the train', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', trunk: 'Practice the jumps you clipped', fold: 'Practice where you turned down in a fold', under: 'Practice where it swallowed you', block: 'Practice the blocks you hit', glow: 'Practice keeping your light', wet: 'Practice where you got wet', elk: 'Practice where you bumped an elk', camel: 'Practice where you bumped a camel', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
+  sea: 'Practice the sea', train: 'Practice getting on the train', water: 'Practice where water got away', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', trunk: 'Practice the jumps you clipped', fold: 'Practice where you turned down in a fold', under: 'Practice where it swallowed you', block: 'Practice the blocks you hit', glow: 'Practice keeping your light', wet: 'Practice where you got wet', elk: 'Practice where you bumped an elk', camel: 'Practice where you bumped a camel', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
 };
 const say1 = ([one, many], n) => (n === 1 ? one : many.replace('#', n));
 export function slipLabel(m, f, c = {}) {

@@ -1881,7 +1881,7 @@ export default class Slalom {
     if (S.ended && !stop) y = this.eyeAt.y + Math.min(3, (S.speed || 0) * Math.max(0, now - this.eyeAt.at));
     const lifted = stop ? finaleLift(S, stop.t) : 0;
     const share = S.started && !S.ended && S.down === 0 ? speedShare(S) : 0;
-    this.lift = !S.started || this.startScr ? 0 : smooth(S.time / VIEW.ease);
+    this.lift = !S.started || this.startScr || (S.world && S.world.steady) ? 0 : smooth(S.time / VIEW.ease);
     { const want = VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * clamp((share - 0.88) / 0.12, 0, 1) : 0; this.rush = (this.rush || 0) + (want - (this.rush || 0)) * Math.min(1, dtv / 0.3); if (this.rush < 0.004) this.rush = 0; }
     const B = S.bear, chased = !!B && ['wake', 'run', 'gather', 'lunge', 'miss'].includes(B.phase) && S.y - B.y < 90;
     this.back = (this.back || 0) + ((chased ? 1 : 0) - (this.back || 0)) * Math.min(1, dtv / 0.6);

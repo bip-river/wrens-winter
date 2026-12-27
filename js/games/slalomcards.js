@@ -22,7 +22,7 @@ export const SHOTS = {
   larches: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [0, 260] },
   deep: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-420, 240], brief: [-230, 50] },
   lake: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-130, 330], brief: [-60, 210] },
-  tight: { at: S => firstGate(S, (g, i) => S.gates[i + 1] && S.gates[i + 1].y - g.y < 24), mode: 'slow', zoom: 1.5, slow: [-6, 26, 0.45], after: 2 },
+  tight: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 330], brief: [-30, 200] },
   yard: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-230, 330], brief: [-80, 196] },
   dawn: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-230, 220], brief: [-110, 120] },
   field: { at: S => (S.world ? 972 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
