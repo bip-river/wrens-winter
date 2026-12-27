@@ -43,7 +43,7 @@ export { GROUND, setGround } from './slalomsnow.js';
 import { drawSkier, skierStep, skierState } from './slalomskier.js';
 import { bodyOn } from './slalombody.js';
 import { BEND_LOOK, bentAt } from './slalomimpact.js';
-import { trickPose } from './slalomtricks.js';
+import { ghostShown, trickOver, trickPose } from './slalomtricks.js';
 import { drawGhost } from './slalomtricksart.js';
 import { tapAsk } from './slalomtap.js';
 const MOTION = new WeakMap();
@@ -1031,7 +1031,7 @@ export function flipWords(g) {
   return f;
 }
 export function heldUp(S, x) {
-  const ride = S.air > 0 && S.world ? WD.up(S) : 0, over = S.air > 0 ? roofFly(S) || ride : S.world ? WD.carried(S) : 0, held = S.world ? WD.stance(S) : null;
+  const ride = S.air > 0 && S.world ? WD.up(S) : 0, cliff = ride ? WD.sheer(S) * (1 - 1 / (motionOf(S).big || 1)) : 0, over = S.air > 0 ? roofFly(S) || ride - cliff : S.world ? WD.carried(S) : 0, held = S.world ? WD.stance(S) : null;
   const own = S.world ? WD.nearer(S) : null, near = own != null ? own : (ride && !WD.carried(S)) || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, x, S.y));
   return { over, near, held, tip: (held && held.tip) || 0, q: near ? 1 + 0.011 * near : 1 };
 }
@@ -1482,11 +1482,15 @@ export function drawScene(g, view, S, o) {
         shade: WD.sunOn(S, S.x, S.y) || (S.world && WD.falls(S) ? { k: 1, alpha: 1, ...(S.light ? skierShade(S, o) : {}), ...wayOf(WD.falls(S)) } : S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined),
         idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 && !(S.world && WD.bar(S)) ? S.time : null,
         stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
-        trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S) || (S.world ? WD.knees(S) : null), wall,
+        trick: S.down > 0 ? null : held ? trickOver(S, held.trick) : railPose(S) || trickPose(S) || (S.world ? WD.knees(S) : null), wall,
       }), motion);
       g.restore();
       const ask = tapAsk(S);
-      if ((S.air > 0 && !held && !(S.down > 0)) || ask) drawGhost(g, u, S, typeof performance !== 'undefined' ? performance.now() : 0, ask);
+      if ((S.air > 0 && !(S.down > 0)) || ask) {
+        g.save(); if (!ask && !cine) raise(g, u, H, !!seat && SEE.up != null);
+        if (drawGhost(g, u, S, ask) && o.live) ghostShown(S);
+        g.restore();
+      }
       if (S.world) o.brow = motion.face && !(S.down > 0) ? { x: mx + motion.face.x * k, y: my + motion.face.y * k } : null;
       if (LIFE.breath.show && !held) {
         const tt = S.started ? S.time + (o.stop ? o.stop.t : 0) : o.idle != null ? 100 + o.idle : null;

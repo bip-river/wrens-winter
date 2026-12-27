@@ -354,6 +354,8 @@ export function camera(S, o) {
   if (o.calm) return { z: 1, at: 0 }; const R = RUNS.get(S), e = R ? R.d - R.jolt : 9, W = S.world; return { z: W.wide, at: 0.35 * (1 - W.wide) + (e >= 0 && e < 0.7 ? 0.007 * R.hard * Math.exp(-7 * e) * Math.sin(27 * e) : 0) };
 }
 export const lookUp = S => S.world.eye, height = S => (S.air > 0 ? S.world.up : 0), up = S => S.world.up, floor = () => 0, over = S => (S.world.up > 0.5 ? 0.2 : 0), under = S => over(S) - 0.1;
+const leapt = S => { const h = S.world.hop; return h && h.leap && S.air > 0 ? h : null; };
+export const sheer = S => { const h = leapt(S); return h ? G.cliff.high * (1 - clamp((S.time - h.t0) / h.F, 0, 1) ** 2) : 0; }, nearer = S => { const h = leapt(S); return h ? 0.25 * (S.world.up - G.cliff.high * (1 - ss((S.time - h.t0) / 0.5))) : null; };
 const Q = [];
 function overhead(S) { const W = S.world; let v = 0; for (let i = 0; i < BODIES.length; i++) { const b = BODIES[i]; if (b.lo - 16 > S.y || b.hi + 8 < S.y || b.tree.live) continue; const p = pose(W, b, S.time, Q); if (!p) continue; const [s, , z, h] = by(p, S.x, S.y); if (h < 4 || s <= 0 || s >= 1) continue; const line = lerp(p[1], p[4], s) - S.y; v = Math.max(v, ss(1.15 - Math.abs(line - 2) / 14) * ss(1.5 - (z - b.tree.r) / 24) * (z > 5 ? 1 : 0)); } return v; }
 export function stance(S) {

@@ -203,7 +203,10 @@ export function forkSigns(q) {
 }
 export function step(S, dt) {
   const ev = stepOn(S, dt);
-  if (S.world) { worldStep(S, dt, ev, goDown); if (S.world.pit && !S.world.pit.in) pitFall(S, ev); }
+  if (S.world) {
+    const up = S.air > 0; worldStep(S, dt, ev, goDown); if (S.world.pit && !S.world.pit.in) pitFall(S, ev);
+    if (up && !(S.air > 0) && !(S.down > 0) && S.tr) { const tk = trickLand(S); if (tk) ev.push({ tricked: tk }); }
+  }
   if (S.mode === 'open') foxClear(S, dt);
   return ev;
 }
@@ -266,9 +269,9 @@ function stepOn(S, dt) {
         z.got = inZone;
         (S.landings || (S.landings = [])).push({ x: r1(S.x), y: r1(S.y), at: S.time, how: landHow(z, S, inZone), z });
       }
-      ev.push({ land: true, zone: inZone, hard: hard || (S.world && S.world.leap === 'wing' ? 0.01 : 0), ...(crash ? { crash } : {}), ...(z ? { how: landHow(z, S, inZone) } : {}) });
+      const tk = crash ? null : trickLand(S);
+      ev.push({ land: true, zone: inZone, hard: hard || (S.world && S.world.leap === 'wing' || tk && tk.sketchy ? 0.01 : 0), ...(crash ? { crash } : {}), ...(z ? { how: landHow(z, S, inZone) } : {}) });
       if (crash) { trickLost(S); badLanding(S, ev); return felled(S, ev, dt); }
-      const tk = trickLand(S);
       if (tk) ev.push({ tricked: tk });
     }
   } else if (S.rail) {

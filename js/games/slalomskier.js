@@ -278,7 +278,7 @@ export function drawSkier(g, u, info) {
     if (a >= 0 && a < 0.45) g.rotate(Math.sin(a * 28) * 0.22 * (1 - a / 0.45) * info.stumble.side);
   }
   const plant = s.plant && info.time - s.plant.at < PLANT ? s.plant : null;
-  const body = -head * k.counter;
+  const round = TK ? (TK.spin || 0) + (TK.skiA || 0) : 0, body = -(head - round) * k.counter;
   const frame = g.getTransform ? g.getTransform() : null;
   let flowed = false;
   if (life) gposeLife(ease(s.mix)); else gpose(ease(s.mix), 1);
@@ -775,7 +775,8 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const plant = s.plant && t - s.plant.at < PLANT ? s.plant : null;
   const down = !!(info.down && info.fall), f = down ? info.fall : null;
   s.deep = clamp((s.deep || 0) + ((info.on === 'deep' || info.on === 'powder') && !down ? 1 : -1) * Math.max(0, Math.min(0.1, t - (s.deepT ?? t))) / 0.33, 0, 1); s.deepT = t;
-  let P = down ? falling(info, s) : skiing(info, s, { head: head + sway, body: -head * k.counter, stop: stp, m: smooth(s.mix || 0) * (1 - 0.5 * s.deep) * (stp ? 1 - stp.k : 1), wk, plant, deep: smooth(s.deep) * (info.float ?? 1) });
+  const round = TK ? (TK.spin || 0) + (TK.skiA || 0) : 0;
+  let P = down ? falling(info, s) : skiing(info, s, { head: head + sway, body: -(head - round) * k.counter, stop: stp, m: smooth(s.mix || 0) * (1 - 0.5 * s.deep) * (stp ? 1 - stp.k : 1), wk, plant, deep: smooth(s.deep) * (info.float ?? 1) });
   if (down) s.rising = { P, at: t }; else if (s.rising && t >= s.rising.at && t - s.rising.at < 0.3) P = mix(s.rising.P, P, smooth((t - s.rising.at) / 0.3));
   if (!down) s.last = P;
   const off = setoffOn(), waits = off && info.idle != null;

@@ -36,10 +36,12 @@ export function cameraOf(S, o) {
   if (DEPTH.leap && T > L.from && !o.calm && !(S.world && S.world.ownEye)) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
   return { z: Math.max(L.least, z) * ((o && o.far) || 1) };
 }
+export const FOOT = 9;
 const EYE = new WeakMap();
 export function riseOf(S, want, live = true) {
   if (!live) return want;
-  const now = clock(), q = EYE.get(S); if (!q || now < q.at) { EYE.set(S, { at: now, h: want, v: 0 }); return want; }
+  const now = clock(), q = EYE.get(S); if (!q || now < q.at) { EYE.set(S, { at: now, h: want, v: 0, want, y: S.y }); return want; }
+  if (Math.abs(S.y - q.y) > FOOT && Math.abs(want - q.want - (S.y - q.y)) < FOOT) q.h += want - q.want; q.want = want; q.y = S.y;
   let t = Math.min(0.25, now - q.at); q.at = now; const w = LOOK.rise;
   for (; t > 0; t -= 1 / 120) { const d = Math.min(t, 1 / 120); q.v += (w * w * (want - q.h) - 2 * w * q.v) * d; q.h += q.v * d; }
   return q.h;
@@ -47,7 +49,7 @@ export function riseOf(S, want, live = true) {
 
 const WITH = new WeakMap();
 export function goWith(S, y) {
-  const now = clock(), q = WITH.get(S); if (!q || now < q.at || Math.abs(y - q.y) > 9) { WITH.set(S, { at: now, y, was: y, v: 0, new: true }); return y; }
+  const now = clock(), q = WITH.get(S); if (!q || now < q.at || Math.abs(y - q.y) > FOOT) { WITH.set(S, { at: now, y, was: y, v: 0, new: true }); return y; }
   const all = now - q.at; if (all <= 0) return q.y;
   const vy = (y - q.was) / all, w = LOOK.with; if (q.new) { q.v = vy; q.new = false; }
   let at = q.was; for (let t = Math.min(0.25, all); t > 0; t -= 1 / 240) { const d = Math.min(t, 1 / 240); at += vy * d; q.v += (w * w * (at - q.y) + 2 * w * (vy - q.v)) * d; q.y += q.v * d; }

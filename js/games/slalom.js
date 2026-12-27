@@ -20,7 +20,7 @@ import { haptics } from '../core/haptics.js';
 import { feelOf } from '../core/feel.js';
 import { realtime, tapToGo } from '../core/realtime.js';
 import { drawScene, warmCourse, SKIER_AT } from './slalomart.js';
-import { goWith } from './slalomdepth.js';
+import { FOOT, goWith } from './slalomdepth.js';
 import { companyOn, companyStep } from './slalomcompany.js';
 export { NIGHT_SEE, setNightSee, GUST_LOOK, setGustLook, BANK_LOOK, setBankLook } from './slalomart.js';
 export { VARIETY, setVariety } from './slalomtrees.js';
@@ -83,7 +83,7 @@ import { QLINE, attachQuick, markFound, quickFound, quickTotal } from './slalomq
 export * from './slalomquick.js';
 import { COLLECT, attachCollect, laidRibbons, collectFall, collectSum, ribbonsKeep, seasonRibbons, warmCollect } from './slalomcollect.js';
 import { iconOf, COLLECT_LOOK, setCountAt, FLY_UP } from './slalomcollectart.js';
-import { TRICKS, countJumps, flickOf, trickTouch } from './slalomtricks.js';
+import { LIP, TRICKS, countJumps, flickOf, isUp, trickTouch } from './slalomtricks.js';
 import { tapNear, tapTouch } from './slalomtap.js';
 import { WREN_SHOW, moodOf, wrenNode, wearNow, wrenBoard, nextPose, coverMood, wrenFlowOf, postcardAt, postcardNode } from './slalomwren.js';
 import { takeSound } from './slalomcollectfx.js';
@@ -246,6 +246,7 @@ export default class Slalom {
     this.lineTo = 0;
     this.keys = 0;
     this.drag = null;
+    this.fingers = new Map();
     this.prev = { x: WIDE / 2, y: 0 };
     this.ghost = null;
     this.tape = null;
@@ -267,8 +268,8 @@ export default class Slalom {
       tick: dt => this.tick(dt),
       draw: alpha => this.draw(alpha),
       onHold: () => this.held(),
-      onGo: () => { this.leadOn(); if (FLOW.coach) store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.carded(false); this.hintState(); this.drag = null; this.wrap.classList.add('sl-going'); this.feelSync();
-        if (this.early) { this.drag = this.thumb(this.early); this.early = null; } },
+      onGo: () => { this.leadOn(); if (FLOW.coach) store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.carded(false); this.hintState(); this.letGo(); this.wrap.classList.add('sl-going'); this.feelSync();
+        if (this.early) { this.drag = this.finger(this.early); this.early = null; } },
     });
     this.getting = new Getting(this.wrap, { name: S => nameOf(S.mode, S.course, S.remix), draw: () => this.draw(0), courses: () => this.pickRun(),
       count: () => { if (setoffOn() && !this.startScr) this.settleAt = performance.now() / 1000; this.mist = false; if (!this.startScr) this.countIn(); } });
@@ -307,10 +308,10 @@ export default class Slalom {
     if (typeof document !== 'undefined' && FLOW.chrome === 'full' && music.set !== 'snowpop' && music.setSet) music.setSet('snowpop');
     this.wrap.addEventListener('pointerdown', e => this.down(e));
     this.wrap.addEventListener('pointermove', e => { if (this.startScr) this.startScr.moved(e); this.move(e); });
-    const up = e => { if (this.startScr) this.startScr.lifted(e); if (this.drag && this.drag.id === e.pointerId) { this.drag = null; if (this.S && this.S.world) { this.S.lifted = this.S.time; this.S.ty = 0; } } if (this.early && this.early.pointerId === e.pointerId) this.early = null; };
+    const up = e => { if (this.startScr) this.startScr.lifted(e); this.leaves(e); if (this.early && this.early.pointerId === e.pointerId) this.early = null; };
     this.wrap.addEventListener('pointerup', up);
     this.wrap.addEventListener('pointercancel', up);
-    this.wrap.addEventListener('touchstart', e => haptics.hold(e), { passive: false });
+    this.wrap.addEventListener('touchstart', e => { haptics.hold(e); if (e.touches && e.touches.length === 1) this.alone(); }, { passive: false });
     this.vibe = haptics.drag(this.wrap, { wait: VIBE.wait });
     if (this.vibe) this.vibe.show(false);
     this.keyUp = e => { if (e.key === 'ArrowLeft' && this.keys < 0) this.keys = 0; else if (e.key === 'ArrowRight' && this.keys > 0) this.keys = 0; else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && twoWay(this.S)) this.S.ty = 0; };
@@ -846,7 +847,7 @@ export default class Slalom {
     this.newRun();
   }
 
-  held() { this.wrap.classList.remove('sl-going'); this.drag = null; this.keys = 0; haptics.dragging(false); this.showBanner(); this.save(); this.draw(0); }
+  held() { this.wrap.classList.remove('sl-going'); this.letGo(); this.keys = 0; haptics.dragging(false); this.showBanner(); this.save(); this.draw(0); }
 
   feelSync() {
     const S = this.S;
@@ -1090,12 +1091,11 @@ export default class Slalom {
     if (this.startScr && this.startScr.outAt == null && !this.startScr.dead) { this.startScr.touch(e); return; }
     this.early = null;
     if (this.loop.held) { this.go(); if (this.loop.held) { if (this.getting.waits) { this.early = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; this.catchThumb(e); } return; } }
-    const asked = tapTouch(S); if (asked) { haptics.run(feelOf('slalom', 'gate')); if (this.drag) return; }
-    this.drag = this.thumb(e); S.lifted = null;
+    const asked = tapTouch(S); if (asked) haptics.run(feelOf('slalom', 'gate'));
+    const d = this.finger(e); this.catchThumb(e); if (this.drag) return;
+    this.drag = d; S.lifted = null;
     if (asked) this.drag.tx0 = S.tx;
-    if (TRICKS.on && S.air > 0) trickTouch(S, { tap: true });
     if (STEER.mode === 'point') this.move(e);
-    this.catchThumb(e);
   }
   slides(b) {
     let from = null, slid = false;
@@ -1104,13 +1104,31 @@ export default class Slalom {
     at('pointerdown', e => { e.stopPropagation(); slid = false; from = e.pointerType === 'mouse' && e.button !== 0 ? null : { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; });
     at('pointermove', e => {
       const S = this.S;
-      if (!slid && from && from.pointerId === e.pointerId && !this.drag && S && S.started && !S.ended && !this.loop.held && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIDE) { this.drag = this.thumb(from); S.lifted = null; slid = true; this.catchThumb(e); }
+      if (!slid && from && from.pointerId === e.pointerId && !this.drag && S && S.started && !S.ended && !this.loop.held && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIDE) { this.drag = this.finger(from); S.lifted = null; slid = true; this.catchThumb(e); }
       if (!slid) e.stopPropagation();
     });
     for (const t of ['pointerup', 'pointercancel']) at(t, e => { from = null; if (!slid) e.stopPropagation(); });
     b.addEventListener('click', e => { if (slid && e.detail) e.stopImmediatePropagation(); slid = false; });
   }
-  thumb(e) { const S = this.S; S.ty = 0; return { id: e.pointerId, x0: e.clientX, y0: e.clientY, tx0: pipeTouch(S), at: e.clientX, y: e.clientY, off: 0, c0: S.carry || 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], flickAt: -1e9 }; }
+  finger(e) {
+    const S = this.S; if (!this.drag) S.ty = 0; this.fingers.delete(e.pointerId);
+    const d = { id: e.pointerId, x0: e.clientX, y0: e.clientY, tx0: pipeTouch(S), at: e.clientX, y: e.clientY, from: [e.clientX, e.clientY], off: 0, c0: S.carry || 0, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp || performance.now(), s: 0 }], sum: 0, flickAt: -1e9, flung: null };
+    this.fingers.set(e.pointerId, d); return d;
+  }
+  takes(d) {
+    if (this.drag) this.drag.from = [this.drag.at, this.drag.y]; this.drag = d; this.thumbHere(d, d.at);
+    d.y0 = d.y - (this.S.ty || 0) * this.unit; d.yw = d.y; d.yt = performance.now();
+  }
+  leaves(e) {
+    const d = this.fingers.get(e.pointerId), S = this.S; if (!d) return; this.fingers.delete(e.pointerId); if (d !== this.drag) return;
+    const next = [...this.fingers.values()].pop(); this.drag = null; if (next) this.takes(next); else if (S && S.world) { S.lifted = S.time; S.ty = 0; }
+  }
+  letGo() { this.drag = null; this.fingers.clear(); }
+  alone() {
+    if (this.fingers.size < 2) return; const d = [...this.fingers.values()].pop();
+    this.fingers.clear(); this.fingers.set(d.id, d); if (this.drag !== d) this.takes(d);
+  }
+  thumbHere(d, x) { d.x0 = x; d.tx0 = this.S.tx; d.c0 = this.S.carry || 0; d.off = 0; }
   reins(d) {
     if (!twoWay(this.S)) return; const now = performance.now(), most = REINS.most * this.unit, was = d.yw ?? d.y0;
     if (Math.abs(was - d.y0) < REINS.rest * this.unit) d.y0 += (was - d.y0) * (1 - Math.exp(-(now - (d.yt ?? now)) / REINS.settle));
@@ -1118,25 +1136,37 @@ export default class Slalom {
   }
   catchThumb(e) { if (this.wrap.setPointerCapture) try { this.wrap.setPointerCapture(e.pointerId); } catch {  } }
   move(e) {
-    const d = this.drag, q = this.early;
+    const d = this.fingers.get(e.pointerId), q = this.early;
     if (q && q.pointerId === e.pointerId) { q.clientX = e.clientX; q.clientY = e.clientY; }
-    if (!d || d.id !== e.pointerId || this.loop.held) return;
-    d.at = e.clientX; d.y = e.clientY; this.reins(d);
+    if (!d || this.loop.held) return;
+    d.at = e.clientX; d.y = e.clientY;
+    if (d !== this.drag) {
+      if (this.drag && Math.hypot(d.at - d.from[0], d.y - d.from[1]) <= SLIDE) { this.went(d, e.timeStamp || performance.now()); return; }
+      this.takes(d);
+    }
+    this.reins(d);
     if (this.lead && this.lead.moved(d, e.clientX)) return;
-    if (TRICKS.on && d.pts && this.S && this.S.air > 0) {
-      const now = performance.now();
-      d.pts.push({ x: e.clientX, y: e.clientY, t: now });
-      while (d.pts.length > 12) d.pts.shift();
+    if (TRICKS.on && this.S) {
+      const S = this.S, now = e.timeStamp || performance.now(), w = d.flung;
+      if (w) { const on = now - d.flickAt < 250 && (e.clientX - w.x) * w.dx + (e.clientY - w.y) * w.dy > 0; if (on) { w.x = e.clientX; w.y = e.clientY; this.thumbHere(d, e.clientX); return; } d.flung = null; }
+      this.went(d, now);
       const f = now - d.flickAt > 150 ? flickOf(d.pts, now) : null;
-      if (f) {
-        if (trickTouch(this.S, { flick: f })) { d.flickAt = now; d.pts = []; }
+      if (isUp(f) && !(S.world && S.world.hands)) {
+        const a = d.pts[f.from], b = d.pts[f.from - 1], q = { S, f, d, now, s: (b && a.t - b.t > 60 ? b : a).s, at: S.time };
+        if (S.air > 0) { this.flicked(q); return; }
+        this.lip = q;
       }
     }
     if (this.S && this.S.air > 0 && STEER.mode !== 'point' && !(this.S.flight && this.S.flight.pipe) && !keepsThumb(this.S)) { d.x0 = e.clientX; d.tx0 = this.S.tx; d.c0 = this.S.carry || 0; d.off = 0; return; }
     const m = this.S && this.S.mirror ? -1 : 1;
     if (STEER.mode === 'point') { const r = this.canvas.getBoundingClientRect(); steer(this.S, (m > 0 ? e.clientX - r.left : r.right - e.clientX) / this.unit); }
     else if (STEER.mode === 'hold') d.off = m * (e.clientX - d.x0) / this.unit;
-    else steer(this.S, d.tx0 + ((this.S.carry || 0) - d.c0) + m * (e.clientX - d.x0) / this.unit * STEER.ratio);
+    else { const was = this.S.tx; steer(this.S, d.tx0 + ((this.S.carry || 0) - d.c0) + m * (e.clientX - d.x0) / this.unit * STEER.ratio); d.sum += this.S.tx - was; if (d.pts.length) d.pts[d.pts.length - 1].s = d.sum; }
+  }
+  went(d, t) { d.pts.push({ x: d.at, y: d.y, t, s: d.sum }); while (d.pts.length > 12) d.pts.shift(); }
+  flicked({ S, f, d, now, s }) {
+    this.lip = null; trickTouch(S, f); if (d.sum !== s) steer(S, S.tx - (d.sum - s));
+    this.thumbHere(d, d.at); d.sum = 0; d.pts = []; d.flickAt = now; d.flung = { x: d.at, y: d.y, dx: f.dx, dy: f.dy };
   }
 
 
@@ -1150,12 +1180,14 @@ export default class Slalom {
     this.prev = { x: S.x, y: S.y };
     const was = S.down > 0, aloft = S.air > 0 && !(S.flight && S.flight.pipe) && !keepsThumb(S);
     const events = step(S, dt);
+    if (Math.abs(S.y - this.prev.y) > FOOT) this.prev.y = S.y - S.speed * dt;
     measureStep(S, events);
     skiedAdd(S);
     this.comboShow(S);
     this.takeShow(S);
     if (FLOW.cue === 'ahead' && !S.ended) this.cueCheck(S);
     const flying = S.air > 0;
+    if (this.lip && (this.lip.S !== S || S.time - this.lip.at > LIP)) this.lip = null; else if (this.lip && flying) this.flicked(this.lip);
     if (!(S.time - this.flowAt < 0.25 && S.time >= this.flowAt)) { this.flowAt = S.time; sound.flow(flowOf(S.speed)); music.speed(S.down > 0 ? 0 : S.speed); }
     this.edgeBite(S, dt, flying);
     carveAt(S.speed, !flying && !(S.down > 0) && !S.ended && !(wet(S) && !skims(S)), this.turnSm, surfaceOf(S));

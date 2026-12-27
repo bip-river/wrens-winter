@@ -1,7 +1,7 @@
 import { clamp } from '../core/util.js';
 import { store } from '../core/store.js';
 
-export const TRICKS = { on: true, hang: 1.15, names: true, seen: 3, learn: true };
+export const TRICKS = { on: true, hang: 1.15, names: true, seen: 3, shown: 10, room: 0.12, learn: true };
 export const setTricks = o => Object.assign(TRICKS, o);
 
 export const KINDS = {
@@ -16,7 +16,7 @@ export const ORDER = ['spin', 'grab'];
 export const LEARN = [{ kind: 'daffy', at: 10 }, { kind: 'spread', at: 20 }, { kind: 'spin7', at: 30 }, { kind: 'cross', at: 40 }];
 const CLEAN = { spin: 0.86, grab: 0.45, daffy: 0.45, spread: 0.45, spin7: 0.88, cross: 0.45 };
 
-const SEEN = 'tricks:seen', LANDED = 'tricks:landed';
+const SEEN = 'tricks:up', SHOWN = 'tricks:shown', LANDED = 'tricks:landed';
 const seen = () => store.get(SEEN, 0) || 0;
 export const landedEver = () => store.get(LANDED, 0) || 0;
 export const listNow = (n = landedEver()) => [...ORDER, ...(TRICKS.learn ? LEARN.filter(l => n >= l.at).map(l => l.kind) : [])];
@@ -31,26 +31,29 @@ function tr(S) { return S.tr || (S.tr = { cur: null, flight: [], n: 0, next: 0, 
 function start(S, dir) {
   const T = tr(S);
   if (!(S.air > 0) || T.cur) return false;
-  const list = S.sim ? ORDER : listNow(), first = list.length > ORDER.length ? list.length - 1 : 0, kind = list[(first + T.next) % list.length];
-  const piped = !!(S.flight && S.flight.pipe);
-  if (piped && S.air < KINDS[kind].dur + 0.03) return false;
-  T.next++;
+  const list = S.sim ? ORDER : listNow(), first = list.length > ORDER.length ? list.length - 1 : 0, n = list.length;
+  const piped = !!(S.flight && S.flight.pipe), more = TRICKS.hang > 1 && !T.hung && !piped && !S.world ? TRICKS.hang : 1;
+  const at = i => list[(first + T.next + i) % n], need = i => KINDS[at(i)].dur * CLEAN[at(i)]; let i = 0;
+  while (i < n && S.air * more < need(i) + 0.02) i++;
+  if (i === n) { i = 0; for (let k = 1; k < n; k++) if (need(k) < need(i)) i = k; }
+  const kind = at(i);
+  T.next += i + 1;
   T.side = !!(S.flight && S.flight.jump);
   T.cur = { kind, dir: dir || (T.next % 2 ? 1 : -1), at: S.time, dur: KINDS[kind].dur };
-  if (TRICKS.hang > 1 && !T.hung && !piped) {
+  if (more > 1) {
     T.hung = true;
-    const add = S.air * (TRICKS.hang - 1);
+    const add = S.air * (more - 1);
     S.air += add; if (S.flight) S.flight.air += add;
   }
   if (!S.sim && seen() < TRICKS.seen) store.set(SEEN, seen() + 1);
   return true;
 }
 
-export function trickTouch(S, g) {
+export const isUp = f => !!f && f.dy < 0 && -f.dy >= Math.abs(f.dx);
+export function trickTouch(S, f) {
   if (!TRICKS.on || !S || S.ended || S.down > 0 || !S.started || !(S.air > 0)) return false;
-  if (S.world && S.world.leap) return false;
-  if (!g.flick && !g.tap) return false;
-  return start(S, g.flick ? Math.sign(g.flick.dx) || 1 : 0);
+  if (S.world && S.world.hands) return false;
+  return isUp(f) && start(S, Math.sign(f.dx));
 }
 
 export function trickStep(S) {
@@ -137,7 +140,7 @@ export function trickPose(S) {
     const dur = 0.3 + 0.12 * Math.abs(sk.rem);
     if (sk.rem && e < dur) { out.skiA = -sk.rem * (1 - ss(e / dur)) ** 1.4; out.lead = -out.skiA * 0.65; out.skid = 1 - e / dur; }
     if (sk.v && e < 0.22) { const v = sk.v * (1 - e / 0.22); if (sk.kind === 'cross') { out.cross = v; out.spread = v * 0.7; } else if (!TURN[sk.kind]) out[sk.kind] = v; out.dir = sk.dir; }
-    out.mill = { e, a: (1 - e / 0.9) ** 1.2, dir: sk.dir };
+    out.mill = { e, a: ss(Math.min(1, e / 0.08)) * (1 - e / 0.9) ** 1.2, dir: sk.dir };
     out.absorb = e < 0.35 ? Math.sin(Math.PI * Math.min(1, e / 0.35)) : 0;
     return out;
   }
@@ -149,24 +152,40 @@ export function trickPose(S) {
   return null;
 }
 
-export function ghostOn(S) {
-  if (!TRICKS.on || !(S.air > 0) || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.leap)) return null;
-  if (seen() >= TRICKS.seen) return null;
-  return { how: 'any', k: S.flight && S.flight.air ? clamp((S.flight.air - S.air) / 0.12, 0, 1) : 1 };
+export function trickOver(S, own) {
+  const T = S.tr, c = S.air > 0 ? T && T.cur : null, late = !(S.air > 0) && T && T.sk && T.sk.at === S.landAt ? S.time - S.landAt : 9;
+  if (!c && late >= 0.9) return own;
+  const p = c ? progress(c, S.time) : 0, w = c ? ss(clamp(Math.min(p, 1 - p) / 0.18, 0, 1)) : 1 - ss(clamp((late - 0.6) / 0.3, 0, 1)), out = {};
+  for (const [k, v] of Object.entries(own || {})) out[k] = typeof v === 'number' ? v * (1 - w) : v;
+  for (const [k, v] of Object.entries(trickPose(S) || {})) out[k] = k === 'dir' || typeof v !== 'number' ? v : k === 'ext' ? Math.max(out[k] || 0, v) : (out[k] || 0) + v;
+  return out;
 }
-export const ghostReset = () => store.set(SEEN, 0);
 
+export const HINT = { wait: 0.05, long: 0.44, every: 0.66 };
+const UP_AT = new WeakMap();
+export function ghostOn(S) {
+  if (!TRICKS.on || !(S.air > 0) || !S.flight || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.hands)) return null;
+  if (seen() >= TRICKS.seen || store.get(SHOWN, 0) >= TRICKS.shown) return null;
+  if (!UP_AT.has(S.flight)) UP_AT.set(S.flight, S.time);
+  const t = S.time - UP_AT.get(S.flight) - HINT.wait, q = t - Math.floor(t / HINT.every) * HINT.every;
+  return t >= 0 && q < HINT.long && S.air + q >= HINT.long + TRICKS.room ? { t: q } : null;
+}
+const LIT = new WeakSet();
+export function ghostShown(S) { if (S.flight && !LIT.has(S.flight)) { LIT.add(S.flight); store.set(SHOWN, store.get(SHOWN, 0) + 1); } }
+export const ghostReset = () => { store.set(SEEN, 0); store.set(SHOWN, 0); };
+
+export const LIP = 0.15;
 export function flickOf(pts, now) {
   const n = pts.length;
   if (n < 2) return null;
   const b = pts[n - 1], c = pts[n - 2], ux = b.x - c.x, uy = b.y - c.y;
-  let a = c;
+  let a = c, from = n - 2;
   for (let i = n - 2; i >= 0; i--) {
     const p = pts[i], q = pts[i + 1];
     if (now - p.t > 100) break;
     if ((q.x - p.x) * ux + (q.y - p.y) * uy < 0) break;
-    a = p;
+    a = p; from = i;
   }
   const dt = Math.max(1, b.t - a.t), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-  return d >= 22 && d / dt >= 0.55 ? { dx, dy } : null;
+  return d >= 22 && d / dt >= 0.4 ? { dx, dy, from } : null;
 }

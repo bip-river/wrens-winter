@@ -26,7 +26,7 @@ export const PASS = { x: G.pass[0], w: G.pass[1], y: G.pass[2], high: G.pass[3],
 
 const fresh = S => ({ st: 'start', began: 0, went: 0, fell: null, up: 0, vz: 0, pow: 0, kx: 0, kv: 0, ku: 0, sag: 1, way: 0, turn: 0, grip: 1, drive: 0, long: 0, in: null, fly: null, flown: [], onto: null, best: 0, loops: 0, wind: -1, caught: [], gap: 0, leap: 0, tap: null, at: { on: 0, land: -9, loop: -9, wind: -9, tip: -9, dir: 1 }, hi: 0, dug: 0, tip: 0, split: null, was: null, seen: S.next, ev: S.world?.ev || [], top: 1, swell: { top: 1 } });
 export function lay(S, P, L) {
-  S.fast = (S.fast || 0) + (P.fast ?? 0); S.world = { kind: 'lake', lip: G.leaps[1], lane: [G.leaps[1], G.leaps[1] + FLY.far[1]], rows: [G.gap[0][1], G.gap.at(-1)[1]], ev: [], top: 1, ...fresh(S) };
+  S.fast = (S.fast || 0) + (P.fast ?? 0); S.world = { kind: 'lake', hands: 1, lip: G.leaps[1], lane: [G.leaps[1], G.leaps[1] + FLY.far[1]], rows: [G.gap[0][1], G.gap.at(-1)[1]], ev: [], top: 1, ...fresh(S) };
   const put = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('one', 'The clear ice'); G.one.forEach(put);
   L.part('two', 'The long wind'); G.two.forEach(put); put([PASS.x, PASS.w, PASS.y]);

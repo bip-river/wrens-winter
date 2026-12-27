@@ -295,7 +295,7 @@ export function view(S, o, tall) {
 const REACH = new WeakMap();
 export function stance(S) {
   const f = S.air > 0 && S.flight; if (!f || S.down > 0) return null;
-  const q = clamp(1 - S.air / f.air, 0, 1), hump = (c, w) => Math.max(0, 1 - ((q - c) / w) ** 2), own = trickPose(S);
+  const q = clamp(1 - S.air / f.air, 0, 1), hump = (c, w) => Math.max(0, 1 - ((q - c) / w) ** 2), own = S.tr && S.tr.cur ? null : trickPose(S);
   if (!f.pipe) return { lift: 0.25 * Math.sin(Math.PI * q), ln: clamp(S.vx / 62, -0.95, 0.95) * 0.7, cast: 1, trick: own || { ext: 0.7 * hump(0.1, 0.2) + 0.6 * hump(0.9, 0.2), tuck: 0.6 * hump(0.5, 0.4) } };
   const side = f.pipe.side; let r = REACH.get(S); if (!r || r.t > S.time) REACH.set(S, r = { t: S.time, v: 0 }); r.v += (clamp(S.world.far / 0.7, 0, 1) - r.v) * Math.min(1, (S.time - r.t) * 9); r.t = S.time;
   const k = Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp(q, 0.02, 0.98))));

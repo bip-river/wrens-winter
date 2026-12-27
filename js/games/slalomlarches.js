@@ -91,7 +91,7 @@ export function lay(S, P, L) {
   for (const [x, y, , k, slim = 1] of Y.trees) if (x > -4 && x < 104 && y > 8 && k >= 0.8) S.obs.push({ x, y, r: r1(2.1 * k * (slim < 1 ? 0.7 : 1)), kind: 'tree', edge: 1 });
   S.obs.sort((a, b) => a.y - b.y);
 }
-const board = S => { const W = S.world; W.fly = { at: W.tap.at, vx: S.vx * 0.5, surge: 0, n: 0, row: 0, got: W.gold, j: 0, hit: -1 }; };
+const board = S => { const W = S.world; W.hands = 1; W.fly = { at: W.tap.at, vx: S.vx * 0.5, surge: 0, n: 0, row: 0, got: W.gold, j: 0, hit: -1 }; };
 export function step(S, dt, ev) {
   const W = S.world, Y = LAYOUT;
   if (!S.started || S.ended) return;
