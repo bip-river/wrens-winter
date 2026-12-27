@@ -42,14 +42,14 @@ export class Lead {
     this.v += ((this.aim - was) / Math.max(dt, 1e-3) - this.v) * Math.min(1, dt * 10);
     steer(S, this.aim);
   }
-  gate(made) {
+  gate(made, soon = false) {
     if (this.gone) return;
     if (this.on) { if (--this.left <= 0) this.rest(); return; }
     const S = this.S, sliding = S.time - this.slid < 3;
     if (made && sliding) { this.miss = 0; if (++this.own >= LEAD.own) { store.set(KEY, true); this.drop(); } return; }
     if (made) return;
     this.own = 0;
-    if (++this.miss >= LEAD.again + (sliding ? 1 : 0)) { this.miss = 0; this.left = LEAD.gates; this.aim = null; this.on = true; }
+    if (++this.miss >= (soon ? 1 : LEAD.again) + (sliding ? 1 : 0)) { this.miss = 0; this.left = LEAD.gates; this.aim = null; this.on = true; }
   }
   rest() {
     this.on = false; this.v = 0;

@@ -47,7 +47,7 @@ import * as moonlessArt from './slalommoonlessart.js';
 import * as cliff from './slalomcliff.js';
 import * as cliffArt from './slalomcliffart.js';
 import { groundUp } from './slalomrise.js';
-import { feel, feltUp, feltOff, feltKnees } from './slalomfeel.js';
+import { feel, feltUp, feltOff, feltKnees, feltMoved } from './slalomfeel.js';
 import * as yard from './slalomyard.js';
 import * as yardArt from './slalomyardart.js';
 import { raises, relief, unraised } from './slalomlens.js';
@@ -62,7 +62,7 @@ import * as floeArt from './slalomfloeart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
 export const WORLDS = { larches, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt } };
-export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
+export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || []), ...(W.LEADS_IN || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
 export const layWorld = (S, P, L) => WORLDS[P.world].lay(S, P, L);
@@ -92,6 +92,7 @@ export const worldSpot = S => (of(S).spot ? of(S).spot(S) : null);
 export const worldFrom = (S, k) => (of(S).from ? of(S).from(S, k) : k);
 export function worldAfresh(S, was) { if (S.world.ev) S.world.ev = []; if (of(S).afresh) of(S).afresh(S, was); }
 export const worldTakes = S => (S && S.world && of(S).takes ? of(S).takes(S) : null);
+export const worldMoved = (S, d) => { if (S.world && of(S).moved) of(S).moved(S, d); feltMoved(S, d); };
 export const worldTally = (S, most) => (S.world && of(S).tally ? of(S).tally(S, most) : null);
 export const worldMeets = (S, s, own) => { if (S.world && of(S).meets) of(S).meets(S, s, own); };
 export const worldLate = (S, own) => !!(S && S.world && of(S).late && of(S).late(S, own));

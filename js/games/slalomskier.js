@@ -42,9 +42,9 @@ export function skierStep(S, st = mine) {
   const pull = st.pf, edge = 15;
   const side = Math.abs(pull) > edge ? Math.sign(pull) : st.side;
   if (side && side !== st.side && S.speed > 10 && !(S.air > 0)) st.plant = { side, at: S.time };
-  const straight = Math.abs(S.vx) < 9 && Math.abs(st.pull) < 30 && S.speed > 24;
+  const flies = S.air > 0 && (S.gran || !!(S.world && S.world.hill && S.world.hill.on)), straight = Math.abs(S.vx) < 9 && Math.abs(st.pull) < 30 && S.speed > 24 && !flies;
   st.calm = straight ? (st.calm || 0) + dt : 0;
-  st.tuck = st.tuck ? st.calm > 0 || Math.abs(S.vx) < 14 : st.calm > 0.45;
+  st.tuck = !flies && (st.tuck ? st.calm > 0 || Math.abs(S.vx) < 14 : st.calm > 0.45);
   st.mix = Math.max(0, Math.min(1, st.mix + (st.tuck ? dt : -dt) / BLEND));
   const k = Math.min(1, dt / Math.max(0.02, GRACE.swift));
   st.ln += (clamp(st.pf / 70, -1, 1) - st.ln) * k;
@@ -145,6 +145,10 @@ function flowStep(S, st, dt) {
     const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
     b[0] = a[0] + dx / d * L; b[1] = a[1] + dy / d * L;
   }
+}
+export function skierMoved(st, d) {
+  if (st.py != null) st.py += d; for (const p of st.rope || []) p[1] += d; for (const m of st.marks || []) m.y += d;
+  const hill = 1.4 * SKIER.size * (LIFE.look.size || 1); for (const L of [st.snowfly, st.tress]) for (const p of L || []) if (typeof p.y === 'number') p.y += d / hill;
 }
 const PLANT = 0.32;
 const LEAN_BODY = 1.1, LEAN_SKIS = 0.85;

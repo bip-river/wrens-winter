@@ -132,6 +132,7 @@ export function skiing(info, s, i) {
       if (TK.daffy) { const f = sd * TK.dir; go(TK.daffy, [sd * 1.9, f > 0 ? -0.4 : 2.8, z + 1.2], [sd * 2.6, f > 0 ? -4.4 : 5.4, z + 0.6]); }
       if (TK.reach) go(TK.reach, [sd * 2.2, 2.4, z + 0.4], [sd * 3.3, -2.4, z - 2]);
       if (TK.pick) { if (sd === TK.to) go(TK.pick, [sd * 2.5, 0.7, z + 3.2], [sd * 3.6, -2.4, z + 1.4]); else go(TK.pick, [sd * 2.7, 1.5, z + 0.9], [sd * 4.8, -0.6, z + 1.8]); }
+      if (TK.wave && sd === TK.to) { const w = Math.sin(TK.ph || 0); go(TK.wave, [sd * (3.75 - 0.4 * w * w), 0.7 + 2.3 * w, z + 2.7], [sd * 2.7, 0.3 + 0.8 * w, z + 0.3]); }
       if (absorb) go(Math.min(1, absorb), [sd * 2.1, 2.7, z + 0.4], [sd * 3.0, -2.6, 0.9]);
       if (TK.load) go(TK.load, [sd * 1.75, -1.0, z + 0.1], [sd * 3.0, -5.4, z + 0.9]);
       if (TK.mill) {

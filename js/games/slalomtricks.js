@@ -1,5 +1,6 @@
 import { clamp } from '../core/util.js';
 import { store } from '../core/store.js';
+import { onHill } from './slalomgranshill.js';
 
 export const TRICKS = { on: true, hang: 1.15, names: true, seen: 3, shown: 10, room: 0.12, learn: true };
 export const setTricks = o => Object.assign(TRICKS, o);
@@ -36,10 +37,10 @@ function start(S, dir) {
   const at = i => list[(first + T.next + i) % n], need = i => KINDS[at(i)].dur * CLEAN[at(i)]; let i = 0;
   while (i < n && S.air * more < need(i) + 0.02) i++;
   if (i === n) { i = 0; for (let k = 1; k < n; k++) if (need(k) < need(i)) i = k; }
-  const kind = at(i);
+  const kind = onHill(S) ? 'spin' : at(i);
   T.next += i + 1;
   T.side = !!(S.flight && S.flight.jump);
-  T.cur = { kind, dir: dir || (T.next % 2 ? 1 : -1), at: S.time, dur: KINDS[kind].dur };
+  T.cur = { kind, dir: dir || (T.next % 2 ? 1 : -1), at: S.time, dur: onHill(S) ? clamp(S.air - 0.24, KINDS[kind].dur, 0.78) : KINDS[kind].dur };
   if (more > 1) {
     T.hung = true;
     const add = S.air * (more - 1);

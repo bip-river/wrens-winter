@@ -14,6 +14,7 @@ import { GREATS, heldRound, footAt } from './slalomrace.js';
 import { freed } from './slalombowl.js';
 import { FULL, quiet, stored } from './slalombasins.js';
 import { WALLS, leaped, unleaped } from './slalomwideopen.js';
+import { HILL_NAME } from './slalomgranshill.js';
 import { lost } from './slalomdawn.js';
 import { MANY } from './slalomelk.js';
 import { TURNS, kept, missed } from './slalomliftline.js';
@@ -603,7 +604,7 @@ export function nextCourse(n) {
   return after != null && after <= lastCourse() && runOpen(runOf(after)) ? after : null;
 }
 export function mapSigns(here = {}) {
-  const out = [];
+  const out = [{ id: 'hill', run: 'hill', name: HILL_NAME, runName: 'For practice', open: true, medal: 0, goals: null, best: 'For practice', here: !!here.hill }];
   allRuns().forEach((runName, r) => {
     const ns = coursesOf(r);
     if (!ns.length) return;
@@ -613,7 +614,7 @@ export function mapSigns(here = {}) {
       const x = remixOpen(n) ? stats.get(keyOf('course', n, true)) : null;
       out.push({ id: n, run: r, k, n: ns.length, name: courseName(n), runName: r < RUNS.length ? runName + ' run' : runName, open, why,
         medal: s.medal || 0, goals: s.won > 0 ? [met.filter(Boolean).length, met.length] : null, best: s.bestTime != null ? fmtRun(s.bestTime) : '',
-        here: here.mode === 'course' && here.course === n,
+        here: here.mode === 'course' && here.course === n && !here.hill,
         ...(x ? { rx: { medal: x.medal || 0, best: x.bestTime != null ? fmtRun(x.bestTime) : '' } } : {}) });
     });
   });

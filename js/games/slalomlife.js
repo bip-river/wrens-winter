@@ -323,6 +323,7 @@ export function drawBreath(g, u, S, o, tt, dpr = 1) {
   }
   g.restore();
 }
+export function lifeMoved(S, d) { const b = BREATH.get(S), st = SNOW.get(S); if (b) for (const p of b.puffs) p.y += d; if (st) st.top += d; }
 export const breathPuffs = S => { const b = BREATH.get(S); return b ? b.puffs.length : 0; };
 
 export function stopOf(S) {

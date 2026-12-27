@@ -37,4 +37,32 @@ html.mn .sl-wrap:has(> .mn-shade.on) > .slf-resume, body.sl-mapped .slf-resume {
 .slf-keep em { font-style: normal; color: color-mix(in srgb, var(--sc-ink) 72%, transparent); }
 .slf-step { display: inline-flex; align-items: center; gap: 5px; }
 .slf-step i { display: grid; place-items: center; }
+.slf-lead.under { opacity: 0; transition: opacity .15s ease; }
+.slh { position: absolute; left: 50%; width: 0; height: 0; z-index: 41; pointer-events: none; opacity: 0; transition: opacity .22s ease; }
+.slh.on { opacity: 1; transition: opacity .14s ease; }
+.slh-dot { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: #fffffff2; box-shadow: 0 0 0 1px #16263a29, 0 9px 22px -6px #0b1d3380; }
+.slh-dot::after { content: ""; position: absolute; inset: 19px; border-radius: 50%; background: #16263a33; }
+.slh-ring { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 1px #16263a1f, inset 0 0 0 1px #16263a1f; opacity: 0; }
+.slh-tap.again { transform: scale(1.4); }
+.slh-tap.on .slh-dot { animation: slh-press .72s ease-in-out infinite; }
+.slh-tap.on .slh-dot::after { animation: slh-heart .72s ease-in-out infinite; }
+.slh-tap.on .slh-ring { animation: slh-ring .72s cubic-bezier(.2, .6, .4, 1) infinite; }
+.slh-tap.on .slh-ring.b { animation-delay: .13s; }
+@keyframes slh-press { 0%, 52%, 100% { transform: none; } 14%, 24% { transform: scale(.76); } }
+@keyframes slh-heart { 0%, 52%, 100% { background: #16263a33; } 14%, 24% { background: #16263aa6; } }
+@keyframes slh-ring { 0%, 16% { opacity: 0; transform: scale(.8); } 24% { opacity: .95; } 88%, 100% { opacity: 0; transform: scale(2.5); } }
+.slh-go { position: absolute; }
+.slh-tail { position: absolute; left: -25px; top: 0; width: 50px; height: 112px; transform-origin: 50% 0; clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); background: linear-gradient(180deg, #ffffffd9, #ffffff00); opacity: 0; }
+.slh-up { position: absolute; left: -13px; top: -72px; width: 19px; height: 19px; border: solid #16263a; border-width: 4px 0 0 4px; border-radius: 3px 0 0 0; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #fff); transform: rotate(45deg); opacity: .3; }
+.slh-up.b { top: -94px; } .slh-up.c { top: -116px; }
+.slh-flick.on .slh-go { animation: slh-go .78s infinite; }
+.slh-flick.on .slh-tail { animation: slh-tail .78s infinite; }
+.slh-flick.on .slh-up { animation: slh-up .78s ease-out infinite; }
+.slh-flick.on .slh-up.b { animation-delay: .05s; } .slh-flick.on .slh-up.c { animation-delay: .1s; }
+@keyframes slh-go { 0%, 18% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 48% { transform: translateY(-112px); opacity: 1; } 74% { transform: translateY(-122px); opacity: 0; } 75% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes slh-tail { 0%, 22% { opacity: 0; transform: scaleY(.1); } 44% { opacity: .95; transform: scaleY(1); } 72%, 100% { opacity: 0; transform: scaleY(.5); } }
+@keyframes slh-up { 0%, 12% { opacity: .3; } 34% { opacity: 1; } 90%, 100% { opacity: .3; } }
+.sl-clock, .sl-take { transition: opacity .5s ease; }
+html.sl-onhill .sl-wrap :is(.sl-clock, .sl-take) { opacity: 0 !important; animation: none; }
+@media (prefers-reduced-motion: reduce) { .slh.on * { animation: none !important; } .slh-tap .slh-ring { opacity: .8; transform: scale(1.35); } .slh-tap .slh-ring.b { opacity: .45; transform: scale(1.75); } .slh-flick .slh-up { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .slf-tail { display: none; } .slf-resume { transition: opacity .2s; transform: none; } .slf-way .slf-cap > * { transform: none; } }

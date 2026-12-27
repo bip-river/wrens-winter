@@ -22,7 +22,7 @@ export function openPictures(P) {
   let A = HERE.get(P.dir);
   if (!A) HERE.set(P.dir, A = {
     P, M: { ...P, n: P.g.length }, g: [], o: [], s: {}, blob: new Map(), going: new Set(), at: 0, asks: [], lost: false, open: false, since: 0, got: 0,
-    todo: [...[P.g, P.o || []].flatMap(L => L.map((f, i) => ({ f, i })).filter(t => t.f)), ...P.spr.map(q => ({ f: q[1], q }))],
+    todo: [...[P.g, P.o || []].flatMap(L => L.map((f, i) => ({ f, i })).filter(t => t.f)).filter((t, k, L) => L.findIndex(q => q.f === t.f) === k), ...P.spr.map(q => ({ f: q[1], q }))],
   });
   return A;
 }

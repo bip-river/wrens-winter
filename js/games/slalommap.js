@@ -25,13 +25,14 @@ function markSvg(look, size = 24, col) {
     triangle: `<path d="M12,6 L18,17 L6,17 Z" fill="${c}"/>`,
     wave: `<path d="M5.5,14 q3.25,-5 6.5,0 t6.5,0 M5.5,9.6 q3.25,-5 6.5,0 t6.5,0" stroke="${c}" stroke-width="2.1" fill="none" stroke-linecap="round"/>`,
     flag: `<path d="M8.5,5 L8.5,19 M8.5,5.6 L17.5,8.8 L8.5,12" stroke="#c8322a" stroke-width="1.9" fill="#c8322a" stroke-linejoin="round"/>`,
+    house: `<path d="M4.6,12.2 L12,5.8 L19.4,12.2 M7.2,10.6 V17.8 H16.8 V10.6" stroke="${c}" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.9,17.8 V14 H13.1 V17.8" fill="${c}"/>`,
     bowl: `<path d="M5,10 Q12,22 19,10" stroke="#2459a8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M12,3.6 l1.4,3 3.2,.35 -2.4,2.1 .7,3.1 -2.9,-1.7 -2.9,1.7 .7,-3.1 -2.4,-2.1 3.2,-.35 Z" fill="#e6b94a"/>`,
   }[look.mark];
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`;
 }
 
 export const subOf = (s, marks, long) => (!s.open ? s.why : marks === 'full' ? [s.best, s.goals && s.goals[1] ? `${s.goals[0]} of ${s.goals[1]}${long ? ' goals' : ''}` : ''].filter(Boolean).join(' · ') : marks === 'medal' ? s.best || '' : '');
-const lookOf = s => (s.run === 'daily' ? (s.like != null && RUN_LOOK[s.like] ? RUN_LOOK[s.like] : { mark: 'flag' }) : s.run === 'open' ? { mark: 'bowl' } : RUN_LOOK[s.run]);
+const lookOf = s => (s.run === 'daily' ? (s.like != null && RUN_LOOK[s.like] ? RUN_LOOK[s.like] : { mark: 'flag' }) : s.run === 'open' ? { mark: 'bowl' } : s.run === 'hill' ? { mark: 'house', color: '#1f6f78' } : RUN_LOOK[s.run]);
 export const runMark = (run, size = 20) => markSvg(lookOf({ run }), size);
 const labelOf = s => [s.name, s.runName, s.open ? s.far || '' : s.why, s.medal ? ['', 'bronze', 'silver', 'gold', 'Diamond'][s.medal] + ' medal' : '', s.best, s.goals && s.goals[1] ? `${s.goals[0]} of ${s.goals[1]} goals` : '',
   s.open && s.rx ? 'remix open' + (s.rx.medal ? ', remix ' + ['', 'bronze', 'silver', 'gold', 'Diamond'][s.rx.medal] : '') + (s.rx.best ? ' ' + s.rx.best : '') : ''].filter(Boolean).join(', ');
@@ -74,7 +75,7 @@ function listView(signs, look, pick, runNames, pin = null) {
     const b = el('button', signClass('sm-row', s));
     b.type = 'button';
     b.append(plateOf(s), tag(s));
-    if (CLEAR.list === 'medal' && s.open && s.run !== 'open') {
+    if (CLEAR.list === 'medal' && s.open && s.run !== 'open' && s.run !== 'hill') {
       const m = el('span', 'sm-medal' + (s.medal ? ' m' + s.medal : ' empty'));
       if (s.medal) m.innerHTML = s.medal === 4 ? diamondSvg(26) : medalSvg(s.medal, 22);
       else if (CLEAR.empty === 'on') m.append(el('i'));
@@ -95,14 +96,14 @@ function listView(signs, look, pick, runNames, pin = null) {
     sec.append(...rows);
     return sec;
   };
-  const daily = signs.find(s => s.run === 'daily'), open = signs.find(s => s.run === 'open');
+  const daily = signs.find(s => s.run === 'daily'), open = signs.find(s => s.run === 'open'), hill = signs.find(s => s.run === 'hill');
   const single = s => { const sec = el('section', 'sm-sheet'); sec.append(row(s)); return sec; };
   if (daily) (pin || page).append(single(daily));
   runNames.forEach((name, r) => {
     const list = signs.filter(s => s.run === r);
     if (!list.length) return;
     const done = list.filter(s => s.best).length;
-    page.append(sheet(name, RUN_LOOK[r], !list[0].open ? list[0].why : done ? `${done} of ${list.length} finished` : `${list.length} courses`, list.map(row), !list[0].open));
+    page.append(sheet(name, RUN_LOOK[r], !list[0].open ? list[0].why : done ? `${done} of ${list.length} finished` : `${list.length} courses`, (r === 0 && hill ? [hill, ...list] : list).map(row), !list[0].open));
   });
   if (open) page.append(single(open));
   return page;

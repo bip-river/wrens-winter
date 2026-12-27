@@ -16,6 +16,9 @@ import { mist, moonlight, lanterns } from './slalomwideopendays.js';
 import { DAWN, FROST, ROSY, diamondDust, firstLight, frost, frostBits, frostStep, frostTree, frostWaves, hoar, hollows, lowMist, outline } from './slalomwideopenmore.js';
 import { DAY, deepSnow } from './slalomlongwaysnow.js';
 
+import { CAST, granSeen, granTracks, hillGlow, hillThings } from './slalomgranshillart.js';
+import { HILL_LAYOUT, HILL_PICS, cameDown, onHill } from './slalomgranshill.js';
+
 let Q = null, coming = null;
 export const herdHere = () => coming ||= Promise.all([import('./slalomhorses.js'), import('./slalomhorsebody.js'), import('./slalomhorseshow.js'), import('./slalomhorseplain.js'), import('./slalomdog.js')]).then(all => { Q = Object.assign({}, ...all); }, () => { coming = null; });
 
@@ -23,7 +26,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const RISE = { cols: 4, lo: -2, hi: 14, eye: 230, down: 75 };
-const above = S => (S.air > 0 || S.world.over ? Math.max(0, (S.world.up || 0) - driftAt(S.x, S.y)) : 0);
+const DRAWN = new WeakMap();
+const above = (S, o) => { if (o) DRAWN.set(S, o); if (!(S.air > 0 || S.world.over)) return 0; const d = DRAWN.get(S), at = d && Math.abs(d.y - S.y) < 2 ? d : S; return Math.max(0, (S.world.up || 0) - driftAt(at.x, at.y)); };
 export const seats = seated(driftAt, above);
 export const FEEL = { high: SNOWS, gain: 10, hop: 4, thump: 10, fall: 110, level: S => S.world.up > 0 };
 const TREE = v => Math.max(0, -0.9 * v), STACK = v => Math.max(0, 0.64 * (4.8 - v)), HUT = [-18.4, -9, 0, 9, 18.4], house = tilt => [d => [-29.7, 30], d => [-23.6 + tilt * d, 23], d => [5.6 + tilt * d, 6.6], d => [12.2 + tilt * d, 0]];
@@ -48,6 +52,7 @@ export const ownPowder = true, leafy = S => inDeep(S.x, S.y);
 
 const shared = f => `../${PICS.dir}/${f}`, DOGGED = { ...PICS, dir: PICS.dir + '-dog', g: PICS.g.map(shared), spr: [...PICS.spr.map(([n, f, ...at]) => [n, shared(f), ...at]), ['dog', '../25-long-way-round/wolfbody-732638.bin', 0, 0, 0, 0]] };
 export const SKIES = [CLEARS, MOONLIT, DAWNING, FROSTED, DOGGED]; for (const P of SKIES) { Object.assign(P, { run: PICS.run, from: PICS.from }); if (!P.spr.some(s => s[0] === 'high')) P.spr.push(['high', shared(PICS.spr.find(s => s[0] === 'high')[1]), 0, 0, 0, 0]); }
+export const LEADS_IN = [HILL_PICS];
 const kindOf = S => S.world.day, moonlit = S => kindOf(S) === 'moon', clears = S => kindOf(S) === 'clears', asleep = S => kindOf(S) === 'asleep', frosty = S => kindOf(S) === 'frost';
 const parted = S => (clears(S) ? 704 : asleep(S) ? DAWN : 0);
 export const edge = (x, y = 704) => y - 0.42 * (x - 50) + 8 * Math.sin(x * 0.058 + 0.6) + 4 * Math.sin(x * 0.131 + 2.2) + 1.6 * Math.sin(x * 0.33);
@@ -58,7 +63,7 @@ const gloom = () => (typeof document === 'undefined' ? null : once('gloom', () =
   for (let j = 0, o = 0; j < c.height; j++) for (let i = 0; i < c.width; i++, o += 4) { const k = clearing(i - 11.5, j - 399.5); for (let n = 0; n < 3; n++) I.data[o + n] = lerp(GLOOM[n], 255, k); I.data[o + 3] = 255; }
   q.putImageData(I, 0, 0); return c;
 }, null, [])));
-export const picsFor = S => (clears(S) ? CLEARS : moonlit(S) ? MOONLIT : asleep(S) ? DAWNING : frosty(S) ? FROSTED : kindOf(S) === 'dog' ? DOGGED : PICS);
+export const picsFor = S => (cameDown(S) ? HILL_PICS : clears(S) ? CLEARS : moonlit(S) ? MOONLIT : asleep(S) ? DAWNING : frosty(S) ? FROSTED : kindOf(S) === 'dog' ? DOGGED : PICS);
 export const dark = moonlit;
 const picsOn = kind => picsFor({ world: { day: kind } }), fetched = d => { const P = picsOn(d && d.kind); return P === PICS || hasPictures(P) ? true : (storePictures(P), false); };
 export const meets = (S, s, own = s) => { const n = own.herd || 0, d = S.remix ? null : dayOf(n); setRun(S.world, n, d && fetched(d) ? d : null, n ? 1 + Math.floor(Math.random() * 99990) : 0); };
@@ -85,8 +90,10 @@ function runOf(S, o) {
   if (t !== R.t || (dt > 0 && now !== R.now)) { R.dt = clamp(dt, 0, 0.05); R.t = t; R.n++; }
   R.now = now; R.x = o.x + (o.stop ? o.stop.dx || 0 : 0); R.y = o.y + (o.stop ? o.stop.dy || 0 : 0); R.back = S.ended || !S.started ? 0 : o.back || 0;
   if (S.ended && R.end == null) R.end = t; else if (!S.ended) R.end = null;
+  if (cameDown(S)) { granSeen(S, R); if (!onHill(S) && !R.kept) { R.kept = 1; turn(2).then(() => storePictures(PICS)); } }
   return see(S, R);
 }
+export const moved = (S, d) => { const R = RUNS.get(S); if (R) { for (const b of R.bits) b.y += d; R.y += d; } };
 export const herdOf = S => (RUNS.get(S) || { all: [] }).all;
 const bit = (R, b) => R.bits.push({ at: R.clock, ...b });
 const puffs = (R, n, f) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j)); };
@@ -191,6 +198,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   snowGlints(g, A, R.now, sx, sy, u, Math.max(top, parted(S) ? parted(S) + 11 : ENDS - 60), bottom);
   if (R.ice) keep(() => { hoar(g, R.y, R.now, top, bottom, sx, sy, u); frostWaves(g, R.ice, R.clock, top, bottom, sx, sy, u); }, null, []);
   if (R.beds) keep(() => hollows(g, R.beds, sx, sy, u, top, bottom, 0), null, []);
+  if (R.gran) keep(() => granTracks(g, S, R, o, u, sx, sy), null, []);
   keep(() => {
     g.save(); for (const [c, dx, dy, a] of [['#ffffff', 0.12, 0.16, 0.75], [PRINT, 0, 0, 0.62]]) { g.fillStyle = c; g.globalAlpha = a; g.beginPath(); for (const [x, y, an, , z] of R.prints) { if (y < top - 2 || y > bottom + 12) continue; const [X0, Y0] = z ? seenAt(x, y, z) : [x, y], X = sx(X0 + dx), Y = sy(Y0 + dy); g.moveTo(X + 0.44 * u * Math.cos(an), Y); g.ellipse(X, Y, 0.44 * u, 0.38 * u, -an, 0, TAU); } g.fill(); } g.restore();
     g.save(); for (const w of R.all) if (w.sn) snowsOf(S).trenches(g, w.sn, sx, sy, u, top, bottom); snowsOf(S).trenches(g, R, sx, sy, u, top, bottom); g.restore();
@@ -213,6 +221,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     const hit = S.down > 0 && S.fall && S.fall.o, n = +name.slice(1), pic = A.s[name]; if (!pic) continue; const open = n > 10 || !isUp() ? 0 : opening(R.windows || (R.windows = new Map()), i, hidesHer({ x: pic.x * k, y: pic.y * k, w: pic.w * k }, x, y, 0, n > 8 ? STACK : TREE, S, o), R.dt);
     out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 && (n < 9 || !isUp()) ? Math.min(y, o.y - 0.02) : y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.6 * open, g => { if (live && sway) { g.translate(sx(x), sy(y)); g.transform(1, 0, sway * Math.sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(x), -sy(y)); } const bare = A.s['s' + name.slice(1)], put = s => stands_(g, s, name, x, y, k, u, sx, sy); if (R.ice && +name.slice(1) < 11) { g.globalAlpha = 1; const flat = g.getTransform(), up = f => a => { g.save(); g.setTransform(flat); if (a != null) g.globalAlpha = a; f(); g.restore(); }; stood(g, x, y, 0, 28, u, sx, sy); frostTree(g, R.ice, i, R.clock, A.s[name], k, 0, 0, u, up(() => put(A.s[name])), up(() => put(bare))); } else put(parted(S) && y > edge(x, parted(S)) - 6 ? bare : A.s[name]); } ) });
   }
+  if (cameDown(S)) hillThings(S, R, A, o, out, u, sx, sy, top, bottom);
   if (R.bits.some(b => b.by === HERS)) out.push({ y: o.y - 0.5, real: g => keep(() => { g.save(); drawBits(g, R, HERS, sx, sy, u, top, bottom); g.restore(); }, null, []) });
   const D = R.dog; if (D && D.pic && D.y > top - 12 && D.y - D.up < bottom + 12) out.push({ y: seenY(D, R) + (D.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, 9, sx, sy, u, top, bottom); g.restore(); const T = dogOf(S); if (T) { const [X, Y, near] = seenAt(seenX(D, R), seenY(D, R), D.floor + D.up); cell(g, T.canvas, D.pic.it, D.pic.box, sx(X), sy(Y), Q.DOG.k * u * near * (1 + 0.007 * D.up)); } }, null, []) });
   for (const w1 of R.all) if (w1.y > top - FAR && w1.y - w1.z < bottom + FAR) out.push({ y: seenY(w1, R) + (w1.fly ? 2 : 0), real: g => keep(() => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.save(); drawBits(g, R, w1.i, sx, sy, u, top, bottom); g.restore(); horse(g, w1, R, sx, sy, u); ploughs(g, w1, R, sx, sy, u); }, null, []) });
@@ -233,10 +242,17 @@ function drawBits(g, R, by, sx, sy, u, top, bottom) {
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   if (under) return; const R = runOf(S, o), A = openPictures(picsFor(S));
   keep(() => {
-    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { if (y - z < top - 14 || y - z - 60 > bottom) continue; for (let j = 0; j < 16; j++) { const q = (R.now * 0.07 + j / 16 + i * 0.3) % 1, [X, Y, near] = seenAt(x + dx + 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, y, z + 40 * q), r = near * (1.1 + 6.4 * q), a = 0.55 * ss(q / 0.08) * (1 - q) ** 1.2; g.globalAlpha = a; g.drawImage(I, sx(X) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); } }
+    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of (cameDown(S) ? [...G.smoke, HILL_LAYOUT.smoke] : G.smoke).entries()) { if (y - z < top - 14 || y - z - 60 > bottom) continue; for (let j = 0; j < 16; j++) { const q = (R.now * 0.07 + j / 16 + i * 0.3) % 1, [X, Y, near] = seenAt(x + dx + 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, y, z + 40 * q), r = near * (1.1 + 6.4 * q), a = 0.55 * ss(q / 0.08) * (1 - q) ** 1.2; g.globalAlpha = a; g.drawImage(I, sx(X) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); } }
     const N = soft('snow'); if (N) for (const w of WALLS) { if (w.y < top - 6 || w.y - 20 > bottom) continue; for (let j = 0; j < 12; j++) { const q = (R.now * 0.16 + hash(j * 3.1 + w.y)) % 1, x = w.a - 10 + 74 * hash(j * 7.7 + w.y) + 16 * q, r = 0.6 + 1.7 * q; const [X, Y] = seenAt(x, w.y, w.h + 0.6 + 1.5 * q - 3 * q * q); g.globalAlpha = 0.5 * ss(q / 0.15) * (1 - q); g.drawImage(N, sx(X) - r * u, sy(Y) - 0.6 * r * u, 2.6 * r * u, 1.2 * r * u); } }
     drawBits(g, R, undefined, sx, sy, u, top, bottom);
-    const M = !parted(S) && top < ENDS && shade(moonlit(S) ? NIGHT : DIM); if (M && !moonlit(S)) { g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.drawImage(M, sx(-12), sy(-400), sx(112) - sx(-12), sy(ENDS) - sy(-400)); g.restore(); }
+    const M = !parted(S) && top < ENDS && shade(moonlit(S) ? NIGHT : DIM);
+    if (M && !moonlit(S)) {
+      const T = g.getTransform(), join = cameDown(S) && top < -60 ? (Math.round(T.d * sy(Math.min(bottom + 4, -60)) + T.f) - T.f) / T.d : null, X = sx(-60), W = sx(160) - X;
+      g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1;
+      if (join != null) { g.fillStyle = `rgb(${DIM})`; g.fillRect(X, sy(top) - 4, W, join - sy(top) + 4); g.beginPath(); g.rect(X, join, W, sy(bottom) - join + 9 * u); g.clip(); }
+      g.drawImage(M, sx(-12), sy(-400), sx(112) - sx(-12), sy(ENDS) - sy(-400)); g.restore();
+    }
+    if (M && cameDown(S)) hillGlow(g, R, u, sx, sy, top);
     if (clears(S) && top < GLOOMS) { const D = gloom(); if (D) { g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.drawImage(D, sx(-12), sy(-400), sx(112) - sx(-12), sy(GLOOMS) - sy(-400)); g.restore(); } snowfall(g, R.now, top, bottom, sx, sy, u, 2.3, (x, y) => 1 - ss((y - edge(x) + 26) / 40)); }
     if (asleep(S)) { if (top < DAWN + 60) mist(g, S, R, top, bottom, sx, sy, u, lowMist, ROSY); firstLight(g, x => edge(x, DAWN), top, sx, sy); }
     if (R.ice) { frostBits(g, R.ice, R.clock, sx, sy, u, top, bottom); diamondDust(g, R.now, top, bottom, sx, sy, u); }
@@ -247,15 +263,17 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 }
 
 export const dress = (g, u, S) => { const R = RUNS.get(S), h = R && !(S.air > 0) && !(S.down > 0) ? snowsOf(S).lifted(R) : 0; if (h) g.translate(0, -h * u); };
-export const height = above, carried = () => 0;
+export const height = S => above(S), carried = () => 0;
 export const stands = S => !(S.air > 0);
-export const shadow = S => `rgba(104,126,196,${(0.6 * (0.3 + 0.7 * sunOf(S)(S.x, S.y))).toFixed(2)})`, castFor = S => sunOf(S);
+const above_ = S => (cameDown(S) ? 1 - ss((S.y + 30) / 90) : 0);
+export const shadow = S => `rgba(104,126,196,${lerp(0.6 * (0.3 + 0.7 * sunOf(S)(S.x, S.y)), CAST.a, above_(S)).toFixed(2)})`, castFor = S => sunOf(S);
 export const nearer = S => { const W = S.world, h = W.hop, o = W.over, up = W.up || 0; if (W.set > 0 && !(S.air > 0) && !(S.down > 0)) return 0.25 * up - 4 * ss((S.time - W.set) / 0.16); if (h && S.air > 0) return 0.25 * up + (h.clip ? 1 : 1.8) * h.arc * Math.sin(Math.PI * clamp(1 - S.air / h.T, 0, 1)); return o && S.down > 0 ? 0.25 * up + 1.5 * o.arc * Math.sin(Math.PI * clamp((S.time - o.t) / o.T, 0, 1)) : 0.25 * up; };
-export const falls = S => (parted(S) && sunOf(S)(S.x, S.y) < 0.5 ? [0.2, 0.1] : SUN);
+export const falls = S => { const k = above_(S); return k > 0 ? SUN.map((v, i) => lerp(v, CAST.falls[i], k)) : parted(S) && sunOf(S)(S.x, S.y) < 0.5 ? [0.2, 0.1] : SUN; };
 export const lookUp = S => { const z = 0.8 * (S.world.eye || 0); return (RISE.down + z) / (1 - z / RISE.eye) - RISE.down; };
 export const lifted = (S, x, y) => driftAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };
 export function stance(S) {
+  if (S.world.hop && S.world.hop.drift) { HELD.delete(S); return null; }
   const to0 = holds(S), as = to0 ? to0.as : '', t = S.time; let H = HELD.get(S); if (!H || t < H.t - 0.05) HELD.set(S, H = { as, at: -9, from: REST, now: REST });
   const ln = clamp(S.vx / 62, -0.95, 0.95); if (as !== H.as) { H.as = as; H.at = t; H.from = { ...H.now, ln: H.now === REST ? ln : H.now.ln }; } H.t = t;
   const k = ss((t - H.at) / (S.down > 0 ? 0.001 : 0.14)); if (!to0 && k >= 1) { H.now = REST; return null; }

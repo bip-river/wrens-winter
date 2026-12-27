@@ -18,13 +18,15 @@ import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickLost, trickStep } from './slalomtricks.js';
 import { worldAboard, worldEdges, worldFlown, worldJudge, worldLed, worldLine, worldPath, worldRiding, worldSolid, worldStep } from './slalomworlds.js';
+import { onHill } from './slalomgranshill.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
 import { roofAim, roofStep, roofTall } from './slalomroof.js';
 import { RIDE, railAhead, railCatch, railStep, railX, sunupAt } from './slalomrides.js';
 
-export const total = S => Math.round((S.time + Math.max(0, S.missed - (S.caught || 0)) * PENALTY - (S.bonus || 0)) * 100) / 100;
+export const clockOf = S => (onHill(S) ? 0 : S.time - (S.t0 || 0));
+export const total = S => Math.round((clockOf(S) + Math.max(0, S.missed - (S.caught || 0)) * PENALTY - (S.bonus || 0)) * 100) / 100;
 
 export function clearX(S, y = S.y) {
   const b = S.gates[S.next];

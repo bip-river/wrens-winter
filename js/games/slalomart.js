@@ -40,18 +40,19 @@ import { job, need, pending, nearTo } from './slalomwork.js';
 const clamp01 = v => Math.max(0, Math.min(1, v));
 import { WILD, wakeOf, crouchOf, leapOf, auroraOf } from './slalomwild.js';
 export { GROUND, setGround } from './slalomsnow.js';
-import { drawSkier, skierStep, skierState } from './slalomskier.js';
+import { drawSkier, skierMoved, skierStep, skierState } from './slalomskier.js';
 import { bodyOn } from './slalombody.js';
 import { BEND_LOOK, bentAt } from './slalomimpact.js';
 import { ghostShown, trickOver, trickPose } from './slalomtricks.js';
 import { drawGhost } from './slalomtricksart.js';
 import { tapAsk } from './slalomtap.js';
+import { HILL_LAYOUT, cameDown, onHill } from './slalomgranshill.js';
 const MOTION = new WeakMap();
 const motionOf = S => { let m = MOTION.get(S); if (!m) MOTION.set(S, (m = skierState())); return m; };
 export { SKIER, setSkier } from './slalomskier.js';
 import { SKIER } from './slalomskier.js';
 import { headFloor, setoffOn } from './slalomsetoff.js';
-import { LIFE, drawSnow, breathStep, drawBreath, snowAmount, FALLING } from './slalomlife.js';
+import { LIFE, drawSnow, breathStep, drawBreath, lifeMoved, snowAmount, FALLING } from './slalomlife.js';
 import { TUNE, hitRadius, under, MOGULS, BERM, BANKS, BANKS_MORE, bankAt, JUMPS, BONUS, MISS_FOR, PENALTY, timed, creekY, corniceY, WALL, onWall, onFlat, SLUSH, onSlush, POND, pondAt, skied, GUST, gustAt, inPatch, blobReach, blobPts, groomAt, groomEnd, pisteMid, likeOf, NATURE, GROOM, dayN, OPEN_DAY, BANK_COUNT } from './slalom.js';
 import { PALETTE as PAL, keep } from './slalompalette.js';
 import { drawTape, finishLights } from './slalomfinish.js';
@@ -136,6 +137,7 @@ function slushSplat(g, u, S) {
   g.globalAlpha = 1;
 }
 
+export function sceneMoved(S, d) { const m = MOTION.get(S); if (m) skierMoved(m, d); lifeMoved(S, d); WD.worldMoved(S, d); }
 const LANES = new WeakMap();
 function pondLane(g, u, S, w, sx, sy) {
   let path = LANES.get(w);
@@ -213,13 +215,13 @@ function inPond(g, u, S, L) {
 }
 
 function setoffMarks(g, u, S, m, sx, sy) {
-  const x0 = WIDE_ / 2, cut = (x, y, x1, y1) => {
+  const [x0, y0] = cameDown(S) ? HILL_LAYOUT.start : [WIDE_ / 2, 0], cut = (x, y, x1, y1) => {
     g.strokeStyle = 'rgba(110,135,165,.5)'; g.lineWidth = 0.42 * u; g.beginPath(); g.moveTo(sx(x) + 0.12 * u, sy(y) + 0.1 * u); g.lineTo(sx(x1) + 0.12 * u, sy(y1) + 0.1 * u); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 0.2 * u; g.beginPath(); g.moveTo(sx(x) - 0.2 * u, sy(y) - 0.12 * u); g.lineTo(sx(x1) - 0.2 * u, sy(y1) - 0.12 * u); g.stroke();
   };
   g.save(); g.lineCap = 'round';
   if (S.time > 0.12) for (const sd of [-1, 1]) {
-    const x = sx(x0 + sd * 2.9), y = sy(5.4);
+    const x = sx(x0 + sd * 2.9), y = sy(y0 + 5.4);
     g.fillStyle = 'rgba(110,135,165,.5)'; g.beginPath(); g.ellipse(x, y, 0.55 * u, 0.42 * u, 0, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(x - 0.12 * u, y - 0.2 * u, 0.5 * u, 0.2 * u, 0, 0, 7); g.fill();
   }
@@ -1240,7 +1242,7 @@ export function drawScene(g, view, S, o) {
   if (taught) drawTeach(g, u, taught, sx, sy, o.night);
 
   if (RA.RACE.open && S.mode === 'open' && top < 30) RA.drawBoard(g, u, sx(WIDE_ / 2 + 26), sy(-2), RA.RACE.open.lines, { w: 44, wood: true });
-  if (REAL.start.on && o.house !== false && S.mode !== 'open' && top < 26) {
+  if (REAL.start.on && o.house !== false && S.mode !== 'open' && top < 26 && !cameDown(S)) {
     if (WD.housed(S)) RA.startBoard(g, u, sx(WIDE_ / 2) + 30 * u, sy(-3), S.time || 0);
     else WD.dimmed(g, S, [sx(20), sy(-26), 60 * u, 64 * u], g => RA.drawStart(g, u, sx, sy, WIDE_ / 2, S, S.time || 0, `700 ${2.1 * u}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }), sx, sy, u);
   }
@@ -1495,7 +1497,7 @@ export function drawScene(g, view, S, o) {
       if (!sunk || !sunk.hide) { seen(g); if (flat) { const m = flat.inverse().multiply(g.getTransform()); her.push(gg => { gg.transform(m.a, m.b, m.c, m.d, m.e, m.f); seen(gg); }); } }
       g.restore();
       const ask = tapAsk(S);
-      if ((S.air > 0 && !(S.down > 0)) || ask) {
+      if ((S.air > 0 && !(S.down > 0) && !onHill(S)) || ask) {
         g.save(); if (!ask && !cine) raise(g, u, H, !!seat && SEE.up != null);
         if (drawGhost(g, u, S, ask) && o.live) ghostShown(S);
         g.restore();

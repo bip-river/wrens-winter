@@ -21,4 +21,5 @@ export function feel(W, S, A) {
   for (const e of ev) try { play('snowfall', { gain: Math.min(0.5, e.thump / 90), rate: 0.9 }); play('land', { gain: Math.min(0.5, e.thump / 110), rate: 0.8 }); } catch {  }
 }
 const of = S => RUNS.get(S);
+export const feltMoved = (S, d) => { const F = of(S); if (F && F.y != null) F.y += d; };
 export const feltUp = S => { const F = of(S); return F ? F.up : 0; }, feltOff = S => feltUp(S) > 0.6, feltKnees = S => { const F = of(S); return F ? F.land.knees({ world: F }) : null; };

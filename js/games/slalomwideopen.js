@@ -1,7 +1,9 @@
-import { askTap, tapSettled } from './slalomtap.js';
+import { askTap, tapClock, tapSettled } from './slalomtap.js';
+import { trickTouch } from './slalomtricks.js';
 import { lies, swells } from './slalomswell.js';
 import { PICS, GATES, LAY as G } from './slalomwideopenlay.js';
 import { SNOW } from './slalomwideopenland.js';
+import { DRIFT, HILL_LAYOUT as HILL, TAPS, TREES, TRIPS, comesRound, crosses, granStep, hillAt, hillFlown, hillPath, lipAt, SET, onHill, pastGate, rushAt, woodsAt } from './slalomgranshill.js';
 const from = { horse: G.herd[0][1] - 40 }; for (const [, y, name] of G.trees) from[name] = Math.min(from[name] ?? 1e9, y - 34);
 Object.assign(PICS, { run: 165, from });
 export { G as LAYOUT, PICS, GATES };
@@ -35,6 +37,7 @@ export function dayOf(n) {
 export const setRun = (W, n, d = null, luck = 0) => Object.assign(W, { runs: n, day: d ? d.kind : undefined, age: d ? d.age || 0 : 0, luck });
 
 export function driftAt(x, y) {
+  if (y < 0) return hillAt(x, y);
   for (const w of WALLS) if (y < w.y && y > w.y - w.up) return w.d * ((y - w.y + w.up) / w.up) ** 1.6 * ss((x - w.a + 12) / 14) * ss((w.b - x) / 13);
   return 0;
 }
@@ -57,16 +60,21 @@ export function lay(S, P, L) {
   for (const [x, y, , , r] of G.trees) if (r && x > 1 && x < 99) S.obs.push({ x, y, r, kind: 'tree', edge: 1 });
   S.obs.sort((a, b) => a.y - b.y);
 }
-const nextWall = W => { const w = WALLS[W.i]; W.tap = w ? askTap('wall', w.y - LEAP.at, LEAP.tap) : null; };
+const up_ = W => !!W.hill && W.hill.on, nextOf = W => (up_(W) ? TREES[W.hill.i] : WALLS[W.i]), nth = W => (up_(W) ? 0 : W.i);
+export const byHill = W => up_(W) || (!!W.hill && W.i === 0);
+export const nextWall = W => { const w = nextOf(W); W.tap = w ? askTap('wall', w.y - LEAP.at, { ...(up_(W) ? TAPS : LEAP.tap), quiet: byHill(W) }) : null; };
+const past = W => { if (up_(W)) W.hill.i++; else W.i++; nextWall(W); };
 
-export const path = S => { const y = S.y + 8 + (S.speed || 40) * 0.1; return y > G.deep[0] + 40 && y < G.deep[1] - 34 ? null : along(S.tight ? G.way : G.safe, y); };
-export const flown = (S, y) => WALLS.some((w, i) => y > w.y - 8 && y < w.y + [44, 44, 70][i]);
+export const path = S => { const y = S.y + 8 + (S.speed || 40) * 0.1; if (onHill(S) && y < 0) return hillPath(y); return y > G.deep[0] + 40 && y < G.deep[1] - 34 ? null : along(S.tight ? G.way : G.safe, y); };
+export const flown = (S, y) => (y < 0 ? hillFlown(y) : WALLS.some((w, i) => y > w.y - 8 && y < w.y + [44, 44, 70][i]));
 export const keepsThumb = S => !!S.world.hop;
 export const WAIT = 4200;
 export const spot = S => S.gates.filter(g => g.y < WALLS[2].y - 60).at(-1).y + 1;
 export function afresh(S) { const W = S.world, by = [0, 1, 2].map(i => (S.y > G.meet[1][2] && here(W, i, S.y) ? 1 : 0)); Object.assign(W, { i: WALLS.filter(w => w.y < S.y + 4).length, met: S.y > G.herd[0][1] - goOf(W.runs) ? -99 : 0, by, since: by.map(b => (b ? -99 : 0)), n: by.reduce((a, b) => a + b), g: S.next || 0, hop: null, over: null, up: 0, eye: 0, eyeV: 0 }); nextWall(W); }
+export function judge(S, g) { if (!g.hill || Math.abs(S.x - g.x) <= g.w / 2) return null; S.world.hill.wide = 1; return 'none'; }
 export function words(S, g) {
   const W = S.world, y = S.y, w = WALLS[W.i];
+  if (onHill(S)) { const t = TREES[W.hill.i]; return t && y > t.y - 110 ? ['A fallen tree. Tap as you come to it and you leap it.', { x: 50, y: t.y }] : ['Follow the tracks, wide and round.', { x: g.x, y: g.y }]; }
   if (w && w.y > y && (g.y > w.y || y > w.y - 110)) return [W.i === 2 ? 'The highest wall, too high to scramble over. Tap as you come to it and you leap it. Or go round, through the gateway.' : 'An old wall. Tap as you come to it and you leap it. Or go round, through the gateway.', { x: 49, y: w.y }];
   if (y > WALLS[1].y && y < WALLS[2].y) return ['Big, round turns, right across the hill and back.', { x: g.x, y: g.y }];
   if (y > WALLS[2].y) return ['Deep, soft snow, and nothing in it to trip on. Swing wide and easy.', { x: g.x, y: g.y }];
@@ -84,12 +92,32 @@ const strays = (S, W, why) => { const i = [2, 1, 0].find(k => W.by[k] && S.time 
 export function step(S, dt, ev = [], down = null) {
   const W = S.world; if (!S.started) return;
   if (S.ended) return;
+  if (W.hill) { granStep(S, W.hill, dt); if (W.hill.on) { hill(S, W, dt, ev, down); return; } pastGate(S, dt); }
   company(S, W);
   if (S.down > 0) { if (!W.fell) { W.fell = 1; W.hop = null; strays(S, W, 'fall'); } over(S, W); if (WALLS[W.i] && S.y > WALLS[W.i].y) { W.i++; nextWall(W); } }
   else { W.fell = 0; if (W.hop) fly(S, W); else walls(S, W, dt, ev, down); houses(S, dt); rails(S, dt); }
-  { const w = 12, h = W.hop || W.over, up = W.up - (h && h.now || 0) * LEAP.shows; W.eyeV += (w * w * (up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
+  eyes(W, dt);
   const last = WALLS[W.i - 1], way = last && S.y < last.y + 12 && W.leapt[W.i - 1] === 'way' ? WAY : 1;
   W.pace += clamp((S.y > G.herd[0][1] ? 1 + QUICK : 1) * way - W.pace, -0.4 * dt, 0.3 * dt); W.top = W.pace * roll(S, W, dt);
+}
+function eyes(W, dt) { const w = 12, h = W.hop || W.over, up = W.up - (h && h.now || 0) * LEAP.shows; W.eyeV += (w * w * (up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
+function hill(S, W, dt, ev, down) {
+  const H = W.hill, lip = lipAt(S.x); if (W.tap && W.tap.y > 0) nextWall(W); W.top = rushAt(S.y);
+  if (S.down > 0) { W.hop = null; W.up = hillAt(S.x, S.y); }
+  else if (W.hop) { if (H.early && S.time - H.drift > 0.08) { trickTouch(S, H.early); H.early = null; } fly(S, W); }
+  else if (!H.drift && S.y >= lip && S.y < lip + 9 && S.speed > DRIFT.from) {
+    S.air = DRIFT.air; S.flight = { air: S.air, zone: null, jump: true }; W.hop = { T: S.air, h0: hillAt(S.x, lip - 1), arc: DRIFT.arc, i: 0, drift: 1 }; H.drift = S.time; W.up = W.hop.h0;
+    ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 9 } }); say(W, S, 'leap', 0, r1(S.x), r1(S.y), 0, 0);
+  } else {
+    const i = H.i; if (i === TREES.length - 1 && H.missed >= i && W.tap.t == null && tapClock(S) >= 0) W.tap.t = 0.2;
+    walls(S, W, dt, ev, down);
+    if (H.i > i) { if (leapt(W, 0)) { H.leapt = S.time; comesRound(S, i, true, ev); nextWall(W); } else { H.missed++; H.late = S.time; } }
+    else if (W.set > 0 && i < TREES.length - 1 && S.y > TREES[i].y - SET) comesRound(S, i, false, ev);
+  }
+  if (H.wide) { H.wide = 0; ev.push({ wide: true }); }
+  const [a, b] = woodsAt(S.y), m = S.x < a ? a - S.x : S.x > b ? b - S.x : 0; if (m) { S.x += clamp(m, -60 * dt, 60 * dt); S.tx = clamp(S.tx, a, b); if (S.vx * m < 0) S.vx *= 1 - Math.min(1, 12 * dt); }
+  eyes(W, dt);
+  if (S.y >= HILL.fence.y && !(S.down > 0)) { crosses(S, ev); nextWall(W); W.g = 0; }
 }
 const here = (W, i, y) => { const s = stageOf(i, W.runs); return s === RUNS || (s === VISITS && y > inAt(i, W.runs)); };
 function company(S, W) {
@@ -109,18 +137,18 @@ const onWall = (w, x) => x < w.b - 4;
 const LEAF = [4.7, 10];
 const clear = (S, w, k, dt) => { const m = S.x - w.gap[1] + LEAF[0] + 2.5; if (m > 0) shove(S, -k * Math.min(m, 60 * dt)); };
 function walls(S, W, dt, ev, down) {
-  W.up = driftAt(S.x, S.y); const was = WALLS[W.i - 1]; if (was && S.y < was.y + LEAF[1] + 1 && S.x > was.b) clear(S, was, 1, dt);
-  const w = WALLS[W.i], q = W.tap; if (!w || S.y < w.y - 70) return;
+  W.up = driftAt(S.x, S.y); const was = up_(W) ? null : WALLS[W.i - 1]; if (was && S.y < was.y + LEAF[1] + 1 && S.x > was.b) clear(S, was, 1, dt);
+  const w = nextOf(W), q = W.tap; if (!w || S.y < w.y - 70) return;
   const d = S.y - w.y, [g0, g1] = w.gap; if (d > -34 && d < 1.5 && S.x > w.b - 8 && S.x < g0 + 2.5) shove(S, ss((d + 34) / 26) * Math.min(g0 + 2.5 - S.x, 60 * dt)); else if (d > -54 && d < 1.5 && S.x > (g0 + g1) / 2) clear(S, w, ss((d + 54) / 26), dt);
   if (q.t != null && !W.set) { W.set = S.time; say(W, S, 'set'); }
   if (q.t != null && S.y >= w.y - LEAP.off && onWall(w, S.x)) return leap(S, W, w, ev);
-  if (S.y < w.y - 1) return;
+  if (S.y < w.y - (up_(W) ? TRIPS : 1)) return;
   W.set = 0;
-  if (!onWall(w, S.x)) { W.leapt[W.i] = 'way'; tapSettled(S); say(W, S, 'way', W.i); W.i++; nextWall(W); return; }
+  if (!onWall(w, S.x)) { W.leapt[W.i] = 'way'; tapSettled(S); say(W, S, 'way', W.i); past(W); return; }
   trips(S, W, w, ev, down);
 }
 function trips(S, W, w, ev, down) {
-  const i = W.i, side = Math.sign(S.vx) || (i % 2 ? -1 : 1), h0 = Math.max(W.up, w.d * 0.9); W.leapt[i] = 'clip'; tapSettled(S); W.i++; nextWall(W); S.sling = 0; S.flow = 0;
+  const i = nth(W), side = Math.sign(S.vx) || (i % 2 ? -1 : 1), h0 = Math.max(W.up, w.d * 0.9); W.leapt[i] = 'clip'; tapSettled(S); past(W); S.sling = 0; S.flow = 0;
   if (CLIP.throws[i] && down) {
     const [t, up, far] = CLIP.down; say(W, S, 'clip', i, r1(S.x), r1(w.y), 1); W.over = { t: S.time, T: 0.44, h0, arc: 3.2 };
     const L = S.grooves || (S.grooves = []), n = L.length; down(S, 'wall', null, null, { how: 'tumble', spin: side, slide: 1, up: 1, dx: 0, gear: [{ what: 'pole', at: 0.3, off: 3.4 * side, a: 0.7 }, { what: 'ski', at: 0.45, off: -3, a: 2.2 }], hit: { how: 'tumble' } });
@@ -132,8 +160,8 @@ function trips(S, W, w, ev, down) {
   S.air = CLIP.air; S.flight = { air: S.air, zone: null }; ev.push({ wobble: true, scrape: true, off: w.y - 3 }); say(W, S, 'clip', i, r1(S.x), r1(w.y), 0);
 }
 function leap(S, W, w, ev) {
-  const i = W.i, off = S.hand ? Math.abs(W.tap.t) : S.tight ? 0 : 0.12, clean = off <= LEAP.clean, k = clean ? 1 : clamp(1.35 - off, 0.4, 0.8); tapSettled(S);
-  W.leapt[i] = clean ? 'clean' : 'leap'; W.set = 0; W.i++; nextWall(W);
+  const i = nth(W), off = S.hand ? Math.abs(W.tap.t) : S.tight ? 0 : 0.12, clean = off <= LEAP.clean, k = clean ? 1 : clamp(1.35 - off, 0.4, 0.8); tapSettled(S);
+  W.leapt[i] = clean ? 'clean' : 'leap'; W.set = 0; past(W);
   S.air = LEAP.air[i] * (0.94 + 0.06 * k); S.flight = { air: S.air, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1;
   W.hop = { T: S.air, h0: Math.max(W.up, w.d * 0.8), arc: LEAP.arc[i] * (0.72 + 0.28 * k), i }; S.speed += lerp(...LEAP.kick, clean ? 1 : 0); S.sling = Math.max(S.sling || 0, LEAP.sling[clean ? 1 : 0]);
   ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 9, big: i === 2 } }); say(W, S, 'leap', i, r1(S.x), r1(S.y), clean ? 1 : 0, W.n);
