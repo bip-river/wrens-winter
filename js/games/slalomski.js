@@ -114,6 +114,8 @@ function slantOf(S, f) {
 export const slidX = (f, p) => clamp(f.x + f.dx * f.dist * p + (f.slant || 0) * p * p, EDGE, WIDE - EDGE);
 
 const CROSS = 34;
+const PUSH = 0.66;
+export function pushShare(f, e) { const c = f.cross || 0, u = e - f.t - 0.7 * (f.up || TUNE.down); if (c < 0.4 || u <= 0 || u >= c) return null; const n = Math.max(1, Math.round(c / PUSH)); return (u / c * n) % 1; }
 export function upShare(f, e) { const u = e - f.t, up = f.up || TUNE.down, c = f.cross || 0; return clamp((u <= 0.7 * up ? u : Math.max(0.7 * up, u - c)) / up, 0, 1); }
 
 export function rising(S, dt, ev = []) {

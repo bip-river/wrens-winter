@@ -32,7 +32,7 @@ import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
 import { drawWoods } from './slalomtopoart.js';
 import { DEPTH, LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
-import { slidX, upShare } from './slalomski.js';
+import { pushShare, slidX, upShare } from './slalomski.js';
 import { REAL, pitchAt, peopleAt, sunPhase, sunShadow, windOf } from './slalomreal.js';
 import { setBeastLook } from './slalombeast.js';
 import { job, need, pending, nearTo } from './slalomwork.js';
@@ -1475,7 +1475,7 @@ export function drawScene(g, view, S, o) {
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S)) || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
-        fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
+        fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, poling: f ? pushShare(f, e) : null, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,
         go: f && S.rise != null ? (S.rise - (f.from ?? S.x)) / k : 0, on: under(S), float: S.powders && powderAt(S) ? Math.min(1, 0.25 + (S.float || 0) * 0.75) : 1,
         pipe: S.air > 0 && S.flight && S.flight.pipe ? { side: S.flight.pipe.side || 1, q: 1 - S.air / (S.flight.air || 1) } : null,

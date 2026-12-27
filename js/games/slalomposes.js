@@ -209,6 +209,12 @@ export function lost(f) {
   for (const q of f.gear || []) { const o = q.what === 'ski' ? 0 : 2; let i = q.off > 0 ? 1 : 0; if (out[o + i]) i = 1 - i; out[o + i] = q; }
   return out;
 }
+const poled = (yaw, w) => {
+  const g = clamp((w - 0.16) / 0.4, 0, 1), k = ease(w / 0.16) * (1 - ease((w - 0.6) / 0.4)), fold = hump(clamp((w - 0.06) / 0.8, 0, 1)), P = upright(yaw, yaw, yaw, 0, 0), at = (x, y, z, v) => { const q = turn([lerp(x, v[0], k), lerp(y, v[1], k), 0], yaw); return [q[0], q[1], lerp(z, v[2], k)]; };
+  const hip = turn([0, -0.55 * fold, 0], yaw); P.p = [P.p[0] + hip[0], P.p[1] + hip[1], P.p[2] - 0.7 * fold]; P.q = face(yaw * 0.9, 0, 0.34 + 0.5 * fold); P.chest = [P.chest[0], 0, 0.3 + 0.2 * fold]; P.head = [P.head[0], 0, -0.55 - 0.3 * fold];
+  P.hand = both(sd => at(sd * 1.95, 1.75, 3.6, [sd * 1.35, lerp(3.1, -1.3, ease(g)), lerp(4.3, 2.7, ease(g))])); P.tip = both(sd => at(sd * 2.9, -1.9, 0.35, [sd * 1.8, 3.5 - 7.6 * g, 0]));
+  return P;
+};
 const LAND = [0.13, 0.36];
 export const RISE = { rest: 0.16, knees: 0.4, push: 0.56, stand: 0.7, clip: 0.44 };
 
@@ -239,7 +245,7 @@ export function falling(info, s) {
       const q = clamp((p - R.stand) / (0.985 - R.stand), 0, 1), w = a => clamp((q - a) / 0.31, 0, 1);
       const low = go > 0 ? 0 : 1, yaw = go * ACROSS, a = i => { const k = i === low ? [0, 0.46] : [0.23, 0.69]; return [yaw * (1 - 0.5 * ease(w(k[0])) - 0.5 * ease(w(k[1]))), 0.55 * (hump(w(k[0])) + hump(w(k[1])))]; };
       const [l, zl] = a(0), [r, zr] = a(1), U = upright((l + r) / 2, l, r, zl, zr);
-      P = p < R.stand ? mix(own2(UP.push()), U, ease((p - R.push) / (R.stand - R.push))) : U;
+      P = p < R.stand ? mix(own2(UP.push()), U, ease((p - R.push) / (R.stand - R.push))) : info.poling != null ? poled(yaw, info.poling) : U;
     }
   }
   lost(f).forEach((q, i) => { if (q && slid >= q.at && p < RISE.clip) (i < 2 ? P.on : P.held)[i % 2] = 0; });
