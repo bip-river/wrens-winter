@@ -75,11 +75,11 @@ function glint(g, u, x, y, d) {
 const real = () => COLLECT_LOOK.look === 'real';
 const BAMBOO = ['#b8955a', '#7d5d2e', '#ead9ae'];
 const CAST = ['#46608f', '#46608f'];
-function wand(g, u, h, lean, w = 0.3) {
+function wand(g, u, h, lean, w = 0.3, sun = null) {
   const tx = Math.sin(lean) * h * u, ty = -Math.cos(lean) * h * u, W = Math.max(1.1, w * u);
   g.lineCap = 'round';
-  g.strokeStyle = 'rgba(62,86,128,.3)'; g.lineWidth = W;
-  g.beginPath(); g.moveTo(0.1 * u, 0.1 * u); g.lineTo(h * 0.5 * u, h * 0.2 * u); g.stroke();
+  const far = sun ? 0.5 * sun.k * h * u : 0; g.strokeStyle = sun ? `rgba(70,95,150,${0.34 * sun.alpha})` : 'rgba(62,86,128,.3)'; g.lineWidth = W;
+  g.beginPath(); g.moveTo(0.1 * u, 0.1 * u); g.lineTo(sun ? Math.sin(sun.a) * far : h * 0.5 * u, sun ? Math.cos(sun.a) * far : h * 0.2 * u); g.stroke();
   g.strokeStyle = BAMBOO[0]; g.lineWidth = W;
   g.beginPath(); g.moveTo(0, 0); g.lineTo(tx, ty); g.stroke();
   g.strokeStyle = BAMBOO[2]; g.lineWidth = Math.max(0.5, W * 0.35);
@@ -122,6 +122,7 @@ function tape(g, u, len, t, ph, cols, wind = 1, w = 0.9, edge = 0) {
   }
   strip(g, pts, k => w * u * (1 - 0.15 * k), cols, edge);
 }
+let sunThere = null;
 let her = null, knotsNow = [];
 function ribbonReal(g, u, it, t, wind) {
   const cols = ribbonCols(), lean0 = (it.seed - 0.5) * 0.14;
@@ -131,7 +132,7 @@ function ribbonReal(g, u, it, t, wind) {
     const d = it.y - her.y;
     if (d > 0 && d < 16) { const k = (1 - d / 16) * Math.max(0, Math.min(1, (plucks() + 1.6 - Math.abs(her.x - it.x)) / 1.6)); reach = k * k * (3 - 2 * k); dir = Math.sign(her.x - it.x) || 1; }
   }
-  const [tx, ty] = wand(g, u, 6.2, lean0 + wob + dir * 0.45 * reach, 0.42);
+  const [tx, ty] = wand(g, u, 6.2, lean0 + wob + dir * 0.45 * reach, 0.42, sunThere && sunThere(it.x, it.y));
   if (it.got) {
     for (const k of knotsNow) {
       if (k.s !== it.s) continue;
@@ -165,7 +166,8 @@ function came(C, S, it) {
   return 1 - (1 - k) ** 3;
 }
 
-export function collectThings(S, sx, sy, u, top, bottom, wind = 1) {
+export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null) {
+  sunThere = sun;
   const C = S.collect;
   if (!C) return [];
   const t = S.time || 0, out = [];
@@ -175,7 +177,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1) {
     if (it.got && !real()) continue;
     const up = came(C, S, it);
     if (up <= 0.01) continue;
-    out.push({ y: it.y, real: g => paintRaw(() => {
+    out.push({ x: it.x, y: it.y, real: g => paintRaw(() => {
       g.translate(sx(it.x), sy(it.y) - (it.lift || 0) * u);
       if (up < 1) { g.globalAlpha *= Math.min(1, up * 1.5); g.scale(0.4 + 0.6 * up, up); }
       drawItem(g, u, it, t, wind);
@@ -187,7 +189,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1) {
     const x = q.fx + (q.x - q.fx) * m, y = q.fy + (q.y - q.fy) * m, hop = Math.sin(Math.PI * k) * 5.5;
     if (y < top - 6 || y > bottom + 6) continue;
     const blink = q.until - t < 2 ? (Math.sin(t * 18) > 0 ? 1 : 0.25) : 1;
-    out.push({ y, real: g => paintRaw(() => {
+    out.push({ x, y, real: g => paintRaw(() => {
       g.translate(sx(x), sy(y) - hop * u); g.globalAlpha = blink;
       g.translate(0, -1 * u);
       const rot = (q.seed - 0.5) * 5 + (1 - k) * (1 - k) * (q.seed > 0.5 ? 1 : -1) * 10 + (k >= 1 ? Math.sin(t * 3 + q.ph) * 0.18 : 0);

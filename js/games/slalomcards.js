@@ -1,4 +1,5 @@
 import { say } from './slalomtidy.js';
+import { LAY as DUNES_LAY } from './slalomduneslay.js';
 import { follow, steer, step, thingY, humanRun, MEDALS, WIDE, CEREMONY_AT, atOf } from './slalom.js';
 import { drawScene } from './slalomart.js';
 import { reducedMotion } from '../core/util.js';
@@ -29,7 +30,7 @@ export const SHOTS = {
   fork3: { at: S => firstGate(S, g => g.alt), mode: 'steps', zoom: 1, steps: [[-34, 'Narrow, middle or wide.'], [-12, 'The narrow way is quickest.']] },
   rollers: { at: S => firstOf(S.crests, c => c.y), mode: 'slow', zoom: 1.5, slow: [-8, 22, 0.4], words: 'Over the top, trust the arrow.' },
   gully: { at: S => patchOf(S, 'berm'), mode: 'slow', zoom: 1.5, slow: [-4, 28, 0.45], words: 'Ride the bank. Inside is chopped.' },
-  cornice: { at: S => firstOf(S.cornices, c => c.y), mode: 'slow', zoom: 1.5, slow: [-6, 30, 0.4] },
+  cornice: { at: S => (S.world ? DUNES_LAY.drifts.at(-1).y : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 330], brief: [-60, 210] },
   narrows: { at: S => (S.world ? 150 : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 260], brief: [-100, 90] },
   kickers: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },
   moonless: { at: S => (S.world ? S.gates.filter(g => g.kind === 'closed')[4].y : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 270], brief: [-40, 170] },

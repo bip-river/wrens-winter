@@ -47,7 +47,7 @@ const ACTS = {
   rollers: (i, n, t, L) => ({ dy: -Math.max(0, Math.sin(t * 7 - i * 0.9)) * L * 0.55 * decay(t, 0.8), a: E((t - i * 0.06) / 0.3) }),
   field: (i, n, t, L) => { const k = Math.max(0, t - i * 0.05); return { dy: -Math.abs(Math.sin(k * 8 + i)) * L * 0.5 * decay(k, 0.5), a: E(k / 0.25) }; },
   fork3: (i, n, t, L) => ({ fork: 1 - O(t / 1.4), a: E(t / 0.4) }),
-  cornice: (i, n, t, L, hx, W) => { const k = (t - i * 0.07) / 0.9; return { dx: -(1 - k) * W * 0.5 * (k < 1 ? 1 : 0), dy: k < 1 ? -Math.sin(Math.PI * clamp(k, 0, 1)) * L * 1.5 : 0, a: E(k * 3), dusk: 1 }; },
+  cornice: (i, n, t, L) => { const k = Math.max(0, t - i * 0.06), w = decay(k, 0.3); return { dx: -w * L * 0.8, dy: -w * L * 3.4 + Math.sin(Math.min(k, 1.2) * 9) * decay(k, 0.35) * L * 0.12, r: 0.5 * decay(k, 0.34) * (i % 2 ? 1 : -1), a: E(k / 0.3) }; },
   glacier: (i, n, t, L) => { const k = t - 0.35 - i * 0.085, q = clamp(k / 0.5, 0, 1); return { dy: -L * 0.42 * (1 - B(q)), r: side(i * 3 + 1) * 0.2 * decay(Math.max(0, k), 0.22) * Math.sin(Math.max(0, k) * 15), a: E((t - i * 0.03) / 0.3), puff: k - 0.1 }; },
   narrows: (i, n, t, L) => { const k = t - 0.1 - 0.5 * Math.abs(Math.sin(i * 12.9)) , q = clamp(k / 0.62, 0, 1), e = 1 - (1 - q) ** 3; return { dy: -(1 - e) * L * 3.4, dx: (1 - e) * L * 0.9 * side(i * 5 + 2), r: (1 - e) * 1.5 * side(i * 3 + 1) + 0.16 * side(i) * decay(Math.max(0, k - 0.62), 0.2) * Math.sin(Math.max(0, k - 0.62) * 15), a: E(k * 5), puff: k - 0.4 }; },
   kickers: (i, n, t, L, hx, W) => { const j = n - 1 - i, k = t - 1.05 - j * 0.07; return { dx: -(1 - O(t / 1.15)) * W * 1.15 - j * L * 0.16 * (k < 0 ? 1 : decay(k, 0.1)) + (k > 0 ? L * 0.1 * decay(k, 0.13) * Math.sin(k * 26) : 0), a: E(t / 0.35) }; },

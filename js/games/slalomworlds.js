@@ -34,6 +34,8 @@ import * as orchard from './slalomorchard.js';
 import * as orchardArt from './slalomorchardart.js';
 import * as burn from './slalomburn.js';
 import * as burnArt from './slalomburnart.js';
+import * as dunes from './slalomdunes.js';
+import * as dunesArt from './slalomdunesart.js';
 import * as moonless from './slalommoonless.js';
 import * as moonlessArt from './slalommoonlessart.js';
 import * as cliff from './slalomcliff.js';
@@ -42,7 +44,7 @@ import * as avalanche from './slalomavalanche.js';
 import * as avalancheArt from './slalomavalancheart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, moonless: { ...moonless, ...moonlessArt }, avalanche: { ...avalanche, ...avalancheArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, avalanche: { ...avalanche, ...avalancheArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -87,11 +89,12 @@ export const castOf = S => { const W = of(S); return W.castFor ? W.castFor(S) : 
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(pics(S)).s;
   if (W && W.gate) return { draw: W.gate };
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null, cast: castOf(S) } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, lies: W.lies, posts: W.posts, air: W.light ? W.light(S) : null, shade: W.shade ? W.shade(S) : null, cast: castOf(S), slant: W.SLANT || null, mix: W.MIX || null } : null;
 }
 
-export function ground(g, S, o, top, bottom, sx, sy, u) {
+export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
   const W = of(S), A = openPictures(pics(S)), M = A.M, SNOW = W.snowAt ? W.snowAt(M.y0, S) : W.SNOW || '#f6f5f3';
+  if (see) { nearPictures(A, ...see.reach); W.land(g, S, o, A, see, top, bottom, u); W.ground(g, S, o, ...see.reach, sx, sy, u, see); return; }
   nearPictures(A, top, bottom);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (top < M.y0) { g.fillStyle = SNOW; g.fillRect(sx(M.x0), sy(top) - 2, sx(M.x1) - sx(M.x0), sy(M.y0) - sy(top) + 4); }
@@ -108,6 +111,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   g.restore();
   W.ground(g, S, o, top, bottom, sx, sy, u);
 }
+export const seats = (S, o, top, bottom) => (of(S).seats ? of(S).seats(S, o, top, bottom) : null);
 export const things = (S, ...q) => of(S).things(S, ...q);
 export const air = (g, S, ...q) => of(S).air(g, S, ...q);
 const STILL = { z: 1, at: 0 };
@@ -134,4 +138,5 @@ export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
 export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);
 export const lifts = S => !!S.world && !!of(S).lifted, lifted = (S, x, y) => (lifts(S) ? of(S).lifted(S, x, y) : 0);
+export const sunOn = (S, x, y) => (S.world && of(S).sunOn ? of(S).sunOn(S, x, y) : null);
 export const shadow = part('shadow', undefined), falls = part('falls', null), floor = part('floor'), stands = part('stands', false), lookUp = (S, o) => (of(S).lookUp ? of(S).lookUp(S, o) : height(S) * 1.28);

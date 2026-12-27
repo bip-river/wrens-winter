@@ -50,7 +50,7 @@ export function surfaceOf(S) {
   if (S.air > 0) return null;
   try { if (onSlush(S)) return 'slush'; const on = under(S); return on === 'powder' ? 'deep' : on; } catch { return null; }
 }
-const BIG = new Set(['moose', 'elk', 'bear', 'cat']);
+const BIG = new Set(['moose', 'elk', 'camel', 'bear', 'cat']);
 
 const felt = name => sound.play(name, { quiet: true });
 

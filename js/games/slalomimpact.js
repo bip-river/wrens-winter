@@ -16,7 +16,7 @@ export const setImpact = o => { for (const [k, v] of Object.entries(o)) { if (v 
 export const STUFF = {
   tree: { hard: 1 }, birch: { hard: 0.95 }, rock: { hard: 1.15 }, tower: { hard: 1.2 }, log: { hard: 1.05 },
   hut: { hard: 1.2 }, snowcat: { hard: 1.3 },
-  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, bear: { hard: 1, mass: 300 },
+  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, camel: { hard: 1, mass: 450 }, bear: { hard: 1, mass: 300 },
 };
 const SKIER_KG = 70;
 export const FALLS = {
@@ -162,6 +162,7 @@ export function hitAnimal(S, kind, pos, ev, o = {}) {
   let sev = severity(S, m, A.hard, pos.x, pos.y);
   if (kind === 'bear') sev = Math.max(sev, (o.lunge || 0.75) * (0.55 + 0.45 * m.square) + (m.square < 0.3 ? 0 : 0.15));
   if (o.floor) sev = m.vn > o.floor ? Math.max(sev, IMPACT.fall) : Math.min(sev, IMPACT.stumble - 0.02);
+  if (o.brush) sev = clamp(o.brush, IMPACT.stumble, IMPACT.fall - 0.05);
   let react = o.floor ? 'stagger' : 'flinch', knocked = false;
   if (IMPACT.animals.on && kind !== 'bear' && !o.floor) {
     const shove = (SKIER_KG * (m.vn / IMPACT.vref) * 16) / (A.mass || 400) * IMPACT.animals.down;

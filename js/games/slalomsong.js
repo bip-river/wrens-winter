@@ -6,6 +6,7 @@ import { LAY as OPEN_LAY } from './slalomwideopenlay.js';
 import { LAY as DAWN_LAY } from './slalomdawnlay.js';
 import { LAY as LAKE_LAY } from './slalomlakelay.js';
 import { LAY as BURN_LAY } from './slalomburnlay.js';
+import { LAY as DUNES_LAY } from './slalomduneslay.js';
 import { LAY as MOONLESS_LAY } from './slalommoonlesslay.js';
 import { LAY as ORCHARD_LAY } from './slalomorchardlay.js';
 import { LAY as GIANTS_LAY } from './slalomgiantslay.js';
@@ -170,6 +171,7 @@ const MOMENTS = {
   dawn: S => { const W = S.world; return !!W.hop || (W.lead > 0 && (W.tap ? true : /leap|clean/.test(W.leapt || '')) && S.y < DAWN_LAY.fork[1][2]); },
   lake: S => S.world.leap > 2 && S.y < LAKE_LAY.four[0][2],
   burn: S => S.world.flew > 0 && S.y < BURN_LAY.gates.at(-2)[2],
+  dunes: S => S.world.woke.at(-1) != null && S.y < DUNES_LAY.drifts.at(-1).rest[0],
   cliff: S => !!S.world.leap || (S.world.far > 0 && S.y < S.gates.at(-3).y),
   avalanche: S => { const W = S.world; return !!W.on || !!W.leap || (W.off != null && S.time - W.off < 6 && !W.in && W.lost == null && !(S.down > 0)); },
   moonless: S => { const W = S.world; return !!W.gone && S.time > W.gone + 2 && W.n * 2 > W.at && S.y < MOONLESS_LAY.gates.sky[5][2]; },

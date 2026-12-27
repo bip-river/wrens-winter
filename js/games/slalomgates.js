@@ -37,9 +37,9 @@ export function downOf(S, q, i, n = 2, wide = false) {
 export const blown = (by, down) => (!down || (by && by.gone) ? by : by && by.fade != null ? { ...down, fade: by.fade } : down);
 export const topOf = a => [Math.sin(a.ax), Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay)];
 export const leant = (a, x, y) => { const [tx, ty] = topOf(a), r = Math.atan2(tx, -ty), k = y * Math.hypot(tx, ty); return [x * Math.cos(r) - k * Math.sin(r), x * Math.sin(r) + k * Math.cos(r)]; };
-function shadeDown(g, u, a, [, , w, h, x, y], sp, long, turn) {
+function shadeDown(g, u, a, [, , w, h, x, y], sp, long, turn, slant) {
   const vx = Math.abs(x) > Math.abs(x + w / sp) ? x : x + w / sp, vy = Math.abs(y) > Math.abs(y + h / sp) ? y : y + h / sp, up = Math.cos(a.ax) * Math.cos(a.ay);
-  const tx = vx * up + Math.sin(a.ax) * long, ty = vy * up + Math.sin(a.ay) * Math.cos(a.ax) * long, cx = Math.cos(turn), cy = Math.sin(turn);
+  const [mx, my] = slant ? [slant[0] * vx + slant[2] * vy, slant[1] * vx + slant[3] * vy] : [vx, vy], tx = mx * up + Math.sin(a.ax) * long, ty = my * up + Math.sin(a.ay) * Math.cos(a.ax) * long, cx = Math.cos(turn), cy = Math.sin(turn);
   g.translate(0.35 * a.flat * u, 0.3 * a.flat * u);
   if (Math.abs(vy) > 0.15 * Math.abs(vx)) g.transform(cx, cy, (tx - cx * vx) / vy, (ty - cy * vx) / vy, 0, 0);
   else { g.rotate(Math.atan2(ty, tx) - Math.atan2(vy, vx)); g.scale(Math.hypot(tx, ty) / Math.hypot(vx, vy), 1); }
@@ -72,23 +72,23 @@ function redone(im, [x, y, w, h], paint) {
 
 function pic(g, A, u, i, p, im = A.im, paint = null) { const [x, y, w, h, a, b] = A.s[i]; if (paint) g.drawImage(redone(im, A.s[i], paint), 0, 0, w, h, a * u, b * u, w / p * u, h / p * u); else g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
-function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
+function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
   const now = gateNow(S, q), t = S.time || 0, [lost, won] = fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => ({ q0: x, x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
+  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 }; return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
   const cloth = (m, was, at, p, im, paint) => { if (!was) return pic(g, A, u, at + m, p, im, paint); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im, paint); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im, paint); g.globalAlpha = a; };
-  g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
+  g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;
   const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
-  for (const { q0, x, y, f, a, m, was } of posts) {
-    const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y);
-    if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a));
-    if (A.fall != null) { const k = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(k, A.fall * (a && a.flat ? 1 - a.flat : k), 0, 1, 0, 0); }
+  for (const { q0, x, y, k, f, a, m, was } of posts) {
+    const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k);
+    if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a), A.slant); else if (A.slant) g.transform(...A.slant, 0, 0);
+    if (A.fall != null) { const up = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(up, A.fall * (a && a.flat ? 1 - a.flat : up), 0, 1, 0, 0); }
     cloth(m, was, own, A.sp, inShade(A.im, A.shade)); g.restore();
   }
   g.restore();
-  for (const { x, y, i, a } of posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
-  for (const { q0, x, y, f, i, a, m, was } of posts) {
-    g.save(); g.translate(x, y); if (tilt) tilt(x, y);
+  for (const { x, y, k, i, a } of posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
+  for (const { q0, x, y, k, f, i, a, m, was } of posts) {
+    g.save(); g.translate(x, y); if (k !== 1) g.scale(k, k); if (tilt) tilt(x, y);
     if (a && a.fade != null) g.globalAlpha *= a.fade;
     if (a && a.flat && A.wide) g.scale(1, -topOf(a)[1]);
     else if (a) { g.rotate(turnOf(a)); g.scale(1, Math.max(0.12, Math.hypot(...topOf(a)))); }
