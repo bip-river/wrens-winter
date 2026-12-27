@@ -5,7 +5,8 @@ const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, ss = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
 export const TRACK = { half: 1.3, wide: 0.42, load: 0.62, bank: 1.15, depth: 0.6 };
 
-function shapeOf(pts, from) {
+const POINT = { in: 6, out: 3 };
+function shapeOf(pts, from, ends = []) {
   const n = pts.length, P = pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
     return { x: p.x, y: p.y, nx: dy / d, ny: -dx / d, a: Math.atan2(dx, dy), slope: dx / (dy || 1), h: i === n - 1 ? 0.5 : hash(p.x * 3.1 + p.y * 7.7), h2: i === n - 1 ? 0.5 : hash(p.x * 9.3 + p.y * 2.3), land: p.land || 0, scrape: p.scrape || 0 };
@@ -19,6 +20,8 @@ function shapeOf(pts, from) {
     p.load = clamp(Math.abs(p.turn) * 22 - 0.12, 0, 1) * near * (1 - p.scrape); p.first = lerp(0.5, 1, first) * (1 - p.scrape); p.skid *= 1 - p.scrape;
   });
   for (const k of ['skid', 'load']) { const v = P.map(p => p[k]); P.forEach((p, i) => { p[k] = (v[Math.max(0, i - 1)] + 2 * v[i] + v[Math.min(n - 1, i + 1)]) / 4; }); }
+  let d = 0; const far = P.map((p, i) => (d += i ? Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y) : 0));
+  P.forEach((p, i) => { p.k = (ends[0] ? ss(far[i] / POINT.in) : 1) * (ends[1] ? ss((d - far[i]) / POINT.out) : 1); p.first *= p.k; p.load *= p.k; p.skid *= p.k * p.k; });
   return P;
 }
 function band(g, P, sx, sy, a, b, side) {
@@ -55,27 +58,27 @@ export function tracks(g, u, trail, o, down, sx, sy, surf = null, from = null) {
     }
     g.restore();
   }
-  const runs = [[]];
-  for (const p of trail) { if (p.gap) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(p); }
+  const runs = [[]], ends = [[]];
+  for (const p of trail) { const i = runs.length - 1; if (!p.gap) runs[i].push(p); else { if (runs[i].length) { ends[i][1] = !!p.fall; runs.push([]); ends.push([]); } if (p.fall) ends[runs.length - 1][0] = true; } }
   const st = o.stop && !o.stop.stand && !down ? o.stop : null, last = runs[runs.length - 1];
   if (st && last.length) { const at = stopAt(st, st.t), X = o.x + st.dx - at.x, Y = o.y + st.dy - at.y; for (let i = 0; i < 26 && st.T * i / 26 < st.t - 0.01; i++) { const p = stopAt(st, st.T * i / 26); if (Y + p.y > last[last.length - 1].y + 0.4) last.push({ x: X + p.x, y: Y + p.y, scrape: p.k }); } last.push({ x: X + at.x, y: Y + at.y, scrape: at.k }); }
   else if (!down && last.length) { while (last.length && last[last.length - 1].y > o.y - 0.4) last.pop(); last.push({ x: o.x, y: o.y }); }
   const total = trail.length, T = TRACK, cut = Math.min(1.4, T.depth * (DEPTH.tracks ? DLOOK.tracks : 1)); let seen = 0;
   g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
-  for (const pts of runs) {
+  for (const [r, pts] of runs.entries()) {
     const n = pts.length, age = i => clamp((seen + i) / total, 0.15, 1);
     if (n > 1) {
-      const P = shapeOf(pts, from), kind = P.map(p => (surf ? surf(p.x, p.y) : null));
+      const P = shapeOf(pts, from, ends[r]), kind = P.map(p => (surf ? surf(p.x, p.y) : null));
       for (let a = 0; a < n - 1;) {
         const on = kind[a + 1]; let b = a + 1; while (b < n - 1 && kind[b + 1] === on) b++;
         const ink = (rgb, k) => aged(g, sy, P[a].y, P[b].y, rgb, k, age(a), age(b)), lay = side => band(g, P, sx, sy, a, b, side);
         if (on === 'powder') {  }
         else if (on === 'deep') {
-          g.fillStyle = ink('255,255,255', 0.6); lay(p => [-1.7 - 0.7 * p.h, 2.2 + 0.7 * p.h2]);
-          g.fillStyle = ink('150,172,200', 0.62); lay(p => [-1.45 - 0.35 * p.h, 1.75 + 0.35 * p.h2]);
-          g.fillStyle = ink('108,132,170', 0.45); lay(p => [-1.45 - 0.35 * p.h, 0.1 + 0.5 * p.h2]);
+          g.fillStyle = ink('255,255,255', 0.6); lay(p => [(-1.7 - 0.7 * p.h) * p.k, (2.2 + 0.7 * p.h2) * p.k]);
+          g.fillStyle = ink('150,172,200', 0.62); lay(p => [(-1.45 - 0.35 * p.h) * p.k, (1.75 + 0.35 * p.h2) * p.k]);
+          g.fillStyle = ink('108,132,170', 0.45); lay(p => [(-1.45 - 0.35 * p.h) * p.k, (0.1 + 0.5 * p.h2) * p.k]);
         } else if (on === 'ice') {
-          for (const s of [-1, 1]) { g.fillStyle = ink('140,163,188', 0.3); lay(p => { const w = (0.1 + 0.16 * p.load + 0.1 * p.skid) / 2; return [s * T.half - w, s * T.half + w]; }); }
+          for (const s of [-1, 1]) { g.fillStyle = ink('140,163,188', 0.3); lay(p => { const w = (0.1 + 0.16 * p.load + 0.1 * p.skid) / 2 * p.k; return [s * T.half - w, s * T.half + w]; }); }
         } else tracked(g, u, P, a, b, ink, lay, cut, sx, sy, age);
         a = b;
       }

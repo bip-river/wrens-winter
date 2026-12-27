@@ -1221,7 +1221,7 @@ export default class Slalom {
       if (e.chance) this.takeNote(S, e.bow ? 'A bow of ribbons: a chance back' : 'A chance back');
       if (e.shield) { this.takeNote(S, e.caught ? 'Your ribbons caught the miss' : 'Your ribbons saved a chance'); takeSound('catch'); }
       if (e.fall && S.collect) collectFall(S);
-      if (e.fall) { breathHard(S, 1); this.trail.push({ gap: true, x: S.x, y: S.y }); this.falls.push({ x: Math.round(S.x * 10) / 10, y: Math.round(S.y * 10) / 10, at: S.time, f: S.fall ? { ...S.fall } : null }); }
+      if (e.fall) { breathHard(S, 1); this.trail.push({ gap: true, fall: true, x: S.x, y: S.y }); this.falls.push({ x: Math.round(S.x * 10) / 10, y: Math.round(S.y * 10) / 10, at: S.time, f: S.fall ? { ...S.fall } : null }); }
       actionSound(e, S, this.sfxCtx || (this.sfxCtx = { side: x => (x < WIDE / 2 ? -1 : 1) }));
       if (e.sink && e.first && POND.help) {
         if (FLOW.chrome === 'full') { if (FLOW.talk !== 'special') this.say(tell('sank'), 'lost', S); }
