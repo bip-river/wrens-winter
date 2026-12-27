@@ -74,7 +74,6 @@ export function tally(S, ev, dt) {
 }
 export const count = (S, k) => (S[k] || []).length;
 const berms = S => (S.patches || []).filter(p => p.kind === 'berm').length;
-const forkGates = S => (S.gates || []).filter(g => g.alt).length;
 const passedBy = (S, y) => y < S.y;
 const times = (n, one, many) => (n === 1 ? one : many.replace('#', n));
 const spots = (T, k) => ((T.at && T.at[k]) || []).map(([x, y]) => ({ k, x, y }));
@@ -200,6 +199,10 @@ const WHOLE_PACK = {
   text: 'Call all seven wolves and touch no flag', ok: (S, T) => !!S.world && S.world.n >= WOLVES && !T.touch,
   limits: { said: (S, T) => [S.world && S.world.n < WOLVES ? `${S.world.n || 'None'} of ${WOLVES} wolves came.` : '', TOUCHED(S, T)].filter(Boolean).join(' '), slips: (S, T) => spots(T, 'touch') },
 };
+const BRING_STONES = {
+  text: 'Bring 20 meteorites home', ok: S => !!S.world && S.world.load >= 20,
+  limits: { said: S => { const n = S.world ? S.world.load : 0; return n < 20 ? `You brought ${n || 'none'}.` : ''; }, slips: () => [] },
+};
 const EVERY_BANK = {
   text: 'Ride every bank', ok: (S, T) => T.berms.length >= berms(S), banks: true,
   every: { tick: 'bank', count: (S, T) => [T.berms.length, berms(S)], said: (n, of) => say('bankCount', n, of),
@@ -224,10 +227,7 @@ export const CHALLENGES = {
   dawn: BRING_HOME,
   field: ALL_PILLOWS,
   giants: DODGE,
-  fork3: {
-    text: 'Take every narrow way', ok: (S, T) => T.forks > 0 && T.narrow === T.forks,
-    every: { tick: 'fork', count: (S, T) => [T.narrow, forkGates(S)], said: (n, of) => `You took ${n} of ${of}.`, slips: (S, T) => spots(T, 'fork') },
-  },
+  fork3: BRING_STONES,
   rollers: POWER_GEYSER,
   gully: EVERY_BANK,
   cornice: HARD_AND_SOFT,
@@ -733,7 +733,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'forks', rollers: 'geyser', gully: 'banks', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', burn: 'cliff', wall: 'great leap', flowers: 'last patch', slush: 'slush', sea: 'sea', narrows: 'last blocks', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', gully: 'banks', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'bridge', burn: 'cliff', wall: 'great leap', flowers: 'last patch', slush: 'slush', sea: 'sea', narrows: 'last blocks', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -1054,6 +1054,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c10' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c10');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(17) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c17' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c17');
   },
 ];
 export const SAVES_V = UPGRADES.length;

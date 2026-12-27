@@ -1307,7 +1307,7 @@ export function drawScene(g, view, S, o) {
     for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null, S.world ? (x, y) => WD.rests(S, x, y) : null)) things.push(v);
     if (!o.calm) {
       const on = S.world ? WD.over(S) : 0, H = S.world ? heldUp(S, o.x) : null, M = motionOf(S), body = bodyOn() && !lofty, hop = body && S.air > 0 && M.tie && M.aloft ? { x: M.aloft.x - M.tie.x, y: M.aloft.y - M.tie.y } : null;
-      const far = cine ? cine.her : (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * wv.e : far);
+      const far = cine ? cine.her : (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * (wv.size ?? wv.e) : far);
       const withHer = gg => { if (seat) seat(gg, o.x, o.y, SEE.up || 0); if (H) { if (cine) upTo(gg, o.x, o.y - base, H); else { gg.translate(sx(o.x), sy(o.y - base)); raise(gg, uk, H, !!seat && SEE.up != null); } WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
       const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
       if (!under) {
@@ -1446,7 +1446,7 @@ export function drawScene(g, view, S, o) {
       const mx = o.x + (o.stop ? o.stop.dx : 0), my = (S.world ? o.y - base : low.y) + (o.stop ? o.stop.dy : 0);
       if (seat) seat(g, mx, my, SEE.up || 0);
       if (cine) upTo(g, mx, my, heldUp(S, mx)); else g.translate(sx(mx), sy(my));
-      { const q = cine ? cine.her : (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
+      { const q = cine ? cine.her : (o.far || 1) / Z, k = wv ? q + (1 - q) * (wv.size ?? wv.e) : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
       else if (o.rush > 0 && S.down === 0 && S.air <= 0 && !WD.ownWind(S)) windStreaks(g, u, S, o.rush);
       else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
@@ -1468,9 +1468,9 @@ export function drawScene(g, view, S, o) {
       if (land < 0.3 && !bodyOn()) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
-      if (!sunk || !sunk.hide) WD.shown(g, u, S, g => drawSkier(g, u * 1.4, {
+      if (!sunk || !sunk.hide) WD.shown(g, u, S, (g, faint = false) => drawSkier(g, u * 1.4, { faint,
         torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
-        water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
+        water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S), ownSnow: WD.ownSnow(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),

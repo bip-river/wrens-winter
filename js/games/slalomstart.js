@@ -40,6 +40,8 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 const WIDTH = { bold: [0.84, 430], carve: [0.7, 360] };
 const AT = 0.17;
 export const DRAWN_BACK = 0.2;
+const NAME_CLEAR = 34;
+const upOf = Wd => (Wd.sub ? Wd.subPx * 1.3 : 0);
 export const FOCUS = { blur: 2.2, soft: 6 };
 export const COACH = { rest: 1.2 };
 export const BUTTONS = { after: 0.3 };
@@ -332,7 +334,7 @@ export class StartScreen {
     if (P.painted && !P.short && !this.told && t >= P.nameAt) { this.told = true; store.set('opened', today()); if (this.flags) this.flags.saw(); }
     if (P.painted) {
       this.idle = 3 + t;
-      const w = this.outAt == null ? this.waits.at(t, this.settleAt) : null, to = guideLook(t, P.f, this.W, this.H, this.W / 2, this.H * (0.25 + DRAWN_BACK));
+      const w = this.outAt == null ? this.waits.at(t, this.settleAt) : null, to = guideLook(t, P.f, this.W, this.H, this.W / 2, this.H * (0.25 + this.low()));
       const want = to == null || this.outAt != null ? 0 : Math.max(-1.35, Math.min(1.35, to));
       this.follow = (this.follow || 0) + (want - (this.follow || 0)) * (1 - Math.exp(-Math.max(0, t - (this.tWas ?? t)) / 0.11)); this.tWas = t;
       this.wait = w || (Math.abs(this.follow) > 0.004 ? { look: this.follow, turn: this.follow * 0.16 } : null);
@@ -355,7 +357,7 @@ export class StartScreen {
     const part = q => (q ? span(q, t) : 1);
     const swK = part(P.swoop), sunK = part(P.sun), swpK = part(P.sweep);
     const cut = out < 0 ? 1 : 1 - ease(out / 0.35);
-    this.game.startLift = out < 0 ? DRAWN_BACK : DRAWN_BACK * (1 - ease(out / Math.min(1, D)));
+    this.game.startLift = this.low() * (out < 0 ? 1 : 1 - ease(out / Math.min(1, D)));
     if (this.game.loop && this.game.loop.held && !this.game.counting) this.game.draw(0);
     const foc = !this.calm, zm = !this.calm;
     const cs = this.game.canvas.style, kOut = out < 0 ? 0 : ease(out / Math.min(0.9, D));
@@ -368,12 +370,13 @@ export class StartScreen {
     }
     if (zm || dive > 0) {
       const z = 1 + ((zm ? ZOOMS.slope : 0) + OPEN.zoom * dive) * (1 - kOut);
-      cs.transformOrigin = `50% ${((0.25 + DRAWN_BACK) * 100).toFixed(0)}%`;
+      cs.transformOrigin = `50% ${((0.25 + this.low()) * 100).toFixed(0)}%`;
       cs.transform = z > 1.0005 ? `scale(${z.toFixed(4)})` : '';
     }
     const grow = zm && out >= 0 ? ZOOMS.name * ease(out / D) : 0;
     if (!this.thumb && out < 0 && tn > inFor + COACH.rest) {
       this.thumb = document.createElement('div'); this.thumb.className = 'sl-start-thumb'; this.thumb.append(coachThumb());
+      this.thumb.style.top = ((this.low() - DRAWN_BACK) * H).toFixed(1) + 'px';
       this.root.append(this.thumb); if (this.o.rest) this.o.rest();
     }
     const rush = P.swoop && out < 0 ? Math.sin(Math.PI * swK) : 0;
@@ -407,8 +410,7 @@ export class StartScreen {
       if (cut > 0.01) M.clouds(g, W, H, c0, cl, cut, 'front');
     } else if ((P.swoop || P.sun) && swK < 1 && cut > 0.01) this.mountain(g, swK, sunK, W, H, night, cut);
     else this.mtn = null;
-    if (!this.word) this.word = wordOf(W, dpr, night, P.bold, P.painted);
-    const Wd = this.word, up = Wd.sub ? Wd.subPx * 1.3 : 0, X = W / 2 - Wd.w / 2, Y = H * AT - Wd.cy - up;
+    const Wd = this.theWord(), up = upOf(Wd), X = W / 2 - Wd.w / 2, Y = H * AT - Wd.cy - up;
     const arriveK = Math.min(1, tn / (arrive === 'land' ? OPEN.land : inFor));
     if (tn >= 0) {
       g.save();
@@ -420,8 +422,12 @@ export class StartScreen {
     g.restore();
     const since = t - (P.from || 0), fadeIn = P.short ? 0.6 : FADE_IN;
     if (since < fadeIn) this.veilIn(g, 1 - ease(since / fadeIn));
-    if (this.nameEl) this.nameEl.style.cssText = `top:${(H * AT + Wd.px * (P.painted ? 1.75 : 1.9) + (Wd.sub ? Wd.subPx * (P.painted ? 2.35 : 1.9) : 0) - up).toFixed(1)}px;opacity:${(ease((tn - inFor * 0.7) / 0.6) * fade * (out >= 0 && L === 'powder' ? 1 - ease(out / 0.5) : 1)).toFixed(3)}`;
+    if (this.nameEl) this.nameEl.style.cssText = `top:${this.nameAt().toFixed(1)}px;opacity:${(ease((tn - inFor * 0.7) / 0.6) * fade * (out >= 0 && L === 'powder' ? 1 - ease(out / 0.5) : 1)).toFixed(3)}`;
   }
+
+  theWord() { return this.word || (this.word = wordOf(this.W, this.dpr, this.night, this.plan.bold, this.plan.painted)); }
+  nameAt() { const Wd = this.theWord(), P = this.plan; return this.H * AT + Wd.px * (P.painted ? 1.75 : 1.9) + (Wd.sub ? Wd.subPx * (P.painted ? 2.35 : 1.9) : 0) - upOf(Wd); }
+  low() { return this.o.behind ? Math.max(DRAWN_BACK, (this.nameAt() + NAME_CLEAR + this.o.behind * this.W / 100) / this.H - 0.25) : DRAWN_BACK; }
 
   drawWord(g, Wd, X, Y, arrive, t, inFor, k, out, L, night) {
     const blow = out >= 0 && L === 'powder';
@@ -537,7 +543,7 @@ export class StartScreen {
   sharpHer(g, k, W, H) {
     const src = this.game.canvas;
     if (k < 0.01 || !src || !src.width) return;
-    const x = W / 2, y = H * (0.25 + DRAWN_BACK), r = Math.min(W, H) * 0.19, d = this.dpr, n = Math.ceil(r * 2 * d);
+    const back = (this.o.behind || 0) * W / 200, x = W / 2, y = H * (0.25 + this.low()) - back, r = Math.min(W, H) * 0.19 + back * 0.8, d = this.dpr, n = Math.ceil(r * 2 * d);
     const c = this.lens || (this.lens = canvas(n, n)); if (c.width !== n) c.width = c.height = n;
     const q = c.getContext('2d'), at = src.getBoundingClientRect(), me = this.c.getBoundingClientRect(), sx = src.width / at.width, sy = src.height / at.height;
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, n, n);

@@ -39,7 +39,7 @@ export const WEATHERS = {
 export const WEATHER_OF = {
   open: 'clear', birch: 'clear', rhythm: 'light', lift: 'clear', giant: 'clear', narrowing: 'clear',
   larches: 'clear', deep: 'dust', lake: 'clear', tight: 'flurries', yard: 'clear', dawn: 'clear',
-  field: 'clear', giants: 'clear', fork3: 'steady', rollers: 'clear', gully: 'graupel', cornice: 'clear',
+  field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', gully: 'graupel', cornice: 'clear',
   narrows: 'clear', kickers: 'clear', moonless: 'clear', ridge: 'blowing', glacier: 'clear', melt: 'clear',
   delay: 'clear', bridge: 'steady', burn: 'clear', wall: 'clear', flowers: 'clear', slush: 'clear', sea: 'clear', gust: 'blowing',
 };
@@ -328,7 +328,7 @@ export const breathPuffs = S => { const b = BREATH.get(S); return b ? b.puffs.le
 export function stopOf(S) {
   if (!LIFE.act.stop || !S || S.down > 0 || S.air > 0 || (S.speed || 0) < 10) return null;
   const v0 = S.speed, vx0 = S.vx || 0;
-  return { v0, vx0, T: clamp(0.25 + v0 / 120, 0.4, 0.8), side: Math.sign(vx0) || 1 };
+  return { v0, vx0, T: clamp(0.25 + v0 / 120, 0.4, 0.8) * ((S.world && S.world.heavy) || 1), side: Math.sign(vx0) || 1 };
 }
 export function stopAt(st, t) {
   const T = st.T, q = clamp(t, 0, T), f = q - (q * q) / (2 * T);

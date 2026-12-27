@@ -7,7 +7,7 @@ import { medal } from './slalomscore.js';
 import { pushShare, under, total, upShare } from './slalomski.js';
 import { onSlush } from './slalomhill.js';
 import { bell } from './slalomsong.js';
-import { crowd, skims } from './slalomworlds.js';
+import { crowd, skims, underfoot } from './slalomworlds.js';
 import { BODY as WREN, bodyOn } from './slalombody.js';
 import { RISE } from './slalomposes.js';
 
@@ -48,6 +48,7 @@ const plunge = (f, o) => hitT(PLUNGE, f, o);
 export function surfaceOf(S) {
   if (S.inPond || skims(S)) return 'water';
   if (S.air > 0) return null;
+  const own = underfoot(S); if (own) return own;
   try { if (onSlush(S)) return 'slush'; const on = under(S); return on === 'powder' ? 'deep' : on; } catch { return null; }
 }
 const BIG = new Set(['moose', 'elk', 'camel', 'bear', 'cat', 'bison']);

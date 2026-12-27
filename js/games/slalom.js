@@ -31,7 +31,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding } from './slalomworlds.js';
+import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -518,7 +518,7 @@ export default class Slalom {
     if (!S || this.dead || this.startScr) return;
     if (!this.loop.held) this.loop.hold();
     this.stopCount();
-    this.startScr = new StartScreen(this, { name: nameOf(S.mode, S.course, S.remix), night: darkOf(S), courses: this.courseList(),
+    this.startScr = new StartScreen(this, { name: nameOf(S.mode, S.course, S.remix), night: darkOf(S), courses: this.courseList(), behind: worldBehind(S),
       mark: runMark(S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(S.day) : S.mode, 15),
       wren: WREN_SHOW.start === 'cover' ? (pose => wrenNode({ wear: wearNow(darkOf(S)), pose, mood: coverMood(pose), flow: wrenFlowOf(pose) }, 'sl-start-wren'))(nextPose()) : null,
       rest: warmHead,
@@ -1291,9 +1291,9 @@ export default class Slalom {
   takeShow(S = this.S) {
     const c = this.take;
     if (!c) return;
-    const C = S.collect, on = !!C && S.started && !S.ended && !this.mapEl;
-    const inAir = on && C.ups ? C.ups.filter(f => (S.time || 0) - f.at < FLY_UP).length : 0;
-    const open = on && S.mode === 'open' && !S.free && COLLECT.open > 0, n = Math.max(0, (open ? C.held : on ? C.got : 0) - inAir);
+    const C = S.collect, own = worldTakes(S), on = (!!C || !!own) && S.started && !S.ended && !this.mapEl;
+    const inAir = on && !own && C.ups ? C.ups.filter(f => (S.time || 0) - f.at < FLY_UP).length : 0;
+    const open = on && !own && S.mode === 'open' && !S.free && COLLECT.open > 0, n = Math.max(0, (own ? own.n : open ? C.held : on ? C.got : 0) - inAir);
     const armed = open && COLLECT.shield > 0 && C.held >= COLLECT.shield;
     const key = on ? [n, armed].join('|') : '';
     if (key === this.takeKey) return;
@@ -1305,7 +1305,7 @@ export default class Slalom {
     if (!on) return;
     const fill = open ? Math.min(1, C.held / COLLECT.open) : 1, ringed = open && COLLECT_LOOK.look === 'one';
     const ring = ringed ? `<i class="sl-take-ring${armed ? ' armed' : ''}" style="--fill:${(fill * 100).toFixed(0)}%"></i>` : '';
-    c.innerHTML = `<span class="sl-take-ico${open && !ringed && armed ? ' armed' : ''}">${ring}${iconOf(ringed ? 1 : fill)}</span><b>${n}</b>`;
+    c.innerHTML = `<span class="sl-take-ico${open && !ringed && armed ? ' armed' : ''}">${ring}${own ? own.icon : iconOf(ringed ? 1 : fill)}</span><b>${n}</b>`;
   }
   comboShow(S = this.S) {
     const c = this.combo;
@@ -1993,7 +1993,7 @@ export default class Slalom {
     }
     if (root) root.classList.toggle('sl-named', CNAME.count === 'below' && (!S.started || (S.time || 0) < 0.9));
     return { word: C.word, sig: C.sig, x: C.spot ? C.spot.x : 50, most: C.spot && C.spot.most, y, t: now - C.at, blow, alpha, place: CNAME.place,
-      night: C.night, run: S.mode === 'course' ? runOf(S.course) : null, under: C.under };
+      night: C.night, run: S.mode === 'course' && !worldBehind(S) ? runOf(S.course) : null, under: C.under };
   }
 
   drawMark(S, spot) {

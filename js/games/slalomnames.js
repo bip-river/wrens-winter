@@ -46,7 +46,7 @@ const ACTS = {
   giants: (i, n, t, L) => { const k = (t - ((i * 7) % n) * 0.09) / 0.42, q = clamp(k, 0, 1), s = k > 1 ? 0.22 * decay((k - 1) * 0.42, 0.14) : 0; return { dy: -(1 - q * q) * L * 3.2, sx: 1 + s, sy: 1 - s, a: E(k * 3) }; },
   rollers: (i, n, t, L) => { const k = clamp((t - i * 0.07) / 0.9, 0, 1), h = Math.sin(Math.PI * k) ** 1.4; return { dy: -h * L * 0.95, sx: 1 + 0.12 * h, sy: 1 + 0.12 * h, r: side(i) * 0.1 * h, a: E(k * 5) }; },
   field: (i, n, t, L) => { const k = Math.max(0, t - i * 0.05); return { dy: -Math.abs(Math.sin(k * 8 + i)) * L * 0.5 * decay(k, 0.5), a: E(k / 0.25) }; },
-  fork3: (i, n, t, L) => ({ fork: 1 - O(t / 1.4), a: E(t / 0.4) }),
+  fork3: (i, n, t, L) => { const s = t - i * 0.06, k = clamp(s / 0.8, 0, 1), q = (1 - k) ** 2, z = Math.max(0, s - 0.62); return { dx: L * 5.5 * q, r: -0.55 * q + 0.24 * decay(z, 0.3) * Math.sin(z * 9), a: E(s / 0.25) }; },
   cornice: (i, n, t, L) => { const k = Math.max(0, t - i * 0.06), w = decay(k, 0.3); return { dx: -w * L * 0.8, dy: -w * L * 3.4 + Math.sin(Math.min(k, 1.2) * 9) * decay(k, 0.35) * L * 0.12, r: 0.5 * decay(k, 0.34) * (i % 2 ? 1 : -1), a: E(k / 0.3) }; },
   glacier: (i, n, t, L) => { const k = t - 0.35 - i * 0.085, q = clamp(k / 0.5, 0, 1); return { dy: -L * 0.42 * (1 - B(q)), r: side(i * 3 + 1) * 0.2 * decay(Math.max(0, k), 0.22) * Math.sin(Math.max(0, k) * 15), a: E((t - i * 0.03) / 0.3), puff: k - 0.1 }; },
   narrows: (i, n, t, L) => { const k = t - 0.1 - 0.5 * Math.abs(Math.sin(i * 12.9)) , q = clamp(k / 0.62, 0, 1), e = 1 - (1 - q) ** 3; return { dy: -(1 - e) * L * 3.4, dx: (1 - e) * L * 0.9 * side(i * 5 + 2), r: (1 - e) * 1.5 * side(i * 3 + 1) + 0.16 * side(i) * decay(Math.max(0, k - 0.62), 0.2) * Math.sin(Math.max(0, k - 0.62) * 15), a: E(k * 5), puff: k - 0.4 }; },
@@ -178,7 +178,6 @@ export function drawCourseName(g, t, sx, sy, w) {
       g.restore(); return;
     }
     if (f.wind > 0.02) { g.fillStyle = night ? `rgba(220,232,250,${0.5 * f.wind})` : `rgba(255,255,255,${0.95 * f.wind})`; for (let s = 0; s < 4; s++) g.fillRect(-L * (1 + s * 0.7), -L * (0.1 + ((s * 37 + i * 13) % 7) / 9), L * 1.6, 1.3); }
-    if (f.fork > 0.01) for (const s of [-1, 1]) { g.fillStyle = ink(0.28 * a * f.fork); g.fillText(Lt.ch, 0, s * L * 0.7 * f.fork); }
     if (f.reflect) { g.save(); g.scale(1, -0.55); g.fillStyle = ink(0.16 * a); g.fillText(Lt.ch, 0, -L * 0.55); g.restore(); }
     const warm = f.warm || 0, dusk = f.dusk ? E(tt / 1.6) : 0;
     if (air && !fine) { g.fillStyle = night ? `rgba(0,0,0,${0.25 * a})` : `rgba(30,50,80,${0.12 * a})`; g.fillText(Lt.ch, L * 0.12, L * 0.5); }

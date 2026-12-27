@@ -78,6 +78,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see }) {
   const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 }; return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
   const cloth = (m, was, at, p, im, paint) => { if (!was) return pic(g, A, u, at + m, p, im, paint); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im, paint); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im, paint); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;
+  if (A.onto) A.onto(g, q, { u, sx, sy });
   const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
   for (const { q0, x, y, k, f, a, m, was } of posts) {
     const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && (a.dim ?? a.fade) != null) g.globalAlpha *= a.dim ?? a.fade; g.translate(x, y); if (k !== 1) g.scale(k, k);

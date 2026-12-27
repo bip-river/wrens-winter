@@ -81,9 +81,10 @@ function lifeStep(S, st, dt) {
   }
   if (L.move.skid && !down && !(S.air > 0)) {
     const sat = Math.max(0, Math.min(1, (Math.abs(st.pf) - 262) / 30)), ask = typeof S.tx === 'number' ? Math.max(0, Math.min(1, (Math.abs(S.tx - S.x) - 9) / 10)) : 0;
-    const want = Math.max(sat * ask * Math.min(1, (S.speed || 0) / 12), REAL.skid.on ? Math.min(1, (S.pivot || 0) * 1.4) : 0);
+    const across = (S.world && S.world.across) || 0;
+    const want = Math.max(sat * ask * Math.min(1, (S.speed || 0) / 12), REAL.skid.on ? Math.min(1, (S.pivot || 0) * 1.4) : 0, Math.abs(across));
     st.skid += (want - st.skid) * Math.min(1, dt / (want > st.skid ? 0.06 : 0.22));
-    if (want > 0.05) st.skidSide = Math.sign(st.pf);
+    if (want > 0.05) st.skidSide = Math.sign(across || st.pf);
   } else st.skid = Math.max(0, st.skid - dt * 4);
   if (L.move.skate && S.skates && S.skates.length) {
     const k = S.skates[S.skates.length - 1];
@@ -157,7 +158,7 @@ export function drawSkier(g, u, info) {
   const stp = LIFE.act.stop && info.stop && !info.down ? info.stop : null;
   const TK = info.trick || null;
   const head = -Math.atan2(info.vx, Math.max(info.floor || 20, info.speed)) * k.heading * (stp ? 1 - stp.k : 1) + (TK && TK.spin ? TK.spin : 0) + (TK && TK.skiA ? TK.skiA : 0);
-  if (stp && !info.green) stopMarks(g, u, stp, head);
+  if (stp && !info.green && !info.ownSnow) stopMarks(g, u, stp, head);
   if (bodyOn()) return drawReal(g, u, info, { head, stp, TK, lift, rise, cast });
   const sh = info.shade === undefined ? null : info.shade;
   if ((!sh || sh.alpha > 0.02) && !info.noCast) {
@@ -805,14 +806,14 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
   if (off && s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
   if (here) {
-    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f && !thrown ? 1 - (info.slid ?? 1) : 0, up: !!thrown || lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green, wall: info.wall && !down ? info.wall : null });
+    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f && !thrown ? 1 - (info.slid ?? 1) : 0, up: !!thrown || lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green || !!info.ownSnow, wall: info.wall && !down ? info.wall : null });
     if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy && !f.toss) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
     if (f && s.thud2 !== f.at && t - f.at > (f.toss ? f.toss.air : 0.26)) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
     if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) thump(s, here, clamp(((info.flew || 0.5) - 0.2) / 0.75, 0.15, 1), vel); }
     if (off) setoffSnow(s, info, here, out, vel);
-    if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
+    if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green && !info.ownSnow) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
   }
-  if (here) drawSpray(g, u, s, here, false);
+  if (here && !info.faint) drawSpray(g, u, s, here, false);
   if (f && f.gear && f.gear.length && (info.p || 0) < RISE.clip) {
     const back = info.back || { x: 0, y: 0 }, slid = info.slid ?? 1, came = smooth(((info.p || 0) - 0.12) / (RISE.clip - 0.12)), side = (Math.abs(info.go || 0) > 1.2 ? Math.sign(info.go) : Math.sign(f.dx || f.vx) || 1);
     if (f.toss) { g.save(); g.translate(0, (info.below || 0) * u); g.scale(1 / (info.grown || 1), 1 / (info.grown || 1)); }
@@ -832,7 +833,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
    
     lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();
-  if (here) drawSpray(g, u, s, here, true);
+  if (here && !info.faint) drawSpray(g, u, s, here, true);
 }
 
 function flies(g, u, q, i, e, back, came, hill, side, info, k) {

@@ -123,6 +123,9 @@ SETTLED[21] = BIG_AIR;
 export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 8, 3.5, 0.9, 0.3] };
 SETTLED[23] = THE_RIDGE;
 
+export const THE_FORKS = { world: 'forks', level: 'black', over: [0, 13, 6, 0.85, 0.25] };
+SETTLED[17] = THE_FORKS;
+
 export const THE_DUNES = { world: 'dunes', fast: 30, level: 'black', over: [0, 8, 3.5, 1.8, 0.15] };
 SETTLED[18] = THE_DUNES;
 

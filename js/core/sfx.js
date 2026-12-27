@@ -52,6 +52,7 @@ export const TURN = { glide: 0.15, lo: 8, hi: 120, curve: 0.8, bright: 0.4 };
 export const SURFACE = {
   on: true, tau: 0.18,
   ice: { carve: 0.45, lp: 1.3, layer: 'carveice', mix: 0.8, turn: 0.6 },
+  glass: { carve: 0.12, lp: 1.6, layer: 'carveice', mix: 0.22, turn: 0.9 },
   deep: { carve: 0.65, lp: 0.45 },
   moguls: { carve: 0.9, lp: 0.8 },
   slush: { carve: 0.35, lp: 0.6, layer: 'carveslush', mix: 0.9, turn: 0.3 },

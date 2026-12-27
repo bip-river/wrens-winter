@@ -9,7 +9,7 @@ export const setPick = o => Object.assign(PICK, o);
 export const MERGE = { gates: 2, span: 3, most: 5 };
 export const PIC = { hold: 0.8, lead: 1.2, after: 1.3, ratio: 0.56 };
 
-const MISSED = { bank: ['a bank', '# banks'], fork: ['a narrow way', '# narrow ways'], crest: ['a crest', '# crests'], wide: ['a narrow bridge', '# narrow bridges'], birch: ['a birch', '# birches'], wall: ['a wall', '# walls'], apple: ['some apples', 'apples at # walls'], log: ['a log', '# logs'], pool: ['a pool', '# pools'], ring: ['a ring', '# rings'], drift: ['a drift', '# drifts'], ripple: ['a rippled stretch', '# rippled stretches'] };
+const MISSED = { bank: ['a bank', '# banks'], crest: ['a crest', '# crests'], wide: ['a narrow bridge', '# narrow bridges'], birch: ['a birch', '# birches'], wall: ['a wall', '# walls'], apple: ['some apples', 'apples at # walls'], log: ['a log', '# logs'], pool: ['a pool', '# pools'], ring: ['a ring', '# rings'], drift: ['a drift', '# drifts'], ripple: ['a rippled stretch', '# rippled stretches'] };
 const DID = {
   touch: ['touched a flag', 'touched # flags'], bump: ['hit a bump head on', 'hit # bumps head on'], tree: ['brushed a tree', 'brushed # trees'],
   edge: ['touched the edge', 'touched the edge # times'],
@@ -29,7 +29,7 @@ const DID = {
   grab: ['got caught in slush', 'got caught in slush # times'], hard: ['came down hard', 'came down hard # times'],
 };
 const ONLY = {
-  bank: 'Practice the banks you missed', fork: 'Practice the narrow ways you missed', crest: 'Practice the crests you missed',
+  bank: 'Practice the banks you missed', crest: 'Practice the crests you missed',
   birch: 'Practice the birches you missed', wall: 'Practice the walls', apple: 'Practice the rows of apples', log: 'Practice the logs you missed', wide: 'Practice the bridges you missed', pool: 'Practice the pools you missed', ring: 'Practice the narrow crest', drift: 'Practice the drifts you left', ripple: 'Practice the rippled snow', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
   sea: 'Practice the sea', train: 'Practice getting on the train', water: 'Practice where water got away', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', trunk: 'Practice the jumps you clipped', fold: 'Practice where you turned down in a fold', under: 'Practice where it swallowed you', block: 'Practice the blocks you hit', glow: 'Practice keeping your light', wet: 'Practice where you got wet', elk: 'Practice where you bumped an elk', camel: 'Practice where you bumped a camel', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
