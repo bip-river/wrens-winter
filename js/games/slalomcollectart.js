@@ -188,9 +188,10 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null) {
     const e = t - q.at, k = Math.min(1, e / 0.75), m = 1 - (1 - k) * (1 - k);
     const x = q.fx + (q.x - q.fx) * m, y = q.fy + (q.y - q.fy) * m, hop = Math.sin(Math.PI * k) * 5.5;
     if (y < top - 6 || y > bottom + 6) continue;
+    const down = q.sinks ? Math.min(1, Math.max(0, e - 0.3) / 0.6) : 0; if (down >= 1) continue;
     const blink = q.until - t < 2 ? (Math.sin(t * 18) > 0 ? 1 : 0.25) : 1;
     out.push({ x, y, real: g => paintRaw(() => {
-      g.translate(sx(x), sy(y) - hop * u); g.globalAlpha = blink;
+      g.translate(sx(x), sy(y) - (hop - 16 * down * down) * u); g.globalAlpha = blink * (1 - down); if (down) g.scale(1 - 0.5 * down, 1 - 0.5 * down);
       g.translate(0, -1 * u);
       const rot = (q.seed - 0.5) * 5 + (1 - k) * (1 - k) * (q.seed > 0.5 ? 1 : -1) * 10 + (k >= 1 ? Math.sin(t * 3 + q.ph) * 0.18 : 0);
       g.rotate(rot); bow(g, u, t, q.ph, ribbonCols(), 1, 1);

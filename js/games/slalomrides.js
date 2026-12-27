@@ -139,6 +139,9 @@ SETTLED[29] = FIRST_FLOWERS;
 export const GLASS_LAKE = { world: 'lake', level: 'blue', over: [0, 8.5, 4.5, 1.6, -1.5] };
 SETTLED[9] = GLASS_LAKE;
 
+export const ICE_SHEET = { world: 'melt', level: 'double', fast: 12, over: [0, 9, 4.5, 1.3, 0.15] };
+SETTLED[24] = ICE_SHEET;
+
 export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
 SETTLED[16] = THE_PILLOWS;
 

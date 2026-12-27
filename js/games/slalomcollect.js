@@ -98,7 +98,7 @@ export function collectStep(S, ev, dt) {
     if (Math.hypot(it.x - S.x, (it.y - S.y) * 1.2) < R) take(S, it, ev);
   }
   for (const q of C.loose) {
-    if (q.got || t < q.ready || t > q.until) continue;
+    if (q.got || q.sinks || t < q.ready || t > q.until) continue;
     if (up && Math.hypot(q.x - S.x, (q.y - S.y) * 1.2) < R + 0.4) { q.got = true; if (q.own) C.got++; C.held++; C.pops.push({ x: q.x, y: q.y, at: t, kind: 'back' }); ev.push({ collect: q, back: true }); bowCheck(S, ev); }
   }
   C.ties = C.ties.filter(b => t - b.at < 1.6);

@@ -10,6 +10,7 @@ export * from './slalomnature.js';
 
 export const WIDE = 100;
 export const COURSES = 24;
+export const TOP = 23;
 export const PENALTY = 3;
 export const CHANCES = 3;
 export const SKIER = 1.6;
@@ -159,7 +160,7 @@ export const SIGS = {
   moonless: { name: 'Moonless', how: 'A night with no moon. Turn early and your tracks light up, and the light runs on ahead of you. Turn late and it goes out until your next good turn, and a boulder may be waiting where you end up.' },
   ridge: { name: 'The Ridge', how: 'The narrow top of a mountain at sunrise. One side is night, and fast ice. The other is morning, and snow that holds you. Fly off the lip over a river of cloud, then keep to the very top: the longer you hold it, the faster you go.' },
   glacier: { name: 'The Glacier', how: 'Four deep cracks in the ice, and their bridges are giving way. Ski over, or go round between the ice towers. Every tower you pass close rings and stays lit, and so does every ramp. Light ten and evening comes.' },
-  summit: { name: 'The Summit', how: 'Everything, leg by leg, as dusk turns to night.' },
+  melt: { name: 'Carried Away', how: 'First the flags move: they stand on rafts of ice that slide across blue lakes, so aim for where they’ll be. Then you move: rivers of broken ice carry you, against your turn or with it. Near the end, both.' },
   delay: { name: 'Long Way Round', how: 'You set off alone, with no moon and few gates. Ski close by a lamp and your torch lights it, and a wolf made of stars comes to run with you. Twice a wall of rock parts the hill, with deep snow down one side. Tap to leap from the last rise.' },
   bridge: { name: 'Creek Crossing', how: FEATURES.bridge.how },
   burn: { name: 'The Burn', how: 'A fire went through here, and the trees stand dead. Brush one and they knock each other down, all the way to the cliff. Ski around them. When one lies right across your way and catches the light, tap to jump it.' },
@@ -169,7 +170,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 5, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 12, 25: 3, 26: 3, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 5, 7: 5, 8: 6, 9: 5, 10: 2, 11: 3, 12: 8, 13: 4, 14: 3, 15: 5, 16: 5, 17: 5, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 3, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -197,7 +198,7 @@ const SPECS = {
   21: { ...DOUBLE, t: 1.23, gates: 24, feat: ['single', 'tight', 'crest', 'berm'], sig: 'moonless', mix: true },
   22: { ...DOUBLE, t: 1.27, gates: 24, feat: ['ridge'], sig: 'ridge' },
   23: { ...DOUBLE, t: 1.31, gates: 26, feat: ['ice'], sig: 'glacier' },
-  24: { ...DOUBLE, t: 1.35, gates: 32, feat: Object.keys(FEATURES).filter(f => !['delay', 'bridge', 'camber', 'wall', 'flat', 'slush', 'pond', 'gust'].includes(f)), sig: 'summit', light: 'nightfall', mix: true, p: 0.85 },
+  24: { ...DOUBLE, t: 1.3, gates: 41, feat: ['single'], sig: 'melt' },
 };
 SPECS[25] = { t: 0.7, gates: 21, feat: ['delay'], sig: 'delay' };
 SPECS[26] = { t: 0.75, gates: 20, feat: ['bridge'], sig: 'bridge', p: 0.6 };
@@ -257,10 +258,9 @@ export const pondAt = (S, y = S.y, x = S.x) => (S.ponds || []).find(w => y >= w.
 export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
-const SUMMIT = [['moguls', 'flush'], ['fork', 'chute'], ['crest', 'berm'], ['cornice', 'ice'], ['ridge', 'tight'], ['landing', 'single']];
 export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 26, 11: 19, 12: 16, 13: 26, 14: 30, 15: 22, 16: 26, 17: 27, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 33, 25: 21, 26: 22, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 18, 7: 31, 8: 23, 9: 14, 10: 26, 11: 19, 12: 16, 13: 26, 14: 30, 15: 22, 16: 26, 17: 27, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 22, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);
@@ -512,7 +512,6 @@ export function addGate(S) {
   const climb = climbOf(S, G.n), share = st ? st.p || 0 : (climb ? 0.45 + climb * (OPEN_CLIMB.share - 0.45) : S.p || (S.mix ? 0.6 : 0.45)) * (S.count ? 0.5 + Math.min(1, G.n / (S.count - 1)) : 1);
   if (feat.length && !second && !stacked && !calm && G.n >= 2 && rnd(S) < Math.min(0.95, share)) {
     what = S.mix ? feat[(G.k = (G.k || 0) + 1) % feat.length] : feat[Math.floor(rnd(S) * feat.length)];
-    if (S.sig === 'summit') { const c = SUMMIT[Math.min(SUMMIT.length - 1, Math.floor((G.n - 2) / 5))]; what = c[(G.k || 0) % c.length]; }
     if (S.legs && S.count > 2) { const L = S.legs.length, parts = L + (L >= 3 ? 1 : 0), leg = Math.min(parts - 1, Math.floor((G.n - 2) * parts / (S.count - 2))); if (leg < L) what = S.legs[leg]; }
     if (what === 'tight' && S.count && G.n >= S.count - 1) what = null;
     if (what === 'flush' && S.count && G.n >= S.count - 4) what = null;

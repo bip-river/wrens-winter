@@ -1,4 +1,5 @@
 import { finaleSay } from './slalomhername.js';
+import { TOP } from './slalomhill.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -11,7 +12,7 @@ export const resetHeart = (to = HEART_READ) => { for (const k of Object.keys(HEA
 
 const FINALES = new WeakMap();
 export function heartEnd(S, firstFinish) {
-  if (!HEART.finale.on || S.mode !== 'course' || S.practice || !(S.course === 24 || S.finaleForce)) return null;
+  if (!HEART.finale.on || S.mode !== 'course' || S.practice || !(S.course === TOP || S.finaleForce)) return null;
   if (HEART.finale.when === 'first' && !firstFinish && !S.finaleForce) return null;
   const F = { t: 0, hold: HEART.finale.hold, torches: [], n: HEART.finale.torches };
   FINALES.set(S, F);

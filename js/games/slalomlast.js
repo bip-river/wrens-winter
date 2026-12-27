@@ -3,6 +3,7 @@ import { play as sfx, loopAt, loopStop } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
 import { Summit } from './slalomsummit.js';
 import { places, METAL } from './slalomwinter.js';
+import { TOP } from './slalomhill.js';
 
 export const LAST = { look: 'night', when: 'both', pace: 'slow', torches: 84, flags: true, aurora: true, words: true, sound: true };
 export function setLast(o = {}) { for (const k of Object.keys(LAST)) if (typeof o[k] === typeof LAST[k]) LAST[k] = o[k]; return LAST; }
@@ -22,7 +23,7 @@ const PIC = { w: 920, h: 1300 }, PEAK = 358;
 export function endingOf({ course, first, left, look = LAST.look, when = LAST.when }) {
   if (look !== 'night' || !first) return null;
   if (left === 0 && when !== 'summit') return 'all';
-  return course === 24 && when !== 'all' ? 'summit' : null;
+  return course === TOP && when !== 'all' ? 'summit' : null;
 }
 
 export const endWords = (kind, n, when = LAST.when) => [kind === 'all' || when === 'summit' ? 'The last run of' : 'The top of the mountain,', `Season ${n}`];

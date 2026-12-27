@@ -30,7 +30,7 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding } from './slalomworlds.js';
+import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
@@ -1159,7 +1159,7 @@ export default class Slalom {
     carveAt(S.speed, !flying && !(S.down > 0) && !S.ended && !(wet(S) && !skims(S)), this.turnSm, surfaceOf(S));
     placeSound(S, dt);
     if (aloft && this.drag) this.drag.tx0 += S.x - this.prev.x;
-    if (wet(S)) { if (this.trail.length && !this.trail[this.trail.length - 1].gap) this.trail.push({ gap: true, x: S.x, y: S.y }); }
+    if (wet(S) || bare(S)) { if (this.trail.length && !this.trail[this.trail.length - 1].gap) this.trail.push({ gap: true, x: S.x, y: S.y }); }
     else if (!was && S.down === 0 && S.speed > 4 && !flying) {
       const last = this.trail[this.trail.length - 1];
       if (!last || last.gap || S.y - last.y > 1.4) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });

@@ -36,7 +36,7 @@ export const SHOTS = {
   moonless: { at: S => (S.world ? S.gates.filter(g => g.kind === 'closed')[4].y : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 270], brief: [-40, 170] },
   ridge: { at: S => (S.world ? S.world.lip : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 460], brief: [-60, 230] },
   glacier: { at: S => (S.world ? S.gates.find(g => g.y > 1500).y : null), mode: 'real', zoom: 1, thumb: true, span: [-40, 420], brief: [60, 330] },
-  summit: { mode: 'real', zoom: 1, after: 2 },
+  melt: { at: S => (S.world ? S.gates.find(g => g.raft === 12).y - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 330], brief: [0, 240] },
   delay: { at: S => (S.world ? S.gates[2].y : firstGate(S, g => g.delay)), mode: 'real', zoom: 1, thumb: true, span: [-198, 300], brief: [-20, 170] },
   bridge: { at: S => firstOf(S.creeks, c => c.y), mode: 'steps', zoom: 1.5, steps: [[-26, 'A creek, with a narrow bridge on the line.'], [-4, 'Cross on the bridge.']] },
   burn: { at: S => (S.world ? 767 : null), mode: 'real', zoom: 1, thumb: true, span: [-190, 260], brief: [-120, 110] },

@@ -155,7 +155,7 @@ export function step(S, dt) {
   return ev;
 }
 function pitFall(S, ev) {
-  const P = S.world.pit, st = { ...wayDown(S, 'creek'), how: 'sit' }; P.in = true;
+  const P = S.world.pit, st = { ...wayDown(S, 'creek'), how: 'sit', gear: [] }; P.in = true;
   goDown(S, 'pit', null, 50, st); Object.assign(S.fall, { t: P.down, up: P.up, hard: false }); S.down = P.down + P.up;
   const e = { fall: { kind: 'pit', x: S.x, y: S.y }, pit: true, hit: st.hit }; ev.push(e); felled(S, [e], 0);
 }

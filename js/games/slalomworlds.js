@@ -44,9 +44,11 @@ import * as cliff from './slalomcliff.js';
 import * as cliffArt from './slalomcliffart.js';
 import * as avalanche from './slalomavalanche.js';
 import * as avalancheArt from './slalomavalancheart.js';
+import * as melt from './slalommelt.js';
+import * as meltArt from './slalommeltart.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt } };
+export const WORLDS = { larches, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -101,11 +103,15 @@ export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
   nearPictures(A, top, bottom);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (top < M.y0) { g.fillStyle = SNOW; g.fillRect(sx(M.x0), sy(top) - 2, sx(M.x1) - sx(M.x0), sy(M.y0) - sy(top) + 4); }
+  if (W.beneath) W.beneath(g, S, o, top, bottom, sx, sy, u);
+  const tall = M.strip * M.p;
   const own = !!W.paint && W.paint(g, S, o, A, M, top, bottom, sx, sy, u);
   for (let i = Math.max(0, Math.floor((top - M.y0) / M.strip)); i < M.n && !own; i++) {
     const y = M.y0 + i * M.strip; if (y > bottom) break;
     const im = A.g[i], x = sx(M.x0), w = (M.x1 - M.x0) * u;
-    if (im) g.drawImage(im, x, sy(y), w, im.height / M.p * u + 0.8);
+    const h = W.beneath && im ? (im.height - W.GAP) / 2 : 0;
+    if (h >= tall) g.drawImage(im, 0, 0, im.width, h, x, sy(y), w, h / M.p * u);
+    else if (im) g.drawImage(im, x, sy(y), w, im.height / M.p * u + 0.8);
     else { g.fillStyle = W.snowAt ? W.snowAt(y, S) : SNOW; g.fillRect(x, sy(y), w, M.strip * u + 0.8); }
   }
   if (top < M.y0) {
@@ -129,7 +135,7 @@ export const deep = part('deep');
 export const crumbs = part('crumbs', '255,255,255');
 export const green = part('green', false);
 export const pool = part('pool', null);
-export const wet = part('wet', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
+export const bare = part('bare', false), wet = part('wet', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
 export const worldInky = part('inky', false), worldRow = part('row', 0);
 export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);

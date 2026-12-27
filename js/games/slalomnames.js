@@ -53,7 +53,7 @@ const ACTS = {
   kickers: (i, n, t, L, hx, W) => { const j = n - 1 - i, k = t - 1.05 - j * 0.07; return { dx: -(1 - O(t / 1.15)) * W * 1.15 - j * L * 0.16 * (k < 0 ? 1 : decay(k, 0.1)) + (k > 0 ? L * 0.1 * decay(k, 0.13) * Math.sin(k * 26) : 0), a: E(t / 0.35) }; },
   moonless: () => ({ a: 1, glow: 1 }),
   ridge: (i, n, t, L, hx, W) => { const u = hx / (W / 2), k = t - 0.5, m = k < 0 ? 1 : decay(k, 0.3) * Math.cos(k * 8.5); return { dy: Math.abs(u) * L * 0.62 * m, r: Math.sign(Math.round(u * 20)) * 0.3 * Math.min(1, Math.abs(u) * 3) * m, a: E((t - Math.abs(u) * 0.3) / 0.35) }; },
-  summit: (i, n, t) => ({ a: E((t - 0.1) / 1.4), dusk: 1, up: 1, clip: O((t - 0.1) / 1.4) }),
+  melt: (i, n, t, L) => { const k = O((t - i * 0.06) / 1.6); return { dx: side(i) * (1 - k) * L * 2.4, dy: Math.sin(t * 2.6 + i * 1.7) * L * 0.09 * decay(t, 1.1), r: side(i) * 0.16 * (1 - k) + Math.sin(t * 2.1 + i * 2.3) * 0.05 * decay(t, 1.1), a: E((t - i * 0.03) / 0.4), reflect: 1 }; },
   delay: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.4), a = (1 - k) * Math.PI * 0.9; return { dx: -Math.sin(a) * W * 0.6, dy: -(1 - Math.cos(a)) * L * 2, a: E(k * 2) }; },
   bridge: (i, n, t, L, hx, W) => { const k = O((t - i * 0.12) / 0.5); return { dx: -(1 - k) * L * 2.2, dy: -Math.abs(Math.sin(k * Math.PI)) * L * 0.2, a: E(k * 3), creek: 1 }; },
   burn: (i, n, t) => { const k = Math.max(0, t - 0.4 - i * 0.1); return { r: 1.25 * decay(k, 0.24) * Math.sin(Math.min(k, 1.4) * 7.5), a: E((t - i * 0.02) / 0.35), up: 1 }; },
