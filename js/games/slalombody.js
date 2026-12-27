@@ -168,9 +168,9 @@ export function loose(g, u, what, c, yaw, roll, light, o = {}) {
 }
 
 function pole(R, K, h, to) {
-  let d = sub(to, h); const flat = Math.hypot(d[0], d[1]), L = POLE;
-  if (flat < L) { const z = Math.sqrt(L * L - flat * flat); if (to[2] < h[2] && to[2] <= 0.3) d[2] = -Math.min(z, h[2] - 0.02); }
-  const u = unit(d), tip = add(h, u, L), end = tip[2] < 0 && u[2] < 0 ? add(h, u, h[2] / -u[2]) : tip;
+  let d = sub(to, h); const flat = Math.hypot(d[0], d[1]), L = POLE, dry = h[2] > 0.05;
+  if (flat < L && dry) { const z = Math.sqrt(L * L - flat * flat); if (to[2] < h[2] && to[2] <= 0.3) d[2] = -Math.min(z, h[2] - 0.02); }
+  const u = unit(d), tip = add(h, u, L), end = dry && tip[2] < 0 && u[2] < 0 ? add(h, u, h[2] / -u[2]) : tip;
   R.limb(add(h, u, -0.35), add(h, u, 0.5), 0.15, 0.12, () => 0x26272e, { cast: false });
   R.limb(add(h, u, 0.4), end, 0.095, 0.07, t => (t < 0.12 || (t > 0.2 && t < 0.25) ? K.brass : K.pole), { gloss: 0.6 });
   const bk = add(end, u, -0.42), s = unit(cross(u, Math.abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(u, s);
@@ -206,5 +206,5 @@ export function paint(g, u, light, o = {}) {
   if (o.lifted) o.lifted();
   const low = clamp(0.95 / Math.max(0.35, sh.k), 0.35, 1.5), on = sh.alpha > 0.02 ? 0.55 + 0.45 * Math.min(1, sh.alpha) : 0.35;
   const v = sh.alpha > 0.02 ? [-Math.sin(sh.a), -Math.cos(sh.a), low] : [-0.35, -0.2, 1], n = Math.hypot(...v) / on;
-  return R.draw(g, u, { x: v[0] / n, y: v[1] / n, z: v[2] / n }, { sun: o.sun, dim: o.dim });
+  return R.draw(g, u, { x: v[0] / n, y: v[1] / n, z: v[2] / n }, { sun: o.sun, dim: o.dim, water: o.water });
 }

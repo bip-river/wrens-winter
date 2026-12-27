@@ -100,6 +100,9 @@ SETTLED[8] = POWDER_BOWL;
 export const THE_GIANTS = { world: 'giants', level: 'black', over: [0, 8, 3.5, 1.2, 0] };
 SETTLED[14] = THE_GIANTS;
 
+export const STEAM_BASINS = { world: 'basins', fast: -4, level: 'black', over: [0, 16, 5.5, 0.7, 0.16] };
+SETTLED[15] = STEAM_BASINS;
+
 export const FIRST_LIGHT = { world: 'dawn', fast: -16, level: 'blue', over: [0, 8, 4.3, 1.95, 0.16] };
 SETTLED[12] = FIRST_LIGHT;
 

@@ -32,7 +32,7 @@ export const leanX = x => -LOOK.lean.x * (x - 50) / 100;
 
 export function cameraOf(S, o) {
   let z = 1; const L = LOOK.leap, T = S && S.air > 0 && S.flight ? S.flight.air : 0;
-  if (DEPTH.leap && T > L.from && !o.calm) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
+  if (DEPTH.leap && T > L.from && !o.calm && !(S.world && S.world.ownEye)) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
   return { z: Math.max(L.least, z) * ((o && o.far) || 1) };
 }
 const EYE = new WeakMap();

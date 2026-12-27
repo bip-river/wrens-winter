@@ -784,7 +784,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const o = { jacket: k.jacket, helmet: k.helmet, braid: here ? at => tress(s, info.idle != null ? info.idle - 1000 : t + (stp ? stp.t : 0), here, { ...at, over: info.idle != null }, Math.hypot(s.wx || 0, s.wy || 0) / hill) : null };
   if (f && s.fellOn !== f.at) { s.fellOn = f.at; s.grassy = !!info.green; }
   if (LIFE.act.snowy && !s.grassy) {
-    const e = f ? -1 : s.snow ? t - s.snow.at : 99, hit = f ? clamp((t - f.at - 0.2) / 0.3, 0, 1) * Math.min(1, 0.4 + f.v / 55) : s.snow ? s.snow.k : 0, seed = f ? f.at : s.snow ? s.snowOf || s.snow.at : 0;
+    const e = f ? -1 : s.snow ? t - s.snow.at : 99, hit = f ? clamp((t - f.at - (f.toss ? f.toss.air : 0.2)) / 0.3, 0, 1) * Math.min(1, 0.4 + f.v / 55) : s.snow ? s.snow.k : 0, seed = f ? f.at : s.snow ? s.snowOf || s.snow.at : 0;
     if (f) s.snowOf = f.at;
     if (hit > 0 && e < 5) o.snow = Array.from({ length: Math.round(3 + 8 * hit) }, (_, i) => {
       const h = n => { const q = Math.sin(seed * 12.9 + i * 78.2 + n * 37.7) * 43758.5; return q - Math.floor(q); };
@@ -800,13 +800,14 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const M = R.see(out.mouth), W = R.see(out.way), wl = Math.hypot(W[0], W[1]) || 1;
   s.face = { x: M[0], y: M[1], ux: W[0] / wl, uy: W[1] / wl };
   { const B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }
-  const vel = f ? [f.vx * (1 - (info.slid ?? 1)) / hill, f.v * (1 - (info.slid ?? 1)) / hill] : stp ? [stp.vx0 * 0.45 * stp.v / hill, stp.v0 * stp.v / hill] : [(s.wx || 0) / hill, (s.wy || 0) / hill];
+  const thrown = f && f.toss && t - f.at < f.toss.air ? 1 : 0;
+  const vel = f && f.toss ? [0, 0] : f ? [f.vx * (1 - (info.slid ?? 1)) / hill, f.v * (1 - (info.slid ?? 1)) / hill] : stp ? [stp.vx0 * 0.45 * stp.v / hill, stp.v0 * stp.v / hill] : [(s.wx || 0) / hill, (s.wy || 0) / hill];
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
   if (off && s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
   if (here) {
-    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green, wall: info.wall && !down ? info.wall : null });
-    if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
-    if (f && s.thud2 !== f.at && t - f.at > 0.26) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
+    sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f && !thrown ? 1 - (info.slid ?? 1) : 0, up: !!thrown || lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green, wall: info.wall && !down ? info.wall : null });
+    if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy && !f.toss) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
+    if (f && s.thud2 !== f.at && t - f.at > (f.toss ? f.toss.air : 0.26)) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
     if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) thump(s, here, clamp(((info.flew || 0.5) - 0.2) / 0.75, 0.15, 1), vel); }
     if (off) setoffSnow(s, info, here, out, vel);
     if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
@@ -814,23 +815,32 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   if (here) drawSpray(g, u, s, here, false);
   if (f && f.gear && f.gear.length && (info.p || 0) < RISE.clip) {
     const back = info.back || { x: 0, y: 0 }, D = [f.dx * f.dist / hill, f.dist / hill], slid = info.slid ?? 1, came = smooth(((info.p || 0) - 0.12) / (RISE.clip - 0.12)), side = (Math.abs(info.go || 0) > 1.2 ? Math.sign(info.go) : Math.sign(f.dx || f.vx) || 1);
+    if (f.toss) { g.save(); g.translate(0, (info.below || 0) * u); g.scale(1 / (info.grown || 1), 1 / (info.grown || 1)); }
     lost(f).forEach((q, i) => {
       if (!q || slid < q.at) return;
+      if (q.to) { flies(g, u, q, i, t - f.at, back, came, hill, side, info, k); return; }
       const m = q.at * (2 - q.at), age = f.t * (slid - q.at) + (info.p || 0) * (f.up || 1), hop = Math.max(0, 1 - age / 0.4), sd = i % 2 ? 1 : -1;
       const x0 = back.x + D[0] * m + q.off * 0.5 * Math.min(1, age / 0.4), y0 = back.y + D[1] * m;
       const x1 = i < 2 ? 0.2 * side : 2.2 * sd, y1 = i < 2 ? 0.75 - side * sd * 0.5 : 0.4, a0 = q.a * 2 - 3 + hop * 5 * sd, a1 = -side * 1.5;
       loose(g, u, i < 2 ? 'ski' : 'pole', [x0 + (x1 - x0) * came, y0 + (y1 - y0) * came, 1.6 * hop * (1 - hop) * 4], a0 + (a1 - a0) * came, hop * 7 * sd, info.shade, { jacket: k.jacket, helmet: k.helmet });
     });
+    if (f.toss) g.restore();
     shape(P, o);
   }
   const sun = info.falls;
   g.save();
   const L = info.shade || { a: 0.83, k: 1 }, way = sun || [Math.sin(L.a) * Math.min(1.3, L.k), Math.cos(L.a) * Math.min(1.3, L.k)], up = lift * rise * cast * (sun ? 1.6 : 4.4), down1 = (info.below || 0) * Math.min(0.4, 0.8 / Math.max(0.1, Math.hypot(...way)));
-  paint(g, u, info.shade, { sx: up * way[0] + down1 * way[0], sy: up * way[1] + (info.below || 0) + down1 * way[1], shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow,
+  paint(g, u, info.shade, { sx: up * way[0] + (sun && sun[2] != null ? (info.below || 0) * sun[2] : down1 * way[0]), sy: up * way[1] + (sun && sun[3] != null ? (info.below || 0) * sun[3] : (info.below || 0) + down1 * way[1]), shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow, water: info.water,
    
     lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();
   if (here) drawSpray(g, u, s, here, true);
+}
+
+function flies(g, u, q, i, e, back, came, hill, side, info, k) {
+  const w = clamp(e / q.air, 0, 1), b = clamp((e - q.air) / 0.22, 0, 1), sd = i % 2 ? 1 : -1, z = 4 * q.high * w * (1 - w) + 1.3 * Math.sin(Math.PI * b), lie = q.a * 5 - 2.5, x0 = back.x + q.to[0] / hill * (w + 0.06 * b), y0 = back.y + q.to[1] / hill * (w + 0.06 * b);
+  const x1 = i < 2 ? 0.2 * side : 2.2 * sd, y1 = i < 2 ? 0.75 - side * sd * 0.5 : 0.4;
+  loose(g, u, i < 2 ? 'ski' : 'pole', [x0 + (x1 - x0) * came, y0 + (y1 - y0) * came, z / hill], lie + (1 - w) * 7 * sd + (-side * 1.5 - lie) * came, (1 - w) * 11 * sd, info.shade, { jacket: k.jacket, helmet: k.helmet });
 }
 
 function setoffSnow(s, info, here, out, vel) {
@@ -878,7 +888,7 @@ function tress(s, now, here, at, speed) {
         off(q, H, at.hr * 1.08 + 0.12);
         const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], f = clamp(((q.x - a[0]) * bx + (q.y - a[1]) * by + (q.z - a[2]) * bz) / (bx * bx + by * by + bz * bz || 1), 0, 1);
         off(q, [a[0] + bx * f, a[1] + by * f, a[2] + bz * f], 0.98);
-        if (q.z < 0.2) q.z = 0.2;
+        const bed = Math.min(0.2, at.nape[2] + 0.4); if (q.z < bed) q.z = bed;
         if (at.over) { const g = over(at, i, here), f = 1 - Math.exp(-9 * h); q.x += (g[0] - q.x) * f; q.y += (g[1] - q.y) * f; q.z += (g[2] - q.z) * f; }
         q.vx = (q.x - was[i][0]) / h; q.vy = (q.y - was[i][1]) / h; q.vz = (q.z - was[i][2]) / h;
       }

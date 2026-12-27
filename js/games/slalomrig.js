@@ -73,6 +73,7 @@ export class Rig {
       if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
       IMG = cg.createImageData(w, h);
     }
+    if (o.water) o.water.oy = oy;
     light3(this, light, o, R, W, H, w, h, ss, IMG.data);
     pg.clearRect(0, 0, page.width, page.height); pg.putImageData(IMG, 0, 0);
     g.save();
@@ -260,9 +261,9 @@ function light3(rig, light, o, R, W, H, w, h, ss, out) {
   const across = Math.hypot(lx, ly) || 1e-6, steps = 6, SX = [], SY = [], UP = [];
   for (let k = 1; k <= steps; k++) { const d = 1.9 * (k / steps) ** 2 + 0.09; SX.push(Math.round(lx / across * R * d)); SY.push(Math.round(ly / across * R * d)); UP.push(lz / across * d); }
   const near = Math.max(1, Math.round(0.11 * R));
-  const inv = 1 / (ss * ss);
+  const inv = 1 / (ss * ss), pool = o.water || null, wr = pool ? pool.c >> 16 & 255 : 0, wg = pool ? pool.c >> 8 & 255 : 0, wb = pool ? pool.c & 255 : 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let r = 0, g = 0, b = 0, n = 0, shut = -1, ao = 1;
+    let r = 0, g = 0, b = 0, n = 0, shut = -1, ao = 1, gone = 0;
     for (let sy = 0; sy < ss; sy++) for (let sx = 0; sx < ss; sx++) {
       const X = x * ss + sx, Y = y * ss + sy, i = Y * W + X, z = Z[i];
       if (z === FAR) continue;
@@ -297,10 +298,14 @@ function light3(rig, light, o, R, W, H, w, h, ss, out) {
         const hh = nx * hx + ny * hy + nz * hz;
         if (hh > 0.8) { const q = (hh - 0.8) * 5, sp = q * q * q * gl / 255 * (0.35 + 0.65 * lit) * 0.9; R1 += (255 - R1) * sp; G1 += (252 - G1) * sp; B1 += (244 - B1) * sp; }
       }
+      if (pool) {
+        const deep = pool.z - (z * rig.ct - (Y + 0.5 - pool.oy) / R * rig.st);
+        if (deep > 0) { const q = Math.min(1, deep / pool.see), k = 0.42 + 0.58 * q; R1 += (wr - R1) * k; G1 += (wg - G1) * k; B1 += (wb - B1) * k; gone += q * (2 - q) * 0.97; if (deep < 0.16) { R1 += (238 - R1) * 0.7; G1 += (250 - G1) * 0.7; B1 += (255 - B1) * 0.7; } }
+      }
       r += R1; g += G1; b += B1;
     }
     const q = (y * w + x) * 4;
     if (!n) { out[q + 3] = 0; continue; }
-    out[q] = r / n; out[q + 1] = g / n; out[q + 2] = b / n; out[q + 3] = 255 * n * inv;
+    out[q] = r / n; out[q + 1] = g / n; out[q + 2] = b / n; out[q + 3] = 255 * (n - gone) * inv;
   }
 }

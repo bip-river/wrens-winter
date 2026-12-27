@@ -50,7 +50,7 @@ export function surfaceOf(S) {
   if (S.air > 0) return null;
   try { if (onSlush(S)) return 'slush'; const on = under(S); return on === 'powder' ? 'deep' : on; } catch { return null; }
 }
-const BIG = new Set(['moose', 'elk', 'camel', 'bear', 'cat']);
+const BIG = new Set(['moose', 'elk', 'camel', 'bear', 'cat', 'bison']);
 
 const felt = name => sound.play(name, { quiet: true });
 
@@ -81,7 +81,7 @@ function objectSound(what, f, o, size = 0.5) {
     play('splash1', shaped(0.4 + 0.5 * f, { pan, delay: 0.12 }));
   } else if (BIG.has(what)) {
     hitT(THUD, f, { pan });
-    if (what === 'moose' || what === 'elk') play('grunt', shaped(0.5 + 0.5 * f, { pan, delay: 0.08, rate: what === 'elk' ? 1.12 : 0.94 }));
+    if (what === 'moose' || what === 'elk' || what === 'bison') play('grunt', shaped(0.5 + 0.5 * f, { pan, delay: 0.08, rate: what === 'elk' ? 1.12 : what === 'bison' ? 0.66 : 0.94 }));
   }
 }
 
@@ -97,7 +97,7 @@ function fallSound(S, e, o) {
   if (mode === 'tiers') { if (what === 'pond') plunge(f, { pan }); else if (how === 'tumble') play('tumble', shaped(f, { pan })); else hitT(BODY, f, { pan }); return; }
   const late = (what === 'snow' || what === 'slush' || what === 'ridge' ? 0 : 0.05) + (bodyOn() && how !== 'tumble' ? 0.14 : 0);
   objectSound(what, f, { pan }, size);
-  if (what === 'pond') return;
+  if (what === 'pond' || F.toss) return;
   if (how === 'tumble' || how === 'yard' || what === 'ridge') play('tumble', shaped(f, { pan, delay: late }));
   else if (how === 'sit') play('body1', shaped(0.3 + 0.4 * f, { pan, delay: late }));
   else if (how === 'bounce') { play('body1', shaped(0.5 + 0.3 * f, { pan, delay: late })); play('skid', shaped(f, { pan, delay: late + 0.05 })); }

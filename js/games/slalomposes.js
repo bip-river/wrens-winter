@@ -219,7 +219,9 @@ const LAND = [0.13, 0.36];
 export const RISE = { rest: 0.16, knees: 0.4, push: 0.56, stand: 0.7, clip: 0.44 };
 
 export function falling(info, s) {
-  const f = info.fall, how = DOWN[f.how] ? f.how : f.hard ? 'face' : 'sit', sd = Math.sign(f.dx || f.vx) || 1, e = info.time - f.at, slid = info.slid ?? 1, p = info.p || 0, left = 1 - slid;
+  if (info.fall.dive) return dived(info, s);
+  const flown = info.fall.toss; if (flown && info.time - info.fall.at < flown.air) return tossed(info, s);
+  const f = info.fall, how = DOWN[f.how] ? f.how : f.hard ? 'face' : 'sit', sd = Math.sign(f.dx || f.vx) || 1, e = info.time - f.at, slid = info.slid ?? 1, p = info.p || 0, left = flown ? Math.max(0, 1 - (e - flown.air) / Math.max(0.01, f.t - flown.air)) : 1 - slid;
   const own = P => (sd < 0 ? flip(P) : P), from = s.last || upright(0, 0, 0, 0, 0);
   let P = own(DOWN[how]());
   if (left > 0) {
@@ -231,7 +233,10 @@ export function falling(info, s) {
     P.chest[2] += 0.03 * Math.sin(info.time * 5); P.p[2] += 0.1 * Math.exp(-still * 7) * Math.sin(still * 22);
     if (how === 'bounce') P.head[0] += 0.3 * Math.sin(still * 17) * Math.max(0, 1 - still / 0.6);
   }
-  if (how === 'tumble') {
+  if (flown) {
+    const u = e - flown.air, b = hump(u / 0.26), c = hump((u - 0.05) / 0.3); P.p[2] += 0.15 * b; P.chest[2] += 0.35 * b; P.head[2] += 0.4 * c; for (const i of [0, 1]) { P.foot[i][2] += (1.5 - 0.5 * i) * b; P.hand[i][2] += (1.1 + 0.5 * i) * c; P.ski[i] = qm(P.ski[i], qaxis(1, 0, 0, 0.35 * b)); }
+    P = spun(P, -flown.a);
+  } else if (how === 'tumble') {
     const all = Math.PI * 1.5 + ((f.t || 0) > 0.75 ? Math.PI * 2 : 0), q = f.t > 0 ? Math.min(1, slid / 0.86) : Math.min(1, e / 0.5), th = 0.5 + (all - 0.5) * (1 - (1 - q) ** 1.6);
     P = mix(roll(th, e, q, sd), P, ease((q - 0.74) / 0.26));
   } else if (how === 'spin' && left > 0) P = spun(P, Math.sign(f.spin || sd) * Math.PI * 2 * Math.max(1, Math.round(Math.abs(f.spin || 0) / 6.283)) * -(left * left));
@@ -249,5 +254,48 @@ export function falling(info, s) {
     }
   }
   lost(f).forEach((q, i) => { if (q && slid >= q.at && p < RISE.clip) (i < 2 ? P.on : P.held)[i % 2] = 0; });
+  return P;
+}
+
+function tossed(info, s) {
+  const f = info.fall, K = f.toss, e = info.time - f.at, W = Math.sin, sd = K.side, up = info.below || 0, all = K.over * Math.PI * 2, rate = all / (K.air - K.hook / 2), last = K.air - e;
+  const th = e < K.hook ? 0.5 * rate * e * e / K.hook : rate * (e - K.hook / 2), fly = clamp((e - K.hook) / 0.25, 0, 1), bent = 1 - ease(clamp((e - 0.1) / 0.3, 0, 1)), curl = hump(clamp((e - 0.2) / (K.air - 0.45), 0, 1)), from = s.last || upright(0, 0, 0, 0, 0);
+  const spin = qm(qaxis(0, 1, 0, sd * 0.32 * hump(clamp(e / K.air, 0, 1))), qaxis(1, 0, 0, th)), c = [0, 0.5 * bent, lerp(3.3, 2.4, clamp(e / K.air, 0, 1))], low = 0.3 - up;
+  const at = v => { const w = add(c, qrot(spin, v)); return [w[0], w[1], Math.max(low, w[2])]; }, wave = (n, q) => W(e * n + q);
+  const foot = both(i => at([i * (0.75 + 0.75 * fly + 0.25 * wave(7, i)), lerp(-1.1, 0.5 + 0.9 * curl, fly) + (0.75 * wave(8.5, i * 1.6)) * fly, lerp(-3.3, -3.05 + 0.8 * curl, fly) + 0.35 * wave(6.3, i * 2) * fly]));
+  const hand = both(i => at([i * (2.6 + 0.35 * wave(6, i)), lerp(1.9, 0.1, fly) + 1.35 * wave(9, i * 1.3) * fly, lerp(1.2, 3.0, fly) + 1.1 * wave(9, i * 1.3 + 1.6) * fly]));
+  const ski = both(i => qm(spin, board(-i * (0.12 + 0.3 * fly) + 0.22 * wave(7.5, i) * fly, i * 0.25 * fly, 0.5 * bent - (0.25 + 0.4 * wave(6.6, i * 2.1)) * fly)));
+  let P = pose({ p: at([0, 0, 0]), q: spin, chest: [0.16 * wave(6, 1) * fly, 0.14 * sd * fly, lerp(-0.4, 0.1 + 0.42 * curl, 1 - bent)], head: [0.2 * wave(7, 0), 0, lerp(-0.5, 0.25 * curl, 1 - bent)], foot, ski, hand, tip: both(i => at([i * (6.4 + wave(5, i)), 1.4 + 2.6 * wave(7, i), 3 + 3.4 * wave(6, i * 2)])), elbow: [0.9, -0.2, 0.3] });
+  const down = DOWN[f.how](), D = sd < 0 ? flip(down) : down; D.foot = D.foot.map(v => add(v, [0, 0, 0.9])); D.hand = D.hand.map(v => add(v, [0, 0, 0.7]));
+  P = spun(mix(P, D, ease(clamp(1 - last / 0.3, 0, 1))), -K.a * ease(clamp(e / (0.55 * K.air), 0, 1)));
+  if (e < 0.14) P = mix(from, P, ease(e / 0.14));
+  lost(f).forEach((q, i) => { if (q && e > 0.07) (i < 2 ? P.on : P.held)[i % 2] = 0; });
+  return P;
+}
+
+const moved = (P, d) => { const v = a => add(a, d); return { ...P, p: v(P.p), hand: P.hand.map(v), foot: P.foot.map(v), tip: P.tip.map(v) }; };
+const STANDS = 3.5, SWIMS = 4.7;
+function dived(info, s) {
+  const f = info.fall, K = f.dive, e = info.time - f.at, [t1, t2, t3, t4, t5] = K.t, W = Math.sin, TAU = Math.PI * 2, sd = Math.sign(f.vx) || 1, a0 = K.toss ? -K.toss.a + (K.toss.over > 1 ? Math.PI : 0) : Math.atan2(-f.vx, Math.max(20, K.v)), a1 = Math.atan2(-(K.x2 - K.x1), K.y2 - K.y1);
+  const way = q => { let d = a1 - a0; d -= TAU * Math.round(d / TAU); return a0 + d * q; }, home = q => { let d = -a1; d -= TAU * Math.round(d / TAU); return a1 + d * q; };
+  const own = P => (sd < 0 ? flip(P) : P), from = s.last || upright(0, 0, 0, 0, 0);
+  const trip = u => { const k = Math.min(1, u / 0.2), c = 0.9 * W(u * 17), P = own(pose({ p: [0.3, 0.7 + 1.2 * k, 3.4 - 0.5 * k], q: facing([0.12, 0.6 - 0.5 * k, -0.5 - 0.5 * k], [0.06, 0.5 + 0.45 * k, 0.8 - 0.6 * k]), chest: [0.2, 0.1, -0.1], head: [0.1, 0, -0.7], foot: [[-0.9, -1.4 * k, -0.5 + 1.0 * k], [0.9, -1.1 * k, -0.6 + 0.7 * k]], ski: [board(0.12, 0.1, -0.55 * k), board(-0.16, -0.1, -0.42 * k)],
+    hand: [[-2.7, 2.6 + 1.2 * k, 4.4 + c], [2.6, 3.2 + 1.0 * k, 3.9 - c]], tip: [[-6.4, 1.5, 6.2 + c], [6.2, 2.6, 5.4 - c]] })); return P; };
+  const inIt = own(pose({ p: [0, 2.6, 0.9], q: facing([0.05, 0.12, -0.98], [0.06, 0.98, -0.05]), chest: [0, 0.05, -0.2], head: [0.1, 0, -0.4], foot: [[-0.9, -1.2, 1.0], [0.8, -1.4, 0.7]], ski: [board(0.3, 0.1, -0.7), board(-0.24, -0.1, -0.55)], hand: [[-1.8, 6.2, 0.2], [1.5, 6.6, 0]], tip: [[-5.4, 7.6, 1.4], [5.2, 8.0, 1.0]] }));
+  const under = u => { const k = Math.min(1, u / 0.6), r = 0.9 * k; return own(pose({ p: [0.4 * k, 2.2 - 0.6 * k, -3.2 - 0.6 * k], q: facing([0.75 * r, 0.3, -0.9 + 0.5 * r], [0.2, 0.9 - 0.3 * k, 0.1 + 0.55 * k]), chest: [0.2 * k, 0.1, 0.4 * k], head: [0.2, 0, -0.2], foot: [[-0.9, -1.4 + 0.8 * k, -4.2], [0.9, -1.2 + 0.6 * k, -4.4]], ski: [board(0.3 - 0.2 * k, 0, -0.3), board(-0.3 + 0.2 * k, 0, -0.2)], hand: [[-2.4 - 0.4 * k, 4.2 - 2.4 * k, -3.0 + 0.6 * k], [2.4 + 0.4 * k, 4.0 - 2.2 * k, -3.2 + 0.8 * k]], tip: [[-6, 4, -3.0], [6, 4, -3.2]] })); };
+  const up = (u, low) => { const q = clamp((u - 0.16) / 0.26, 0, 1), sh = 0.55 * W(u * 26) * Math.max(0, 1 - Math.abs(u - 0.52) / 0.2); return moved(pose({ p: [0, -0.2, 3.5], q: face(0, 0, 0.06 + 0.1 * q), chest: [0.4 * sh, 0, 0.02 + 0.12 * q], head: [sh, 0.2 * sh, 0.42 - 0.75 * ease(clamp((u - 0.24) / 0.24, 0, 1))], foot: [[-0.95, 0.2, 0], [0.95, -0.3, 0]], ski: [board(0.1), board(-0.1)], hand: [[-2.9, 1.3, 4.1 + 1.3 * (1 - q)], [2.9, 1.3, 4.1 + 1.3 * (1 - q)]], tip: [[-7.6, 2.2, 3.9], [7.6, 2.2, 3.9]], elbow: [1, -0.1, 0.2] }), [0, 0, -low]); };
+  const step = u => W(u * TAU / 0.62), wade = (u, low) => { const c = step(u), c2 = W(u * TAU / 0.62 + 1.2); return moved(pose({ p: [0.32 * c, 0.1, 3.5 + 0.16 * Math.abs(c2)], q: face(0.2 * c, 0.1 * c, 0.36), chest: [-0.42 * c, -0.05 * c, 0.24], head: [0.18 * c, 0, -0.5], foot: [[-0.9, 0.1 + 0.9 * c, 0.2 + 0.4 * Math.max(0, c2)], [0.9, 0.1 - 0.9 * c, 0.2 + 0.4 * Math.max(0, -c2)]], ski: [board(0.05), board(-0.05)],
+    hand: [[-2.35 - 0.3 * c2, 1.9 + 1.5 * c, 3.9 + 0.5 * Math.max(0, c2)], [2.35 - 0.3 * c2, 1.9 - 1.5 * c, 3.9 + 0.5 * Math.max(0, -c2)]], tip: [[-6.2, 0.4 + 2 * c, 3.7], [6.2, 0.4 - 2 * c, 3.7]], elbow: [1, -0.3, 0.1] }), [0, 0, -low]); };
+  const swim = u => { const w = u * TAU / 0.8, arm = i => { const a = w + (i > 0 ? Math.PI : 0); return [i * 1.7, 3.2 + 2.3 * Math.cos(a), 0.25 + 1.5 * Math.max(-0.5, W(a))]; }; return pose({ p: [0.1 * W(w), 0, -0.9], q: qm(facing([0, 0.45, -0.9], [0, 0.9, 0.42]), qaxis(0, 0, 1, 0.22 * W(w))), chest: [0.2 * W(w), 0, -0.2], head: [-0.2 * W(w), 0, -0.6], foot: [[-0.8, -4.0, -2.2 + 0.5 * W(w * 2)], [0.8, -4.0, -2.2 - 0.5 * W(w * 2)]], ski: [board(0.1, 0, 0.3), board(-0.1, 0, 0.3)], hand: [arm(-1), arm(1)], tip: [[-5.4, 1.2, 0.1], [5.4, 1.2, 0.1]], elbow: [1, 0.2, 0.5] }); };
+  const out = u => { const low = STANDS * (1 - ease(u / 0.62)), a = ease(clamp(u / 0.34, 0, 1)), b = ease(clamp((u - 0.28) / 0.34, 0, 1)), st = ease(clamp((u - 0.55) / 0.4, 0, 1)); return pose({ p: [0.3 * (a - b), 0.5 - 0.6 * st, 3.2 + 0.25 * st - low], q: face(0, 0.12 * (b - a), 0.75 - 0.42 * st), chest: [0, 0, 0.45 - 0.2 * st], head: [0, 0, -0.65 + 0.15 * st], foot: [[-0.85, 0.7 * a - 0.7 * st, -low * (1 - a) + 0.5 * W(Math.PI * a)], [0.85, 0.5 * b - 0.5 * st, -low * (1 - b) + 0.5 * W(Math.PI * b)]], ski: [board(0.08, 0, 0.3 * W(Math.PI * a)), board(-0.08, 0, 0.3 * W(Math.PI * b))],
+    hand: [[-1.7 - 0.3 * st, 2.6 - 0.7 * st, 2.4 + 1.1 * st - 0.5 * low], [1.7 + 0.3 * st, 2.6 - 0.7 * st, 2.4 + 1.1 * st - 0.5 * low]], tip: [[-2.0 - 0.8 * st, 3.6 - 5.4 * st, 0.1], [2.0 + 0.8 * st, 3.6 - 5.4 * st, 0.1]], elbow: [0.6, -0.6, -0.2] }); };
+  const low = K.deep ? SWIMS : STANDS, IN = 0.16, FLAT = 0.34, far = K.deep ? clamp((e - t3) / (t4 - t3) / 0.62, 0, 1) : 1; let P;
+  if (K.toss && e < FLAT) { const D = DOWN[K.toss.over > 1 ? 'tumble' : 'face'](), far = -K.toss.a - a0, turn_ = far - TAU * Math.round(far / TAU); P = spun(mix(spun(K.toss.side < 0 ? flip(D) : D, turn_), under(0), ease(e / FLAT)), a0); }
+  else if (e < IN) P = mix(from, spun(trip(e), a0), 1 - (1 - e / IN) ** 2);
+  else if (e < FLAT) P = spun(mix(trip(e), inIt, ease((e - IN) / (FLAT - IN))), a0);
+  else if (e < t2) P = spun(K.toss ? under(e - FLAT) : mix(inIt, under(e - FLAT), ease((e - FLAT) / 0.22)), a0);
+  else if (e < t3) { const u = e - t2, q = ease(u / 0.44); P = spun(mix(under(t2 - FLAT), up(u, low + 0.9 * (1 - q) - 0.45 * W(Math.PI * clamp((u - 0.2) / 0.4, 0, 1))), q), way(ease(u / (t3 - t2)))); }
+  else if (e < t4) { const u = e - t3, W_ = far < 1 ? mix(swim(u), wade(u, STANDS), ease((far - 0.75) / 0.25)) : wade(u, STANDS); P = spun(mix(up(t3 - t2, low), W_, ease(u / 0.22)), a1); }
+  else { const u = clamp((e - t4) / (t5 - t4), 0, 1); P = spun(mix(wade(t4 - t3, STANDS), out(u), ease(u / 0.2)), home(ease((u - 0.45) / 0.5))); }
   return P;
 }

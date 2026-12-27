@@ -1919,6 +1919,7 @@ export default class Slalom {
     });
     const top = cam ? cam.top : y - (this.h * (SKIER_AT - at)) / this.unit, z = cam ? cam.z : 1, ox = cam ? cam.ox : 0;
     this.viewBottom = top + this.h / (z * this.unit);
+    this.shownZ = z;
     this.drawMark(S, top, z, ox);
     if (this.hud) {
       const cr = this.canvas.getBoundingClientRect(), hr = this.hud.root.getBoundingClientRect(), mir = !!S.mirror, u = this.unit, w = this.w, h = this.h;
@@ -1970,14 +1971,15 @@ export default class Slalom {
       C.night = !!root && root.classList.contains('sl-night');
       C.y = CNAME.place === 'air' && this.h && this.unit ? S.y - (this.h * (SKIER_AT - CNAME_AIR.at)) / this.unit : this.clearBand(S, 40);
     }
-    if (!C.spot && this.unit) {
+    const k = S.world && this.shownZ ? this.shownZ : 1;
+    if (!C.spot && this.unit && (!S.world || this.shownZ)) {
       const lane = setoffOn() && CNAME.place === 'air' ? [-4, 2, 8, 14].map(d => edgeAt(S, C.y + d)).filter(Boolean) : [];
-      C.spot = lane.length ? nameSpot(C.word, this.w, this.unit, [Math.max(...lane.map(e => e[0])), Math.min(...lane.map(e => e[1]))]) : { x: 50 };
+      C.spot = S.world && S.world.named ? S.world.named : lane.length ? nameSpot(C.word, this.w, this.unit * k, [Math.max(...lane.map(e => e[0])), Math.min(...lane.map(e => e[1]))]) : { x: 50 };
     }
     let y = C.y, alpha = 1, blow = null;
     if (CNAME.place === 'air') {
       const went = Math.max(0, S.y - C.y0);
-      y = C.y + went * 0.5;
+      y = C.y0 - (C.y0 - C.y) / k - (S.world ? 3.4 : 0) + went * 0.5;
       alpha = 1 - clamp((went - 6) / 24, 0, 1);
       if (alpha <= 0.01 || S.ended) { this.cname = null; return off(); }
     } else {

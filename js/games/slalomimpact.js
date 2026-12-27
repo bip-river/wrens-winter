@@ -16,7 +16,7 @@ export const setImpact = o => { for (const [k, v] of Object.entries(o)) { if (v 
 export const STUFF = {
   tree: { hard: 1 }, birch: { hard: 0.95 }, rock: { hard: 1.15 }, tower: { hard: 1.2 }, log: { hard: 1.05 },
   hut: { hard: 1.2 }, snowcat: { hard: 1.3 },
-  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, camel: { hard: 1, mass: 450 }, bear: { hard: 1, mass: 300 },
+  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, camel: { hard: 1, mass: 450 }, bear: { hard: 1, mass: 300 }, bison: { hard: 1.15, mass: 900 },
 };
 const SKIER_KG = 70;
 export const FALLS = {
@@ -173,7 +173,7 @@ export function hitAnimal(S, kind, pos, ev, o = {}) {
     if (knocked) sev = Math.max(sev, 0.5);
     else if (react === 'stagger') sev = Math.max(sev, 0.2);
   }
-  const extra = { size: kind === 'moose' ? 1 : kind === 'elk' ? 0.75 : 0.85, knocked };
+  const extra = { size: kind === 'moose' || kind === 'bison' ? 1 : kind === 'elk' ? 0.75 : 0.85, knocked };
   const animal = { kind, react, where, at: S.time, from: Math.sign(S.x - pos.x) || 1, push: [S.vx * 0.15, S.speed * 0.1], sev };
   if (sev >= IMPACT.fall) {
     const f = fallFrom(S, m, sev, kind, pos.x, pos.y, ev, extra);

@@ -171,6 +171,7 @@ const MOMENTS = {
   dawn: S => { const W = S.world; return !!W.hop || (W.lead > 0 && (W.tap ? true : /leap|clean/.test(W.leapt || '')) && S.y < DAWN_LAY.fork[1][2]); },
   lake: S => S.world.leap > 2 && S.y < LAKE_LAY.four[0][2],
   burn: S => S.world.flew > 0 && S.y < BURN_LAY.gates.at(-2)[2],
+  basins: S => { const W = S.world; return W.mode === 'fly' || (!!W.dry && S.y < S.gates.at(-4).y); },
   dunes: S => S.world.woke.at(-1) != null && S.y < DUNES_LAY.drifts.at(-1).rest[0],
   cliff: S => !!S.world.leap || (S.world.far > 0 && S.y < S.gates.at(-3).y),
   avalanche: S => { const W = S.world; return !!W.on || !!W.leap || (W.off != null && S.time - W.off < 6 && !W.in && W.lost == null && !(S.down > 0)); },

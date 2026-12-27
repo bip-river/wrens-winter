@@ -44,7 +44,7 @@ const ACTS = {
   dawn: (i, n, t, L, hx, W) => { const k = (t * 1.0 - 0.15) - (hx + W / 2) / W * 0.9; return { a: E(k / 0.35), warm: clamp(1 - (k - 0.3) / 0.8, 0, 1) }; },
   gully: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.2), u = hx / (W / 2); return { dy: (1 - k) * u * u * L * 1.4, r: (1 - k) * u * 0.5, dx: -(1 - k) * W * 0.4, a: E(k * 2) }; },
   giants: (i, n, t, L) => { const k = (t - ((i * 7) % n) * 0.09) / 0.42, q = clamp(k, 0, 1), s = k > 1 ? 0.22 * decay((k - 1) * 0.42, 0.14) : 0; return { dy: -(1 - q * q) * L * 3.2, sx: 1 + s, sy: 1 - s, a: E(k * 3) }; },
-  rollers: (i, n, t, L) => ({ dy: -Math.max(0, Math.sin(t * 7 - i * 0.9)) * L * 0.55 * decay(t, 0.8), a: E((t - i * 0.06) / 0.3) }),
+  rollers: (i, n, t, L) => { const k = clamp((t - i * 0.07) / 0.9, 0, 1), h = Math.sin(Math.PI * k) ** 1.4; return { dy: -h * L * 0.95, sx: 1 + 0.12 * h, sy: 1 + 0.12 * h, r: side(i) * 0.1 * h, a: E(k * 5) }; },
   field: (i, n, t, L) => { const k = Math.max(0, t - i * 0.05); return { dy: -Math.abs(Math.sin(k * 8 + i)) * L * 0.5 * decay(k, 0.5), a: E(k / 0.25) }; },
   fork3: (i, n, t, L) => ({ fork: 1 - O(t / 1.4), a: E(t / 0.4) }),
   cornice: (i, n, t, L) => { const k = Math.max(0, t - i * 0.06), w = decay(k, 0.3); return { dx: -w * L * 0.8, dy: -w * L * 3.4 + Math.sin(Math.min(k, 1.2) * 9) * decay(k, 0.35) * L * 0.12, r: 0.5 * decay(k, 0.34) * (i % 2 ? 1 : -1), a: E(k / 0.3) }; },

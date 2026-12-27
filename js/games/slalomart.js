@@ -1199,8 +1199,8 @@ export function drawScene(g, view, S, o) {
       const end = Math.min(q.y1, o.y), k = q.y1 > q.y0 ? (end - q.y0) / (q.y1 - q.y0) : 0;
       if (k <= 0) continue;
       const across = y => { const p = (y - q.y0) / (q.y1 - q.y0); return WD.within(S, q.f && q.f.slant ? slidX(q.f, p) : q.x0 + (q.x1 - q.x0) * p, y); };
-      const way = [[q.x0, q.y0]]; if (WD.walled(S) || (q.f && q.f.slant)) for (let y = q.y0 + 2; y < end; y += 2) way.push([across(y), y]); way.push([across(end), end]);
-      const draw = off => { g.beginPath(); way.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](sx(x + off), sy(y))); g.stroke(); };
+      const way = [[q.x0, q.y0]]; if (SEE || WD.walled(S) || (q.f && q.f.slant)) for (let y = q.y0 + 2; y < end; y += 2) way.push([across(y), y]); way.push([across(end), end]);
+      const draw = off => { g.beginPath(); way.forEach(([x, y], i) => { const p = SEE ? SEE.at(x + off, y) : { x: x + off, y }; g[i ? 'lineTo' : 'moveTo'](sx(p.x), sy(p.y)); }); g.stroke(); };
       g.strokeStyle = `rgba(${blue},.28)`; g.lineWidth = 3.6 * u;
       draw(0);
       g.strokeStyle = `rgba(${blue},.35)`; g.lineWidth = 0.35 * u;
@@ -1470,10 +1470,10 @@ export function drawScene(g, view, S, o) {
       if (S.world) WD.dress(g, u, S);
       if (!sunk || !sunk.hide) WD.shown(g, u, S, g => drawSkier(g, u * 1.4, {
         torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
-        wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
+        water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
-        below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
-        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S)) || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
+        below: over && !WD.stands(S) ? (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0, grown: H.q,
+        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
         fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, poling: f ? pushShare(f, e) : null, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,
@@ -1486,7 +1486,7 @@ export function drawScene(g, view, S, o) {
       }), motion);
       g.restore();
       const ask = tapAsk(S);
-      if ((S.air > 0 && !held) || ask) drawGhost(g, u, S, typeof performance !== 'undefined' ? performance.now() : 0, ask);
+      if ((S.air > 0 && !held && !(S.down > 0)) || ask) drawGhost(g, u, S, typeof performance !== 'undefined' ? performance.now() : 0, ask);
       if (S.world) o.brow = motion.face && !(S.down > 0) ? { x: mx + motion.face.x * k, y: my + motion.face.y * k } : null;
       if (LIFE.breath.show && !held) {
         const tt = S.started ? S.time + (o.stop ? o.stop.t : 0) : o.idle != null ? 100 + o.idle : null;

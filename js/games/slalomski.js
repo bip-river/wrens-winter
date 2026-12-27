@@ -17,7 +17,7 @@ import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickLost, trickStep } from './slalomtricks.js';
-import { worldAboard, worldFlown, worldJudge, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
+import { worldAboard, worldFlown, worldJudge, worldLed, worldLine, worldPath, worldRiding, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
@@ -591,7 +591,7 @@ export function skied(S, count = HINT.reach) {
     if (i % 3 === 2) pts.push({ x: T.x, y: T.y, t: T.time });
   }
   if (T.next >= goal || T.ended) for (let i = 0; i < 12 && !T.ended; i++) { steer(T, follow(T)); step(T, 1 / 60); if (i % 3 === 2) pts.push({ x: T.x, y: T.y, t: T.time }); }
-  return pts;
+  return S.world ? worldLine(S, pts) : pts;
 }
 
 export const HINT_SKATE = { share: 0.7, add: 0.3 };
