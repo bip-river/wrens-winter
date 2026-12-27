@@ -159,6 +159,9 @@ SETTLED[16] = THE_PILLOWS;
 export const THE_WALL = { world: 'cliff', fast: 54, level: 'back', over: [0, 7, 3, 0.7, 0.2] };
 SETTLED[28] = THE_WALL;
 
+export const DRIFT_ICE = { world: 'floe', level: 'black', over: [0, 8, 3.5, 0.9, 0.2] };
+SETTLED[13] = DRIFT_ICE;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

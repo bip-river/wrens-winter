@@ -1,5 +1,5 @@
 
-const VERSION = '0.121.0';
+const VERSION = '0.122.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -109,6 +109,7 @@ const FILES = [
   'assets/sounds/sfx/ice.mp3',
   'assets/sounds/sfx/jump.mp3',
   'assets/sounds/sfx/land.mp3',
+  'assets/sounds/sfx/letgo.mp3',
   'assets/sounds/sfx/log1.mp3',
   'assets/sounds/sfx/log2.mp3',
   'assets/sounds/sfx/marmot.mp3',
@@ -148,6 +149,9 @@ const FILES = [
   'assets/sounds/sfx/songgo.mp3',
   'assets/sounds/sfx/songgom.mp3',
   'assets/sounds/sfx/splash1.mp3',
+  'assets/sounds/sfx/squeal1.mp3',
+  'assets/sounds/sfx/squeal2.mp3',
+  'assets/sounds/sfx/squeal3.mp3',
   'assets/sounds/sfx/steamjet.mp3',
   'assets/sounds/sfx/stonebreak.mp3',
   'assets/sounds/sfx/swash.mp3',
@@ -313,6 +317,12 @@ const FILES = [
   'js/games/slalomfirst.js',
   'js/games/slalomfloat.js',
   'js/games/slalomfloatart.js',
+  'js/games/slalomfloe.js',
+  'js/games/slalomfloeart.js',
+  'js/games/slalomfloeflat.js',
+  'js/games/slalomfloelay.js',
+  'js/games/slalomfloelife.js',
+  'js/games/slalomfloesea.js',
   'js/games/slalomflow.js',
   'js/games/slalomflowers.js',
   'js/games/slalomflowersart.js',

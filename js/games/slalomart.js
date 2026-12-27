@@ -1609,13 +1609,6 @@ export function drawScene(g, view, S, o) {
       g.fillStyle = k === 1 ? '#d9a63a' : k === 2 ? RED : 'rgba(255,255,255,.85)'; g.strokeStyle = INK; g.lineWidth = 1;
       g.beginPath(); g.moveTo(zx, sh + 1); g.lineTo(zx + d, sh + 1 + d); g.lineTo(zx, sh + 1 + 2 * d); g.lineTo(zx - d, sh + 1 + d); g.closePath(); g.fill(); g.stroke();
     }
-    for (const [f, k] of st.banks || []) {
-      const bx = w * f, r = Math.max(2.6, sh * 0.42), by = sh / 2;
-      g.beginPath(); g.arc(bx, by, r, 0, 7);
-      if (k === 1) { g.fillStyle = '#2d5f86'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); }
-      else if (k === 2) { g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#2d5f86'; g.lineWidth = 1.3; g.stroke(); }
-      else { g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(); }
-    }
     if (st.pace != null) {
       const px = w * st.pace;
       g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 1;

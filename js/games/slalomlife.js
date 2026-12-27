@@ -39,7 +39,7 @@ export const WEATHERS = {
 export const WEATHER_OF = {
   open: 'clear', birch: 'clear', rhythm: 'light', lift: 'clear', giant: 'clear', narrowing: 'clear',
   larches: 'clear', deep: 'dust', lake: 'clear', tight: 'flurries', yard: 'clear', dawn: 'clear',
-  field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', gully: 'graupel', cornice: 'clear',
+  field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', floe: 'clear', cornice: 'clear',
   narrows: 'clear', kickers: 'clear', moonless: 'clear', ridge: 'blowing', glacier: 'clear', melt: 'clear',
   delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', slush: 'clear', sea: 'clear', gust: 'blowing',
 };

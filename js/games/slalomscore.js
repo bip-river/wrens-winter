@@ -20,6 +20,7 @@ import { TURNS, kept, missed } from './slalomliftline.js';
 import { OF as BIRCHES, stillBowed, whereBowed } from './slalomglade.js';
 import { ALL as APPLES, hanging } from './slalomorchard.js';
 import { LOGS, stood } from './slalomyard.js';
+import { CRACKS, caught } from './slalomfloe.js';
 import { buried } from './slalomgiants.js';
 import { broken, whole } from './slalompillows.js';
 import { offTrain, wholeTrain } from './slalomtrain.js';
@@ -74,7 +75,6 @@ export function tally(S, ev, dt) {
   }
 }
 export const count = (S, k) => (S[k] || []).length;
-const berms = S => (S.patches || []).filter(p => p.kind === 'berm').length;
 const passedBy = (S, y) => y < S.y;
 const times = (n, one, many) => (n === 1 ? one : many.replace('#', n));
 const spots = (T, k) => ((T.at && T.at[k]) || []).map(([x, y]) => ({ k, x, y }));
@@ -204,10 +204,9 @@ const BRING_STONES = {
   text: 'Bring 20 meteorites home', ok: S => !!S.world && S.world.load >= 20,
   limits: { said: S => { const n = S.world ? S.world.load : 0; return n < 20 ? `You brought ${n || 'none'}.` : ''; }, slips: () => [] },
 };
-const EVERY_BANK = {
-  text: 'Ride every bank', ok: (S, T) => T.berms.length >= berms(S), banks: true,
-  every: { tick: 'bank', count: (S, T) => [T.berms.length, berms(S)], said: (n, of) => say('bankCount', n, of),
-    slips: S => missedBanks(S).map(p => ({ k: 'bank', x: p.x + p.side * p.rx * 0.45, y: p.y })) },
+const OVER_CRACKS = {
+  text: 'Cross every crack clean', ok: S => !!S.world && S.world.crossed >= CRACKS && !S.world.slips,
+  every: { tick: 'crack', count: S => [S.world ? S.world.crossed - S.world.slips : 0, CRACKS], said: (n, of) => (n >= of ? '' : `You crossed ${n} of ${of} clean: turn to cross each one head-on.`), slips: S => (S.world ? caught(S) : []) },
 };
 const DRY_FEET = {
   text: 'Keep your feet dry', ok: S => !!S.world && !S.world.dips && !S.world.sunk,
@@ -234,7 +233,7 @@ export const CHALLENGES = {
   giants: DODGE,
   fork3: BRING_STONES,
   rollers: POWER_GEYSER,
-  gully: EVERY_BANK,
+  floe: OVER_CRACKS,
   cornice: HARD_AND_SOFT,
   narrows: UNTOUCHED,
   kickers: WHOLE_TRAIN,
@@ -254,26 +253,19 @@ export const CHALLENGES = {
 export const challengeOf = S => (S.mode === 'course' && (!S.remix || REMIX.chal) ? CHALLENGES[S.sig] || null : null);
 export const BANK_COUNT_BANKS = { tick: 'banks', until: 'always', card: true, practice: true, which: 'banks', cue: ['badge'] };
 export const BANK_COUNT_EVERY = { tick: 'every', until: 'won', card: true, practice: true, which: 'all', cue: ['badge'] };
-export const BANK_COUNT_READ = { tick: 'banks', until: 'won', card: true, practice: true, which: 'all', cue: ['bar', 'spray'] };
+export const BANK_COUNT_READ = { tick: 'banks', until: 'won', card: true, practice: true, which: 'all', cue: ['spray'] };
 export const BANK_COUNT = { ...BANK_COUNT_READ, cue: [...BANK_COUNT_READ.cue] };
 export const setBankCount = o => Object.assign(BANK_COUNT, o);
-const counts = c => !!c && (BANK_COUNT.which === 'all' || !!c.banks);
+const counts = c => !!c && BANK_COUNT.which === 'all';
 export function ticksOn(S, k) {
   if (BANK_COUNT.tick === 'off') return false;
   if (S.goalBanks && k === 'bank') return true;
+  if (BANK_COUNT.tick === 'banks') return false;
   const c = challengeOf(S);
   if (!c || !c.every || c.every.tick !== k) return false;
-  if (BANK_COUNT.tick === 'banks' && !c.banks) return false;
   return !(BANK_COUNT.until === 'won' && S.chalWon);
 }
 export const ticksBanks = S => ticksOn(S, 'bank');
-export function missedBanks(S) {
-  if (!BANK_COUNT.practice || S.practice) return [];
-  const c = challengeOf(S);
-  if (!c || !c.banks) return [];
-  const got = (S.tally && S.tally.berms) || [];
-  return (S.patches || []).filter(p => p.kind === 'berm' && !got.includes(p.y) && p.y + p.ry < S.y).sort((a, b) => a.y - b.y);
-}
 export function challengeSlips(S) {
   if (!BANK_COUNT.practice || S.practice || S.chalWon) return [];
   const c = challengeOf(S), T = S.tally || { berms: [] };
@@ -455,14 +447,8 @@ export function stripOf(S, paceY = null) {
   if (!timed(S) || !(S.finish > 0)) return null;
   return {
     at: clamp(S.y / S.finish, 0, 1), gates: S.gates.map(g => [g.y / S.finish, g.state || 0]), pace: paceY != null ? clamp(paceY / S.finish, 0, 1) : null,
-    ...(BANK_COUNT.cue.includes('bar') && ticksOn(S, 'bank') ? { banks: bankMarks(S) } : {}),
   };
 }
-function bankMarks(S) {
-  const rode = (S.tally && S.tally.berms) || [];
-  return (S.patches || []).filter(p => p.kind === 'berm').map(p => [p.y / S.finish, rode.includes(p.y) ? 1 : S.y > p.y + p.ry ? 2 : 0]);
-}
-
 export function ladderOf(S, s) {
   const t = total(S), have = s.medal || 0, top = topMedal(), next = have < top ? have + 1 : 0;
   const gap = m => Math.max(0.01, Math.round((t - medalTime(S, m)) * 100) / 100);
@@ -735,7 +721,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', gully: 'banks', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', slush: 'slush', sea: 'sea', narrows: 'last blocks', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', floe: 'tipping plates', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', slush: 'slush', sea: 'sea', narrows: 'last blocks', gust: 'wind', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };
@@ -1072,6 +1058,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c26' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c26');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(13) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c13' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c13');
   },
 ];
 export const SAVES_V = UPGRADES.length;

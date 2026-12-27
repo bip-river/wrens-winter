@@ -17,7 +17,7 @@ export const PARTS = {
   brow: [0.82129, 0.45996, 0.0293, 0.0293], eye: [0.86035, 0.45996, 0.04492, 0.04492], under: [0.73535, 0.32324, 0.11523, 0.11523],
 };
 
-export function birdMesh(A = PARTS) {
+export function birdMesh(A = PARTS, { beak = 1, wedge = 1.3 } = {}) {
   const V = [], I = []; let id = 0;
   const patch = (m, k, part, side, at, up = 1) => {
     const base = V.length / 16, G = [], h = hash(id++);
@@ -56,7 +56,7 @@ export function birdMesh(A = PARTS) {
     patch(26, RIB.length - 1, 1, s, (i, j) => { const q = i / 26, d = lerp(-1, 33.4, q), k = thick(d), [y, z, v] = RIB[j], close = 1 - 0.55 * ss(28, 33.4, d); return { p: [d, bone(d) + y * lerp(1, 0.62, ss(6, 33, d)) * close, z * k * close + (v >= 0 ? 0.25 * k : 0)], out: [0, y > 0 ? 1 : 0.1, z], uv: v >= 0 ? uv('lesser', d / 32, v) : uv('under', q, -v), ao: v >= 0 ? 0.8 + 0.2 * v : 0.75, id: 0.35 + 0.02 * j }; }, 0);
     for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) feather(0, s, { d: 2.2 + 1.45 * i - 0.35 * r, c: 9.6 - 2.6 * r - 0.42 * i, th: (12 + 5.5 * i) * Math.PI / 180, L: (8.4 - 0.7 * r) * (1 - 0.085 * i), W: 2.8 - 0.12 * i, skin: pick(r ? 'cov' : 'gold', 7 + r, i), n0: 2.35 - 0.2 * i - 0.12 * r, rise: -0.75 - 0.02 * i, m: 6, over: 0.3, tuck: 1.5, dark: 0.75 });
   }
-  for (let i = 0; i < 12; i++) { const q = (i - 5.5) / 5.5, m = Math.abs(q), s = q < 0 ? -1 : 1; feather(2, s, { d: 1.7 * m, c: 0.4 - 0.5 * m, th: 40 * m * Math.PI / 180, L: 18.4 - 1.3 * m, W: 4.0, skin: 'tail' + (i % 3), n0: 0.5 - 0.42 * m, rise: 0.1 - 0.25 * m, flex: 0.2, shaft: 0.5 - 0.2 * m, m: 8, tilt: -0.05 - 0.05 * m, blunt: 0.16 }); }
+  for (let i = 0; i < 12; i++) { const q = (i - 5.5) / 5.5, m = Math.abs(q), s = q < 0 ? -1 : 1; feather(2, s, { d: 1.7 * m, c: 0.4 - 0.5 * m, th: 40 * m * Math.PI / 180, L: 18.4 - wedge * m, W: 4.0, skin: 'tail' + (i % 3), n0: 0.5 - 0.42 * m, rise: 0.1 - 0.25 * m, flex: 0.2, shaft: 0.5 - 0.2 * m, m: 8, tilt: -0.05 - 0.05 * m, blunt: 0.16 }); }
   for (let i = 0; i < 9; i++) { const q = (i - 4) / 4, m = Math.abs(q), s = q < 0 ? -1 : 1; feather(2, s, { d: 2.6 * m, c: 2.4 - 0.8 * m, th: 24 * m * Math.PI / 180, L: 8.4 - 1.4 * m, W: 3.0, skin: 'cov' + (i % 4), n0: 0.95 - 0.35 * m, rise: -0.25, m: 5, over: 0.25, tuck: 0.9 }); }
   const wide = curve([[-13.5, 0.7], [-10, 3.3], [-5, 5.3], [0, 6.4], [4, 6.9], [8, 6.5], [12, 5.2], [15, 4.3], [17.5, 3.95], [20, 3.75], [22.4, 2.85], [24, 1.85], [25.2, 0.9]]);
   const deep = curve([[-13.5, 0.5], [-10, 2.0], [-5, 3.7], [0, 5.0], [4, 5.5], [8, 5.1], [12, 4.1], [15, 3.6], [17.5, 3.45], [20, 2.95], [22.4, 2.1], [24, 1.35], [25.2, 0.7]]);
@@ -64,7 +64,7 @@ export function birdMesh(A = PARTS) {
   const headW = y => ss(9.5, 17.5, y);
   for (const [y0, y1, m, skin] of [[-13.5, 14, 26, 'coat'], [14, 25.2, 16, 'crown']]) patch(m, 28, 0, 0, (i, j) => { const y = lerp(y0, y1, i / m), a = (j / 28) * TAU, w = wide(y), h = deep(y), sx = -Math.sin(a), cz = -Math.cos(a), sq = 1 - 0.06 * Math.sin(2 * a) ** 2; return { p: [w * sx * sq, y, top(y) - h + h * cz * sq], out: [sx, 0, cz], uv: uv(skin, j / 28, i / m), ao: (0.62 + 0.38 * ss(-0.7, 0.5, cz)) * (1 - 0.75 * Math.exp(-(((Math.abs(w * sx) - 2.5) / 0.9) ** 2) - ((y - 22.1) / 1.5) ** 2 - ((top(y) - h + h * cz - 1.7) / 1.0) ** 2)), r: [0, 0, headW(y)], id: 0.2 + 0.3 * hash(i * 7 + (j % 28)) }; }, 0);
   const hook = [[23.3, 1.75, 1.45, 1.35, 'cere'], [24.1, 1.75, 1.4, 1.35, 'cere'], [24.8, 1.65, 1.24, 1.3, 'cere'], [25.0, 1.6, 1.2, 1.28, 'horn'], [25.7, 1.25, 1.0, 1.15, 'horn'], [26.35, 0.6, 0.76, 0.92, 'horn'], [26.7, -0.25, 0.48, 0.64, 'horn'], [26.65, -1.0, 0.24, 0.36, 'horn'], [26.45, -1.5, 0.05, 0.1, 'horn']];
-  patch(8, 14, 0, 0, (i, j) => { const [y, z, w, h, c] = hook[i], a = (j / 14) * TAU; return { p: [w * -Math.sin(a), y, z - h * Math.cos(a) * 0.8], out: [-Math.sin(a), 0.3, -Math.cos(a)], uv: uv(c, 0.5, c === 'horn' ? (i - 3) / 3.4 : 0.5 + 0.35 * Math.cos(a)), r: [0, 0, 1], id: 0.3 }; }, 0);
+  patch(8, 14, 0, 0, (i, j) => { const [y0, z0, w0, h0, c] = hook[i], y = 23.3 + (y0 - 23.3) * beak, z = 1.75 + (z0 - 1.75) * beak, w = w0 * (1 + (beak - 1) * 0.6), h = h0 * (1 + (beak - 1) * 0.8), a = (j / 14) * TAU; return { p: [w * -Math.sin(a), y, z - h * Math.cos(a) * 0.8], out: [-Math.sin(a), 0.3, -Math.cos(a)], uv: uv(c, 0.5, c === 'horn' ? (i - 3) / 3.4 : 0.5 + 0.35 * Math.cos(a)), r: [0, 0, 1], id: 0.3 }; }, 0);
   for (const s of [-1, 1]) {
     const ball = (x, y, z, rx, ry, rz, skin, turn = 0) => patch(6, 10, 0, 0, (i, j) => { const a = (i / 6) * Math.PI / 2 * 1.15, b = (j / 10) * TAU, o = [Math.cos(a) * s, Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b)], X = o[0] * rx, Y = o[1] * ry, Z = o[2] * rz; return { p: [x * s + X * Math.cos(turn) - Y * Math.sin(turn) * s, y + Y * Math.cos(turn) + X * Math.sin(turn) * s, z + Z], n: o, uv: skin === 'crown' ? uv(skin, 0.42 + 0.05 * s * o[0], 0.5 + 0.3 * o[1]) : uv(skin, 0.5 + 0.5 * Math.sin(a) * Math.cos(b), 0.5 - 0.5 * Math.sin(a) * Math.sin(b)), ao: skin === 'crown' ? 0.5 + 0.5 * ss(-0.3, 0.6, o[2]) : 1, r: [0, 0, 1], id: 0.3 }; }, 0);
     ball(1.95, 21.75, 1.72, 0.86, 1.7, 1.02, 'horn', 0.42);
@@ -111,7 +111,8 @@ void place(){
 const LOOK = `${HEAD}${BODY}
 uniform vec4 box; out vec3 sh; uniform mat3 sunM; uniform float reach;
 void main(){ place(); sh = sunM * at / reach * .5 + .5; gl_Position = vec4((at.x - box.x) / box.z * 2. - 1., 1. - (at.y - at.z - box.y) / box.w * 2., -(at.y + at.z) / 160., 1.); }`;
-const LIT = `${HEAD} precision highp sampler2DShadow;
+const LIGHT = { warm: [2.3, 1.96, 1.36], sky: [0.38, 0.37, 0.53], snow: [0.50, 0.41, 0.42] };
+const LIT = ({ warm, sky, snow }) => `${HEAD} precision highp sampler2DShadow;
 in vec3 at, nn, sh; in vec2 uv; in float ao, here, thin; uniform sampler2D skin; uniform sampler2DShadow dark; uniform vec3 sun; uniform vec3 tone; uniform float k; out vec4 o;
 float shade(vec3 q){ float s = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(dark, vec3(q.xy + vec2(i, j) * ${(1.35 / 512).toFixed(5)}, q.z)); return s / 9.; }
 float high(vec2 q){ vec3 c = texture(skin, q).rgb; return dot(c, vec3(.4, .5, .1)); }
@@ -120,7 +121,7 @@ void main(){
   vec3 c = texture(skin, uv).rgb; c *= c * tone; vec3 N = normalize(nn), see = vec3(0., .7071, .7071); float back = dot(N, see); if (back < 0.) N = -N;
   vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 X = dFdx(at), Y = dFdy(at), a = cross(Y, N), b = cross(N, X); float D = dot(X, a), hx = high(uv + ux * .7) - high(uv - ux * .7), hy = high(uv + uy * .7) - high(uv - uy * .7); vec3 g = sign(D) * (hx * a + hy * b); N = normalize(abs(D) * N - g * .5 * k);
   float l = dot(N, sun), s = shade(sh + vec3(0., 0., -.004)); 
-  vec3 warm = vec3(2.3, 1.96, 1.36), sky = vec3(.38, .37, .53), snow = vec3(.50, .41, .42);
+  vec3 warm = vec3(${warm.map(v => v.toFixed(3))}), sky = vec3(${sky.map(v => v.toFixed(3))}), snow = vec3(${snow.map(v => v.toFixed(3))});
   vec3 L = warm * max(l, 0.) * s + mix(snow * .62, sky, N.z * .5 + .5) * (.25 + .75 * ao);
   L += vec3(1.15, .62, .16) * max(-l, 0.) * thin * (.35 + .65 * s) * .9;
   vec3 H = normalize(sun + see); float gl = pow(max(dot(N, H), 0.), 11.) * .34 * s, rim = pow(1. - abs(dot(N, see)), 3.);
@@ -129,18 +130,18 @@ void main(){
 }`;
 const FAR = `${HEAD}${BODY} uniform mat3 sunM; uniform float reach; void main(){ place(); vec3 q = sunM * at / reach; gl_Position = vec4(q, 1.); }`, FARF = `${HEAD} in float here; void main(){ if (here < .5) discard; }`;
 
-export function openBird(skin, A = PARTS, px = 900) {
+export function openBird(skin, A = PARTS, px = 900, own = {}) {
   const canvas = document.createElement('canvas'); canvas.width = px; canvas.height = Math.round(px * 0.86);
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'high-performance' }); if (!gl) return null;
   const make = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const at = {}; return [p, n => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n)))]; };
-  const look = make(LOOK, LIT), far = make(FAR, FARF), M = birdMesh(A), vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const look = make(LOOK, LIT({ ...LIGHT, ...own.light })), far = make(FAR, FARF), M = birdMesh(A, own), vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, M.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.i, gl.STATIC_DRAW);
   for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 64, i * 16); }
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, skin); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   const deep = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, deep); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 512, 512); for (const [a, b] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE'], ['COMPARE_FUNC', 'LEQUAL']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + a], gl[b]);
   const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, deep, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
-  const norm = v => { const l = Math.hypot(...v); return v.map(a => a / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], S = norm(SUN), a = norm(cross([0, 0, 1], S)), b = cross(S, a), sunM = [a[0], b[0], -S[0], a[1], b[1], -S[1], a[2], b[2], -S[2]];
+  const norm = v => { const l = Math.hypot(...v); return v.map(a => a / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], S = norm(own.sun || SUN), a = norm(cross([0, 0, 1], S)), b = cross(S, a), sunM = [a[0], b[0], -S[0], a[1], b[1], -S[1], a[2], b[2], -S[2]];
   const F = { P: new Float32Array(90), C: new Float32Array(90), T: new Float32Array(90), U: new Float32Array(90) };
   const set = ([p, u], B, show, reach) => {
     gl.useProgram(p); for (const n of ['P', 'C', 'T', 'U']) gl.uniform3fv(u(n), F[n]); gl.uniformMatrix3fv(u('B'), false, F.B); gl.uniform1f(u('k'), B.k); gl.uniform3f(u('head'), B.look || 0, B.nodding || 0, B.level || 0);

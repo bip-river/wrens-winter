@@ -30,7 +30,7 @@ export const SHOTS = {
   giants: { at: S => (S.world ? S.world.lip - 60 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 250] },
   fork3: { at: S => (S.world ? 262 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-20, 200] },
   rollers: { at: S => (S.world ? 1424 : firstOf(S.crests, c => c.y)), mode: 'real', zoom: 1, thumb: true, span: [-150, 350], brief: [-40, 240] },
-  gully: { at: S => patchOf(S, 'berm'), mode: 'slow', zoom: 1.5, slow: [-4, 28, 0.45], words: 'Ride the bank. Inside is chopped.' },
+  floe: { at: S => (S.world ? 1290 : null), mode: 'real', zoom: 1, thumb: true, span: [-120, 330], brief: [-60, 180] },
   cornice: { at: S => (S.world ? DUNES_LAY.drifts.at(-1).y : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 330], brief: [-60, 210] },
   narrows: { at: S => (S.world ? 150 : null), mode: 'real', zoom: 1, thumb: true, span: [-150, 260], brief: [-100, 90] },
   kickers: { at: S => (S.world ? S.world.tap.y : null), mode: 'real', zoom: 1, thumb: true, span: [-60, 420], brief: [-20, 250] },

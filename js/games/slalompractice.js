@@ -1,6 +1,6 @@
 import { el, clamp, reducedMotion } from '../core/util.js';
 import { TUNE, WIDE, sigOf } from './slalomhill.js';
-import { SPOTS, SPOT_THING, gateIndexAt, lastStretch, ghostPlace, ghostTimeAt, challengeSlips, missedBanks, spotsOf, thingY } from './slalomscore.js';
+import { SPOTS, SPOT_THING, gateIndexAt, lastStretch, ghostPlace, ghostTimeAt, challengeSlips, spotsOf, thingY } from './slalomscore.js';
 import { drawScene, SKIER_AT } from './slalomart.js';
 
 export const PICK_READ = { spots: 'each', pic: 'replay', layout: 'cards', bar: 'scrub', place: 'shown', order: 'course', words: 'slipped' };
@@ -17,6 +17,7 @@ const DID = {
   elk: ['bumped an elk', 'bumped into elk # times'], camel: ['bumped a camel', 'bumped into camels # times'], rock: ['touched the rock', 'touched the rock # times'],
   train: ['fell off the train', 'fell off the train # times'],
   melt: ['ran out of snow', 'ran out of snow # times'],
+  crack: ['caught a ski in a crack', 'caught a ski in # cracks'],
   pillow: ['broke your row', 'broke your row # times'],
   water: ['let some water go', 'let water go # times'],
   flight: ['came down short', 'came down short # times'],
@@ -32,7 +33,7 @@ const ONLY = {
   bank: 'Practice the banks you missed', crest: 'Practice the crests you missed',
   birch: 'Practice the birches you missed', wall: 'Practice the walls', apple: 'Practice the rows of apples', log: 'Practice the logs you missed', wide: 'Practice the bridges you missed', pool: 'Practice the pools you missed', ring: 'Practice the narrow crest', drift: 'Practice the drifts you left', ripple: 'Practice the rippled snow', wave: 'Practice the waves you missed', touch: 'Practice where you touched flags',
   bump: 'Practice where you hit bumps', tree: 'Practice where you brushed trees', edge: 'Practice where you touched the edge',
-  sea: 'Practice the sea', train: 'Practice getting on the train', water: 'Practice where water got away', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', trunk: 'Practice the jumps you clipped', fold: 'Practice where you turned down in a fold', under: 'Practice where it swallowed you', block: 'Practice the blocks you hit', glow: 'Practice keeping your light', wet: 'Practice where you got wet', elk: 'Practice where you bumped an elk', camel: 'Practice where you bumped a camel', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', hard: 'Practice where you came down hard',
+  sea: 'Practice the sea', train: 'Practice getting on the train', water: 'Practice where water got away', melt: 'Practice keeping your patch', pillow: 'Practice where your row broke', flight: 'Practice the last leap', trunk: 'Practice the jumps you clipped', fold: 'Practice where you turned down in a fold', under: 'Practice where it swallowed you', block: 'Practice the blocks you hit', glow: 'Practice keeping your light', wet: 'Practice where you got wet', elk: 'Practice where you bumped an elk', camel: 'Practice where you bumped a camel', rock: 'Practice where you touched the rock', load: 'Practice where the snow came down on you', grab: 'Practice where the slush caught you', crack: 'Practice the cracks that caught you', hard: 'Practice where you came down hard',
 };
 const say1 = ([one, many], n) => (n === 1 ? one : many.replace('#', n));
 export function slipLabel(m, f, c = {}) {
@@ -120,8 +121,7 @@ export function spotPicture(S0, tape, falls, opts = {}) {
   let C;
   try { C = structuredClone(S0); } catch { C = S0; }
   const fin = C.gates.map(q => ({ state: q.state, at: q.at, hit: q.hit, flap: q.flap }));
-  const banks = missedBanks(S0);
-  const others = challengeSlips(S0).filter(q => q.k !== 'bank');
+  const others = challengeSlips(S0);
   const T = tape && tape.y && tape.y.length > 1 ? tape : null;
   const tEnd = T ? (T.y.length - 1) * 0.1 : 0;
   const timeAt = y => (T && y >= T.y[0] - 2 ? ghostTimeAt(T, y) : null);
@@ -158,13 +158,12 @@ export function spotPicture(S0, tape, falls, opts = {}) {
   const paint = (p, trail, still, marks) => {
     const o = { x: p.x, y: p.y, trail, at: lift, calm: true };
     drawScene(og, view, C, o);
-    if (marks || (play && (banks.length || others.length))) {
+    if (marks || (play && others.length)) {
       const u = view.unit, top = p.y - (h * (SKIER_AT - lift)) / u, sy = y => (y - top) * u, sx = x => x * u;
       og.save(); og.setTransform(dpr, 0, 0, dpr, 0, 0);
       og.strokeStyle = '#c8322a'; og.lineWidth = 2.5; og.setLineDash([]);
       if (marks) for (const q of C.gates) if (q.state === 2 && q.y > top - 6 && q.y < top + h / u + 6) { og.beginPath(); og.ellipse(sx(q.x), sy(q.y) - 2 * u, (q.w / 2 + 3) * u, 5.5 * u, 0, 0, 7); og.stroke(); }
       og.setLineDash([5, 4]);
-      for (const p of banks) if (p.y > top - p.ry && p.y < top + h / u + p.ry) { og.beginPath(); og.ellipse(sx(p.x + p.side * p.rx * 0.45), sy(p.y), p.rx * 0.7 * u, p.ry * 0.8 * u, 0, 0, 7); og.stroke(); }
       for (const q of others) if (q.y > top - 8 && q.y < top + h / u + 8) { og.beginPath(); og.arc(sx(q.x), sy(q.y), 4.5 * u, 0, 7); og.stroke(); }
       og.setLineDash([]);
       og.restore();

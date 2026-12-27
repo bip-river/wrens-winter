@@ -42,7 +42,7 @@ const ACTS = {
   tight: (i, n, t, L, hx, W, w2) => { const k = O(t / 1.5), away = 1 - k, w = t * 4.4 - i * 0.7; return { dx: (w2 ? 1 : -1) * away * W * 0.55, dy: Math.sin(w) * L * 0.3 * away, r: Math.cos(w) * 0.16 * away, a: E(t / 0.4), reflect: 1, ripple: k }; },
   yard: (i, n, t, L, hx, W) => { const k = O((t - (n - 1 - i) * 0.05) / 1.1); return { dx: -(1 - k) * W * 0.7, r: -(1 - k) * 6.28, a: E(k * 3) }; },
   dawn: (i, n, t, L, hx, W) => { const k = (t * 1.0 - 0.15) - (hx + W / 2) / W * 0.9; return { a: E(k / 0.35), warm: clamp(1 - (k - 0.3) / 0.8, 0, 1) }; },
-  gully: (i, n, t, L, hx, W) => { const k = O((t - i * 0.06) / 1.2), u = hx / (W / 2); return { dy: (1 - k) * u * u * L * 1.4, r: (1 - k) * u * 0.5, dx: -(1 - k) * W * 0.4, a: E(k * 2) }; },
+  floe: (i, n, t, L, hx, W) => { const w = (hx / W) * 5 - t * 2.2, k = decay(t, 0.8); return { dy: Math.cos(w) * L * 0.34 * k, r: -Math.sin(w) * 0.2 * k, a: E((t - i * 0.04) / 0.5), reflect: 1 }; },
   giants: (i, n, t, L) => { const k = (t - ((i * 7) % n) * 0.09) / 0.42, q = clamp(k, 0, 1), s = k > 1 ? 0.22 * decay((k - 1) * 0.42, 0.14) : 0; return { dy: -(1 - q * q) * L * 3.2, sx: 1 + s, sy: 1 - s, a: E(k * 3) }; },
   rollers: (i, n, t, L) => { const k = clamp((t - i * 0.07) / 0.9, 0, 1), h = Math.sin(Math.PI * k) ** 1.4; return { dy: -h * L * 0.95, sx: 1 + 0.12 * h, sy: 1 + 0.12 * h, r: side(i) * 0.1 * h, a: E(k * 5) }; },
   field: (i, n, t, L) => { const k = Math.max(0, t - i * 0.05); return { dy: -Math.abs(Math.sin(k * 8 + i)) * L * 0.5 * decay(k, 0.5), a: E(k / 0.25) }; },

@@ -28,9 +28,9 @@ function shapes() {
 }
 const film = c => 255 * clamp(c * (1 + 0.12 * c) / (1 + 0.42 * c), 0, 1) ** (1 / 2.2);
 const hues = y => { const [c, d] = lightAt(y), h = (a, k, m) => a.map((v, i) => film(v * (k * c[i] + m * d[i]))); return { sun: h([0.64, 0.91, 1], 0.72, 0.96), shade: h([0.08, 0.46, 0.82], 0.22, 0.86) }; };
-function lumps(y) {
-  if (typeof document === 'undefined') return null; const k = Math.round(y / BAND); if (LIT.has(k)) return LIT.get(k);
-  const { A, L, W, H } = shapes(), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), { sun, shade } = hues(k * BAND);
+function lumps(y, own) {
+  if (typeof document === 'undefined') return null; const k = own ? own.key : Math.round(y / BAND); if (LIT.has(k)) return LIT.get(k);
+  const { A, L, W, H } = shapes(), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), { sun, shade } = own || hues(k * BAND);
   keep(() => { const g = c.getContext('2d'), im = g.createImageData(W, H), P = im.data; for (let i = 0; i < A.length; i++) { const l = L[i] / 255; for (let j = 0; j < 3; j++) P[4 * i + j] = shade[j] + (sun[j] - shade[j]) * l; P[4 * i + 3] = A[i]; } g.putImageData(im, 0, 0); }, null, []);
   if (LIT.size > 3) LIT.delete(LIT.keys().next().value); LIT.set(k, c); return c;
 }
@@ -48,11 +48,11 @@ export function burst(R, a, b) {
   bits(R, 260, (h1, h2) => { const q = 6.283 * h1; return { behind: Math.sin(q) < 0, x: a + 1.6 * Math.cos(q), y: y + 1.0 * Math.sin(q), z: 0.2, vx: Math.cos(q) * (3 + 19 * h2), vy: Math.sin(q) * (2 + 13 * h2), vz: 7 + 21 * Math.random(), g: 40, r: 0.05 + 0.13 * Math.random() ** 3, life: 1.4, a: 0.9 }; }, 0.22);
   bits(R, 14, (h1, h2) => ({ behind: h2 > 0.6, mist: 7 + 5 * h2, x: a + (h1 - 0.5) * 5, y: y + 2 * (h2 - 0.4), z: 1 + 3 * h2, vx: (h1 - 0.5) * 9, vy: 2 * h2, vz: 4 + 4 * h2, g: 8, r: 2 + 1.6 * h1, life: 1.0, a: 0.26 }));
 }
-export const makeReady = y => { lumps(y); };
+export const makeReady = (y, own) => { lumps(y, own); };
 
 export function bits(R, n, f, over = 0) { for (let j = 0; j < n; j++) R.bits.push({ at: R.d + over * Math.random(), n: (Math.random() * 64) | 0, ...f(Math.random(), Math.random(), j) }); }
-export function drawBits(g, R, behind, sx, sy, u, top, bottom, mist) {
-  if (!R.bits.length) return; const mid = (top + bottom) / 2, im = lumps(mid), { sun, shade } = hues(mid), rgb = a => `rgb(${a.map(Math.round).join()})`, white = rgb(sun), blue = rgb(shade.map((v, i) => lerp(v, sun[i], 0.45))); g.save(); g.lineCap = 'round';
+export function drawBits(g, R, behind, sx, sy, u, top, bottom, mist, own) {
+  if (!R.bits.length) return; const mid = (top + bottom) / 2, im = lumps(mid, own), { sun, shade } = own || hues(mid), rgb = a => `rgb(${a.map(Math.round).join()})`, white = rgb(sun), blue = rgb(shade.map((v, i) => lerp(v, sun[i], 0.45))); g.save(); g.lineCap = 'round';
   for (const kind of [2, 1, 0]) for (const q of R.bits) {
     if (!!q.behind !== behind || R.d < q.at || (q.mist ? 2 : q.lump ? 1 : 0) !== kind) continue;
     const e = R.d - q.at, p = e / q.life; if (p >= 1) continue; const floor = q.z < 0 ? -WALL : 0, z = q.z + q.vz * e - 0.5 * q.g * e * e, x = q.x + q.vx * e, y = q.y + q.vy * e; if (y < top - 6 || y - z > bottom + 6) continue;
