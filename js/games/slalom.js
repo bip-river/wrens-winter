@@ -19,6 +19,7 @@ import { haptics } from '../core/haptics.js';
 import { feelOf } from '../core/feel.js';
 import { realtime, tapToGo } from '../core/realtime.js';
 import { drawScene, warmCourse, SKIER_AT } from './slalomart.js';
+import { goWith } from './slalomdepth.js';
 import { companyOn, companyStep } from './slalomcompany.js';
 export { NIGHT_SEE, setNightSee, GUST_LOOK, setGustLook, BANK_LOOK, setBankLook } from './slalomart.js';
 export { VARIETY, setVariety } from './slalomtrees.js';
@@ -29,16 +30,16 @@ import * as CARD from './slalomcards.js';
 import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
 import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, keepsThumb, muffled, worldAboard, worldBeside, worldDark, worldEnding, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, skims, dusky, twoWay } from './slalomworlds.js';
+import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
 import { edgeAt } from './slalomtopo.js';
-import { LINE_IN, MIST_WAIT, SETOFF, SET, STEP_OFF, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, setoffOn, settleOf, tracksIn } from './slalomsetoff.js';
+import { LINE_IN, MIST_WAIT, SETOFF, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, setoffOn, settleOf, tracksIn } from './slalomsetoff.js';
 import { CLEAR, runMarkSvg } from './slalomclear.js';
 import { START, StartScreen, HOUR, START_WIND } from './slalomstart.js';
 import { backOn, pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
-import { FIN, BEAT, CLOSE, Clock, closing, finBox, finOn, fitFin, mountain, nearWords, slowBy, slowed, SUN, warmFinish } from './slalomfinish.js';
+import { FIN, BEAT, CLOSE, Clock, closing, coast, finBox, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish } from './slalomfinish.js';
 import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
 import { HillLine, OPENS, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, opensOn, standBy, turnWords } from './slalomopen.js';
 import { weekRow } from './slalomweek.js';
@@ -82,7 +83,7 @@ export * from './slalomquick.js';
 import { COLLECT, attachCollect, laidRibbons, collectFall, collectSum, ribbonsKeep, seasonRibbons, warmCollect } from './slalomcollect.js';
 import { iconOf, COLLECT_LOOK, setCountAt, FLY_UP } from './slalomcollectart.js';
 import { TRICKS, countJumps, flickOf, trickTouch } from './slalomtricks.js';
-import { tapTouch } from './slalomtap.js';
+import { tapNear, tapTouch } from './slalomtap.js';
 import { WREN_SHOW, moodOf, wrenNode, wearNow, wrenBoard, nextPose, coverMood, wrenFlowOf, postcardAt, postcardNode } from './slalomwren.js';
 import { takeSound } from './slalomcollectfx.js';
 import { MENUS, menusOn, leave, countSpot, whenShut, menuOpen } from './slalommenu.js';
@@ -194,6 +195,8 @@ export function aheadWords(S, out = null) {
 const MEDAL_ART = { 1: ['#e0a66f', '#a8683a', '#7a4824'], 2: ['#eef2f5', '#b4bfc9', '#7d8a96'], 3: ['#ffe08a', '#e1ad32', '#a57414'], 4: ['#e8f8ff', '#8fd3f0', '#3f8fb8'], 5: ['#ff8a7c', '#c8322a', '#83160f'] };
 export const SCORE_ACTS = { at: 'under', look: 'tint' };
 export const RETRY = { on: true, show: 4, at: 'pause' };
+const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const SLIDE = 10;
 export const COUNT_IN = { at: 'every', ran: false };
 const seasonShown = () => FLOW.season === 'score' || FLOW.season === 'play';
 
@@ -277,7 +280,7 @@ export default class Slalom {
     tidyClasses();
 
     const b = el('button', { class: 'sl-pause', type: 'button', 'aria-label': 'Pause', html: '<svg class="sl-pause-bars" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></svg><svg class="sl-pause-lines" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' });
-    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    this.slides(b);
     b.addEventListener('click', () => {
       if (FLOW.chrome === 'full') { if (this.shell.menu && !this.mapEl) this.shell.menu(); return; }
       if (!this.loop.held) this.loop.hold();
@@ -290,7 +293,7 @@ export default class Slalom {
     this.take = el('div', { class: 'sl-take', 'aria-hidden': 'true', hidden: true });
     this.wrap.append(this.take);
     this.retryBtn = el('button', { class: 'sl-retry', type: 'button', 'aria-label': 'Retry', html: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5.5 12a6.5 6.5 0 1 0 2-4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.6 4.2v4.4H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Retry</span>' });
-    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) this.retryBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    this.slides(this.retryBtn);
     this.retryBtn.addEventListener('click', () => { if (!this.retryBtn.classList.contains('on')) return; this.retryHide(); this.newRun(); });
     this.wrap.append(this.retryBtn);
     this.resumeBtn = el('button', { class: 'slf-resume', type: 'button', html: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7.5 5.2v13.6a.9.9 0 0 0 1.4.75l10-6.8a.9.9 0 0 0 0-1.5l-10-6.8a.9.9 0 0 0-1.4.75z" fill="currentColor"/></svg><span>Resume</span>' });
@@ -378,6 +381,7 @@ export default class Slalom {
   pause() { this.loop.hold('away'); this.save(); }
   retryShow(S) {
     if (!RETRY.on || !this.retryBtn || FLOW.chrome !== 'full' || !timed(S) || S.practice || S.mode === 'open') return;
+    if (tapNear(S)) { this.retryDue = S; return; }
     if (typeof document !== 'undefined') for (const k of ['right', 'pause', 'top']) document.documentElement.classList.toggle('sl-retry-' + k, RETRY.at === k);
     this.retryBtn.classList.add('on');
     clearTimeout(this.retryT);
@@ -1091,6 +1095,19 @@ export default class Slalom {
     if (STEER.mode === 'point') this.move(e);
     this.catchThumb(e);
   }
+  slides(b) {
+    let from = null, slid = false;
+    const at = (t, f) => b.addEventListener(t, f, { passive: true });
+    at('touchstart', e => e.stopPropagation());
+    at('pointerdown', e => { e.stopPropagation(); slid = false; from = e.pointerType === 'mouse' && e.button !== 0 ? null : { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; });
+    at('pointermove', e => {
+      const S = this.S;
+      if (!slid && from && from.pointerId === e.pointerId && !this.drag && S && S.started && !S.ended && !this.loop.held && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIDE) { this.drag = this.thumb(from); S.lifted = null; slid = true; this.catchThumb(e); }
+      if (!slid) e.stopPropagation();
+    });
+    for (const t of ['pointerup', 'pointercancel']) at(t, e => { from = null; if (!slid) e.stopPropagation(); });
+    b.addEventListener('click', e => { if (slid && e.detail) e.stopImmediatePropagation(); slid = false; });
+  }
   thumb(e) { const S = this.S; S.ty = 0; return { id: e.pointerId, x0: e.clientX, y0: e.clientY, tx0: pipeTouch(S), at: e.clientX, y: e.clientY, off: 0, c0: S.carry || 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], flickAt: -1e9 }; }
   reins(d) {
     if (!twoWay(this.S)) return; const now = performance.now(), most = REINS.most * this.unit, was = d.yw ?? d.y0;
@@ -1145,11 +1162,15 @@ export default class Slalom {
     if (wet(S)) { if (this.trail.length && !this.trail[this.trail.length - 1].gap) this.trail.push({ gap: true, x: S.x, y: S.y }); }
     else if (!was && S.down === 0 && S.speed > 4 && !flying) {
       const last = this.trail[this.trail.length - 1];
-      if (setoffOn() && last && last.set && S.y < last.y + STEP_OFF) {  } else if (!last || last.gap || S.y - last.y > 1.4) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });
+      if (!last || last.gap || S.y - last.y > 1.4) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });
     }
     while (this.trail.length && this.trail[0].y < S.y - 60) this.trail.shift();
     { const W = this.way, b = W[W.length - 1]; if (S.down > 0 || (b && (S.y < b.y || Math.hypot(S.x - b.x, S.y - b.y) > 8))) W.length = 0; else if (!b || S.y - b.y > 1.2) { W.push({ x: S.x, y: S.y }); if (W.length > 40) W.shift(); } }
     if (this.tape) while (this.tape.x.length * GHOST_STEP <= S.time) { this.tape.x.push(Math.round(S.x * 10) / 10); this.tape.y.push(Math.round(S.y * 10) / 10); }
+    if (this.retryBtn && S.world) {
+      if (tapNear(S)) { if (this.retryBtn.classList.contains('on')) { this.retryHide(); this.retryDue = S; } }
+      else if (this.retryDue) { const due = this.retryDue === S && !S.ended; this.retryDue = null; if (due) this.retryShow(S); }
+    }
     const felt = events.length ? feelsOf(events) : [];
     const met = companyOn(S) && S.started && !S.ended ? companyStep(S, dt).filter(e => (FREE_RIDE.ticks || []).includes(e.tick)) : [];
     if (felt.length) haptics.run(felt[0]);
@@ -1180,6 +1201,7 @@ export default class Slalom {
       }
       if (e.off != null) while (this.trail.length && this.trail[this.trail.length - 1].y > e.off) this.trail.pop();
       if (e.jump || e.off != null) this.trail.push({ gap: true, x: S.x, y: S.y });
+      if (e.land && !e.soft && !wet(S) && !leafy(S) && !green(S)) { const L = this.trail, q = L[L.length - 1], land = clamp((S.flew - 0.2) / 0.75, 0.12, 1); if (!q || q.gap) L.push({ x: S.x, y: S.y, land }); else if (L.length < 2 || L[L.length - 2].gap) q.land = land; }
       if (e.tricked && e.tricked.word) {
         if (TRICKS.names) this.hud.pin(e.tricked.word, 'good', { x: S.x, y: S.y }, 1.8);
         takeSound('ribbon', Math.min(8, e.tricked.n || 1), 0, false, true);
@@ -1680,7 +1702,7 @@ export default class Slalom {
         });
       }
     };
-    const wait = S.world && !this.calm ? worldWait(S) : fin && !finale ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.3)) * 1000)
+    const wait = S.world && !this.calm ? worldWait(S) : fin && !finale ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.1)) * 1000)
       : hill ? stop.hill.mist * 1000 : Math.max(900, stopCard(stop) * 1000, finale ? finale.hold * 1000 : 0);
     if (fin && !finale && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0.5, side: 1, v0: 0, vx0: 0, none: true, hit: S.speed || 30 });
     if (fin && this.stopRun) this.stopRun.mist = wait / 1000;
@@ -1838,41 +1860,39 @@ export default class Slalom {
     const moving = !this.loop.held && S.down === 0;
     let x = moving ? this.prev.x + (S.x - this.prev.x) * alpha : S.x;
     let y = moving ? this.prev.y + (S.y - this.prev.y) * alpha : S.y;
+    const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0, dtv = Math.min(0.1, Math.max(0, now - (this.viewT || now)));
+    this.viewT = now; if (!S.ended || !this.eyeAt || this.eyeAt.S !== S) this.eyeAt = { S, y, at: now };
     let stop = null;
     const sr = this.stopRun;
+    const glide = finOn(S) && !this.calm && !(S.world && ends(S)) ? gliding(S.finish - y) : 0;
     if (S.ended && sr && sr.S === S) {
       const real = typeof performance !== 'undefined' ? performance.now() / 1000 - sr.at : sr.T + 1.8;
       const t = finOn(S) && !this.calm ? slowed(real) : real;
       const p = sr.none ? { x: 0, y: 0 } : stopAt(sr, Math.min(t, sr.T + 1.8));
-      stop = { ...p, t, T: sr.T, stand: sr.stand, side: sr.side, v0: sr.v0, vx0: sr.vx0, hit: sr.hit, dx: p.x * 0.65, dy: p.y * 0.65 };
-      x += p.x * 0.35; y += p.y * 0.35;
-      stop.near = finOn(S) && !this.calm && !finaleOf(S) ? closing(real) * FIN.push : sr.hill && !this.calm ? closing(real - sr.hill.up * 0.6) * FIN.push : 0;
+      const far = sr.none ? 0 : stopAt(sr, sr.T).y, v = this.eyeAt, on = v.y - y + coast(now - v.at, sr.v0 || 0, y + (glide ? far + CLOSE.past : far * 0.35) - v.y);
+      stop = { ...p, t, T: sr.T, stand: sr.stand, side: sr.side, v0: sr.v0, vx0: sr.vx0, hit: sr.hit, dx: p.x * 0.65, dy: p.y - on };
+      x += p.x * 0.35; y += on;
+      if (sr.hill && !this.calm) stop.near = closing(real - sr.hill.up * 0.6);
       heartFrame(S, { x: S.x + p.x, y: S.y + p.y }, t);
     }
+    if (S.ended && !stop) y = this.eyeAt.y + Math.min(3, (S.speed || 0) * Math.max(0, now - this.eyeAt.at));
     const lifted = stop ? finaleLift(S, stop.t) : 0;
-    const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0, dtv = Math.min(0.1, Math.max(0, now - (this.viewT || now)));
-    this.viewT = now;
     const share = S.started && !S.ended && S.down === 0 ? speedShare(S) : 0;
-    const want = VIEW.ahead && !this.calm ? clamp((share - VIEW.from) / Math.max(0.05, 1 - VIEW.from), 0, 1) : 0;
-    this.lift += (want - this.lift) * (VIEW.ease > 0 ? Math.min(1, dtv / VIEW.ease) : 1);
+    this.lift = !S.started || this.startScr ? 0 : smooth(S.time / VIEW.ease);
+    { const want = VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * clamp((share - 0.88) / 0.12, 0, 1) : 0; this.rush = (this.rush || 0) + (want - (this.rush || 0)) * Math.min(1, dtv / 0.3); if (this.rush < 0.004) this.rush = 0; }
     const B = S.bear, chased = !!B && ['wake', 'run', 'gather', 'lunge', 'miss'].includes(B.phase) && S.y - B.y < 90;
     this.back = (this.back || 0) + ((chased ? 1 : 0) - (this.back || 0)) * Math.min(1, dtv / 0.6);
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-    const lift = (VIEW.ahead ? this.lift * VIEW.ahead : 0) - this.back * (WILD.view || 0) - lifted - (this.startLift || 0);
+    const lift = this.lift * VIEW.ahead - this.back * (WILD.view || 0) - lifted - (this.startLift || 0);
     let at = lift;
-    if (stop && stop.near > 0) {
-      const from = SKIER_AT - lift + (stop.dy * this.unit) / this.h, to = CLOSE.at;
-      if (to > from) at = lift - (to - from) * stop.near;
-      if (!this.mirrored && this.canvas.clientWidth > this.wrap.clientWidth - 8) {
-        this.canvas.style.transformOrigin = `${((x + stop.dx) * this.unit).toFixed(1)}px ${((SKIER_AT - at) * this.h + stop.dy * this.unit).toFixed(1)}px`;
-        this.canvas.style.scale = (1 + CLOSE.zoom * stop.near).toFixed(4); this.zoomed = true;
-      }
-    }
+    if (glide > 0) at = lift - Math.max(0, CLOSE.at + CLOSE.past * this.unit / this.h - (SKIER_AT - lift - lifted)) * glide;
+    if (stop && stop.near > 0 && !glide) at = lift - Math.max(0, CLOSE.hill - (SKIER_AT - lift + (stop.dy * this.unit) / this.h)) * stop.near;
     if (setoffOn() && this.settleAt != null && !this.calm && !this.mirrored && this.canvas.clientWidth > this.wrap.clientWidth - 8) {
       const e = now - this.settleAt, k = settleOf(e);
       if (k > 1.0005) { this.canvas.style.transformOrigin = `50% ${(SKIER_AT * 100).toFixed(1)}%`; this.canvas.style.scale = k.toFixed(4); this.zoomed = true; }
       else { this.settleAt = null; if (!stop) { this.canvas.style.scale = this.canvas.style.transformOrigin = ''; this.zoomed = false; } }
     }
+    at += (goWith(S, y) - y) * this.unit / this.h;
     const cam = drawScene(this.g, { w: this.w, h: this.h, dpr: this.dpr, unit: this.unit }, S, {
       x, y, trail: this.trail, way: this.way, stop,
       back: moving && !stop ? Math.max(0, 1 - alpha) / 60 : 0,
@@ -1882,7 +1902,7 @@ export default class Slalom {
       wait: this.startScr ? this.startScr.wait : this.readyNow(S) || this.rideNow(S),
       flags: this.flagsNow(S, x, y),
       ...this.lineNow(S),
-      rush: VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * clamp((share - 0.88) / 0.12, 0, 1) : 0,
+      rush: this.rush,
       tries: TRIES.count && timed(S) ? (this.tries.get(runKey(S)) || []).slice(0, TRIES.count) : null,
       triesAlpha: TRIES.alpha,
       ghost: S.started && !S.ended ? this.ghostAt(S.time) : null,

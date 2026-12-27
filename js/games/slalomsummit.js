@@ -3,6 +3,7 @@ import { worldDark } from './slalomworlds.js';
 
 const DIR = 'assets/opening/', PIC = { w: 920, h: 1300 };
 const BOX = { far: [580, 760], mid: [358, 1300], near: [695, 1300] };
+const SEAS = ['cloud-far', 'cloud-near'];
 const NAMES = ['far-shade', 'far-sun', 'mid-shade', 'mid-sun', 'near-shade', 'near-sun', 'cloud-1', 'cloud-2'];
 export const LIGHTS = {
   day: { sky: [['#8fa6cc', '#cfc6da', '#efd3d2'], ['#8ab4de', '#d3dbe8', '#ffe6d0']], tint: [null, null, null], fog: '#c6d5e8', edge: '255,176,112', orb: ['255,250,242', '255,196,150'], veil: '#c9d3e6' },
@@ -33,6 +34,19 @@ export class Summit {
       im.onerror = no; im.src = DIR + n + '.webp';
     });
     this.loading = Promise.all(NAMES.map(one)).then(() => { this.ready = true; }, () => { this.failed = true; });
+    this.one = one;
+  }
+  sea() { return this.seas || (this.seas = Promise.all(SEAS.map(this.one)).catch(() => {})); }
+  drawSea(g, W, H, top, t, mist) {
+    const solid = (y0, y1) => { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, mist + '0)'); f.addColorStop(0.55, mist + '.8)'); f.addColorStop(1, mist + '1)'); g.fillStyle = f; g.fillRect(0, y0, W, H - y0 + 1); };
+    const k = Math.max(W / 390, 1), go = 1 - Math.exp(-t / 7);
+    solid(top - 6 * k, top + 60 * k); g.globalAlpha = this.kind === 'day' ? 1 : 0.76;
+    for (const [n, w, y, x] of [[SEAS[0], 560, -34, 9], [SEAS[1], 720, 18, 26]]) {
+      const im = this.pics[n]; if (!im) continue;
+      const ww = Math.max(w * k, W + 2 * x * k), h = ww * im.height / im.width;
+      g.drawImage(im, (W - ww) / 2 + x * k * (go - 0.5) * 2, top + y * k + 7 * k * Math.exp(-t / 1.1), ww, h);
+    }
+    g.globalAlpha = 1; solid(top + 62 * k, H - 4);
   }
 
   tinted(n, im) {
@@ -63,7 +77,7 @@ export class Summit {
     const k = this.kind === 'dusk' ? 1 - lit : lit, p = this.place('mid', W, H, t, d), top = p.y + 340 * p.k, foot = H * 1.35, soft = H * 0.2;
     return { k, soft, edge: k > 0.004 ? top + (foot - top) * k ** 1.25 : -H };
   }
-  draw(g, W, H, dpr, t, d, lit, a = 1) {
+  draw(g, W, H, dpr, t, d, lit, a = 1, side = false) {
     const L = this.L, dusk = this.kind === 'dusk';
     g.save(); g.globalAlpha = a;
     const sky = (c, k) => { if (k <= 0.004) return; const gr = g.createLinearGradient(0, 0, 0, H * 0.56); c.forEach((x, i) => gr.addColorStop(i / (c.length - 1), x)); g.globalAlpha = a * k; g.fillStyle = gr; g.fillRect(0, 0, W, H); };
@@ -75,7 +89,7 @@ export class Summit {
     this.layer(g, 'far', false, W, H, t, d);
     if (L.orb) {
       const m = this.place('mid', W, H, t, d), up = ease(span(0.18, 1, lit));
-      const x = m.x + 303 * m.k, y = m.y + (606 - 74 * up) * m.k - 14 * d, r = 13 * s * 1.35;
+      const x = m.x + (side ? 84 : 303) * m.k, y = m.y + (side ? 650 - 200 * up : 606 - 74 * up) * m.k - 14 * d, r = 13 * s * 1.35;
       const glow = (R, k) => { const gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${L.orb[1]},${k.toFixed(3)})`); gr.addColorStop(0.35, `rgba(${L.orb[1]},${(k * 0.34).toFixed(3)})`); gr.addColorStop(1, `rgba(${L.orb[1]},0)`); g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2); };
       glow(W * 0.95, 0.5 * ease(span(0, 0.7, lit)));
       glow(r * 5, 0.85 * up);

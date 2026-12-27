@@ -277,7 +277,6 @@ const beam = S => (S.y > 700 && S.world.cat ? beamAt(S.world.cat, S.x, S.y) : 0)
 export const shadow = S => `rgba(120,104,196,${(0.62 * Math.max(0.35 + 0.65 * sunAt(S.x, S.y), 0.35 + 0.8 * beam(S))).toFixed(2)})`, cast = sunAt;
 export const falls = S => { const b = beam(S); if (b > 0) { const [x, y] = CAT_(S.world.cat, 0, 6), dx = S.x - x, dy = S.y - y, d = Math.hypot(dx, dy); return [2.1 * b * dx / d, 2.1 * b * dy / d]; } const k = sunAt(S.x, S.y); return [SUN[0] * k, SUN[1] * k]; };
 export const floor = S => (S.air > 0 ? (S.y > H.y1 && S.y < D.y1 && Math.abs(S.x - H.x) < H.half ? D.z : roofAt(S.x, S.y)) : 0);
-export function view(S, o, tall) { const e = o.stop && !o.calm ? ss((o.stop.t - 0.4) / 1.9) : 0, Z = 0.84; return e > 0 ? { e, z: lerp(1, Z, e), top: S.finish + 98 - tall / Z } : null; }
 export const lookUp = S => 0.85 * (S.world.eye || 0);
 export const lifted = (S, x, y) => rampAt(x, y) + roofAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };

@@ -650,7 +650,7 @@ export const setHints = o => Object.assign(HINTS, o);
 export const HINT_LINES = ['off', 'slip', 'always'];
 export const hintLine = () => { const v = store.get('opt:slalom:hint', HINTS.line); return HINT_LINES.includes(v) ? v : HINTS.line; };
 export const helped = S => !!(HINTS.diamond && S && S.helped);
-export const VIEW = { ahead: 0.06, from: 0.7, ease: 0.6, streaks: 0.6 };
+export const VIEW = { ahead: 0.06, ease: 3, streaks: 0.6 };
 export const setView = o => Object.assign(VIEW, o);
 export const speedShare = S => { const gr = S && S.gates && S.gates.length ? grade(S, S.mode === 'open' ? (S.from || 0) + passed(S) : Math.min(passed(S), S.gates.length - 1)) : null; return gr && gr.speed ? clamp(S.speed / gr.speed, 0, 1.2) : 0; };
 export const GAPS = { flip: 3, hold: 2.2 };

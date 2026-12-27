@@ -1,5 +1,6 @@
 import { keep } from './slalompalette.js';
 import { inLight, inShade } from './slalompictures.js';
+import { puffs } from './slalomspray.js';
 
 const RISE = 14, FLY = 48, FPS = 24, LIFT = 0.62, FALL = 1.15, DRAG = 0.55, OVER = 0.3;
 const CLOTH = 2, SHADE = [CLOTH + RISE + FLY, CLOTH + 2 * (RISE + FLY)];
@@ -8,7 +9,7 @@ const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
 export function gateNow(S, q) {
   const t = S.time || 0, i = S.gates.indexOf(q), was = S.gates[i - 1], next = i === S.next && q.state === 0 && !S.ended;
   const since = (was && was.at) || 0, age = next ? Math.max(0, t - since) : 0, gone = q.state && q.at != null ? Math.max(0, t - q.at) : null;
-  return { next, age, gone, flown: gone == null ? age : Math.max(0, q.at - since) + gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
+  return { next, age, gone, made: q.state === 1, flown: gone == null ? age : Math.max(0, q.at - since) + gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
 }
 export function postsOf(q) {
   if (q.kind === 'single') return [[q.pole, q.y, q.pass]];
@@ -21,9 +22,37 @@ export function clothAt(now, q, t, i) {
   const s = falling(now, q), up = now.flown - i * 0.09 - Math.max(0, s), still = Math.round(0.9 + 0.9 * Math.sin(t * 1.3 + q.n * 1.7 + i));
   if (!now.next && now.gone == null) return still;
   if (s < 0) return Math.max(still, flying(now, i));
+  if (!now.made) return flying(now, i, now.flown - i * 0.09 - Math.max(0, now.gone - DOWN.takes));
   return s < FALL ? Math.max(Math.min(still, 1), Math.floor((1 - ease(s / FALL)) * (up < LIFT ? RISE * ease(up / LIFT) : RISE - 1))) : still;
 }
-export function clothWas(now, q, i) { const s = falling(now, q); return s < 0 || s >= OVER || now.flown - s - i * 0.09 < LIFT ? null : [flying(now, i), 1 - ease(s / OVER)]; }
+export function clothWas(now, q, i) { const s = falling(now, q); return !now.made || s < 0 || s >= OVER || now.flown - s - i * 0.09 < LIFT ? null : [flying(now, i), 1 - ease(s / OVER)]; }
+
+export const DOWN = { takes: 0.36, apart: 0.07, turn: 1.05, puff: 0.8 };
+export function downOf(S, q, i, n = 2, wide = false) {
+  if (q.state !== 2 || q.at == null) return null;
+  const off = q.off || 1, s = S.time - q.at - DOWN.apart * (off > 0 ? n - 1 - i : i), lay = s - DOWN.takes; if (s <= 0) return null;
+  const flat = lay < 0 ? (s / DOWN.takes) ** 2 : 1 - 0.13 * Math.abs(Math.sin(lay * 15)) * Math.exp(-lay * 11), th = flat * Math.PI / 2, to = wide ? 0 : -off * DOWN.turn;
+  return { ax: Math.asin(Math.sin(th) * Math.sin(to)), ay: Math.atan2(Math.sin(th) * Math.cos(to), Math.cos(th)), flat, lay };
+}
+export const blown = (by, down) => (!down || (by && by.gone) ? by : by && by.fade != null ? { ...down, fade: by.fade } : down);
+export const topOf = a => [Math.sin(a.ax), Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay)];
+export const leant = (a, x, y) => { const [tx, ty] = topOf(a), r = Math.atan2(tx, -ty), k = y * Math.hypot(tx, ty); return [x * Math.cos(r) - k * Math.sin(r), x * Math.sin(r) + k * Math.cos(r)]; };
+function shadeDown(g, u, a, [, , w, h, x, y], sp, long, turn) {
+  const vx = Math.abs(x) > Math.abs(x + w / sp) ? x : x + w / sp, vy = Math.abs(y) > Math.abs(y + h / sp) ? y : y + h / sp, up = Math.cos(a.ax) * Math.cos(a.ay);
+  const tx = vx * up + Math.sin(a.ax) * long, ty = vy * up + Math.sin(a.ay) * Math.cos(a.ax) * long, cx = Math.cos(turn), cy = Math.sin(turn);
+  g.translate(0.35 * a.flat * u, 0.3 * a.flat * u);
+  if (Math.abs(vy) > 0.15 * Math.abs(vx)) g.transform(cx, cy, (tx - cx * vx) / vy, (ty - cy * vx) / vy, 0, 0);
+  else { g.rotate(Math.atan2(ty, tx) - Math.atan2(vy, vx)); g.scale(Math.hypot(tx, ty) / Math.hypot(vx, vy), 1); }
+}
+export function snowUp(g, u, a, long, n, light = 1) {
+  const k = a.lay / DOWN.puff, img = puffs(); if (!(k > 0 && k < 1) || !img) return;
+  const [tx, ty] = topOf(a), H = m => { const s = Math.sin((n + m) * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); }, out = 1 - (1 - k) ** 3, ga = g.globalAlpha;
+  for (const lit of [false, true]) for (let m = 0; m < 12; m++) {
+    const at = (0.15 + 1.05 * (m + 0.9 * H(m + 60) - 0.45) / 11) * long, d = (m % 2 ? 1 : -1) * (0.6 + 3.4 * H(m)) * out, r = (0.7 + 1.2 * H(m + 20)) * (0.6 + 1.2 * out) * (0.7 + 0.5 * m / 11), x = tx * at - ty * d, y = ty * at + tx * d - (lit ? (0.8 + 2.2 * H(m + 40)) * out : -0.4);
+    g.globalAlpha = ga * light * (lit ? 1 : 0.55) * (1 - k) ** 1.2; g.drawImage(lit ? img.w : img.s, (x - 1.6 * r) * u, (y - 1.3 * r) * u, 3.2 * r * u, 2.6 * r * u);
+  }
+  g.globalAlpha = ga;
+}
 
 const MADE = new WeakMap();
 const once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
@@ -31,26 +60,46 @@ const over = (im, paint) => { const c = document.createElement('canvas'), x = c.
 const flat = (x, c, how, color) => { x.globalCompositeOperation = how; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); };
 const lit = im => once(im, () => over(im, (x, c) => { flat(x, c, 'color-dodge', '#6e5f34'); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }));
 
-function pic(g, A, u, i, p, im = A.im) { const [x, y, w, h, a, b] = A.s[i]; g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
+export const fate = now => (now.gone == null ? [0, 0] : now.made ? [0, ease(now.gone / 0.09) * (1 - ease((now.gone - 0.22) / 0.5))] : [0.6 * ease((now.gone - 0.5) / 0.6), 0]);
+let SCRAP = null;
+const DRAINED = x => { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.42; x.fillStyle = '#b4bdcb'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.globalAlpha = 1; };
+const CAUGHT = x => { x.globalCompositeOperation = 'color-dodge'; x.fillStyle = '#6e5f34'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); };
+function redone(im, [x, y, w, h], paint) {
+  const c = SCRAP || (SCRAP = document.createElement('canvas')), g = c.getContext('2d'); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+  g.globalCompositeOperation = 'copy'; g.drawImage(im, x, y, w, h, 0, 0, w, h); paint(g); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, x, y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+function pic(g, A, u, i, p, im = A.im, paint = null) { const [x, y, w, h, a, b] = A.s[i]; if (paint) g.drawImage(redone(im, A.s[i], paint), 0, 0, w, h, a * u, b * u, w / p * u, h / p * u); else g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
 function draw(g, S, q, A, { u, sx, sy, lean, tilt }) {
-  const now = gateNow(S, q), t = S.time || 0;
+  const now = gateNow(S, q), t = S.time || 0, [lost, won] = fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => ({ q0: x, x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone);
-  const cloth = (m, was, at, p, im) => { if (!was) return pic(g, A, u, at + m, p, im); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im); g.globalAlpha = a; };
+  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => ({ q0: x, x: sx(x), y: sy(y - (A.lies ? A.lies(x, y) : 0)), f, i, a: lean(i), m: clothAt(now, q, t, i), was: clothWas(now, q, i) })).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
+  const cloth = (m, was, at, p, im, paint) => { if (!was) return pic(g, A, u, at + m, p, im, paint); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im, paint); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im, paint); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = 'darken'; g.globalAlpha *= 0.82;
-  for (const { q0, x, y, f, a, m, was } of posts) { g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); if (A.fall != null) { const k = a ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(k, A.fall * k, 0, 1, 0, 0); } cloth(m, was, SHADE[f < 0 ? 1 : 0], A.sp, inShade(A.im, A.shade)); g.restore(); }
+  const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
+  for (const { q0, x, y, f, a, m, was } of posts) {
+    const own = SHADE[f < 0 ? 1 : 0]; g.save(); if (A.cast) g.globalAlpha *= A.cast(q0, q.y); if (a && a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y);
+    if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a));
+    if (A.fall != null) { const k = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(k, A.fall * (a && a.flat ? 1 - a.flat : k), 0, 1, 0, 0); }
+    cloth(m, was, own, A.sp, inShade(A.im, A.shade)); g.restore();
+  }
   g.restore();
+  for (const { x, y, i, a } of posts) if (a && a.lay > 0) { g.save(); if (a.fade != null) g.globalAlpha *= a.fade; g.translate(x, y); snowUp(g, u, a, long, q.n * 7 + i * 3); g.restore(); }
   for (const { q0, x, y, f, i, a, m, was } of posts) {
     g.save(); g.translate(x, y); if (tilt) tilt(x, y);
     if (a && a.fade != null) g.globalAlpha *= a.fade;
-    if (a) { const tx = Math.sin(a.ax), ty = Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
+    if (a && a.flat && A.wide) g.scale(1, -topOf(a)[1]);
+    else if (a) { g.rotate(turnOf(a)); g.scale(1, Math.max(0.12, Math.hypot(...topOf(a)))); }
     if (f < 0) g.scale(-1, 1);
     if (A.wide && A.lies) g.transform(1, (A.lies(q0, q.y) - A.lies(q0 + f * A.wide, q.y)) / A.wide, 0, 1, 0, 0);
     pic(g, A, u, i % 2, A.p, inLight(A.im, A.air));
+    if (lost) { g.save(); g.globalAlpha *= lost * 0.7; pic(g, A, u, i % 2, A.p, A.im, DRAINED); g.restore(); }
     if (A.sun) { const hx = 1.4 * u, hy = -11.2 * u; g.translate(hx, hy); g.rotate(-now.w * (0.07 + 0.12 * Math.sin(t * 2.3 - i * 0.7))); g.translate(-hx, -hy); }
     cloth(m, was, CLOTH, A.p);
-    if (A.sun && now.w > 0.01) { g.globalAlpha *= now.w; cloth(m, was, CLOTH, A.p, lit(A.im)); }
+    if (lost) { g.save(); g.globalAlpha *= lost; cloth(m, was, CLOTH, A.p, A.im, DRAINED); g.restore(); }
+    if (A.sun && now.w * (1 - lost) > 0.01) { g.globalAlpha *= now.w * (1 - lost); cloth(m, was, CLOTH, A.p, lit(A.im)); } else if (won > 0.01) { g.globalAlpha *= won * 0.8; cloth(m, was, CLOTH, A.p, A.im, CAUGHT); }
     g.restore();
   }
   g.restore();

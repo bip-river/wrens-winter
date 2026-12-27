@@ -59,6 +59,7 @@ export function trickStep(S) {
   if (S.time - T.cur.at >= T.cur.dur) { T.flight.push(T.cur); T.cur = null; }
 }
 
+export function trickLost(S) { const T = S.tr; if (T) Object.assign(T, { cur: null, hung: false, side: false, flight: [], sk: null }); }
 export function trickLand(S) {
   const T = S.tr;
   if (!T) return null;
@@ -140,9 +141,10 @@ export function trickPose(S) {
     out.absorb = e < 0.35 ? Math.sin(Math.PI * Math.min(1, e / 0.35)) : 0;
     return out;
   }
-  if (e < 0.4) {
-    const a = e < 0.07 ? ss(e / 0.07) : 1 - ss((e - 0.07) / 0.33);
-    return a > 0.01 ? { absorb: a } : null;
+  const hard = clamp(((S.flew || 0.5) - 0.2) / 0.7, 0.3, 1), up = 0.3 + 0.28 * hard, held = 0.1 + 0.07 * hard;
+  if (e < held + up + 0.3) {
+    const a = e < 0.08 ? ss(e / 0.08) : e < held ? 1 : e < held + up ? 1 - ss((e - held) / up) : 0, over = e > held + up * 0.7 ? Math.sin(Math.PI * clamp((e - held - up * 0.7) / (0.3 + up * 0.3), 0, 1)) * 0.3 * hard : 0;
+    if (a > 0.01 || over > 0.01) return { absorb: a * (0.75 + 0.65 * hard), ...(over > 0.01 ? { ext: over } : {}) };
   }
   return null;
 }

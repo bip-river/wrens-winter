@@ -3,7 +3,7 @@ import { keep } from './slalompalette.js';
 import { RIBBONS } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
 
-export const FIN = { look: 'painted', slow: 0.5, push: 1, tape: 1 };
+export const FIN = { look: 'painted', slow: 0.5, tape: 1 };
 export function setFin(o = {}) { for (const k in FIN) if (o[k] !== undefined && typeof o[k] === typeof FIN[k]) FIN[k] = o[k]; }
 export function readFin(h) { try { const m = /[#&]fin=(\{[^}]*\})/.exec(h); if (m) setFin(JSON.parse(m[1])); } catch {  } }
 if (typeof location !== 'undefined') { try { readFin(decodeURIComponent('')); } catch {  } }
@@ -25,8 +25,13 @@ export function slowed(t, k = FIN.slow) {
   return hold * r + e * r + (1 - r) * e * e / (2 * w) + Math.max(0, t - back);
 }
 export const slowBy = (k = FIN.slow) => SLOW.back - slowed(SLOW.back, k);
-export const closing = t => ease((t - 0.12) / 1.25);
-export const CLOSE = { at: 0.44, zoom: 0.24 };
+export const CLOSE = { at: 0.37, past: 20, from: 150, hill: 0.44 };
+export const gliding = d => ease(1 - d / CLOSE.from);
+export function coast(t, v, far) {
+  if (!(far > 0)) return far; const T = Math.min(2.6, Math.max(0.5, v > 1 ? 3 * far / v : 1.6)), s = Math.min(1, Math.max(0, t / T));
+  return far * s * s * (3 - 2 * s) + Math.min(v * T, 3 * far) * s * (1 - s) * (1 - s);
+}
+export const closing = t => ease((t - 0.1) / 1.8);
 
 
 const POSTS = [10.4, 89.6], HIGH = 1.5, N = 22, GIVE = 0.045, REACH = 1.7;
@@ -171,9 +176,10 @@ export function fitWords(b) {
   if (long()) { b.textContent = b.textContent.replace(/^Next: /, ''); b.style.fontSize = ''; for (let px = full - 0.5; long() && px >= 13; px -= 0.5) b.style.fontSize = px + 'px'; }
 }
 export function mountain(kind) { if (typeof Image === 'undefined') return null; if (!kept || kept.kind !== kind || kept.failed) kept = new Summit(kind); return kept; }
-export const warmFinish = (S, name) => { if (finOn(S) && typeof Image !== 'undefined') mountain(lightFor(S, name)); };
+export const warmFinish = (S, name) => { if (finOn(S) && typeof Image !== 'undefined') mountain(lightFor(S, name)).sea(); };
 export const SUN = [0.4, 0.55, 0.7, 0.86, 1, 1];
 const PEAK = 358;
+const SEA = 0.585;
 
 class Sky {
   constructor(kind, m, calm, sun = null) {
@@ -198,7 +204,7 @@ class Sky {
       };
       frame();
     };
-    this.M.loading.then(() => { if (this.M.ready) go(); });
+    Promise.all([this.M.loading, this.M.sea()]).then(() => { if (this.M.ready) go(); });
   }
   draw(t) {
     const { W, H, q } = this, g = this.c.getContext('2d'), sat = parseFloat(getComputedStyle(this.c).scrollMarginTop) || 0;
@@ -206,7 +212,10 @@ class Sky {
     const up = Math.max(0, PEAK * s - top), k = this.calm ? 1 : ease(t / 2.8), drift = this.calm ? 0 : 5 * (1 - Math.exp(-t / 6));
     g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
     g.translate(0, -up + (this.calm ? 0 : 16 * Math.exp(-t / 0.8)));
-    keep(this.M.draw, this.M, [g, W, tall, q, drift, 0, this.to * (0.25 + 0.75 * k), 1]);
+    keep(this.M.draw, this.M, [g, W, tall, q, drift, 0, this.to * (0.25 + 0.75 * k), 1, true]);
+    g.setTransform(q, 0, 0, q, 0, 0);
+    const mist = this.mist || (this.mist = getComputedStyle(this.c).getPropertyValue('--mist').trim() || '#e8eff6');
+    keep(this.M.drawSea, this.M, [g, W, H, H * SEA, this.calm ? 9 : t, `rgba(${hex(mist).join(',')},`]);
   }
   stop() { this.off = true; }
 }
@@ -235,7 +244,7 @@ export class Clock {
 }
 
 
-export const BEAT = { clock: 0.12, fly: 0.86, rung: 1.0, gap: 0.13, rest: 0.32 };
+export const BEAT = { clock: 0.3, fly: 0.95, rung: 1.35, gap: 0.13, rest: 0.32 };
 export function nearWords(time, m, next, name, asks = '') {
   if (next == null || m >= 4) return '';
   const d = time - next;

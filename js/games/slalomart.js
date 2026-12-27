@@ -1,7 +1,7 @@
 
 import { drawBig, drawRail, drawRoll } from './slalomridesart.js';
 import { drawHerdShadows, drawHerdTracks, herdStepLook, herdSun, herdThings, warmHerd } from './slalomherdart.js';
-import { roofFly, roofLift } from './slalomroof.js';
+import { roofFly, roofLift, roofUp } from './slalomroof.js';
 import { drawRoofs, roofLights, roofThings, warmRoofs } from './slalomroofart.js';
 import { drawDust, drawPipe, drawPipeLine, drawPipeWay, drawPuffs, pipeFlags, pipeShade, warmPipe } from './slalompipeart.js';
 import { pipeAt, pipeDip, pipeMid, pipeUp } from './slalompipe.js';
@@ -26,12 +26,13 @@ import * as CO from './slalomcompany.js';
 import * as RA from './slalomrealart.js';
 import * as HE from './slalomheart.js';
 import * as WD from './slalomworlds.js';
-import { drawGate } from './slalomgates.js';
+import { DOWN, blown, downOf, drawGate, postsOf, snowUp, topOf } from './slalomgates.js';
 
 import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
 import { drawWoods } from './slalomtopoart.js';
-import { DEPTH, LOOK as DLOOK, lean, cameraOf, drawHaze, drawNear } from './slalomdepth.js';
+import { DEPTH, LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
+import { slidX, upShare } from './slalomski.js';
 import { REAL, pitchAt, peopleAt, sunPhase, sunShadow, windOf } from './slalomreal.js';
 import { setBeastLook } from './slalombeast.js';
 import { job, need, pending, nearTo } from './slalomwork.js';
@@ -783,6 +784,8 @@ function skierShade(S, o) {
   return sun ? { ...sun, k: Math.min(1.6, sun.k * 0.7) } : { a: 0, k: 1, alpha: 0 };
 }
 
+const wayOf = ([x, y]) => ({ a: Math.atan2(x, y), k: Math.max(0.3, Math.min(1.6, 1.05 * Math.hypot(x, y))) });
+
 function worksLights(S, top, bottom) {
   const out = [];
   for (const l of S.lifts || []) for (const end of ['top', 'bottom']) {
@@ -921,7 +924,7 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
   if (!shade && typeof document !== 'undefined') shade = document.createElement('canvas');
   if (!shade) return;
   const res = Math.min(dpr, LIGHT.res || dpr), SW = Math.round(w * res), SH = Math.round(h * res);
-  const CW = Math.ceil(w0 / DLOOK.dolly.least * res) + 2, CH = Math.ceil(view.h0 ? view.h0 / DLOOK.dolly.least * res : SH) + 2;
+  const CW = Math.ceil(w0 / DLOOK.leap.least * res) + 2, CH = Math.ceil(view.h0 ? view.h0 / DLOOK.leap.least * res : SH) + 2;
   if (shade.width < Math.max(SW, CW) || shade.height < Math.max(SH, CH) || shade.width > Math.max(SW, CW) * 1.5) { shade.width = Math.max(SW, CW); shade.height = Math.max(SH, CH); }
   const d = shade.getContext('2d');
   d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, SW + 1, SH + 1);
@@ -944,8 +947,11 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
   for (const q of S.gates) {
     if (q.y < top - 10 || q.y > bottom + 10) continue;
     const f = q.pipe && S.pipes && S.pipes.length ? pipeFlags(S, q) : null;
-    const xs = f ? [[f.x, f.y0], [f.x, f.y1]] : q.kind === 'single' ? [[q.pole, q.y]] : q.kind === 'closed' ? [[q.x, q.y - q.h / 2], [q.x, q.y + q.h / 2]] : [q, q.alt, q.alt2].filter(Boolean).flatMap(a => [[a.x - a.w / 2, q.y], [a.x + a.w / 2, q.y]]);
-    for (const [x, py] of xs) { lamps.push([sx(x), sy(py) - 6 * u]); hole(sx(x), sy(py) - 3 * u, 11 * LIGHT.lantern * u, mix(0.6, 0.85)); }
+    const xs = f ? [[f.x, f.y0], [f.x, f.y1]] : postsOf(q);
+    for (const [i, [x, py]] of xs.entries()) {
+      const down = f ? null : downOf(S, q, i, xs.length); if (down && down.lay > 0) continue;
+      const [tx, ty] = down ? topOf(down) : [0, -1]; lamps.push([sx(x) + 6 * tx * u, sy(py) + 6 * ty * u]); hole(sx(x), sy(py) - 3 * u, 11 * LIGHT.lantern * u, mix(0.6, 0.85));
+    }
   }
   seeHazards(d, S, sx, sy, u, w0, top, bottom);
   const more = [...worksLights(S, top, bottom), ...HE.heartLights(S, top, bottom), ...finishLights(S, top, bottom)];
@@ -1038,8 +1044,9 @@ export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.
 export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
-  const cam = cameraOf(S, o, u), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + cam.dx / Z + (wv && wv.x != null ? (WIDE_ / 2 - wv.x) * u * wv.e : 0);
-  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at) + cam.dy) / (Z * u) - (S.world ? WD.lookUp(S, o) : 0), top = wv ? top0 + (wv.top - top0) * wv.e : top0;
+  const cam = cameraOf(S, o), own = WD.camera(S, o), wv = S.world ? WD.worldView(S, o, H0 / u) : null, Z = (own.z < 1 ? Math.max(0.81, cam.z * own.z) : cam.z) * (wv ? wv.z : 1), h = H0 / Z, ox = (w / 2) * (1 / Z - 1) + (wv && wv.x != null ? (WIDE_ / 2 - wv.x) * u * wv.e : 0);
+  const up = riseOf(S, S.world ? WD.lookUp(S, o) : o.calm ? 0 : DLOOK.roof * roofUp(S), !!o.live);
+  const top0 = o.y - (H0 * (SKIER_AT - (o.at || 0) + own.at)) / (Z * u) - up, top = wv && wv.top != null ? top0 + (wv.top - top0) * wv.e : top0;
   const sy = y => (y - top) * u, sx = x => x * u;
   const bottom = top + h / u;
   const X0 = -ox, X1 = w / Z - ox, wide = X0 < -0.01 || X1 > w + 0.01;
@@ -1180,9 +1187,16 @@ export function drawScene(g, view, S, o) {
     const blue = S.world ? '92,124,210' : '150,172,193';
     g.lineCap = 'round';
     for (const q of S.grooves) {
+      if (q.skis) {
+        const x1 = S.fall === q.f && S.down > 0 ? o.x : q.x1; if (Math.abs(x1 - q.x0) < 0.3 || q.y0 < top - 4 || q.y0 > bottom + 4) continue;
+        g.strokeStyle = `rgba(${blue},.4)`; g.lineWidth = 0.4 * u;
+        for (const off of [-0.6, 0.7]) { g.beginPath(); g.moveTo(sx(q.x0), sy(q.y0 + off)); g.lineTo(sx(x1), sy(q.y0 + off)); g.stroke(); }
+        continue;
+      }
       const end = Math.min(q.y1, o.y), k = q.y1 > q.y0 ? (end - q.y0) / (q.y1 - q.y0) : 0;
       if (k <= 0) continue;
-      const x1 = q.x0 + (q.x1 - q.x0) * k, way = [[q.x0, q.y0]]; if (WD.walled(S)) for (let y = q.y0 + 4; y < end; y += 4) way.push([WD.within(S, q.x0 + (x1 - q.x0) * (y - q.y0) / (end - q.y0), y), y]); way.push([WD.within(S, x1, end), end]);
+      const across = y => { const p = (y - q.y0) / (q.y1 - q.y0); return WD.within(S, q.f && q.f.slant ? slidX(q.f, p) : q.x0 + (q.x1 - q.x0) * p, y); };
+      const way = [[q.x0, q.y0]]; if (WD.walled(S) || (q.f && q.f.slant)) for (let y = q.y0 + 2; y < end; y += 2) way.push([across(y), y]); way.push([across(end), end]);
       const draw = off => { g.beginPath(); way.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](sx(x + off), sy(y))); g.stroke(); };
       g.strokeStyle = `rgba(${blue},.28)`; g.lineWidth = 3.6 * u;
       draw(0);
@@ -1233,7 +1247,7 @@ export function drawScene(g, view, S, o) {
     const y = sy(S.finish), F = o.fin, live = (S.time || 0) + (F && o.stop ? o.stop.t : 0);
     if (REAL.crowd.on && S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, REAL.crowd.level, F ? F.joy : 0);
     finFont = `700 ${2.6 * u}px "Libre Caslon Text", Georgia, serif`;
-    WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F && o.y < S.finish + 0.8 ? 'base' : 'all'), sx, sy, u);
+    WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F ? 'base' : 'all'), sx, sy, u);
     if (RA.RACE.fin && !RA.RACE.fin.hide && S.mode !== 'open') {
       const F = RA.RACE.fin, now = typeof performance !== 'undefined' ? performance.now() : 0;
       F.rect = (F.timer ? RA.drawTimer : RA.drawBoard)(g, u, sx(WIDE_ / 2), sy(S.finish + F.down), F.lines, { w: 86, medal: F.medal, pop: F.medal && F.at ? Math.min(1, (now - F.at) / 700) : 1 });
@@ -1308,6 +1322,7 @@ export function drawScene(g, view, S, o) {
   if (S.puffs) things.push({ y: o.y - 0.01, real: gg => drawPuffs(gg, u, S, sx, sy) });
   for (const t of S.powders && S.powders.length && !WD.ownPowder(S) ? S.obs : []) if (t.burst != null && S.time - t.burst < 1.7 && t.y > top - 6) things.push({ y: Math.max(t.y, o.y) + 0.02, real: gg => { gg.translate(sx(t.x), sy(t.y)); drawGhostFall(gg, u, t, S.time - t.burst); } });
   if (S.plume && S.plume.length && !(S.down > 0) && !WD.ownPowder(S)) things.push({ y: o.y + 0.01, real: gg => drawPlumes(gg, u, S, sx, sy, true) });
+  if (!S.ended) for (const it of things) if (it.gate && it.y > o.y && it.y - o.y - (it.gate.h || 0) / 2 < 17) it.y = o.y - 0.05;
   things.sort((a, b) => a.y - b.y);
   const nextGate = S.gates[S.next], ownGates = WD.gateArt(S);
   for (const it of things) {
@@ -1350,11 +1365,11 @@ export function drawScene(g, view, S, o) {
       if (tilt) tilt(sx(WIDE_ / 2), sy(it.y));
       LF.drawStation(g, u * 1.3, P.LIFT.scale, it.station, it.l.look, it.station === 'top' ? it.l.work : it.l.look.up, dpr);
     } else if (it.gate && ownGates && (!it.gate.pipe || S.pipes[0].own)) {
-      WD.below(g, S, o, it.gate.y, sx, sy, () => drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => WD.bends(S, it.gate, i) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) }));
+      WD.below(g, S, o, it.gate.y, sx, sy, () => drawGate(g, S, it.gate, ownGates, { u, sx, sy, tilt, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) }));
     } else if (it.gate) {
-      const q = it.gate, y = sy(q.y), G = GATES, missed = q.state === 2, limp = missed ? Math.min(1, (S.time - (q.at || 0)) / 0.5) : 0;
+      const q = it.gate, y = sy(q.y), G = GATES, missed = q.state === 2, since = missed ? S.time - (q.at || 0) : 0, limp = missed && q.pipe ? Math.min(1, since / 0.5) : 0, dull = limp || Math.min(0.8, Math.max(0, since - 0.5) / 0.6);
       const lit = q === nextGate && q.state === 0 && !S.ended ? (night ? PAL.accentNight : PAL.accent) : null;
-      const color = limp ? mixHex(q.n % 2 ? RED : NAVY, '#9aa3ad', limp * 0.75) : lit || (q.n % 2 ? RED : NAVY);
+      const color = missed && dull ? mixHex(q.n % 2 ? RED : NAVY, '#9aa3ad', dull * 0.75) : lit || (q.n % 2 ? RED : NAVY);
       const fade = q.state !== 1 ? 1 : Math.max(G.after, 1 - Math.max(0, S.time - Math.max(q.hit ? q.hit.at : -9, q.flap ? q.flap.at : -9) - 0.5));
       const pu = u * G.size;
       if (q === nextGate && q.kind === 'closed') {
@@ -1394,21 +1409,23 @@ export function drawScene(g, view, S, o) {
         }
         g.restore(); continue;
       }
-      const lean = i => q.hit && q.hit.i === i ? P.poleTilt(q.hit, S.time) : null;
+      const lean = i => downOf(S, q, i, postsOf(q).length, !!q.panel && REAL.panels.on) || (q.hit && q.hit.i === i ? P.poleTilt(q.hit, S.time) : null);
+      const now = missed && !q.pipe ? Math.min(S.time, (q.at || 0) + DOWN.takes) : S.time;
+      const snow = i => { const a = missed && lean(i); if (a && a.lay > 0) snowUp(g, pu, a, q.kind === 'single' ? 7.4 : 5.6, q.n * 7 + i * 3); };
       const gust = S.gusts && S.gusts.length ? Math.abs(gustAt(S, q.y)) / (GUST.push || 1) : 0;
       const flap = i => Math.max(q.flap && q.flap.i === i ? P.flapOf(q.flap, S.time) : 0, gust * (0.55 + 0.45 * Math.sin(S.time * 17 + i * 2 + q.n)));
       if (q.kind === 'single') {
         g.save(); g.translate(sx(q.pole), y);
         singleMarks(g, pu, color, q.pass, fade);
         if (tilt) tilt(sx(q.pole), y);
-        P.pole(g, pu, color, q.pass, fade, S.time, q.n, lean(0), true, flap(0), limp);
+        snow(0); P.pole(g, pu, color, q.pass, fade, now, q.n, lean(0), true, flap(0), limp);
         g.restore();
       } else if (q.kind === 'closed') {
         const s = Math.sign(q.in.x - q.x) || 1;
         for (const [i, dy] of [[1, q.h / 2], [0, -q.h / 2]]) {
           g.save(); g.translate(sx(q.x), sy(q.y + dy));
           if (tilt) tilt(sx(q.x), sy(q.y + dy));
-          P.pole(g, pu, color, s, fade, S.time, q.n * 2 + i, lean(i), false, flap(i), limp);
+          snow(i); P.pole(g, pu, color, s, fade, now, q.n * 2 + i, lean(i), false, flap(i), limp);
           g.restore();
         }
       } else {
@@ -1416,8 +1433,9 @@ export function drawScene(g, view, S, o) {
         for (const o of [q, q.alt, q.alt2].filter(Boolean)) for (const side of [-1, 1]) {
           g.save(); g.translate(sx(o.x + side * o.w / 2), y);
           if (tilt) tilt(sx(o.x + side * o.w / 2), y);
-          if (q.panel && REAL.panels.on) RA.drawPanel(g, pu, color, side, fade, S.time, q.n * 2 + i, lean(i), flap(i), limp, !!(q.hit && q.hit.i === i && q.hit.mode === 'down'));
-          else P.pole(g, pu, color, -side, fade, S.time, q.n * 2 + i, lean(i), false, flap(i), limp);
+          snow(i);
+          if (q.panel && REAL.panels.on) RA.drawPanel(g, pu, color, side, fade, now, q.n * 2 + i, lean(i), flap(i), limp, !!(q.hit && q.hit.i === i && q.hit.mode === 'down'));
+          else P.pole(g, pu, color, -side, fade, now, q.n * 2 + i, lean(i), false, flap(i), limp);
           g.restore(); i++;
         }
       }
@@ -1443,7 +1461,7 @@ export function drawScene(g, view, S, o) {
       const up = pipeUp(S), piped = S.flight && S.flight.pipe; if (up || piped) { const q = 1 + 0.1 * (piped ? 1 : up); g.scale(q, q); }
       raise(g, u, H);
       const land = S.landAt != null ? S.time - S.landAt : 9;
-      if (land < 0.3) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
+      if (land < 0.3 && !bodyOn()) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
       if (!sunk || !sunk.hide) WD.shown(g, u, S, g => drawSkier(g, u * 1.4, {
@@ -1452,12 +1470,12 @@ export function drawScene(g, view, S, o) {
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
         below: over && !WD.stands(S) ? (over < 0 ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near)) : 0,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S)) || !!sunk)), shadow: WD.shadow(S), falls: WD.falls(S),
-        vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob,
-        fall: S.down > 0 ? f : null, p: f ? Math.max(0, Math.min(1, (e - f.t) / (f.up || TUNE.down))) : 0, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
+        vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
+        fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,
         go: f && S.rise != null ? (S.rise - (f.from ?? S.x)) / k : 0, on: under(S), float: S.powders && powderAt(S) ? Math.min(1, 0.25 + (S.float || 0) * 0.75) : 1,
         pipe: S.air > 0 && S.flight && S.flight.pipe ? { side: S.flight.pipe.side || 1, q: 1 - S.air / (S.flight.air || 1) } : null,
-        shade: S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined,
+        shade: S.world && WD.falls(S) ? { k: 1, alpha: 1, ...(S.light ? skierShade(S, o) : {}), ...wayOf(WD.falls(S)) } : S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined,
         idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 && !(S.world && WD.bar(S)) ? S.time : null,
         stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
         trick: S.down > 0 ? null : held ? held.trick : railPose(S) || trickPose(S) || (S.world ? WD.knees(S) : null), wall,
@@ -1529,7 +1547,7 @@ export function drawScene(g, view, S, o) {
   if (o.fin && finFont) {
     const live = (S.time || 0) + (o.stop ? o.stop.t : 0), her = { x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0) };
     drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
-    if (o.y < S.finish + 0.8) WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
+    WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
   }
   for (const it of visits) if (it.kind === 'birds' && it.state === 'up') VA.drawFlying(g, u, S, it, sx, sy, !!o.calm);
   if (company) CO.drawAir(g, S, sx, sy, u, top, bottom);
@@ -1601,7 +1619,7 @@ export function drawScene(g, view, S, o) {
     g.restore();
   }
   for (const l of S.landings || []) {
-    const a = S.time - l.at;
+    const a = S.time - l.at - 0.16;
     if (a < 0 || a > 1.5) continue;
     const x = SX(l.x), y = SY(l.y);
     if (l.how === 'in' && a < 0.5) {
@@ -1610,10 +1628,10 @@ export function drawScene(g, view, S, o) {
     }
     const text = l.how === 'in' ? `In the zone −${BONUS} s` : l.how === 'short' ? 'Landed short' : l.how === 'wide' ? 'Landed wide' : 'Landed long';
     g.save();
-    g.globalAlpha = Math.min(1, (1.5 - a) / 0.3);
+    g.globalAlpha = Math.min(1, a / 0.12, (1.5 - a) / 0.3);
     g.font = `700 ${Math.max(13, 3.4 * u)}px "Libre Caslon Text", Georgia, serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const tw = g.measureText(text).width, ph = Math.max(22, 6 * u), cy = y - (7 + a * 4) * u;
+    const tw = g.measureText(text).width, ph = Math.max(22, 6 * u), cy = Math.min(y - 7 * u, SY(S.y) - 14 * u) - a * 4 * u;
     g.fillStyle = l.how === 'in' ? '#d9a63a' : 'rgba(255,255,255,.92)';
     g.beginPath(); g.roundRect(x - tw / 2 - ph / 2, cy - ph / 2, tw + ph, ph, ph / 2); g.fill();
     g.fillStyle = l.how === 'in' ? '#ffffff' : RED;

@@ -220,6 +220,7 @@ function sunUp(g, S, R, A, edge, top, bottom, sx, sy, u) {
 export const ownPowder = true;
 export const wisp = () => ['28,96,168', 1.4];
 export const shadow = S => { const k = lit(S.x, S.y, sunEdge(S, S.time)); return `rgba(${Math.round(lerp(72, 52, k))},${Math.round(lerp(94, 82, k))},${Math.round(lerp(160, 172, k))},${lerp(0.36, 0.56, k).toFixed(2)})`; };
+export const falls = () => SUN;
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = runOf(S, o), W = S.world, A = openPictures(PICS), edge = R.edge = sunEdge(S, R.t - R.back);
   SPRAY.amount = R.y > Y.powder[0][0] && R.y < Y.powder[1][1] ? 0.45 : 1;

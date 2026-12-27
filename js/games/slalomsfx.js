@@ -4,7 +4,7 @@ import { PUSH, SETOFF, setoffOn } from './slalomsetoff.js';
 import { REAL } from './slalomreal.js';
 import { finOn } from './slalomfinish.js';
 import { medal } from './slalomscore.js';
-import { under, total } from './slalomski.js';
+import { under, total, upShare } from './slalomski.js';
 import { onSlush } from './slalomhill.js';
 import { bell } from './slalomsong.js';
 import { crowd, skims } from './slalomworlds.js';
@@ -231,7 +231,7 @@ const rose = { at: null, p: 1 };
 function riseSound(S) {
   const f = S.fall;
   if (!bodyOn() || !WREN.sound || VARY.mode === 'fixed' || !f || !(S.down > 0)) { rose.at = null; return; }
-  const p = clamp((S.time - f.at - (f.t || 0)) / (f.up || 1), 0, 1), was = rose.at === f.at ? rose.p : p, pass = q => was < q && p >= q;
+  const p = upShare(f, S.time - f.at), was = rose.at === f.at ? rose.p : p, pass = q => was < q && p >= q;
   rose.at = f.at; rose.p = p;
   if (pass(RISE.knees - 0.06)) play('plop1', { gain: 0.3, rate: 1.15 });
   if (pass(RISE.clip)) (f.gear || []).filter(q => q.what === 'ski').forEach((q, i) => play('clatter1', { gain: 0.32, rate: 1.35, delay: i * 0.09 }));

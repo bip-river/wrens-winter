@@ -6,7 +6,7 @@ import { lean } from './slalomdepth.js';
 import { hasPictures, openPictures, storePictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomwideopenlay.js';
-import { WALLS, dayOf, driftAt, farOf, setRun } from './slalomwideopen.js';
+import { WALLS, dayOf, driftAt, setRun } from './slalomwideopen.js';
 import { PICS as CLEARS } from './slalomwideopenclears.js';
 import { PICS as MOONLIT } from './slalomwideopenmoon.js';
 import { PICS as DAWNING } from './slalomwideopendawn.js';
@@ -156,7 +156,7 @@ const dogs = R => ({
 });
 function breathes(R, w) {
   const v = w.body.v || 0, every = v > 4 ? 0.52 : 2.3; w.air = (w.air ?? hash(w.i) * every) - R.dt; if (w.air > 0 || w.graze > 0.5) return; w.air = every * (0.85 + 0.3 * Math.random());
-  const n = w.body.nose(), x = n[0] * w.k, y = n[1] * w.k * Q.FLAT, s = Math.sin(w.a), c = Math.cos(w.a);
+  const n = w.body.nose(), x = w.x + n[0] * w.k, y = w.y + n[1] * w.k * Q.FLAT, s = Math.sin(w.a), c = Math.cos(w.a);
   puffs(R, 4, (h, h2) => ({ breath: 1, x: x + (h - 0.5) * 0.6, y, z: n[2] * w.k + w.floor, vx: s * (w.v * 0.8 + 7) + (h - 0.5) * 4, vy: c * (w.v * 0.8 + 5 * h2), vz: 1.5 + 2 * h2, r: 0.5 + 0.6 * h2, life: v > 4 ? 0.45 : 1.1, drag: 2.4, g: -1.5 }));
 }
 
@@ -248,8 +248,6 @@ export const shadow = S => `rgba(104,126,196,${(0.6 * (0.3 + 0.7 * sunOf(S)(S.x,
 export const nearer = S => { const W = S.world, h = W.hop, o = W.over, up = W.up || 0; if (W.set > 0 && !(S.air > 0) && !(S.down > 0)) return 0.25 * up - 4 * ss((S.time - W.set) / 0.16); if (h && S.air > 0) return 0.25 * up + (h.clip ? 1 : 1.8) * h.arc * Math.sin(Math.PI * clamp(1 - S.air / h.T, 0, 1)); return o && S.down > 0 ? 0.25 * up + 1.5 * o.arc * Math.sin(Math.PI * clamp((S.time - o.t) / o.T, 0, 1)) : 0.25 * up; };
 export const falls = S => (parted(S) && sunOf(S)(S.x, S.y) < 0.5 ? [0.2, 0.1] : SUN);
 export const floor = S => (S.air > 0 ? driftAt(S.x, S.y) : 0);
-const below = S => clamp(Math.max(farOf(0, S.world.runs), farOf(2, S.world.runs)) - 20, 0, 68);
-export function view(S, o, tall) { const e = o.stop && !o.calm ? ss((o.stop.t - 0.4) / 1.9) : 0, Z = 0.81; return e > 0 ? { e, z: lerp(1, Z, e), top: S.finish + 84 + below(S) - tall / Z } : null; }
 export const lookUp = S => 0.8 * (S.world.eye || 0);
 export const lifted = (S, x, y) => driftAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };

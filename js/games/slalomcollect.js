@@ -9,7 +9,7 @@ import { worldStrings } from './slalomworlds.js';
 
 export const COLLECT = {
   on: true, many: 'some', reach: 'some', fall: 'half',
-  open: 25, shield: 10, catch: 5, reachR: 1.7, climb: true, layout: 'course',
+  open: 25, shield: 10, catch: 5, reachR: 2.6, laidR: 1.7, climb: true, layout: 'course',
   modes: { course: true, daily: true, open: true, free: true },
 };
 export const COLLECT_V1 = JSON.parse(JSON.stringify(COLLECT));
@@ -88,7 +88,7 @@ export function collectStep(S, ev, dt) {
   if (!C) return;
   if (!C.ready) collectReady(S);
   if (S.mode === 'open' && C.tried) { openPlan(S, C); C.items = C.items.filter(it => it.y > S.y - 60); }
-  const t = S.time || 0, R = SKIER + COLLECT.reachR;
+  const t = S.time || 0, R = plucks();
   const up = !(S.down > 0);
   for (const it of C.items) {
     if (it.got || it.off) continue;
@@ -108,12 +108,12 @@ export function collectStep(S, ev, dt) {
   C.loose = C.loose.filter(q => !q.got && t < q.until + 0.6);
   C.pops = C.pops.filter(p => t - p.at < 0.9);
 }
-export const reachOf = () => SKIER + COLLECT.reachR;
+export const reachOf = () => SKIER + COLLECT.laidR, plucks = () => SKIER + COLLECT.reachR;
 function take(S, it, ev) {
   const C = S.collect, t = S.time || 0;
   it.got = true; it.at = t;
   C.pops.push({ x: it.x, y: it.y - (it.lift || 0), at: t, kind: it.kind });
-  if (it.kind === 'ribbon' && C.flies) C.flies.push({ x: it.x, y: it.y, at: t, ph: it.ph || 0 });
+  if (it.kind === 'ribbon' && C.flies) C.flies.push({ x: it.x, y: it.y, at: t, ph: it.ph || 0, lift: it.lift || 0 });
   if (C.ups) C.ups.push({ x: it.x, y: it.y, at: t, ph: it.ph || 0 });
   C.got++; C.held++;
   const prev = C.lastS === it.s && C.lastJ === it.j - 1;

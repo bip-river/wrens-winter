@@ -81,14 +81,14 @@ function end(m, broken, t) {
   const c = m.chain; m.chain = null;
   if (!c) return;
   if (!broken && c.links.length > m.longest) m.longest = c.links.length;
-  m.flash = { broken, t, n: c.links.length, links: c.links.slice(-3) };
+  m.flash = { broken, t, n: c.links.length, links: c.links };
 }
 export function chainOf(S) {
   const m = S && S.meas;
   if (!m) return null;
-  const words = (L, n) => L.map((w, i) => (i === 0 && n <= 3 ? w : '+ ' + w));
-  if (m.chain) { const L = m.chain.links; return { kind: 'grow', lines: words(L.slice(-3), L.length) }; }
-  if (m.flash && S.time - m.flash.t < CHAIN.show) { const F = m.flash; return F.n > 1 || F.broken ? { kind: F.broken ? 'broken' : 'done', lines: words(F.links, F.n) } : null; }
+  const words = links => { const L = [...new Set(links)], late = [...new Set([...links].reverse())].slice(0, 3); return L.filter(w => late.includes(w)).map((w, i) => (i === 0 && L.length <= 3 ? w : '+ ' + w)); };
+  if (m.chain) return { kind: 'grow', lines: words(m.chain.links) };
+  if (m.flash && S.time - m.flash.t < CHAIN.show) { const F = m.flash; return F.n > 1 || F.broken ? { kind: F.broken ? 'broken' : 'done', lines: words(F.links) } : null; }
   return null;
 }
 export function measureEnd(S) {

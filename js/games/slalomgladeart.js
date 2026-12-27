@@ -266,6 +266,7 @@ export const height = S => (S.air > 0 ? S.world.up || 0 : 0);
 export const carried = S => (S.air > 0 ? 0 : S.world.up || 0);
 export const stands = S => !(S.air > 0);
 export const shadow = () => 'rgba(92,96,176,.55)';
+export const falls = () => SUN;
 export const over = S => (S.world.on || S.world.leap || S.world.hop ? 26 : 0);
 export const floor = S => { const W = S.world, y = S.y; if (!W.hop || !(S.air > 0)) return 0; return y < G.ride.y0 ? heapAt(y, S.x - axisAt(y)) : backAt(y); };
 export const lies = (x, y) => bankAt(x, y);

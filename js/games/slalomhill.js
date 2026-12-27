@@ -60,6 +60,7 @@ const zoneUV = (z, x, y) => {
   return { u: (dx - dy * t) * c / z.rx, v: (dy + dx * t) * c / z.ry };
 };
 export const logHit = (o, S) => { const dx = S.x - o.x, dy = S.y - o.y, c = 1 / Math.hypot(1, o.tan); return Math.abs((dy + dx * o.tan) * c) < 1 + SKIER && Math.abs((dx - dy * o.tan) * c) < o.half + SKIER / 2; };
+export const zoneBy = (z, x, y) => { const q = zoneUV(z, x, y); return Math.hypot(q.u, q.v); };
 export const inZoneAt = (z, x, y) => { const q = zoneUV(z, x, y); return q.u * q.u + q.v * q.v <= 1; };
 export const LANDED = { size: 0.8 };
 export const setLanded = o => Object.assign(LANDED, o);

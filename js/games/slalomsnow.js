@@ -1,6 +1,5 @@
 export const GROUND = { light: 0.5, sparkle: 0.3, depth: 0.6, relief: 1 };
 export const setGround = o => Object.assign(GROUND, o);
-import { DEPTH, LOOK as DLOOK } from './slalomdepth.js';
 import { job, need, pending } from './slalomwork.js';
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -232,71 +231,4 @@ function sparkles(g, top, bottom, sx, sy, u, t, lit, G) {
   }
 }
 
-export function tracks(g, u, trail, o, down, sx, sy, surf = null, from = null) {
-  if (!trail || !trail.length) return;
-  if (trail.some(p => p.glow)) {
-    g.save(); g.lineCap = 'round';
-    for (const [wd, a] of [[3.6, 0.13], [1.8, 0.2]]) {
-      g.strokeStyle = `rgba(226,178,84,${a})`; g.lineWidth = wd * u;
-      g.beginPath();
-      for (let i = 1; i < trail.length; i++) {
-        const p = trail[i - 1], q = trail[i];
-        if (!q.glow || p.gap || q.gap) continue;
-        g.moveTo(sx(p.x), sy(p.y)); g.lineTo(sx(q.x), sy(q.y));
-      }
-      g.stroke();
-    }
-    g.restore();
-  }
-  const G = GROUND;
-  const runs = [[]];
-  for (const p of trail) { if (p.gap) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(p); }
-  if (!down && runs[runs.length - 1].length) runs[runs.length - 1].push({ x: o.x, y: o.y });
-  const total = trail.length;
-  let seen = 0;
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const pts of runs) {
-    if (pts.length < 2) { seen += pts.length; continue; }
-    const dirs = pts.map((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-      return { nx: dy / d, ny: -dx / d, slope: dx / (dy || 1) };
-    });
-    const skid = pts.map((p, i) => {
-      if (i === 0 || i === pts.length - 1) return 0;
-      const dy = (pts[i + 1].y - pts[i - 1].y) / 2 || 1;
-      return Math.max(0, Math.min(1, (Math.abs(dirs[i + 1].slope - dirs[i - 1].slope) / dy - 0.05) * 5)) * (from == null ? 1 : Math.max(0, Math.min(1, (p.y - from - 7) / 6)));
-    });
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], da = dirs[i - 1], db = dirs[i];
-      const age = Math.max(0.15, (seen + i) / total);
-      const k = (skid[i - 1] + skid[i]) / 2, half = 1.3, on = surf ? surf(b.x, b.y) : null;
-      if (on === 'powder') continue;
-      if (on === 'deep') {
-        g.strokeStyle = `rgba(150,172,196,${0.42 * age})`; g.lineWidth = 3.6 * u;
-        g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke();
-        g.strokeStyle = `rgba(118,142,172,${0.35 * age})`; g.lineWidth = 1.4 * u;
-        g.beginPath(); g.moveTo(sx(a.x + 0.3), sy(a.y)); g.lineTo(sx(b.x + 0.3), sy(b.y)); g.stroke();
-        continue;
-      }
-      const iceK = on === 'ice' ? 0.3 : 1;
-      if (k > 0.05 && iceK === 1) {
-        g.strokeStyle = `rgba(168,188,208,${0.28 * k * age})`; g.lineWidth = (half * 2 + 1.2) * u;
-        g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke();
-      }
-      for (const s of [-1, 1]) {
-        const ax = a.x + s * da.nx * half, ay = a.y + s * da.ny * half, bx = b.x + s * db.nx * half, by = b.y + s * db.ny * half;
-        if (G.depth > 0 && iceK === 1) {
-          const cut = Math.min(1.4, G.depth * (DEPTH.tracks ? DLOOK.tracks : 1)), wd = DEPTH.tracks ? 1.35 : 1;
-          g.strokeStyle = `rgba(110,135,165,${Math.min(0.75, 0.45 * cut * age * (1 - k * 0.6))})`; g.lineWidth = 0.22 * u * wd;
-          g.beginPath(); g.moveTo(sx(ax + 0.2 * wd), sy(ay + 0.12 * wd)); g.lineTo(sx(bx + 0.2 * wd), sy(by + 0.12 * wd)); g.stroke();
-          g.strokeStyle = `rgba(255,255,255,${Math.min(1, 0.9 * cut * age)})`; g.lineWidth = 0.16 * u * wd;
-          g.beginPath(); g.moveTo(sx(ax - 0.22 * wd), sy(ay - 0.1 * wd)); g.lineTo(sx(bx - 0.22 * wd), sy(by - 0.1 * wd)); g.stroke();
-        }
-        g.strokeStyle = `rgba(140,163,188,${(0.75 - 0.4 * k) * age * iceK})`; g.lineWidth = lerp(0.26, 0.5, k) * u * (iceK < 1 ? 0.6 : 1);
-        g.beginPath(); g.moveTo(sx(ax), sy(ay)); g.lineTo(sx(bx), sy(by)); g.stroke();
-      }
-    }
-    seen += pts.length;
-  }
-}
+export { tracks } from './slalomtracks.js';

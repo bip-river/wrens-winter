@@ -3,7 +3,7 @@ import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
 import { lean } from './slalomdepth.js';
 import { openPictures } from './slalompictures.js';
-import { drawGate, postsOf } from './slalomgates.js';
+import { downOf, drawGate, leant, postsOf } from './slalomgates.js';
 import { FLAGS, GATES, GONE, LAYOUT as G, PICS, iceAt, seen, through } from './slalommoonless.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
@@ -132,7 +132,7 @@ function light(g, S, R, way, top, bottom, sx, sy, u) {
     const a = R.lamps[i], T = postsOf(v); if (!(a > 0.01) || v.y < top - 30 || v.y > bottom + 34) continue; const fl = 0.94 + 0.06 * Math.sin(R.now * 2.1 + i * 2.4);
     if (v.kind === 'single') { dab(q, warm, X(v.pole + v.pass * 9), Y(v.y - 0.5), 15 * P, 12 * P, a * fl); dab(q, warm, X(v.pole + v.pass * 5), Y(v.y), 9 * P, 8 * P, a * fl * 0.7); }
     else { for (const [x, y] of T) dab(q, warm, X(x + 2.4), Y(y - 0.5), 17 * P, 13 * P, a * fl * 0.86); if (v.kind === 'closed') dab(q, warm, X(v.x), Y(v.y), 22 * P, 9 * P, a * fl * 0.8); }
-    for (const [x, y, f] of T) dab(q, silk, X(x + 3.2 * f), Y(y - 10), 6.6 * P, 5.2 * P, 0.2 + 0.8 * a);
+    for (const [x, y] of cloths(S, v, 3.2, -10)) dab(q, silk, X(x), Y(y), 6.6 * P, 5.2 * P, 0.2 + 0.8 * a);
   }
   q.globalCompositeOperation = 'lighter';
   const gold = glow([236, 190, 96], 2.2); for (const c of S.collect ? S.collect.items : []) if (!c.got && c.y > top - 6 && c.y < bottom + 6) dab(q, gold, X(c.x), Y(c.y - 2.4), 6 * P, 5 * P, 0.95);
@@ -216,6 +216,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   }
   return out;
 }
+const cloths = (S, q, x, y) => postsOf(q).map(([px, py, f], i, all) => { const a = downOf(S, q, i, all.length), [dx, dy] = a ? leant(a, x * f, y) : [x * f, y]; return [px + dx, py + dy]; });
 export const unseen = (S, q) => { const i = S.gates.indexOf(q); return !q.state && !seen(S, i) && !((RUNS.get(S) || { lamps: [] }).lamps[i] > 0.02); };
 export function gate(g, S, q, at) {
   const s = GATES && openPictures(PICS).s.gates; if (!s) return; const R = RUNS.get(S), i = S.gates.indexOf(q), a = R ? clamp(R.lamps[i] * 2.4, q.state ? 0.4 : 0, 1) : 1;
@@ -226,7 +227,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
   keep(() => {
     light(g, S, R, way, top, bottom, sx, sy, u); curtains(g, S, R, top, bottom, sx, sy, u);
     g.save(); g.globalCompositeOperation = 'lighter'; mirror(g, S, R, top, bottom, sx, sy, u); frost(g, R, top, bottom, sx, sy, u); cracks(g, S, R, top, bottom, sx, sy, u); blocks(g, R, top, bottom, sx, sy, u); eyes(g, R, top, bottom, sx, sy, u); g.globalAlpha = 1; tracks(g, R, top, sx, sy, u); threads(g, S, R, way, top, sx, sy, u); brow(g, S, R, way, sx, sy, u);
-    const im = glow([255, 132, 48], 3); for (const [i, v] of S.gates.entries()) { const a = R.lamps[i]; if (a > 0.02 && v.y > top - 16 && v.y < bottom + 28) for (const [x, y, f] of postsOf(v)) dab(g, im, sx(x + 3.6 * f), sy(y - 10.4), 8 * u, 6.6 * u, 0.22 * a); }
+    const im = glow([255, 132, 48], 3); for (const [i, v] of S.gates.entries()) { const a = R.lamps[i]; if (a > 0.02 && v.y > top - 16 && v.y < bottom + 28) for (const [x, y] of cloths(S, v, 3.6, -10.4)) dab(g, im, sx(x), sy(y), 8 * u, 6.6 * u, 0.22 * a); }
     const sp = glow(LOOK22.near, 3); for (const p of R.puff) { const e = R.t - p.t, q = e / p.long; dab(g, sp, sx(p.x + p.vx * e), sy(p.y + p.vy * e), p.r * 2.2 * u, p.r * 2.2 * u, 0.8 * (1 - q)); }
     g.restore();
   }, null, []);

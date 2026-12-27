@@ -1,5 +1,5 @@
 
-const VERSION = '0.108.0';
+const VERSION = '0.109.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -30,6 +30,8 @@ const FILES = [
   'assets/icons/icon.svg',
   'assets/opening/cloud-1.webp',
   'assets/opening/cloud-2.webp',
+  'assets/opening/cloud-far.webp',
+  'assets/opening/cloud-near.webp',
   'assets/opening/far-shade.webp',
   'assets/opening/far-sun.webp',
   'assets/opening/mid-shade.webp',
@@ -406,6 +408,7 @@ const FILES = [
   'js/games/slalomtidy.js',
   'js/games/slalomtopo.js',
   'js/games/slalomtopoart.js',
+  'js/games/slalomtracks.js',
   'js/games/slalomtrain.js',
   'js/games/slalomtrain3.js',
   'js/games/slalomtrainart.js',

@@ -3,7 +3,7 @@ import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
 import { lean } from './slalomdepth.js';
 import { openPictures } from './slalompictures.js';
-import { gateNow, postsOf } from './slalomgates.js';
+import { gateNow, postsOf, snowUp, topOf } from './slalomgates.js';
 import { PICS, LAY as Y } from './slalomlongwaylay.js';
 import { FIRES, FORKS, PACK, STAR as FALLS, heaped, inSnow, which } from './slalomlongway.js';
 import { BONES, FLAT, NOSE, WolfBody } from './slalomwolfbody.js';
@@ -333,13 +333,14 @@ export function gate(g, S, q, { u, sx, sy, tilt, lean: tip }) {
     if (fireGate(q, p)) continue;
     const there = lit(S, q, i); if (there < 0.02) continue;
     const X = sx(p[0]), Yy = sy(p[1]), f = gateFlame(S, R, q, i, p); g.save(); g.globalAlpha = there; g.translate(X, Yy); if (tilt) tilt(X, Yy);
-    const a = tip && tip(i); if (a) { const tx = Math.sin(a.ax), ty = Math.sin(a.ay) * Math.cos(a.ax) - Math.cos(a.ax) * Math.cos(a.ay); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
+    const a = tip && tip(i), [tx, ty] = a ? topOf(a) : [0, -1]; g.save(); if (a) { g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
     if (s) { g.drawImage(s.im, s.x * u, s.y * u, s.w * u, s.h * u); const l = cold(q, i) ? null : A.s.gtl; if (l && f > 0.1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, 0.4 + 0.2 * f); g.drawImage(l.im, l.x * u, l.y * u, l.w * u, l.h * u); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } }
+    g.restore(); g.translate(tx * HEAD * u, (ty + 1) * HEAD * u);
     const gone = N.gone != null ? N.gone : 0, take = gone ? clamp((S.vx || 0) / 60, -0.8, 0.8) * ss(gone / 0.25) : 0;
     if (cold(q, i)) { if (f > 0.05) lantern(g, f, u, R.now, q.n * 3 + i); g.restore(); continue; }
     if (f > 0.05) { flame(g, A, 0, -HEAD * u, f, u, R.now, q.n * 3 + i, { w: 0.9, blown: take + 0.07 * Math.sin(R.now * 2 + i), back: gone ? 1 : 0 }); g.globalCompositeOperation = 'lighter'; lay(g, halo(), 0, -(HEAD + f * 0.35) * u, (1.6 + 1.5 * f) * u, (1.6 + 1.5 * f) * u, 0.5); }
     if (N.gone != null && gone < 2.4) { g.globalCompositeOperation = 'source-over'; const im = puff(); for (let j = 0; j < 9; j++) { const e = gone - 0.12 - j * 0.12; if (e < 0) break; const q2 = e / 1.5; if (q2 > 1) continue; lay(g, im, (1.1 * Math.sin(e * 3.4 + j * 0.7) * q2 + take * 2 * q2) * u, -(HEAD + 9 * q2) * u, (0.5 + 1.7 * q2) * u, (0.6 + 1.9 * q2) * u, 0.5 * (1 - q2) * ss(q2 * 8)); } }
-    g.restore();
+    g.restore(); if (a && a.lay > 0) { g.save(); g.translate(X, Yy); snowUp(g, u, a, HEAD, q.n * 7 + i * 3, 0.22); g.restore(); }
   }
 }
 

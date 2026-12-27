@@ -239,6 +239,7 @@ export const floor = S => Math.max(landAt(S.x, S.y), rampAt(S.x, S.y));
 export const view = (S, o, tall) => { const R = runOf(S, o); R.tall = tall; return { e: 0, z: 1 - 0.33 * R.high, top: 0 }; };
 export function lookUp(S, o) { const R = runOf(S, o); if (o.calm && !o.live) return 0; return (R.up * 0.86 + 34 * Math.max(0, R.ku) ** 2) * (R.q || 1); }
 export const shadow = S => (S.y > G.ice[0] && S.y < G.ice[1] ? 'rgba(10,14,52,.5)' : 'rgba(112,92,190,.55)');
+export const falls = () => LEAN;
 export const wet = S => S.y > G.ice[0] + 6 && S.y < G.ice[1] - 4 && landAt(S.x, S.y) < 1;
 export const shade = S => (S.y > G.ice[0] - 30 && S.y < G.ice[1] ? 'rgb(26,34,84)' : null);
 export const ownWind = true;

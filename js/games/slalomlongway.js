@@ -122,7 +122,7 @@ export function step(S, dt, ev) {
     if (e.fall && W.torch) { W.torch = 0; say('out', r1(S.x), r1(S.y)); }
     if (e.gate && !e.flown) { say('gate', e.gate.n, e.made ? 1 : 0); if (e.made && !W.torch && !Y.fires.some(f => f[1] === e.gate.y)) { W.torch = 1; say('again', r1(S.x)); } }
     if (e.jump && e.jump.lip) off(S, W, say); else if (e.jump) say('hop', r1(S.x), r1(S.y));
-    if (e.land) { say('land', r1(S.x), r1(S.y), W.leap && !W.leap.down ? W.leap.n : -1); if (W.leap && !W.leap.down) { W.leap.down = S.time; W.up = 0; if (S.y < Y.rough[1]) { S.speed *= 1 - levelLand(S); say('rough', r1(S.x), r1(S.y)); } } }
+    if (e.land) { say('land', r1(S.x), r1(S.y), W.leap && !W.leap.down ? W.leap.n : -1); if (W.leap && !W.leap.down) { W.leap.down = S.time; W.up = 0; if (S.y < Y.rough[1]) { say('rough', r1(S.x), r1(S.y)); if (!e.crash) S.speed *= 1 - levelLand(S); } } }
   }
   const k = which(S.y), F2 = FORKS[k], side = W.sides[k];
   if (S.y < F2.nose) { const m = F2.part(S.y), to = S.x + (S.tx - S.x) * 0.85, want = to > m + (side < 0 ? 5 : -5) ? 1 : -1; if (S.y > F2.pick && want !== side) { W.sides[k] = want; W.sideAt = S.time; if (S.y > F2.open) say('side', want === F2.snow ? 1 : -1, want); } }
@@ -159,7 +159,7 @@ export function step(S, dt, ev) {
   const deep = !flying && !lying && inSnow(S.x, S.y); if (deep && !S.powders.length) S.powders = [{ y0: F2.from, y1: F2.to, ...PACK.snow }]; else if (!deep && S.powders.length && !flying) S.powders = [];
   W.top = (1 - F.slow + (F.slow + F.fast) * W.flame) * (1 + PACK.bank[0] * W.bk);
   const q = W.leap;
-  if (q && q.n < 0 && !q.down && W.tap.t != null && flying) { q.n = W.n; q.at = S.time; q.from = W.up; S.air = airOf(W); S.flight = { air: S.air, zone: null, jump: true }; tapSettled(S); say('leap', W.n, r1(S.x), r1(S.y), r1(S.air), W.leap.beat); }
+  if (q && q.n < 0 && !q.down && W.tap.t != null && flying) { q.n = W.n; q.at = S.time; q.from = W.up; S.air = airOf(W); S.flight = { air: S.air, zone: null, jump: true, over: Y.rough[1] }; tapSettled(S); say('leap', W.n, r1(S.x), r1(S.y), r1(S.air), W.leap.beat); }
   if (q && q.n < 0 && !q.told && S.time - W.tap.at > W.tap.late) { q.told = 1; tapSettled(S); }
   if (q && !q.down && S.flight) { const p = clamp(1 - S.air / S.flight.air, 0, 1), T = S.flight.air; W.up = (q.from || 0) * (1 - p) + (q.n < 0 ? 9 : PACK.high) * T * T * 4 * p * (1 - p); } else W.up = 0;
   if (lying && S.fall && S.fall.over && S.fall.t) { const p = clamp((S.time - S.fall.at) / S.fall.t, 0, 1); W.up = 18 * p * (1 - p); }
@@ -168,7 +168,7 @@ export const beatOf = t => { const [a, b] = PACK.beat; return t < -a ? lerp(1, P
 const airOf = W => (PACK.air[0] + PACK.air[1] * W.n) * (W.leap.beat = beatOf(W.tap.t));
 function off(S, W, say) {
   const go = W.tap.t != null; W.leap = { at: S.time, n: go ? W.n : -1, from: 0 };
-  if (go) { S.air = airOf(W); S.flight = { air: S.air, zone: null, jump: true }; tapSettled(S); say('leap', W.n, r1(S.x), r1(S.y), r1(S.air), W.leap.beat); } else say('over', r1(S.x));
+  if (go) { S.air = airOf(W); S.flight = { air: S.air, zone: null, jump: true, over: Y.rough[1] }; tapSettled(S); say('leap', W.n, r1(S.x), r1(S.y), r1(S.air), W.leap.beat); } else say('over', r1(S.x));
 }
 
 export function path(S) {

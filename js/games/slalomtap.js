@@ -7,6 +7,13 @@ export const askTap = (name, y, o = {}) => ({ name, y, early: TAP.early, late: T
 export const tapClock = (S, q = S.world.tap) => (q.at != null ? S.time - q.at : Math.min(0, (S.y - q.y) / Math.max(45, S.speed)));
 const open = (S, q) => { if (q.t != null || !S.started || S.ended || S.down > 0) return false; const t = tapClock(S, q); return t >= -q.early && t <= q.late; };
 
+export function tapNear(S, soon = 0.8) {
+  if (!S || !S.world || !S.started || S.ended) return false;
+  if (S.world.taps) return true;
+  const q = S.world.tap; if (!q || q.t != null) return false;
+  const t = tapClock(S, q); return t >= -q.early - soon && t <= q.late;
+}
+
 export function tapTouch(S) {
   const q = S && S.world && S.world.tap, many = S && S.started && !S.ended && S.world && S.world.taps;
   if (many) { many.n++; return true; }

@@ -20,13 +20,54 @@ export function puffs() {
   return (PUFFS = w && s ? { w, s } : false) || null;
 }
 
+const KINDS = 12, LUMP = [0, 6], WISP = [6, 9], SCATTER = [9, 12];
+let CLOUDS = null;
+export function clouds() {
+  if (CLOUDS !== null) return CLOUDS || null;
+  const N = 80, sheet = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(N * KINDS, N) : (typeof document !== 'undefined' && document.createElement ? Object.assign(document.createElement('canvas'), { width: N * KINDS, height: N }) : null), g = sheet && sheet.getContext('2d');
+  if (!g || !g.createImageData || !g.putImageData) { CLOUDS = false; return null; }
+  const im = g.createImageData(N * KINDS, N), D = im && im.data; if (!D) { CLOUDS = false; return null; }
+  const H = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, e = t => t * t * (3 - 2 * t);
+  const noise = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), u = e(x - i), v = e(y - j), a = H(i, j, s), b = H(i + 1, j, s), c = H(i, j + 1, s), d = H(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fine = (x, y, s) => 0.5 * noise(x, y, s) + 0.27 * noise(x * 2.1, y * 2.1, s + 3) + 0.15 * noise(x * 4.3, y * 4.3, s + 7) + 0.08 * noise(x * 8.7, y * 8.7, s + 11);
+  const F = new Float32Array(N * N);
+  for (let k = 0; k < KINDS; k++) {
+    const wisp = k >= WISP[0] && k < WISP[1], scatter = k >= SCATTER[0];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const X = (x / N - 0.5) * 2, Y = (y / N - 0.5) * 2, n = fine(x / 13, y / 13, k * 17); let m = 0;
+      if (wisp) m = 0.78 - Math.hypot(X * 0.8, (Y + 0.3 * Math.sin(X * 2.4 + k)) * 2.3); else for (let j = 0; j < 5; j++) m = Math.max(m, (j ? 0.44 : 0.62) + 0.14 * H(j, k, 1) - Math.hypot(X - (j ? Math.cos(j * 1.6 + k) * (0.24 + 0.24 * H(j, k, 2)) : 0), (Y - (j ? Math.sin(j * 1.6 + k) * (0.2 + 0.2 * H(j, k, 3)) : 0)) * 1.12));
+      const edge = 1 - Math.max(0, Math.hypot(X, Y) - 0.72) / 0.26;
+      F[y * N + x] = Math.max(0, Math.min(1, (m * 1.5 + (n - 0.5) * (wisp ? 1.5 : 1.25)) * 1.5)) * Math.max(0, Math.min(1, edge));
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = F[y * N + x], at = (dx, dy) => F[Math.max(0, Math.min(N - 1, y + dy)) * N + Math.max(0, Math.min(N - 1, x + dx))], lit = Math.max(0, Math.min(1, 0.66 + (at(3, 3) - at(-3, -3)) * 0.85 + (at(8, 8) - at(-8, -8)) * 0.35)), o = (y * N * KINDS + k * N + x) * 4;
+      D[o] = 176 + 79 * lit; D[o + 1] = 195 + 60 * lit; D[o + 2] = 227 + 28 * lit; D[o + 3] = 255 * (scatter ? 0.16 * d : wisp ? 0.62 * d : 0.9 * d ** 1.15);
+    }
+  }
+  g.putImageData(im, 0, 0);
+  for (let k = SCATTER[0]; k < KINDS; k++) for (let i = 0; i < 46; i++) {
+    const a = H(i, k, 5) * 6.2832, d = (H(i, k, 6) ** 0.7) * N * 0.44, x = k * N + N / 2 + Math.cos(a) * d, y = N / 2 + Math.sin(a) * d * 0.8, r = 0.5 + 1.5 * H(i, k, 7) ** 2.4;
+    g.fillStyle = 'rgba(136,160,204,.55)'; g.beginPath(); g.arc(x + r * 0.5, y + r * 0.5, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  return (CLOUDS = { im: sheet, N });
+}
+
 const list = s => s.snowfly || (s.snowfly = []);
-function fly(s, soft, x, y, z, vx, vy, vz, r, life, thick = 0) { const L = list(s); if (L.length >= MOST) L.shift(); L.push({ soft, x, y, z, vx, vy, vz, r, life, thick, age: 0, a: R() * 6.3 }); }
+function fly(s, soft, x, y, z, vx, vy, vz, r, life, thick = 0) { const L = list(s); if (L.length >= MOST) L.shift(); const q = soft ? R() : 0, of = q < 0.5 ? LUMP : q < 0.74 ? WISP : SCATTER, k = soft ? of[0] + Math.floor(R() * (of[1] - of[0])) : 0, big = soft ? 0.55 + 1.5 * R() ** 2.6 : 1;
+  L.push({ soft, x, y, z, vx, vy, vz, r: r * big, life: soft ? life * (0.75 + 0.35 * big) : life, thick, age: 0, a: soft ? (of === WISP ? Math.atan2(vy * 0.7, vx) + (R() - 0.5) * 0.9 : R() * 6.3) : 0, k, spin: (R() - 0.5) * 1.6, flip: R() < 0.5 ? -1 : 1, long: 0.8 + 0.5 * R() }); }
 
 export function burst(s, at, n, hard, on = [0, 0], fine = false) {
   for (let i = 0; i < n * SPRAY.amount; i++) {
     const a = R() * Math.PI * 2, v = (2 + 9 * R()) * hard, soft = fine ? i % 4 === 0 : i % 5 < 3;
     fly(s, soft, at[0] + Math.cos(a) * 0.9 * R(), at[1] + Math.sin(a) * 0.7 * R(), 0.3 + 0.8 * R(), Math.cos(a) * v * (soft ? 1 : 1.5) + on[0] * (0.2 + 0.3 * R()), Math.sin(a) * v * 0.7 * (soft ? 1 : 1.5) + on[1] * (0.2 + 0.3 * R()), (2 + 6 * R()) * hard, soft ? (fine ? 0.24 + 0.2 * R() : 0.4 + 0.5 * R()) : 0.05 + 0.07 * R(), soft ? 0.5 + 0.5 * R() : 0.4 + 0.4 * R());
+  }
+}
+
+export function thump(s, at, k, on = [0, 0]) {
+  const n = (16 + 34 * k) * SPRAY.amount;
+  for (let i = 0; i < n; i++) {
+    const sd = i % 2 ? 1 : -1, soft = i % 5 < 3, q = R(), v = (5 + 17 * R()) * (0.55 + 0.6 * k) * (soft ? 0.8 : 1.5);
+    fly(s, soft, at[0] + sd * (1.3 + 1.1 * R()), at[1] - 2.6 + 5 * q, 0.1, sd * v + on[0] * 0.3, on[1] * (0.3 + 0.35 * R()) + (q - 0.6) * v * 0.7, (1 + 4.5 * R()) * (0.5 + 0.6 * k), soft ? (0.34 + 0.46 * R()) * (0.75 + 0.5 * k) : 0.05 + 0.08 * R(), (soft ? 0.55 : 0.4) + 0.5 * R());
   }
 }
 
@@ -42,7 +83,8 @@ export function sprayStep(s, now, here, vel, out, q) {
   }
   for (let i = L.length - 1; i >= 0; i--) if (L[i].age >= L[i].life) L.splice(i, 1);
   if (!dt || q.up) return;
-  const many = (rate, f) => { let n = rate * dt * SPRAY.amount; n = Math.floor(n) + (R() < n % 1 ? 1 : 0); for (let i = 0; i < n; i++) f(); };
+  const gust = 0.45 + 0.75 * (0.5 + 0.5 * Math.sin(now * 17 + 2.1 * Math.sin(now * 6.3))) + 0.5 * Math.max(0, Math.sin(now * 41 + 3 * Math.sin(now * 11))) ** 3;
+  const many = (rate, f) => { let n = rate * dt * SPRAY.amount * gust; n = Math.floor(n) + (R() < n % 1 ? 1 : 0); for (let i = 0; i < n; i++) f(); };
   if (q.down) {
     if (q.left > 0.02) many(150 * q.left, () => { const a = R() * Math.PI * 2, soft = R() < 0.6; fly(s, soft, here[0] + out.chest.c[0] * R() + Math.cos(a) * 1.6, here[1] + out.chest.c[1] * R() + Math.sin(a) * 1.2 + 0.8, 0.2, vel[0] * 0.55 + Math.cos(a) * 5, vel[1] * (0.45 + 0.4 * R()) + Math.sin(a) * 3, 2 + 5 * R(), soft ? 0.35 + 0.4 * R() : 0.05 + 0.06 * R(), 0.35 + 0.4 * R()); });
     return;
@@ -75,23 +117,29 @@ export function sprayStep(s, now, here, vel, out, q) {
 }
 
 export function drawSpray(g, u, s, here, over, near = 1.6) {
-  const L = s.snowfly, img = puffs(); if (!L || !L.length || !img) return;
-  const ga = g.globalAlpha;
+  const L = s.snowfly, C = clouds(); if (!L || !L.length || !C) return;
+  const ga = g.globalAlpha, dots = [], soft = puffs();
+  g.save();
   for (const p of L) {
     const x = p.x - here[0], y = p.y - here[1], q = p.age / p.life;
-    if ((y > near) !== over) continue;
-    if (p.soft) {
-      const a = Math.min(1, q * 9 + 0.25) * (1 - q) ** 1.3, r = p.r * 2.3, sy = y - p.z * 0.55;
-      if (!over) { g.globalAlpha = ga * a * 0.28; g.drawImage(img.s, (x + p.z * 0.4 - r) * u, (y + p.z * 0.25 - r * 0.7) * u, r * 2 * u, r * 1.4 * u); }
-      g.globalAlpha = ga * a * (p.thick ? 0.66 * (1 - 0.7 * q) : 0.42); g.drawImage(img.s, (x - r * 0.86) * u, (sy - r * 0.8) * u, r * 2 * u, r * 2 * u);
-      g.globalAlpha = ga * a * (over && !p.thick ? 0.6 : 0.95); g.drawImage(img.w, (x - r) * u, (sy - r) * u, r * 2 * u, r * 2 * u);
-    } else {
-      const a = Math.min(1, (1 - q) * 2), sy = y - p.z * 0.55;
-      g.globalAlpha = ga * a * 0.45; g.fillStyle = '#7f98bd'; g.beginPath(); g.arc((x + 0.05) * u, (sy + 0.05) * u, p.r * 1.25 * u, 0, 7); g.fill();
-      g.globalAlpha = ga * a; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x * u, sy * u, p.r * u, 0, 7); g.fill();
-    }
+    if ((y > near && (Math.abs(x) > 1.4 || y > 3.3)) !== over) continue;
+    if (!p.soft) { dots.push(p); continue; }
+    const a = Math.min(1, q * 9 + 0.25) * (1 - q) ** 1.25, r = p.r * 2.7 * u, X = x * u, Y = (y - p.z * 0.55) * u, N = C.N;
+    if (!over && soft && p.r > 0.42) { g.globalAlpha = ga * a * 0.13; g.drawImage(soft.s, X + p.z * 0.4 * u - r * 0.7, (y + p.z * 0.25) * u - r * 0.3, r * 1.8, r * 1.15); }
+    const t = p.a + p.spin * q, c = Math.cos(t), n = Math.sin(t), l = p.k >= WISP[0] && p.k < WISP[1] ? 1.35 : p.long;
+    g.globalAlpha = ga * a * (p.thick ? 1 : 0.92) * (over && !p.thick ? 0.6 : 1);
+    g.save(); g.transform(c * l, n * l, -n * p.flip / l ** 0.5, c * p.flip / l ** 0.5, X, Y); g.drawImage(C.im, p.k * N, 0, N, N, -r, -r, r * 2, r * 2); g.restore();
   }
-  g.globalAlpha = ga;
+  if (dots.length) for (const [col, off, big, k] of [['#7f98bd', 0.05, 1.2, 0.5], ['#ffffff', 0, 1, 1]]) for (const late of [false, true]) {
+    g.globalAlpha = ga * k * (late ? 0.5 : 1); g.fillStyle = col; g.beginPath();
+    for (const p of dots) {
+      const q = p.age / p.life; if ((q > 0.6) !== late) continue;
+      const x = (p.x - here[0] + off) * u, y = (p.y - here[1] - p.z * 0.55 + off) * u, r = p.r * big * u, m = Math.min(2.6, 1 + 0.05 * Math.hypot(p.vx, p.vy - p.vz * 0.55)), w = Math.atan2(p.vy - p.vz * 0.55, p.vx);
+      g.moveTo(x + Math.cos(w) * r * m, y + Math.sin(w) * r * m); g.ellipse(x, y, r * m, r, w, 0, 6.2832);
+    }
+    g.fill();
+  }
+  g.restore(); g.globalAlpha = ga;
 }
 
 export function drawBank(g, u, grow, side) {

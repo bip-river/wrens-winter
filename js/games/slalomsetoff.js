@@ -54,7 +54,6 @@ export function tracksIn(S, side = 1) {
   out.push({ x: S.x, y: S.y + 0.4 }, { gap: true, set: true, x: S.x, y: S.y + 0.4 });
   return out;
 }
-export const STEP_OFF = 3;
 export const ghostIn = t => ease((t - 0.9) / 0.8);
 
 export const settleOf = t => (setoffOn() && SETOFF.settle > 0 && t < 1.5 ? 1 + 0.05 * SETOFF.settle * (1 - clamp(t / 1.5, 0, 1)) ** 3 : 1);

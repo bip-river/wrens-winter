@@ -157,8 +157,8 @@ function hoof(R, w, x, y, hind, v) {
 }
 function breathes(R, w, dt, bugle) {
   const v = w.body.v || 0, every = bugle > 0.5 ? 0.09 : v > 4 ? 0.5 : 2.2; w.air = min(every * 1.2, w.air ?? hash(w.i) * every) - dt; if (w.air > 0 || (w.graze > 0.5 && !bugle) || abs(w.y - R.y - 50) > 130) return; w.air = every * (0.85 + 0.3 * Math.random());
-  const n = w.body.nose(), x = n[0] * w.k, y = n[1] * w.k * Q.FLAT, s = sin(w.a), c = cos(w.a);
-  puffs(R, 2, (h, h2) => ({ breath: 1, x: x + (h - 0.5) * 0.6, y, z: n[2] * w.k + w.floor, vx: s * (w.v * 0.8 + 7) + (h - 0.5) * 4, vy: c * (w.v * 0.8 + 5 * h2), vz: 1.5 + 2 * h2 + 5 * bugle, r: 0.55 + 0.6 * h2, life: v > 4 ? 0.55 : 1.4, drag: 2.4, g: -1.5 }));
+  const n = w.body.nose(), x = w.x + n[0] * w.k, y = w.y + n[1] * w.k * Q.FLAT, s = sin(w.a), c = cos(w.a);
+  puffs(R, 2, (h, h2) => ({ breath: 1, x: x + (h - 0.5) * 0.6, y, z: n[2] * w.k + w.floor + (w.up || 0), vx: s * (w.v * 0.8 + 7) + (h - 0.5) * 4, vy: c * (w.v * 0.8 + 5 * h2), vz: 1.5 + 2 * h2 + 5 * bugle, r: 0.55 + 0.6 * h2, life: v > 4 ? 0.55 : 1.4, drag: 2.4, g: -1.5 }));
 }
 
 const cell = (g, im, [x, y, w, h], [bx, by, bw, bh], X, Y, k) => { if (w > 0 && h > 0) g.drawImage(im, x, y, w, h, X + bx * k, Y + by * k, bw * k, bh * k); };
@@ -316,7 +316,6 @@ export const floor = S => (S.air > 0 ? driftAt(S.x, S.y) : 0);
 export function camera(S, o) {
   if (o.calm || S.ended) return { z: 1, at: 0 }; const q = ss((o.y - SUNUP.from - 5) / 80) * ss((G.fork[0][2] - 14 - o.y) / 105); return { z: 1 - 0.13 * q, at: 0.12 * q };
 }
-export function view(S, o, tall) { const e = o.stop && !o.calm ? ss((o.stop.t - 0.3) / 1.7) : 0, Z = 0.81; return e > 0 ? { e, z: lerp(1, Z, e), top: S.finish + 146 - tall / Z } : null; }
 export const lookUp = S => 0.8 * (S.world.eye || 0);
 export const lifted = (S, x, y) => driftAt(x, y);
 const HELD = new WeakMap(), REST = { lift: 0, ln: 0, cast: 1, trick: {} };

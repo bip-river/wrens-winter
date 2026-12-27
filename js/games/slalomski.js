@@ -5,18 +5,18 @@ import {
   SKIM, SLIDE_DECEL, SLUSH, SLUSH_AIM, SLUSH_CALM, SLUSH_FLOW, TIGHT, TUNE, WALL, WIDE,
   addGate, bankAt, bendOf, bridgeAt, buildAt, bumpAt, chancesLeft, creekY, grade, gustAt, heightAt,
   blobAt, blobReach, corniceY, ridgeTop, ridgeBot, inPatch, inZoneAt, landHow, lightOf2, logHit, lookFeed, onFlat, onPond, onSlush, onWall, passed, polesAt, pondAt, r1,
-  RISE_JUMP, rOf, ridgeAt, timed
+  RISE_JUMP, rOf, ridgeAt, timed, zoneBy
 } from './slalomhill.js';
 import { tally } from './slalomscore.js';
 import { wildStep } from './slalomwild.js';
 import { foxClear, visitStep } from './slalomvisits.js';
 import { pitchTop, scrubOf, skidStep } from './slalomreal.js';
-import { levelLand, levelPush } from './slalomlevel.js';
+import { NEAR, SHORT, levelCrash, levelLand, levelPush } from './slalomlevel.js';
 import { quickIce, quickStep, quickTop } from './slalomquick.js';
 import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
-import { trickLand, trickStep } from './slalomtricks.js';
+import { trickLand, trickLost, trickStep } from './slalomtricks.js';
 import { worldAboard, worldFlown, worldJudge, worldLed, worldPath, worldRiding, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
@@ -72,20 +72,24 @@ export function goDown(S, what, from, rise, st = null) {
     dx = clamp(S.vx / (v || 1) * 0.6 + (st ? st.dx : from && from.x != null && what !== 'log' ? Math.sign(S.x - from.x) * 0.35 : 0), -0.8, 0.8);
   }
   const t = dist > 0 && v > 0 ? (2 * dist) / v : 0;
-  S.fall = { at: S.time, x: S.x, y: S.y, v, vx: S.vx, what, dist, dx, t, hard: v > 26 };
+  S.fall = { at: S.time, x: S.x, y: S.y, v, vx: S.vx, what, dist, dx, t, hard: v > 26, own: rise == null && dist > 0 && [dx, dist] };
   if (st) Object.assign(S.fall, { how: st.how, spin: st.spin || 0, gear: st.gear || [], hit: st.hit || null, up: TUNE.down * (st.up || 1), animal: st.animal || null, o: from && OBSTACLE_KINDS.has(from.kind) ? from : null });
-  if (dist > 0) (S.grooves = S.grooves || []).push({ x0: S.x, y0: S.y, x1: clamp(S.x + dx * dist, EDGE, WIDE - EDGE), y1: S.y + dist, how: st ? st.how : null });
+  if (dist > 0) (S.grooves = S.grooves || []).push({ x0: S.x, y0: S.y, x1: clamp(S.x + dx * dist, EDGE, WIDE - EDGE), y1: S.y + dist, how: st ? st.how : null, f: S.fall });
   S.down = (S.fall.up || TUNE.down) + t; S.vx = 0; S.speed = 0;
   S.rise = rise;
 }
 function wayDown(S, what) {
-  const m = { v: Math.hypot(S.vx, S.speed), vn: S.speed, square: what === 'ridge' ? 0.2 : what === 'pole' ? 0.4 : 0.8, nx: 0, ny: -1, side: Math.sign(S.vx) || 1 };
+  const m = { v: Math.hypot(S.vx, S.speed), vn: S.speed, square: what === 'ridge' ? 0.2 : what === 'pole' ? 0.4 : what === 'land' ? 0.5 : 0.8, nx: 0, ny: -1, side: Math.sign(S.vx) || 1 };
   const f = fallFrom(S, m, 0.8, what, S.x, S.y, [], {});
   if (what === 'ridge') f.how = 'side';
   if (what === 'creek' || what === 'slush') { const k = ((Math.sin((S.seed || 1) * 12.9 + S.x * 7.1 + S.y * 0.37) * 43758.5) % 1 + 1) % 1; f.how = k < 0.5 ? 'face' : k < 0.78 ? 'sit' : 'side'; }
   if (what === 'pond') return null;
   f.hit.how = f.how;
   return f;
+}
+export function badLanding(S, ev) {
+  const st = wayDown(S, 'land'); goDown(S, 'land', null, null, st);
+  ev.push({ fall: { kind: 'land', x: S.x, y: S.y }, ...(st ? { hit: st.hit } : {}) });
 }
 function struck(S, v, ev) {
   if (v.fall) return v.fall;
@@ -101,20 +105,36 @@ function struck(S, v, ev) {
   return hitThing(S, o, ev);
 }
 
+const SLANT = 0.75;
+function slantOf(S, f) {
+  if (!f.own || S.rise != null || f.own[0] !== f.dx || f.own[1] !== f.dist) return 0;
+  const y = f.y + f.dist, x = clamp(f.x + f.dx * f.dist, EDGE, WIDE - EDGE), to = clamp(laneX(S, y) - x, -SLANT * f.dist, SLANT * f.dist);
+  return to * ([1, 0.75, 0.5, 0.25].find(k => !(S.obs || []).some(o => Math.abs(o.y - y) < 9 && Math.hypot(o.x - x - to * k, o.y - y) < (o.r || 2) + 3)) || 0);
+}
+export const slidX = (f, p) => clamp(f.x + f.dx * f.dist * p + (f.slant || 0) * p * p, EDGE, WIDE - EDGE);
+
+const CROSS = 34;
+export function upShare(f, e) { const u = e - f.t, up = f.up || TUNE.down, c = f.cross || 0; return clamp((u <= 0.7 * up ? u : Math.max(0.7 * up, u - c)) / up, 0, 1); }
+
 export function rising(S, dt, ev = []) {
   S.down = Math.max(0, S.down - dt);
   const f = S.fall, e = f ? S.time - f.at : Infinity;
   if (f && e < f.t) {
     const k = e / f.t, p = k * (2 - k);
+    if (f.slant == null) f.slant = slantOf(S, f);
     S.y = f.y + f.dist * p;
-    S.x = clamp(f.x + f.dx * f.dist * p, EDGE, WIDE - EDGE);
+    S.x = slidX(f, p);
     return ev;
   }
   if (S.rise == null && f) S.rise = S.herds && S.herds.length && herdPath(S, S.y) != null ? laneX(S, S.y) : clearX(S);
   if (S.rise != null) {
     if (f) {
-      const p = clamp((e - f.t) / (f.up || TUNE.down), 0, 1), q = clamp((p - 0.55) / 0.45, 0, 1);
-      if (f.from == null) f.from = S.x;
+      const up = f.up || TUNE.down;
+      if (f.from == null) {
+        f.from = S.x; f.cross = f.climb == null ? Math.max(0, Math.abs(S.rise - S.x) / CROSS - 0.3 * up) : 0; S.down += f.cross;
+        if (f.climb == null && Math.abs(S.rise - S.x) > 3) (S.grooves = S.grooves || []).push({ skis: true, x0: S.x, x1: S.rise, y0: S.y, y1: S.y, f });
+      }
+      const q = clamp((e - f.t - 0.55 * up) / ((f.climb == null ? 0.3 : 0.45) * up + f.cross), 0, 1);
       S.x = f.from + (S.rise - f.from) * q * q * (3 - 2 * q);
     } else S.x += (S.rise - S.x) * Math.min(1, dt * 6);
     if (f && f.climb != null) {
@@ -178,18 +198,21 @@ function stepOn(S, dt) {
       const z = S.flight && S.flight.zone;
       const inZone = !!z && inZoneAt(z, S.x, S.y + S.speed * dt);
       if (inZone) S.bonus = Math.round(((S.bonus || 0) + BONUS) * 100) / 100;
-      let hard = 0;
-      if (z && !inZone && JUMPS.knuckle) {
+      const crash = levelCrash(S) && !!S.world && (z ? zoneBy(z, S.x, S.y + S.speed * dt) > NEAR : !!S.flight && S.flight.over > S.y + SHORT);
+      let hard = crash ? levelLand(S) : 0;
+      if (z && !inZone && !crash && JUMPS.knuckle) {
         hard = Math.max(S.y < z.y ? JUMPS.knuckle : JUMPS.knuckle / 2, levelLand(S));
         S.speed *= 1 - hard;
       }
+      S.flew = (S.flight && S.flight.air) || 0.5;
       S.flight = null;
       S.landAt = S.time;
       if (z) {
         z.got = inZone;
         (S.landings || (S.landings = [])).push({ x: r1(S.x), y: r1(S.y), at: S.time, how: landHow(z, S, inZone), z });
       }
-      ev.push({ land: true, zone: inZone, hard: hard || (S.world && S.world.leap === 'wing' ? 0.01 : 0), ...(z ? { how: landHow(z, S, inZone) } : {}) });
+      ev.push({ land: true, zone: inZone, hard: hard || (S.world && S.world.leap === 'wing' ? 0.01 : 0), ...(crash ? { crash } : {}), ...(z ? { how: landHow(z, S, inZone) } : {}) });
+      if (crash) { trickLost(S); badLanding(S, ev); return felled(S, ev, dt); }
       const tk = trickLand(S);
       if (tk) ev.push({ tricked: tk });
     }
@@ -353,7 +376,7 @@ function stepOn(S, dt) {
       : Math.abs(S.x - gate.x) <= gate.w / 2 || (!!gate.alt && Math.abs(S.x - gate.alt.x) <= gate.alt.w / 2) || (!!gate.alt2 && Math.abs(S.x - gate.alt2.x) <= gate.alt2.w / 2));
     gate.state = made ? 1 : 2;
     gate.at = S.time;
-    if (made) { S.made++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else { S.missed++; S.streak = 0; S.flow = 0; }
+    if (made) { S.made++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else { S.missed++; S.streak = 0; S.flow = 0; gate.off = S.x < (gate.kind === 'single' ? gate.pole : gate.x) ? -1 : 1; }
     ev.push({ gate, made, streak: S.streak, last: timed(S) && gate.n === S.gates.length, ...(over ? { flown: true } : {}) });
     const mode = S.flagHit || FLAG_HIT.mode, hit = mode === 'none' || flying || gate.pipe ? null : polesAt(gate, S.x)[0] || (gate.topNear ? { x: gate.x, i: 0 } : null);
     if (hit) {

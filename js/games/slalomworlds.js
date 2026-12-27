@@ -129,6 +129,7 @@ export const below = (g, S, o, y, sx, sy, draw) => { const f = S.world && of(S).
 export const dimmed = (g, S, box, draw, sx, sy, u) => { const f = S.world && of(S).dimmed; if (f) f(g, S, box, draw, sx, sy, u); else draw(g); };
 export const torch = part('torch'), bar = part('bar', null), haze = part('haze', null);
 export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);
+export const ends = part('ends', false);
 export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
 export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);

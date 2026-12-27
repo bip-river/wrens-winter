@@ -4,7 +4,7 @@ import * as P from './slalompaper.js';
 import { LIFE, stopAt } from './slalomlife.js';
 import { bodyOn, shape, paint, lastRig, loose, mix, ease as smooth } from './slalombody.js';
 import { skiing, falling, lost, RISE } from './slalomposes.js';
-import { sprayStep, drawSpray, burst, drawBank } from './slalomspray.js';
+import { sprayStep, drawSpray, burst, thump, drawBank } from './slalomspray.js';
 import { PUSH, headFloor, setoffOn } from './slalomsetoff.js';
 
 const INK = '#1c1917', NAVY = '#213a5c', POLE = '#675d4f', SHADE = 'rgba(126,150,172,.42)';
@@ -807,7 +807,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
     sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f ? 1 - (info.slid ?? 1) : 0, up: lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green, wall: info.wall && !down ? info.wall : null });
     if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
     if (f && s.thud2 !== f.at && t - f.at > 0.26) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
-    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) burst(s, [here[0], here[1] + 0.6], 26, 0.9, vel); }
+    if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) thump(s, here, clamp(((info.flew || 0.5) - 0.2) / 0.75, 0.15, 1), vel); }
     if (off) setoffSnow(s, info, here, out, vel);
     if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
   }
@@ -825,7 +825,8 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   }
   const sun = info.falls;
   g.save();
-  paint(g, u, info.shade, { sx: lift * rise * cast * (sun ? 1.6 * sun[0] : 2.4) + (info.below || 0) * 0.3, sy: lift * rise * cast * (sun ? 1.6 * sun[1] : 4.2) + (info.below || 0) * 1.25, shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow,
+  const L = info.shade || { a: 0.83, k: 1 }, way = sun || [Math.sin(L.a) * Math.min(1.3, L.k), Math.cos(L.a) * Math.min(1.3, L.k)], up = lift * rise * cast * (sun ? 1.6 : 4.4), down1 = (info.below || 0) * Math.min(0.4, 0.8 / Math.max(0.1, Math.hypot(...way)));
+  paint(g, u, info.shade, { sx: up * way[0] + down1 * way[0], sy: up * way[1] + (info.below || 0) + down1 * way[1], shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow,
    
     lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();

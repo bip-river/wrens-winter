@@ -1,7 +1,5 @@
 
-import { roofUp } from './slalomroof.js';
-
-export const DEPTH_READ = { lean: 1, near: 1, pull: 1, dolly: 1, settle: 1, haze: 1, tracks: 1, sun: 1, pop: 1, blue: 1 };
+export const DEPTH_READ = { lean: 1, near: 1, leap: 1, haze: 1, tracks: 1, sun: 1, pop: 1, blue: 1 };
 export const DEPTH = { ...DEPTH_READ };
 export const DEPTH_GEN = { n: 0 };
 export const setDepth = o => { Object.assign(DEPTH, o); DEPTH_GEN.n++; return DEPTH; };
@@ -13,9 +11,7 @@ try {
 export const LOOK = {
   roof: 0.8,
   lean: { x: 0.3, y: 0.3, cy: 0.42 },
-  pull: { k: 0.07, from: 32, to: 62, ease: 0.7 },
-  dolly: { k: 0.12, least: 0.84 },
-  settle: { land: 0.9, thump: 0.025, fall: 1.5, stumble: 0.5 },
+  leap: { k: 0.07, from: 0.75, to: 1.2, least: 0.84 }, rise: 8, with: 8,
   haze: { a: 0.3, reach: 0.3, day: { rgb: [236, 242, 249] }, night: { a: 0.2, rgb: [150, 170, 200] } },
   tracks: 1.7, sun: 1.35, sunLow: 1.15, moon: { a: -0.75, k: 1.9, alpha: 0.8 }, pop: 1.8, blue: 0.26,
   near: { wisp: 0.22, flake: 0.5, night: 0.08 },
@@ -34,40 +30,27 @@ export function lean(g, X, Y, W, H) {
 }
 export const leanX = x => -LOOK.lean.x * (x - 50) / 100;
 
-const CAM = new WeakMap();
-export function cameraOf(S, o, u) {
-  const out = { z: 1, dx: 0, dy: 0 };
-  if (!S || !o || o.calm) { if (o && o.far) out.z = o.far; return out; }
-  let z = 1;
-  if (DEPTH.pull) {
-    const L = LOOK.pull, go = S.started && !S.ended && !(S.down > 0);
-    const want = go ? 1 - L.k * smooth(((S.speed || 0) - L.from) / (L.to - L.from)) : 1;
-    const now = clock(), st = CAM.get(S);
-    if (!st) CAM.set(S, { z: want, at: now }), z = want;
-    else { const dt = clamp(now - st.at, 0, 0.1); st.at = now; st.z += (want - st.z) * Math.min(1, dt / L.ease); z = st.z; }
-  }
-  if (DEPTH.dolly && S.air > 0) {
-    const T = S.flight ? S.flight.air : 0.6, a = Math.sin(Math.PI * Math.min(1, S.air / T));
-    z *= 1 - LOOK.dolly.k * a * clamp(T / 0.7, 0.35, 1);
-  }
-  if (DEPTH.settle && S.time != null) {
-    const L = LOOK.settle;
-    const t = S.landAt != null ? S.time - S.landAt : 9;
-    if (t >= 0 && t < 0.7) { const k = Math.exp(-t * 7); out.dy += L.land * u * k * Math.sin(t * 24); z *= 1 + L.thump * k * Math.sin(t * 18); }
-    const f = S.fall;
-    if (S.down > 0 && f && f.at != null) {
-      const e = S.time - f.at;
-      if (e >= 0 && e < 0.8) { const k = Math.exp(-e * 6) * Math.min(1, (f.v || 30) / 45); out.dy += L.fall * u * k * Math.sin(e * 26); out.dx += 0.6 * L.fall * u * k * Math.sin(e * 37 + 1); }
-    }
-    const s = S.stumble;
-    if (s && s.at != null && !(S.down > 0)) {
-      const e = S.time - s.at;
-      if (e >= 0 && e < 0.45) out.dx += L.stumble * u * (s.side || 1) * Math.exp(-e * 9) * Math.sin(e * 40);
-    }
-  }
-  out.dy += roofUp(S) * u * LOOK.roof;
-  out.z = Math.max(LOOK.dolly.least, z) * (o.far || 1);
-  return out;
+export function cameraOf(S, o) {
+  let z = 1; const L = LOOK.leap, T = S && S.air > 0 && S.flight ? S.flight.air : 0;
+  if (DEPTH.leap && T > L.from && !o.calm) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
+  return { z: Math.max(L.least, z) * ((o && o.far) || 1) };
+}
+const EYE = new WeakMap();
+export function riseOf(S, want, live = true) {
+  if (!live) return want;
+  const now = clock(), q = EYE.get(S); if (!q || now < q.at) { EYE.set(S, { at: now, h: want, v: 0 }); return want; }
+  let t = Math.min(0.25, now - q.at); q.at = now; const w = LOOK.rise;
+  for (; t > 0; t -= 1 / 120) { const d = Math.min(t, 1 / 120); q.v += (w * w * (want - q.h) - 2 * w * q.v) * d; q.h += q.v * d; }
+  return q.h;
+}
+
+const WITH = new WeakMap();
+export function goWith(S, y) {
+  const now = clock(), q = WITH.get(S); if (!q || now < q.at || Math.abs(y - q.y) > 9) { WITH.set(S, { at: now, y, was: y, v: 0, new: true }); return y; }
+  const all = now - q.at; if (all <= 0) return q.y;
+  const vy = (y - q.was) / all, w = LOOK.with; if (q.new) { q.v = vy; q.new = false; }
+  let at = q.was; for (let t = Math.min(0.25, all); t > 0; t -= 1 / 240) { const d = Math.min(t, 1 / 240); at += vy * d; q.v += (w * w * (at - q.y) + 2 * w * (vy - q.v)) * d; q.y += q.v * d; }
+  q.at = now; q.was = y; return q.y;
 }
 
 export function drawHaze(g, W, H, dark) {

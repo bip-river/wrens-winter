@@ -237,6 +237,7 @@ export const height = S => (S.air > 0 ? S.world.up || 0 : 0);
 export const carried = S => (S.air > 0 ? 0 : S.world.up || 0);
 export const stands = S => !(S.air > 0);
 export const shadow = S => (litAt(S.x, S.y) > 0.5 ? 'rgba(92,84,158,.62)' : 'rgba(84,72,140,.34)');
+export const falls = () => FALLS;
 export const over = S => (S.world.past && S.world.jam && (S.world.up || 0) > 0.3 ? 40 : 0);
 export const floor = S => { const W = S.world; return W.over && S.air > 0 && S.y < G.jam + 9 ? 2 * ROCK.r : 0; };
 export const lookUp = S => 0.85 * (S.world.up || 0);

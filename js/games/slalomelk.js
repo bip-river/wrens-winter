@@ -68,10 +68,19 @@ function shoulders(H, dt) {
 const lies = (e, dt) => { const s = sin(e[2]), c = cos(e[2]) * 0.8, r = [e[0] - 4 * s, e[1] - 4 * c, e[0] + 6 * s, e[1] + 6 * c, 1.6]; r.dx = s * e[3] * dt; r.dy = c / 0.8 * e[3] * dt; return r; };
 
 const AWAY = [0, 0, 0, 0, 0];
+const BEHIND = [115, 95];
+function catchUp(H, e, S) {
+  const y = S.y - BEHIND[1]; if (y > JUMP[0] - 20 && y < JUMP[1] + 10) return;
+  for (const x of [50, 40, 60, 30, 70, 22, 78]) {
+    const P = partsOf([x, y, e[2]]), clear = L => P.every(p => L.every(o => hypot(p[0] - o[0], p[1] - o[1]) > p[2] + o[2] + 1));
+    if (clear(STANDS.near(y - 12, y + 14)) && H.every(q => q === e || abs(q[1] - y) > 20 || clear(partsOf(q)))) { e[0] = x; e[1] = y; e[3] = S.speed; e[6] = 0; return; }
+  }
+}
 export function herdRun(S, dt, on, back) {
   const H = S.world.herd, down = S.down > 0, v = down ? 0 : S.speed;
   for (let i = 0; i < H.length; i++) {
     const e = H[i], late = on - 0.09 * ((i * 5) % MANY); if (late < 0) continue;
+    if (e[4] && !S.ended && e[1] < S.y - BEHIND[0]) catchUp(H, e, S);
     { const k = min(1, dt / (0.03 + 0.004 * hypot(e[0] - S.x, e[1] - S.y))), vx = down ? 0 : clamp(0.6 * (S.tx - S.x) * 7 + 0.4 * S.vx, -70, 70) / max(24, S.speed); e[7] += (S.x - e[7]) * k + vx * S.speed * dt * (1 - k); e[8] += (vx - e[8]) * k; }
     const ty = S.y + (down ? 14 + max(16, ahead(i, e[1], S, e[4])) : ahead(i, e[1], S, e[4])) + back, look = 12 + 0.26 * e[3];
     let gx = laneX(i, e[1] + look, S, e, look) + e[6]; if (e[4] && e[5] > 0 && S.time - e[5] < 5) gx = lerp(laneX(i, e[1] + look, S, AWAY), gx, max(ss(26, 9, abs(ty - e[1])), ss(4, 5, S.time - e[5])));

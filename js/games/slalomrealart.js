@@ -20,7 +20,7 @@ export function drawPanel(g, u, color, side, fade, t = 0, n = 0, tilt = null, fl
   }
   let tx = 0, ty = -1;
   if (tilt) { tx = Math.sin(tilt.ax); ty = Math.sin(tilt.ay) * Math.cos(tilt.ax) - Math.cos(tilt.ax) * Math.cos(tilt.ay); }
-  const inner = f => [tx * H * u * f, ty * H * u * f], outer = f => [ox, -H * u * f];
+  const inner = f => [tx * H * u * f, ty * H * u * f], outer = f => (tilt && tilt.flat ? [ox + tx * H * u * f, ty * H * u * f] : [ox, -H * u * f]);
   g.lineCap = 'round';
   for (const [a, b] of [[[0, 0], inner(1)], [[ox, 0], outer(1)]]) {
     g.strokeStyle = '#1c1917'; g.lineWidth = 0.5 * u;
