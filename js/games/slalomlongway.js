@@ -30,7 +30,7 @@ export const inSnow = (x, y) => { const f = FORKS[which(y)]; return y > f.from &
 export const sideOf = (S, y = S.y) => S.world.sides[which(y)], lineOf = S => y => (sideOf(S, y) > 0 ? RIGHT : LEFT)(y);
 const CREST = { up: 62, down: 40, clear: 11.5, pull: 5.5, most: 40 };
 const TUMBLE = { most: 34, wall: 11, room: 3.4, t: 0.95, up: 1.45 };
-const MEND = { own: 1.7, long: 2.8, far: 130, more: 2, room: 2.6, see: 30, most: 58 };
+const MEND = { own: 1.7, long: 2.8, far: 130, more: 2, room: 2.6, see: 30, most: 58, fast: 60, out: 150 };
 const POST = { r: 2.9, slows: 0.08 };
 export const TREE = { from: 12, air: 0.62, tap: { early: 0.75, late: 0.1, own: 0.05 } }, STAR = { lead: 2.1, fall: 1, r: 3.4, near: 10, gain: 0.12 };
 export function bankAt(x, y) {
@@ -64,11 +64,12 @@ function putAway(S) {
   C.all = C.items.filter(it => it.got || !it.off).length;
 }
 
+const ledge = o => o.kind === 'rock' && o.y > Y.hop[1] - 6 && o.y < Y.hop[1] + 16 && o.x > wallAt(o.y) + 5;
 function tumble(S) {
   const W = S.world, f = S.fall, o = f.o || {}, side = sideOf(S), line = lineOf(S);
   if (f.what === 'finish' || S.y > Y.fin) return;
-  const band = o.y > Y.hop[1] - 6 && o.y < Y.hop[1] + 16 && side > 0 && Math.abs(o.x - wallAt(o.y)) > 5, over = band ? Y.hop[1] + 21 : o.kind === 'log' ? o.y + 9 : 0;
-  if (band) for (const q of S.obs) if (q.kind === 'rock' && q.x > wallAt(q.y) + 5 && q.y > Y.hop[1] - 6 && q.y < Y.hop[1] + 16) q.hit = true;
+  const band = side > 0 && ledge(o), over = band ? Y.hop[1] + 21 : o.kind === 'log' ? o.y + 9 : 0;
+  if (band) for (const q of S.obs) if (ledge(q)) q.hit = true;
   const g = S.gates[S.next], most = over ? over + 8 : Math.max(S.y + 3, Math.min(S.y + TUMBLE.most, g ? g.y - 2.5 : 1e9)), want = over || S.y + clamp(f.dist, 9, 24);
   const near = [...S.obs, ...Y.fires.map(([x, y]) => ({ x, y, r: 1.5 }))].filter(q => q.y > S.y - 20 && q.y < most + 20 && q.kind !== 'log' && !(band && q.hit));
   const step = (x, y) => { const to = line(y), k = Math.sign(to - x); let v = x; while (Math.abs(to - v) > 0.5) { const n = Math.abs(to - v) < 1 ? to : v + k; if (near.some(q => Math.hypot(n - q.x, y - q.y) < q.r * 1.3 + 2.4)) break; v = n; } return v; };
@@ -76,7 +77,7 @@ function tumble(S) {
   for (let y = over || S.y + 1; y <= most; y += 2) for (let x = 7; x <= 93; x += 2) {
     const dx = x - f.x, dy = y - f.y; if (Math.abs(dx) > 26) continue;
     if (walled(y) && (x - wallAt(y)) * side < TUMBLE.wall) continue;
-    let room = 9; for (const q of near) for (const p of [0.35, 0.7, 1]) { const d = Math.hypot(f.x + dx * p - q.x, f.y + dy * p - q.y) - q.r * 1.3 - (p === 1 ? TUMBLE.room : 1.8); if (d < room) room = d; }
+    let room = 9; for (const q of near) { const X = q.x - f.x, Z = q.y - f.y, p = clamp((X * dx + Z * dy) / (dx * dx + dy * dy), 0, 1), d = Math.min(Math.hypot(dx * p - X, dy * p - Z) - Math.min(q.r * 1.3 + 1.8, Math.hypot(X, Z) - 0.05), Math.hypot(x - q.x, y - q.y) - q.r * 1.3 - TUMBLE.room); if (d < room) room = d; }
     const c = Math.abs(y - want) * 0.5 + Math.abs(step(x, y) - line(y)) * 0.6 + Math.abs(x - line(y)) * 0.12 + Math.max(0, Math.abs(dx) - Math.abs(dy) * 0.7) * 0.5 + Math.abs(dx) * 0.2 + (room < 0 ? 40 - room * 20 : (9 - room) * 0.4);
     if (!best || c < best[0]) best = [c, x, y];
   }
@@ -89,23 +90,36 @@ function tumble(S) {
 }
 const safe = S => { const m = S.world.mend; return !!m && (S.time - m.t < MEND.long + m.n * MEND.more && S.y < m.y + MEND.far * (1 + m.n) || S.time - (m.on ?? -9) < 0.5 && S.time - m.t < 9); };
 const beside = (S, room) => { if (walled(S.y)) { const w = wallAt(S.y), k = sideOf(S), keep = v => ((v - w) * k < room ? w + room * k : v); S.x = keep(S.x); S.tx = keep(S.tx); } };
+function piled(S, line) {
+  const of = new Set(), by = S.obs.filter(o => o.kind !== 'log' && o.r && !ledge(o) && !(o.star && !S.world.hole[o.star - 1]) && o.y - S.y > -o.r - 1 && o.y - S.y < 16); let a = S.x, b = S.x, n;
+  do { n = of.size; for (const o of by) if (!of.has(o) && o.x - o.r - 3 < b && o.x + o.r + 3 > a) { of.add(o); a = Math.min(a, o.x - o.r - 3); b = Math.max(b, o.x + o.r + 3); } } while (of.size > n);
+  const to = line(S.y + 8), l = S.x - a + (a < 5 ? 99 : 0) + (to > S.x ? 2 : 0), r = b - S.x + (b > 95 ? 99 : 0) + (to < S.x ? 2 : 0);
+  return of.size > 1 ? { of, q: l < r ? -1 : 1 } : null;
+}
 function mended(S, dt) {
   const W = S.world, m = W.mend, line = lineOf(S);
   if (!safe(S)) { W.mend = null; return; }
   if (m.own && (S.raw ?? null) !== m.raw) m.own = 0;
   if (m.own && S.time - m.t < MEND.own) S.tx = line(S.y + 12);
   if (S.air > 0) return;
+  const x0 = S.x, near = [], pile = piled(S, line);
   beside(S, 6);
   for (const o of S.obs) {
     const dy = o.y - S.y; if (dy > MEND.see) break; if (o.kind === 'log' && Math.abs(dy) < 4 && Math.abs(S.x - o.x) > o.half - 3) o.hit = true;
     if (dy < -9 || o.kind === 'log') continue;
     if (o.star && !W.hole[o.star - 1]) continue;
+    if (ledge(o) && S.x > wallAt(S.y)) { o.hit = true; if (dy > 0 && dy < 14) S.speed = Math.max(S.speed, 34); if (dy > 0 && dy < 6 && S.y > Y.hop[1] + 1 && Math.abs(S.x - o.x) < o.r + 3) { S.air = 0.5; S.flight = { air: S.air, zone: null, jump: true }; } continue; }
     const R = o.r + 1.6 + MEND.room; if (Math.abs(dy) < 8) o.hit = true;
-    let q = Math.sign(line(o.y) - o.x) || 1; if (walled(o.y) && Math.abs(o.x - wallAt(o.y)) < 8) q = sideOf(S, o.y); else if ((S.x - o.x) * q < -R * 0.6) q = -q;
+    let q = Math.sign(line(o.y) - o.x) || 1; if (walled(o.y) && Math.abs(o.x - wallAt(o.y)) < 8) q = sideOf(S, o.y); else if (pile && pile.of.has(o)) q = pile.q; else if ((S.x - o.x) * q < -R * 0.6) q = -q;
     const aside = v => { const need = R - (v - o.x) * q; return need > 0 ? v + q * Math.min(need, Math.min(MEND.most, need * (3 + 70 / Math.max(3, dy + 4))) * dt) : v; };
     if (Math.abs(dy) < R && Math.abs(S.x - o.x) < R) m.on = S.time;
-    if (dy > -R) { S.x = aside(S.x); S.tx = aside(S.tx); }
-    const dx = S.x - o.x, d = Math.hypot(dx, o.y - S.y), R0 = o.r + 1.3; if (d < R0) { S.x = o.x + (d ? dx / d : q) * R0; S.y = o.y - (d ? (o.y - S.y) / d : 0) * R0; S.vx = 0; S.speed *= 1 - Math.min(1, 3 * dt); }
+    if (dy > -R) { const was = S.x; S.x = aside(S.x); S.tx = aside(S.tx); if (S.x !== was && S.vx * q < 0) S.vx = 0; }
+    near.push(o);
+  }
+  S.x = clamp(S.x, x0 - MEND.fast * dt, x0 + MEND.fast * dt);
+  let left = MEND.out * dt;
+  for (const o of near) {
+    const dx = S.x - o.x, d = Math.hypot(dx, o.y - S.y), R0 = o.r + 1.3; if (d < R0) { const out = Math.min(R0 - d, left); left -= out; S.x += (d ? dx / d : Math.sign(line(o.y) - o.x) || 1) * out; S.y += (d ? (S.y - o.y) / d : 0) * out; S.vx = 0; S.speed *= 1 - Math.min(1, 3 * dt); }
   }
 }
 
@@ -133,7 +147,7 @@ export function step(S, dt, ev) {
   }
   if (ev) for (const e of ev) if (e.up) { const n = W.mend && S.time - W.mend.t < 7 ? Math.min(W.mend.n + 1, 2) : 0; W.mend = { t: S.time, y: S.y, n, raw: S.raw ?? null, own: 1 }; S.hold = false; }
   if (W.mend && !lying) mended(S, dt);
-  if (flying && !lying) beside(S, 4);
+  if (flying && !lying) { const x0 = S.x; beside(S, 4); S.x = clamp(S.x, x0 - MEND.fast * dt, x0 + MEND.fast * dt); }
   if (W.tap.name === 'tree') {
     const T = Y.trunk, on = sideOf(S, T.y) < 0 && S.x < T.x + T.half + 2.5; W.tap.quiet = on ? 0 : 1;
     if (on && (W.tap.t != null || safe(S)) && !flying && !lying && S.y >= T.y - (W.tap.t != null ? TREE.from : 8) && S.y < T.y - 2) { S.speed = Math.max(S.speed, 34); if (safe(S)) S.vx = clamp(S.vx, -10, 10); S.air = TREE.air; S.flight = { air: S.air, zone: null, jump: true }; tapSettled(S); burn(F.clean); say('tree', r1(S.x), r1(S.y), Math.round(100 * W.flame)); W.tap = askTap('pack', Y.lip, PACK.tap); }

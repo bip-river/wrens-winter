@@ -19,6 +19,7 @@ export const SLEDGES = [[90, 832, 2, 2], [94.4, 834, 8, 2]], SLEDS = [[86.6, 840
 const K = G.ramp;
 export function rampAt(x, y) { return y > K.y0 && y <= K.y1 && abs(x - H.x) < K.half ? K.z * ((y - K.y0) / (K.y1 - K.y0)) ** 1.55 : 0; }
 export function roofAt(x, y) { const d = abs(x - H.x); return y >= H.y0 && y <= H.y1 && d < H.half ? H.ridge - (H.ridge - H.wall) * (d / H.half) ** 1.25 : 0; }
+export const WALLS = [...[545, 556, 567, 578, 590].map(y => [88, y, 14]), ...[[11, 1449.7], [89.5, 1491.2], [9, 1557.6], [91, 1604.8], [14, 1690], [84.5, 1711.6]].flatMap(([x, y]) => [-21, -10, 0, 6].map(d => [x < 50 ? x - 12 : x + 12, y + d, 12])), [92.4, 820, 4.5], [92.4, 831, 4.5]];
 const WAY = G.cat.way, FROM = WAY[0][1], LAST = WAY.at(-1);
 export const catX = y => along(WAY, y), catA = y => atan2(catX(y + 1) - catX(y - 1), 2);
 export const combed = W => W.cat.y - G.cat.comb * cos(min(1, abs(W.cat.a)));
@@ -39,7 +40,8 @@ export function lay(S, P, L) {
   for (const [x, y, , , r] of G.trees) if (r && x > 1 && x < 99) S.obs.push({ x, y, r, kind: 'tree', edge: 1 });
   for (const [x, y] of SLEDGES) S.obs.push({ x, y, r: 1.6, kind: 'tree', edge: 1 });
   for (const [x, y] of SLEDS) S.obs.push({ x, y, r: 2.2, kind: 'tree', edge: 1 });
-  S.obs.push({ x: LAST[0], y: LAST[1] + 4, r: 9, kind: 'tree', edge: 1 });
+  for (const [x, y, r] of WALLS) S.obs.push({ x, y, r, kind: 'tree', edge: 1 });
+  for (const [a, d, r] of [[0, -14, 14], [0, -4, 14], [0, 6, 14], [-8, 8, 7]]) S.obs.push({ x: LAST[0] + a, y: LAST[1] + d, r, kind: 'tree', edge: 1 });
   S.obs.sort((a, b) => a.y - b.y);
 }
 
@@ -48,6 +50,7 @@ export const path = S => {
   const y = S.y + 8 + (S.speed || 40) * 0.1, W = S.world, k = S.tight === true ? 1 : S.tight ?? 0.5, x = lerp(along(G.safe, y), along(G.way, y), k);
   const round = y > K.y0 - 6 && y < D.y1 + 8 && !W.roof && !W.hop && (S.y > K.y0 + 8 ? !(rampAt(S.x, S.y) > 0 || W.up > 0) : S.x - H.x > 16 && S.y > K.y0 - 6); return round ? (S.x < H.x ? H.x - H.half - 9 : LANE) : x;
 };
+export const edges = (y, S) => { const W = S.world, a = H.half + 6; return y < K.y1 + 3 || y > D.y1 + 4 || W.roof || W.hop || W.up > 1 ? [3, 97] : S.x < H.x ? [3, H.x - a] : [H.x + a, 97]; };
 const RIBBONS = [[1, 100, 136, [45.7, 50, 54.1, 57.1]], [3, 246, 282, [47, 52, 56, 57.8]], [6, H.y0 + 14, H.y1 - 14, [0, 0, 0, 0, 0].map(() => H.x)], [8, 920, 956, [51.9, 45.2, 38.9, 33.6, 30.1]], [12, 1224, 1256, [56.6, 63.1, 69.3, 73.6]], [15, 1416, 1449, [41.5, 46.7, 51.7, 55.2]]]
   .flatMap(([s, a, b, X]) => X.map((x, j) => ({ x, y: r1(lerp(a, b, j / (X.length - 1))), s, j })));
 export const strings = () => ({ all: RIBBONS.length, items: RIBBONS });

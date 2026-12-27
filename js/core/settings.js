@@ -25,6 +25,7 @@ const ART = {
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
   tilt: '<rect x="8" y="4" width="8" height="16" rx="2" transform="rotate(18 12 12)"/>',
   fix: '<path d="M14.5 6.5a4 4 0 0 0-5 5L4.5 16.5l3 3 5-5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.500z"/>',
+  calm: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 15.5l4.6-4.4 3.4 3 3-2.6 5 4"/>',
   flake: '<path d="M12 4v16M5.1 8l13.8 8M5.1 16l13.8-8"/><path d="M10 5.5 12 7.3l2-1.8M10 18.5l2-1.8 2 1.8"/>',
   gauge: '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="M12 16.5l4-5"/>',
   snowpop: '<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5M9.6 5 12 7.4 14.4 5M9.6 19 12 16.6 14.4 19M4.9 11.1l3.3.9-.9 3.3M19.1 12.9l-3.3-.9.9-3.3"/>',
@@ -77,6 +78,7 @@ export function openSettings(ctx, page = 'home') {
 
   const snowRow = () => toggle('Falling snow', menusOn() ? 'Comes and goes on some courses' : 'Snow that comes and goes on some courses', () => FALLING.on, () => { setFalling(!FALLING.on); store.set('opt:slalom:snowfall', FALLING.on); redraw(); }, 'flake');
   const vibeRow = () => { const b = toggle('Vibration', 'Light ticks as you steer and pass gates', () => haptics.on, () => { haptics.setOn(!haptics.on); haptics.tick(); redraw(); }, 'buzz'); haptics.cover(b); return b; };
+  const calmRow = () => toggle('Calm motion', 'The view keeps still as you ski', () => switches.calm, () => { switches.setCalm(!switches.calm); redraw(); }, 'calm');
   const segRow = (label, note, KEY, now, opts, cls) => {
     const seg = el('span', { class: 'set-speed' + (cls ? ' ' + cls : ''), role: 'radiogroup', 'aria-label': label }, opts.map(([v, text]) => {
       const b = el('button', { type: 'button', role: 'radio', text });
@@ -101,6 +103,7 @@ export function openSettings(ctx, page = 'home') {
         ...group('Play', speedRow(), hintRow('The way through the next gates, drawn on the snow.')),
         ...group('Look and feel',
           snowRow(),
+          calmRow(),
           haptics.available ? vibeRow() : null),
         state,
         ...group('Your progress',

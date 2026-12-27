@@ -2,7 +2,8 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { SNOWCAT, loopAt, play, want } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { lean } from './slalomdepth.js';
+import { lean, LOOK as VIEW } from './slalomdepth.js';
+import { allAt, seenAt, sheetUp, standUp } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomliftlinelay.js';
@@ -13,7 +14,7 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const drawSpr = (g, s, u, k = 1) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
 const snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6);
-const H = G.hut, D = G.deck, K = G.ramp, CATS = G.cat.heads, SUN = G.sun, SHADE = '#a99be0';
+const H = G.hut, D = G.deck, K = G.ramp, CATS = G.cat.heads, SUN = G.sun;
 export const SNOW = '#f3d3e6', snowAt = y => (y < 650 ? SNOW : '#eef0ff');
 
 const ridge = x => 650 + 0.30 * (x - 50) + 7 * Math.sin(x * 0.055 + 2.2) + 3.5 * Math.sin(x * 0.13 + 0.7) + 1.6 * Math.sin(x * 0.29);
@@ -35,6 +36,17 @@ function lampsIn(L0, C, top, bottom) {
   q.globalCompositeOperation = 'copy'; q.save(); q.beginPath(); q.rect(0, y0, c.width, h); q.clip(); q.drawImage(L0, 0, y0, c.width, h, 0, y0, c.width, h); q.globalCompositeOperation = 'source-over'; q.globalAlpha = BEAM.k; beamOn(q, cone('warm', [255, 240, 214]), C, x => x + 12, y => y - FROM, 1); q.restore(); return c;
 }
 
+export const RISE = { cols: 4, lo: -4, hi: 28, eye: 230, down: 75, x: 60 };
+const levelOf = (S, o) => { const n = !(S.air > 0) && (S.world.roof || rampAt(S.x, S.y) > 0) ? S.world.up : S.world.eye || 0; return o.calm ? Math.min(n, H.ridge) : n; };
+export const rise = (S, o) => { const n = levelOf(S, o); return { nought: n, down: RISE.down - n }; };
+const level = (g, z, sx, sy, draw) => { g.save(); allAt(g, z, sx, sy); draw(); g.restore(); };
+export const below = (g, S, o, y, sx, sy, draw) => level(g, 0, sx, sy, draw);
+const TALL = v => Math.max(0, -1.4 * v), house = (foot, wall, slope) => v => (foot - v < wall ? Math.max(0, foot - v) : wall + (foot - v - wall) * slope);
+const HIGH = { t8: v => Math.max(0, -v), t9: v => Math.max(0, -v), t10: v => Math.max(0, -v), t11: house(17, 13, 0.12), t12: house(4, 9, 0.3), t13: house(4, 9, 0.3), t14: house(4, 7, 0.3) }, BANDS_ = { t8: 6, t10: 3, t11: 4, t12: 4, t13: 4, t14: 4 };
+const sized = (s, k) => (k === 1 || !s ? s : { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k });
+const CAT_UP = 7, DECK_UP = D.z;
+const seen = (x, Y, z) => seenAt(x, Y + z, z);
+
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const TINT = { snow: [255, 248, 250], shade: [150, 138, 214], smoke: [236, 226, 240], glow: [255, 176, 92], lamp: [255, 226, 168] };
@@ -42,7 +54,15 @@ const soft = name => (typeof document === 'undefined' ? null : once(name, () => 
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = TINT[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);
   f.addColorStop(0, `rgba(${r},${g},${b},.95)`); f.addColorStop(0.5, `rgba(${r},${g},${b},${name === 'glow' ? 0.28 : 0.5})`); f.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return c;
 }, null, [])));
-const shadeOf = s => s && once(s.im, () => keep(() => { const k = 3, c = canvas(Math.max(1, Math.round(s.w * k)), Math.max(1, Math.round(s.h * k))), q = c.getContext('2d'); q.drawImage(s.im, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = SHADE; q.fillRect(0, 0, c.width, c.height); return c; }, null, []));
+const SEAT = [-4, -10, 36, 16];
+const seatShade = (riders, skis) => (typeof document === 'undefined' ? null : once('seat' + riders + skis, () => keep(() => {
+  const k = 5, [x0, y0, w, h] = SEAT, c = canvas(w * k, h * k), q = c.getContext('2d'), at = (x, y, v) => [x - SUN[0] * v, y - SUN[1] * v]; q.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); q.fillStyle = q.strokeStyle = '#99a9e6'; q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(1px)';
+  const bar = (a, b, wide) => { q.lineWidth = wide; q.beginPath(); q.moveTo(...at(...a)); q.lineTo(...at(...b)); q.stroke(); };
+  bar([0, 0, 0], [0, 0, 8.4], 0.5); for (const x of [-3.2, 3.2]) bar([x, 0, 8.4], [x, 0, 12.4], 0.5); bar([-3.2, 0, 8.4], [3.2, 0, 8.4], 0.5);
+  for (const [y, v0, v1] of [[0, 9.3, 12.2], [1.9, 11.6, 12.4]]) { q.beginPath(); for (const p of [[-3.3, y, v0], [3.3, y, v0], [3.3, y, v1], [-3.3, y, v1]]) q.lineTo(...at(...p)); q.fill(); } q.beginPath(); for (const p of [[-3.3, 0, 12.2], [3.3, 0, 12.2], [3.3, 2, 12.4], [-3.3, 2, 12.4]]) q.lineTo(...at(...p)); q.fill();
+  if (riders) for (const x of [-1.6, 1.6]) { bar([x, 0.8, 7.6], [x, 0.8, 11.4], 2.3); bar([x, 0.8, 5.9], [x, 0.8, 6.1], 1.7); if (skis) { bar([x, 2.2, 12.4], [x, 2.6, 16.2], 0.9); bar([x + 0.2, 0.6, 16.6], [x + 0.2, 6, 16.6], 0.7); } }
+  return c;
+}, null, [])));
 
 const C = G.chair, NEAR = C.x - C.apart, OFF = C.x + C.apart, GAP = (G.drop[1].y - G.drop[0].y) / 3, PACE = 13.2, TOPS = [-128, ...C.towers];
 const UP_ = ['chA', 'chB', 'chC', 'chB', 'chA', 'chC'], DOWN_ = ['che0', 'cha', 'che1', 'che0', 'chb', 'che1', 'che0'];
@@ -81,7 +101,7 @@ export const crowd = S => Math.max(0, 0.75 * (1 - Math.abs(S.y - 640) / 130), 0.
 const BANDS = 6, WIDE = (H.y1 - H.y0) / BANDS, EAVE = H.half + H.eave, over_ = d => H.ridge - 7 * (Math.min(d, EAVE) / H.half) ** 1.25 - 0.9 * ss((d - 15.6) / 2.6);
 const edge = (j, s, d) => (j <= 0 ? H.y0 - 14 : j >= BANDS ? H.y1 + 14 : H.y0 + j * WIDE + 2.2 * Math.sin(d * 0.42 + j * 2.1 + s) + 0.7 * Math.sin(d * 1.15 + j * 1.3 + 2 * s));
 function piece(g, j, j2, s, d0, d1, sx, sy) {
-  const n = Math.max(2, Math.ceil((d1 - d0) / 1.6)), P = [], rough = (d, q) => (d <= 0 || d > EAVE ? d : d + 1.2 * Math.sin(q * 3.4 + j * 2.7 + s + d) + 0.4 * Math.sin(q * 8 + j + d * 2)), put = (d, y) => P.push([H.x + s * d, y - over_(Math.max(0, d))]);
+  const n = Math.max(2, Math.ceil((d1 - d0) / 1.6)), P = [], rough = (d, q) => (d <= 0 || d > EAVE ? d : d + 1.2 * Math.sin(q * 3.4 + j * 2.7 + s + d) + 0.4 * Math.sin(q * 8 + j + d * 2)), put = (d, y) => { const z = over_(Math.max(0, d)); P.push(seenAt(H.x + s * d, y, z)); };
   for (let i = 0; i <= n; i++) { const d = lerp(d0, d1, i / n); put(d, edge(j, s, d)); }
   for (let q = 1; q < 6; q++) { const d = rough(d1, q / 6); put(d, lerp(edge(j, s, d1), edge(j2, s, d1), q / 6)); }
   for (let i = n; i >= 0; i--) { const d = lerp(d0, d1, i / n); put(d, edge(j2, s, d)); }
@@ -168,10 +188,12 @@ const heap = s => once('heap' + s, () => Array.from({ length: 13 }, (_, i) => [(
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = runOf(S, o), A = openPictures(PICS);
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
+  const far = VIEW.eye ? levelOf(S, o) : 0; top -= far; bottom += far;
   keep(() => {
+    allAt(g, 0, sx, sy);
     fresh(g, A, S, sx, sy, u, top, bottom);
     g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true;
-    if (top < C.y1) seats(R, top - 14, bottom, (x, y, n) => { const s = A.s[n], c = shadeOf(s), z = cableAt(y); if (!c) return; g.save(); g.globalAlpha = 0.62 * sunAt(x + SUN[0] * z, y + SUN[1] * z); g.transform(1, 0, -SUN[0], -SUN[1], sx(x + SUN[0] * z), sy(y + SUN[1] * z)); g.drawImage(c, s.x * u, s.y * u, s.w * u, s.h * u); g.restore(); });
+    if (top < C.y1) seats(R, top - 14, bottom, (x, y, n) => { const c = seatShade(!n.startsWith('che'), !/^ch[A-Ze]/.test(n)), z = cableAt(y); if (!c) return; g.globalAlpha = sunAt(x + SUN[0] * z, y + SUN[1] * z); g.drawImage(c, sx(x + SUN[0] * z + SEAT[0]), sy(y + SUN[1] * z + SEAT[1]), SEAT[2] * u, SEAT[3] * u); });
     g.restore();
     const I = soft('snow'), B = soft('shade');
     for (const [i, d] of G.drop.entries()) {
@@ -195,76 +217,82 @@ function fresh(g, A, S, sx, sy, u, top, bottom) {
 }
 
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
-  const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm, t = R.now, at = (x, y, n) => g => { g.translate(sx(x), sy(y)); drawSpr(g, A.s[n], u); };
+  const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm, t = R.now, up = !!VIEW.eye, far = up ? levelOf(S, o) : 0; top -= far; bottom += far;
   for (const [x, y, name, k] of G.trees) {
     if (y < top - 3 || y > bottom + 56) continue; const sway = +name.slice(1) < 8 ? 0.008 : 0, hit = S.down > 0 && S.fall && S.fall.o;
-    out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => { g.translate(sx(x), sy(y)); if (live && sway) { lean(g, sx(x), sy(y), w, h); g.transform(1, 0, sway * Math.sin(t + x * 0.3 + y * 0.05), 1, 0, 0); } drawSpr(g, A.s[name], u, k); } });
+    out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => {
+      const s = A.s[name], [fx, fy] = seenAt(x, y, 0), X = sx(fx), Y = sy(fy); if (!s) return; g.translate(X, Y); if (live && sway) { if (!up) lean(g, X, Y, w, h); g.transform(1, 0, sway * Math.sin(t + x * 0.3 + y * 0.05), 1, 0, 0); }
+      if (up) { const f = HIGH[name]; g.translate(-X, -Y); standUp(g, sized(s, k), x, y, u, sx, sy, 0, f ? v => k * f(v / k) : TALL, BANDS_[name] || 1); } else drawSpr(g, s, u, k);
+    } });
   }
   if (top < C.y1 + 10) {
-    seats(R, top, bottom, (x, y, n) => { const z = cableAt(y); out.push({ y: y + 6, real: g => { g.translate(sx(x), sy(y - z)); g.rotate(live ? 0.012 * Math.sin(t * 1.3 + y * 0.05) : 0); drawSpr(g, A.s[n], u); } }); });
+    seats(R, top, bottom, (x, y, n) => { const z = cableAt(y), [X, Y, k] = seenAt(x, y, z); out.push({ y: y + 6, real: g => { g.translate(sx(X), sy(Y)); g.rotate(live ? 0.012 * Math.sin(t * 1.3 + y * 0.05) : 0); drawSpr(g, A.s[n], u, k); } }); });
     for (const [i, d] of G.drop.entries()) { const q = R.drops && R.drops[i]; if (q && R.clock - q.at < DROP.fall + 1.5 && d.y > top - 6 && d.y < bottom + 40) out.push({ y: d.y + 5.9, real: g => keep(() => falling(g, R, d, i, R.clock - q.at, sx, sy, u), null, []) }); }
   }
-  if (bottom > H.y0 - 30 && top < D.y1 + 12) hut(R, S, A, out, u, sx, sy, at);
-  const W2 = A.s.who; for (const p of PEOPLE) if (W2 && p.y > top - 2 && p.y < bottom + 16) out.push({ y: p.y, real: g => { const f = live ? doing(R, S, p) : [p.idle, false, 0]; g.imageSmoothingQuality = 'high'; if (p.deck) { const B = soft('shade'); if (B) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'multiply'; g.drawImage(B, sx(p.x - 3), sy(p.y - p.z - 1.3), 6 * u, 2.8 * u); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } person(g, W2.im, CELL, f, p.i, sx(p.x), sy(p.y - p.z - f[2]), u); } });
-  const K_ = S.world.cat; if (K_.y > top - 20 && K_.y < bottom + 34) { const [n, q] = facing(K_.a, K_.y), go = K_.mode === 'go' ? 1 : 0.4; out.push({ y: K_.y + 9, real: g => { g.imageSmoothingQuality = 'high'; g.translate(sx(K_.x + (live ? 0.05 * go * Math.sin(t * 71) : 0)), sy(K_.y - (live ? 0.07 * go * Math.abs(Math.sin(t * 53)) : 0))); g.rotate(q); drawSpr(g, A.s[n], u); } }); }
+  if (bottom > H.y0 - 30 && top < D.y1 + 12) hut(R, S, A, out, u, sx, sy);
+  const W2 = A.s.who; for (const p of PEOPLE) if (W2 && p.y > top - 2 && p.y < bottom + 16) out.push({ y: p.y, real: g => { const f = live ? doing(R, S, p) : [p.idle, false, 0]; g.imageSmoothingQuality = 'high'; allAt(g, p.z, sx, sy); if (p.deck) { const B = soft('shade'); if (B) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'multiply'; g.drawImage(B, sx(p.x - 3), sy(p.y - p.z - 1.3), 6 * u, 2.8 * u); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } person(g, W2.im, CELL, f, p.i, sx(p.x), sy(p.y - p.z - f[2]), u); } });
+  const K_ = S.world.cat; if (K_.y > top - 20 && K_.y < bottom + 34) { const [n, q] = facing(K_.a, K_.y), go = K_.mode === 'go' ? 1 : 0.4; out.push({ y: K_.y + 9, real: g => { g.imageSmoothingQuality = 'high'; allAt(g, CAT_UP, sx, sy); g.translate(sx(K_.x + (live ? 0.05 * go * Math.sin(t * 71) : 0)), sy(K_.y - (live ? 0.07 * go * Math.abs(Math.sin(t * 53)) : 0))); g.rotate(q); drawSpr(g, A.s[n], u); } }); }
   return out;
 }
 const CELL = (PICS.spr.find(s => s[0] === 'who') || []).slice(2);
 function falling(g, R, d, i, e, sx, sy, u) {
   const I = soft('snow'), B = soft('shade'); if (!I) return; const z0 = 17;
-  for (let j = 0; j < 12; j++) { const h = hash(j * 3.3 + i), q = clamp((e - 0.12 - 0.1 * h) / (DROP.fall - 0.16), 0, 1); if (q >= 1 || e < 0.12 + 0.1 * h) continue; const z = z0 * (1 - q * q), x = lerp(NEAR + (h - 0.5) * 5, d.x + (h - 0.5) * 9, q), y = d.y + (hash(j * 7.7) - 0.5) * 6 * q, r = 0.9 + 1.4 * hash(j * 5.9 + i); g.globalAlpha = 0.5; g.drawImage(B, sx(x - r * 1.5), sy(y - z - r * 0.6), 2.8 * r * u, 2.3 * r * u); g.globalAlpha = 1; g.drawImage(I, sx(x - r * 1.25), sy(y - z - r * 1.25), 2.5 * r * u, 2.3 * r * u); }
-  for (let j = 0; j < 22; j++) { const at = 0.2 + 1.35 * hash(j * 2.7 + i), q = (e - at) / 0.8; if (q <= 0 || q >= 1) continue; const h = hash(j * 9.1), z = z0 * (1 - q ** 1.4), x = lerp(NEAR - 1, d.x + (h - 0.5) * 13, q), r = 0.8 + 1.7 * q; g.globalAlpha = 0.6 * ss(q / 0.2) * (1 - q * 0.6); g.drawImage(I, sx(x - r), sy(d.y + (hash(j * 4.4) - 0.5) * 9 * q - z - r), 2 * r * u, 2 * r * u); }
+  for (let j = 0; j < 12; j++) { const h = hash(j * 3.3 + i), q = clamp((e - 0.12 - 0.1 * h) / (DROP.fall - 0.16), 0, 1); if (q >= 1 || e < 0.12 + 0.1 * h) continue; const z = z0 * (1 - q * q), x = lerp(NEAR + (h - 0.5) * 5, d.x + (h - 0.5) * 9, q), y = d.y + (hash(j * 7.7) - 0.5) * 6 * q, r = 0.9 + 1.4 * hash(j * 5.9 + i); const [X, Y, k] = seenAt(x, y, z), n = r * k; g.globalAlpha = 0.5; g.drawImage(B, sx(X - n * 1.5), sy(Y - n * 0.6), 2.8 * n * u, 2.3 * n * u); g.globalAlpha = 1; g.drawImage(I, sx(X - n * 1.25), sy(Y - n * 1.25), 2.5 * n * u, 2.3 * n * u); }
+  for (let j = 0; j < 22; j++) { const at = 0.2 + 1.35 * hash(j * 2.7 + i), q = (e - at) / 0.8; if (q <= 0 || q >= 1) continue; const h = hash(j * 9.1), z = z0 * (1 - q ** 1.4), x = lerp(NEAR - 1, d.x + (h - 0.5) * 13, q), r = 0.8 + 1.7 * q; g.globalAlpha = 0.6 * ss(q / 0.2) * (1 - q * 0.6); const [X, Y, k] = seenAt(x, d.y + (hash(j * 4.4) - 0.5) * 9 * q, z), n = r * k; g.drawImage(I, sx(X - n), sy(Y - n), 2 * n * u, 2 * n * u); }
   g.globalAlpha = 1;
 }
-function hut(R, S, A, out, u, sx, sy, at) {
+const ACROSS = Array.from({ length: 25 }, (_, i) => (i - 12) * 19.2 / 12), roofed = d => H.ridge - (H.ridge - H.wall) * (Math.min(Math.abs(d), 19) / H.half) ** 1.25, LODGE = [d => [-94, roofed(d)], d => [-52, roofed(d)], d => [4 - roofed(d), roofed(d)], () => [0.6, 0]], SNOWY = [d => [-85, roofed(d)], d => [-46, roofed(d)], d => [6 - roofed(d), roofed(d)]];
+const STRING = 11, part = (g, s, v0, v1, u, sx, sy) => { const a = (v0 - s.y) / s.h, b = (v1 - s.y) / s.h, h = s.im.height; g.drawImage(s.im, 0, a * h, s.im.width, (b - a) * h, sx(H.x + s.x), sy(H.y1 + v0), s.w * u, (v1 - v0) * u); };
+function hut(R, S, A, out, u, sx, sy) {
+  const at = n => g => { g.translate(sx(H.x), sy(H.y1)); drawSpr(g, A.s[n], u); };
   const heapBand = (g, n, j) => { const s = A.s[n], y = H.y0 + j * WIDE - (j ? 0 : 20), h = WIDE + (j ? 0 : 20) + (j === BANDS - 1 ? 20 : 0), k = ss((R.clock - R['down' + j]) / 0.2); if (!s) return; const a = (y - H.y1 - s.y) / s.h, b = (y + h - H.y1 - s.y) / s.h, f = clamp(a, 0, 1), e = clamp(b, 0, 1); if (e <= f) return; g.globalAlpha = k; g.drawImage(s.im, 0, f * s.im.height, s.im.width, (e - f) * s.im.height, sx(H.x + s.x), sy(H.y1 + s.y + f * s.h), s.w * u, (e - f) * s.h * u + 0.6); g.globalAlpha = 1; };
   out.push({ y: H.y1 + 0.1, real: g => {
-    for (let j = 0; j < BANDS; j++) if (R['down' + j]) for (const n of ['heapL', 'heapR']) heapBand(g, n, j);
-    g.save(); at(H.x, H.y1, 'deck')(g); g.restore(); g.save(); at(H.x, H.y1, 'hut')(g); g.restore();
-    const s = A.s.snow; if (!s) return; const full = () => g.drawImage(s.im, sx(H.x + s.x), sy(H.y1 + s.y), s.w * u, s.h * u), gone = j => R.slabs[j] != null; if (!gone(0)) { full(); return; }
+    for (let j = 0; j < BANDS; j++) if (R['down' + j]) for (const n of ['heapL', 'heapR']) level(g, 1, sx, sy, () => heapBand(g, n, j));
+    level(g, DECK_UP, sx, sy, () => at('deck')(g)); sheetUp(g, A.s.hut, H.x, H.y1, u, sx, sy, ACROSS, LODGE);
+    const s = A.s.snow; if (!s) return; const full = () => sheetUp(g, s, H.x, H.y1, u, sx, sy, ACROSS, SNOWY), some = (k, d0, d1) => sheetUp(g, s, H.x, H.y1, u, sx, sy, k > 0 ? [d0 - 0.8, (d0 + d1) / 2, d1 + 1.8] : [-d1 - 1.8, -(d0 + d1) / 2, 0.8 - d0], [SNOWY[0], SNOWY[2]]), gone = j => R.slabs[j] != null; if (!gone(0)) { full(); return; }
     let on = 0; while (on < BANDS && gone(on)) on++; if (on < BANDS) { g.save(); g.beginPath(); for (const k of [-1, 1]) piece(g, on, BANDS, k, 0, 22, sx, sy); g.clip(); full(); g.restore(); }
     for (let j = 0; j < on; j++) for (const k of [-1, 1]) {
       const e = R.clock - R.slabs[j] - 0.08 * hash(j * 3 + k); if (e > 1.1) continue;
-      for (const [d0, d1, late] of PARTS) { const m = slid(e - late, (d0 + Math.min(d1, EAVE)) / 2); if (m.z <= 0.5) continue; g.save(); g.translate(k * m.dx * u, m.dz * u); g.beginPath(); piece(g, j, j + 1, k, d0, d1, sx, sy); g.clip(); full(); g.restore(); }
+      for (const [d0, d1, late] of PARTS) { const m = slid(e - late, (d0 + Math.min(d1, EAVE)) / 2); if (m.z <= 0.5) continue; g.save(); g.translate(k * m.dx * u, m.dz * u); g.beginPath(); piece(g, j, j + 1, k, d0, d1, sx, sy); g.clip(); some(k, d0, d1); g.restore(); }
     }
   } });
-  out.push({ y: D.y1 + 0.4, real: at(H.x, H.y1, 'rail') });
+  out.push({ y: D.y1 + 0.4, real: g => { const s = A.s.rail; if (!s) return; level(g, 5, sx, sy, () => part(g, s, 17.4, s.y + s.h, u, sx, sy)); level(g, STRING, sx, sy, () => part(g, s, s.y, 17.4, u, sx, sy)); } });
 }
 
 function drawBits(g, R, sx, sy, u, top, bottom) {
   const I = soft('snow'); if (!I) return; const dots = [];
   for (const b of R.bits) {
-    const [x, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const Y = y - z; if (Y < top - 5 || Y > bottom + 5) continue;
-    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, b.r * (1 - 0.6 * p)]); continue; }
-    const e = R.clock - b.at, r = b.r * (0.35 + 0.65 * ss(e / 0.12)) * (1 + 1.4 * p); g.globalAlpha = (b.faint ?? 0.8) * (1 - p) * ss(e / 0.05); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
+    const [x0, y, z, p] = bitAt(b, R.clock); if (p >= 1 || p <= 0) continue; const [x, Y, k] = seenAt(x0, y, z); if (Y < top - 5 || Y > bottom + 5) continue;
+    if (b.dot) { if (z > 0.05 || p < 0.1) dots.push([x, Y, b.r * k * (1 - 0.6 * p)]); continue; }
+    const e = R.clock - b.at, r = k * b.r * (0.35 + 0.65 * ss(e / 0.12)) * (1 + 1.4 * p); g.globalAlpha = (b.faint ?? 0.8) * (1 - p) * ss(e / 0.05); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
   }
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fffafc'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
 }
-const BULB = ['#ffc864', '#ff8a5c', '#ffd98a', '#8fe0c0', '#ffb04a'], bulb = (g, x, Y, i, sx, sy, u) => { g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = BULB[i % 5]; g.beginPath(); g.arc(sx(x), sy(Y), 0.42 * u, 0, TAU); g.fill(); g.restore(); };
+const BULB = ['#ffc864', '#ff8a5c', '#ffd98a', '#8fe0c0', '#ffb04a'], bulb = (g, [x, Y, k], i, sx, sy, u) => { g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = BULB[i % 5]; g.beginPath(); g.arc(sx(x), sy(Y + 0.5 * k), 0.42 * k * u, 0, TAU); g.fill(); g.restore(); };
 function lights(g, R, sx, sy, u, top, bottom) {
   const L = soft('glow'), P = soft('lamp'); if (!L) return; g.save(); g.globalCompositeOperation = 'lighter';
-  const one = (x, Y, r, a, c = 0.42) => { g.globalAlpha = clamp(a, 0, 1); g.drawImage(L, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); g.globalAlpha = clamp(a * 1.7, 0, 1); g.drawImage(P, sx(x) - r * c * u, sy(Y) - r * c * u, 2 * r * c * u, 2 * r * c * u); };
+  const one = ([x, Y, k], r, a, c = 0.42) => { r *= k; g.globalAlpha = clamp(a, 0, 1); g.drawImage(L, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); g.globalAlpha = clamp(a * 1.7, 0, 1); g.drawImage(P, sx(x) - r * c * u, sy(Y) - r * c * u, 2 * r * c * u, 2 * r * c * u); };
   const burn = n => 0.85 + 0.1 * Math.sin(R.now * (2.1 + hash(n)) + n * 2.3) + 0.05 * Math.sin(R.now * 7.3 + n * 5), near = y => ss(1 - Math.abs(y - R.y) / 60), won = R.end != null ? ss((R.t - R.end) / 0.8) : 0;
-  for (const [i, [x, y, z]] of G.bulbs.entries()) if (y - z > top - 4 && y - z < bottom + 4) one(x, y - z, 2.3, 0.42 * burn(i) + 0.22 * near(y), 0.34);
-  for (const [i, [x, y, z]] of POSTS.entries()) if (y - z > top - 14 && y - z < bottom + 14) { const k = y < FROM ? 0.6 : 1; one(x, y - z, 6.5 + 3 * near(y), k * (0.26 * burn(i + 30) + 0.22 * near(y) + 0.16 * won * (y > G.fin - 60)), 0.24); }
-  for (const [k, L] of STRUNG.entries()) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) for (const [i, [x, y, z]] of L.entries()) if (i % 2) { bulb(g, x, y - z + 0.5, i + k, sx, sy, u); one(x, y - z + 0.5, 2.4, 0.36 * burn(i + 90 * k) + 0.3 * won, 0.3); }
+  for (const [i, [x, y, z]] of G.bulbs.entries()) if (y - z > top - 4 && y - z < bottom + 4) one(seen(x, y - z, STRING), 2.3, 0.42 * burn(i) + 0.22 * near(y), 0.34);
+  for (const [i, [x, y, z]] of POSTS.entries()) if (y - z > top - 14 && y - z < bottom + 14) { const k = y < FROM ? 0.6 : 1; one(seenAt(x, y, z), 6.5 + 3 * near(y), k * (0.26 * burn(i + 30) + 0.22 * near(y) + 0.16 * won * (y > G.fin - 60)), 0.24); }
+  for (const [k, L] of STRUNG.entries()) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) for (const [i, [x, y, z]] of L.entries()) if (i % 2) { const q = seenAt(x, y, z); bulb(g, q, i + k, sx, sy, u); one([q[0], q[1] + 0.5 * q[2], q[2]], 2.4, 0.36 * burn(i + 90 * k) + 0.3 * won, 0.3); }
   const C = R.cat; if (C && C.y > top - 30 && C.y < bottom + 60) {
-    const face = ss((Math.cos(C.a) + 0.2) / 0.6), k = R.toot && R.clock - R.toot < 0.5 && (R.clock - R.toot < 0.18 || R.clock - R.toot > 0.26) ? 1.7 : 1; for (const [x, y, z, a] of [[-3.2, 9.4, 6, 1], [3.2, 9.4, 6, 1], [-3.4, 6.8, 13.2, 0.7], [3.4, 6.8, 13.2, 0.7]]) { const [X, Y] = CAT_(C, x, y); one(X, Y - z, 5.5, 0.5 * a * face * k, 0.3); }
-    const w = (R.now * 1.1) % 1, [X, Y] = CAT_(C, -3.2, -1.6), f = Math.max(0, Math.cos(w * TAU)) ** 6; one(X, Y - 14.3, 2.4 + 3.2 * f, 0.26 + 0.3 * f, 0.16);
+    const face = ss((Math.cos(C.a) + 0.2) / 0.6), k = R.toot && R.clock - R.toot < 0.5 && (R.clock - R.toot < 0.18 || R.clock - R.toot > 0.26) ? 1.7 : 1; for (const [x, y, z, a] of [[-3.2, 9.4, 6, 1], [3.2, 9.4, 6, 1], [-3.4, 6.8, 13.2, 0.7], [3.4, 6.8, 13.2, 0.7]]) { const [X, Y] = CAT_(C, x, y); one(seen(X, Y - z, CAT_UP), 5.5, 0.5 * a * face * k, 0.3); }
+    const w = (R.now * 1.1) % 1, [X, Y] = CAT_(C, -3.2, -1.6), f = Math.max(0, Math.cos(w * TAU)) ** 6; one(seen(X, Y - 14.3, CAT_UP), 2.4 + 3.2 * f, 0.26 + 0.3 * f, 0.16);
   }
-  if (H.y1 + 20 > top - 6 && H.y1 + 14 < bottom) for (let i = 0; i < 5; i++) { const q = (R.now * (0.9 + 0.2 * i) + i * 0.37) % 1; one(H.x + 6.4 + 1.1 * Math.sin(i * 2.4) * (1 - q), H.y1 + 20.4 - D.z - 1.6 - 3.4 * q, 2.6 * (1 - 0.6 * q), 0.5 * (1 - q) * burn(i + 7), 0.4); }
-  if (TREE[1] > top - 10 && TREE[1] - 60 < bottom) { const q = clamp((R.y - TREE[1] + 78) / 128, 0, 1) * 1.15; for (const [i, [x, y, z, r]] of G.lamps.entries()) { const Y = TREE[1] + y - z, k = 0.2 + 0.8 * ss((q - z / 54) / 0.1), f = Math.exp(-(((q - z / 54) / 0.07) ** 2)); one(TREE[0] + x, Y, (2.4 + 1.2 * k + 1.6 * f) * (0.8 + 0.3 * r), (0.3 * k + 0.35 * f) * burn(i + 60), 0.32); } one(TREE[0], TREE[1] - 24, 34, 0.16 * clamp(q, 0, 1), 0.01); }
+  if (H.y1 + 20 > top - 6 && H.y1 + 14 < bottom) for (let i = 0; i < 5; i++) { const q = (R.now * (0.9 + 0.2 * i) + i * 0.37) % 1; one(seen(H.x + 6.4 + 1.1 * Math.sin(i * 2.4) * (1 - q), H.y1 + 20.4 - D.z - 1.6 - 3.4 * q, DECK_UP), 2.6 * (1 - 0.6 * q), 0.5 * (1 - q) * burn(i + 7), 0.4); }
+  if (TREE[1] > top - 10 && TREE[1] - 60 < bottom) { const q = clamp((R.y - TREE[1] + 78) / 128, 0, 1) * 1.15; for (const [i, [x, y, z, r]] of G.lamps.entries()) { const v = y - z, k = 0.2 + 0.8 * ss((q - z / 54) / 0.1), f = Math.exp(-(((q - z / 54) / 0.07) ** 2)); one(seen(TREE[0] + x, TREE[1] + v, HIGH.t8(v)), (2.4 + 1.2 * k + 1.6 * f) * (0.8 + 0.3 * r), (0.3 * k + 0.35 * f) * burn(i + 60), 0.32); } one(seen(TREE[0], TREE[1] - 24, 24), 34, 0.16 * clamp(q, 0, 1), 0.01); }
   g.restore();
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
-  if (under) return; const R = runOf(S, o); R.cat = S.world.cat;
+  if (under) return; const R = runOf(S, o), far = VIEW.eye ? levelOf(S, o) : 0; R.cat = S.world.cat; top -= far; bottom += far;
   keep(() => {
-    if (top < C.y1) { g.lineCap = 'round'; g.strokeStyle = '#3b3f58'; g.lineWidth = Math.max(0.8, 0.2 * u); g.globalAlpha = 0.9; for (const x of [NEAR, OFF]) { g.beginPath(); for (let y = Math.max(-128, top - 10), first = 1; y < Math.min(C.y1 + 6, bottom + 46); y += 7, first = 0) g[first ? 'moveTo' : 'lineTo'](sx(x), sy(y - cableAt(y))); g.stroke(); } g.globalAlpha = 1; }
-    g.lineCap = 'round'; g.strokeStyle = '#2f2a3c'; g.lineWidth = Math.max(0.7, 0.14 * u); for (const L of STRUNG) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) { g.beginPath(); L.forEach(([x, y, z], i) => g[i ? 'lineTo' : 'moveTo'](sx(x), sy(y - z))); g.stroke(); }
-    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { const X = x + dx, Y = y - z; if (Y < top - 5 || Y - 60 > bottom) continue; for (let j = 0; j < 14; j++) { const q = (R.now * 0.06 + j / 14 + i * 0.3) % 1, r = 1.1 + 6 * q; g.globalAlpha = 0.5 * ss(q / 0.08) * (1 - q) ** 1.2; g.drawImage(I, sx(X - 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q) - r * u, sy(Y - 44 * q) - r * u, 2 * r * u, 2 * r * u); } }
+    if (top < C.y1) { g.lineCap = 'round'; g.strokeStyle = '#3b3f58'; g.lineWidth = Math.max(0.8, 0.2 * u); g.globalAlpha = 0.9; for (const x of [NEAR, OFF]) { g.beginPath(); for (let y = Math.max(-128, top - 10), first = 1; y < Math.min(C.y1 + 6, bottom + 46); y += 7, first = 0) { const [X, Y] = seenAt(x, y, cableAt(y)); g[first ? 'moveTo' : 'lineTo'](sx(X), sy(Y)); } g.stroke(); } g.globalAlpha = 1; }
+    g.lineCap = 'round'; g.strokeStyle = '#2f2a3c'; g.lineWidth = Math.max(0.7, 0.14 * u); for (const L of STRUNG) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) { g.beginPath(); L.forEach(([x, y, z], i) => { const [X, Y] = seenAt(x, y, z); g[i ? 'lineTo' : 'moveTo'](sx(X), sy(Y)); }); g.stroke(); }
+    const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { const X = x + dx, Y = y - z; if (Y < top - 5 || Y - 60 > bottom) continue; for (let j = 0; j < 14; j++) { const q = (R.now * 0.06 + j / 14 + i * 0.3) % 1, [a, b, k] = seen(X - 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, Y - 36 * q, 12 + 20 * q), r = (1.1 + 6 * q) * k; g.globalAlpha = 0.5 * ss(q / 0.08) * (1 - q) ** 1.2; g.drawImage(I, sx(a) - r * u, sy(b) - r * u, 2 * r * u, 2 * r * u); } }
     drawBits(g, R, sx, sy, u, top, bottom);
-    const L0 = evening(), M = bottom > FROM && L0 && lampsIn(L0, S.world.cat, top, bottom); if (M) { const y0 = Math.max(FROM, Math.floor(top) - 3), y1 = Math.min(LAST, Math.ceil(bottom) + 24); if (y1 > y0) { g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; g.drawImage(M, 0, y0 - FROM, M.width, y1 - y0, sx(-12), sy(y0), sx(112) - sx(-12), sy(y1) - sy(y0)); g.restore(); } }
-    { const C = S.world.cat, W = cone('gold', [255, 184, 96]); if (W && C.y < bottom + 10 && C.y + BEAM.far > top) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.13; beamOn(g, W, C, sx, sy, u); g.restore(); } }
+    const L0 = evening(), M = bottom > FROM && L0 && lampsIn(L0, S.world.cat, top, bottom); if (M) { const y0 = Math.max(FROM, Math.floor(top) - 3), y1 = Math.min(LAST, Math.ceil(bottom) + 24); if (y1 > y0) { g.save(); allAt(g, 0, sx, sy); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; for (const [a, w, x0, x1] of [[0, M.width, -12, 112], [0, 1, -50, -12], [M.width - 1, 1, 112, 150]]) g.drawImage(M, a, y0 - FROM, w, y1 - y0, sx(x0), sy(y0), sx(x1) - sx(x0), sy(y1) - sy(y0)); g.restore(); } }
+    { const C = S.world.cat, W = cone('gold', [255, 184, 96]); if (W && C.y < bottom + 10 && C.y + BEAM.far > top) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.13; allAt(g, 0, sx, sy); beamOn(g, W, C, sx, sy, u); g.restore(); } }
     lights(g, R, sx, sy, u, top, bottom);
     const rush = Math.max(clamp((S.sling || 0) / 0.2, 0, 1), 0.7 * ss((S.world.fresh - 0.25) / 0.75)) * (S.down > 0 || S.ended ? 0 : 1);
     if (rush > 0.08) { g.lineCap = 'round'; g.strokeStyle = '#ffffff'; const Y = R.y - (S.world.up || 0); for (let j = 0; j < 14; j++) { const h = hash(j * 4.3), c = (R.t * (2.2 + h) + h * 7) % 1, x = R.x + (j % 2 ? 1 : -1) * (4.5 + 12 * hash(j * 2.9)), y = Y + 32 - 80 * c, l = 5 + 9 * h; g.globalAlpha = 0.5 * rush * Math.sin(Math.PI * c); g.lineWidth = (0.18 + 0.26 * h) * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x + (R.x - x) * 0.05), sy(y - l)); g.stroke(); } g.globalAlpha = 1; }

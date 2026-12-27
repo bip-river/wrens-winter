@@ -1,7 +1,8 @@
 
 import { pipeTouch } from './slalompipe.js';
 import { powderAt } from './slalomfloat.js';
-import { el, fmtNum, clamp, randomSeed, reducedMotion } from '../core/util.js';
+import { el, fmtNum, clamp, randomSeed } from '../core/util.js';
+import { switches } from '../core/switches.js';
 import { store, stats } from '../core/store.js';
 import { lastOn, endingOf, endWords, Evening } from './slalomlast.js';
 import { FIRST, firstOn, Lead, leadWanted, growth, wayUp, wayWords, wayInk, keepNote } from './slalomfirst.js';
@@ -256,8 +257,8 @@ export default class Slalom {
     settleCards(localStorage, this.finishedCourses());
     this.wrap = el('div', { class: 'sl-wrap' });
     this.canvas = el('canvas', { class: 'sl-canvas', role: 'img', 'aria-label': 'The slope' });
-    this.calm = reducedMotion();
-    if (typeof matchMedia === 'function') { this.calmQ = matchMedia('(prefers-reduced-motion: reduce)'); this.onCalm = () => { this.calm = this.calmQ.matches; }; this.calmQ.addEventListener && this.calmQ.addEventListener('change', this.onCalm); }
+    this.onCalm = () => { this.calm = switches.calm; }; this.onCalm(); this.offCalm = switches.watch(this.onCalm);
+    if (typeof matchMedia === 'function') { this.calmQ = matchMedia('(prefers-reduced-motion: reduce)'); this.calmQ.addEventListener && this.calmQ.addEventListener('change', this.onCalm); }
     this.wrap.append(this.canvas);
     this.stage.append(this.wrap);
     this.g = this.canvas.getContext('2d');
@@ -356,6 +357,7 @@ export default class Slalom {
 
   destroy() {
     if (this.calmQ && this.calmQ.removeEventListener) this.calmQ.removeEventListener('change', this.onCalm);
+    this.offCalm();
     this.dead = true;
     this.stopCount();
     if (this.vibe) this.vibe.remove();

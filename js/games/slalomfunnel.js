@@ -21,7 +21,7 @@ export const midAt = y => (laneL(y) + laneR(y)) / 2;
 const inBay = y => y > G.bay.y0 - 6 && y < G.bay.y1 + 6;
 const walls = y => y > G.wake[0] && y < G.lip + 6;
 export const narrow = y => ss((y - 1236) / 40) * ss((G.lip + 4 - y) / 20);
-export const SOLID = [...G.mons.map(([x, y, r]) => ({ x, y, r, k: 'mon' })), { x: G.perch[0], y: G.perch[1], r: G.perch[2], k: 'perch' }, ...G.pil.map(([x, y, r], i) => ({ x, y, r, k: 'pil', i }))];
+export const SOLID = [...G.trees.map(([x, y, r]) => ({ x, y, r, k: 'tree' })), ...[[30.6, 1], [23.4, 1], [67.5, -1], [73.5, -1]].map(([x, to]) => ({ x, y: G.arch[1], r: 3.6, k: 'leg', in: to })), ...G.mons.map(([x, y, r]) => ({ x, y, r, k: 'mon' })), { x: G.perch[0], y: G.perch[1], r: G.perch[2], k: 'perch' }, ...G.pil.map(([x, y, r], i) => ({ x, y, r, k: 'pil', i }))];
 export const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / (b[1] - a[1] || 1), 0, 1); return a[0] + (b[0] - a[0]) * q * q * (3 - 2 * q); };
 
 export function lay(S, P, L) {
@@ -85,18 +85,18 @@ function touch(S, W, dt, ev) {
     S.tx = clamp(S.tx, L - WALL.past, R + WALL.past);
     const sd = S.x < L ? -1 : S.x > R ? 1 : 0;
     if (sd) {
-      const v = sd * S.vx, fresh = !(W.rubAt > S.time - 0.45); S.x = sd < 0 ? L : R; if (v > 0) S.vx = -sd * Math.min(12, v * 0.3);
+      const v = sd * S.vx, fresh = !(W.rubAt > S.time - 0.45); S.x += clamp((sd < 0 ? L : R) - S.x, -Math.max(90, v) * dt, Math.max(90, v) * dt); if (v > 0) S.vx = -sd * Math.min(12, v * 0.3);
       if (fresh) { W.rubs = (W.rubs || 0) + 1; say(W, S, 'rub', sd, r1(S.x), r1(y), r1(v)); if (v > 7) rub(S, -sd, ev, (1 - WALL.rub) * clamp(v / WALL.hard, 0.35, 1.5)); else ev.push({ scrape: true }); }
       W.rubAt = S.time; if (S.speed > 44) S.speed -= WALL.drag * dt;
     }
   }
   if (inBay(y) && S.x > G.bay.x - 15) { if (!W.bay) { W.bay = S.time; say(W, S, 'bay'); } if (W.b.y < y + 16 && !W.past) S.speed = Math.max(17, S.speed - 120 * dt); }
   for (const t of SOLID) {
-    if (t.k === 'pil' && W.down[t.i]) continue;
+    if ((t.k === 'pil' && W.down[t.i]) || (t.k === 'leg' && W.arch)) continue;
     const dx = S.x - t.x, dy = y - t.y, rr = t.r + BODY, d = Math.hypot(dx, dy); if (d >= rr) continue;
-    const nx = dx / (d || 1), ny = dy / (d || 1), v = Math.hypot(S.vx, S.speed) || 1, vn = -(S.vx * nx + S.speed * ny) / v, key = t.k + (t.i ?? t.y), fresh = !(W.at[key] > S.time - 0.7), side = Math.sign(dx) || 1;
+    const nx = dx / (d || 1), ny = dy / (d || 1), v = Math.hypot(S.vx, S.speed) || 1, vn = -(S.vx * nx + S.speed * ny) / v, key = t.k + (t.i ?? t.y), fresh = !(W.at[key] > S.time - 0.7), side = t.in || Math.sign(dx) || 1;
     S.x = t.x + side * Math.sqrt(Math.max(0, rr * rr - dy * dy)); if (S.vx * side < 0) S.vx = side * 5;
-    if (fresh) { W.at[key] = S.time; W.brush = key; say(W, S, 'rub', -side, r1(S.x), r1(y), 20); rub(S, side, ev, 0.16 + 0.3 * clamp(vn, 0, 1)); }
+    if (fresh) { W.at[key] = S.time; W.brush = key; say(W, S, 'rub', -side, r1(S.x), r1(y), 20, t.k === 'tree' ? 1 : 0); rub(S, side, ev, 0.16 + 0.3 * clamp(vn, 0, 1)); }
   }
 }
 
@@ -145,7 +145,7 @@ function boulder(S, W, dt, ev) {
   const R = ROCK.r, D = S.y - b.y, past = !!W.past, pace = paceAt(S, b.y);
   const want = past ? pace * ROCK.ahead : pace + clamp((D - ROCK.keep[Math.min(2, W.slack || 0)] - (ROCK.back || 0)) * ROCK.pull, -ROCK.less, ROCK.most) + closer(S, D);
   b.v += clamp(want - b.v, -60 * dt, ROCK.pick * dt);
-  let to = midAt(b.y + 14);
+  let to = midAt(b.y + 14); if (past && b.y < S.y + R && b.y > S.y - 40) { const sd = W.aside || Math.sign(b.x - S.x) || 1; to = sd * Math.max(sd * to, sd * S.x + R + 7); }
   if (!past) { let n = 0; to = 0; for (let k = -ROCK.turn; k <= ROCK.turn; k += 8) { const y = b.y + k; to += y > S.y ? S.x : trackAt(S, y); n++; } to /= n;
     const i = G.pil.findIndex(p => p[1] > b.y - 2 && p[1] < b.y + 60), p = G.pil[i];
     if (p && W.room[i] != null && !W.down[i]) { const how = hits(W, i), off = Math.abs(to - p[0]), at = how === 'down' ? Math.min(off, 4) : how === 'clip' ? (R + p[2]) * 0.8 : Math.max(off, R + p[2] + 2); to = p[0] + W.sd[i] * at; } }
@@ -176,13 +176,13 @@ function boulder(S, W, dt, ev) {
   if (b.y >= G.jam) { b.y = G.jam; b.x = midAt(G.jam); b.v = 0; b.vx = 0; b.h = 0; W.jam = S.time; say(W, S, 'jam', past ? 1 : 0, r1(S.y - G.jam)); return; }
   if (S.ended || past) return;
   const near = S.y - b.y; if (S.y > G.wake[1] && !(S.down > 0)) W.near = Math.min(W.near, r1(near - R));
-  const slot = S.y > 1236;
+  const slot = S.y > 1188;
   if (near < ROCK.near + (S.down > 0 ? 3 : 0) && Math.abs(b.x - S.x) < R + 3) {
     if (slot || !ROCK.catches) {
       b.v = Math.min(b.v, Math.max(S.speed, 30)); if (S.speed < pace) S.speed += 90 * dt; if (!(W.push > S.time - 0.8)) { W.push = S.time; say(W, S, 'push'); }
       b.y = Math.min(b.y, S.y - ROCK.near + 0.6);
     } else {
-      W.past = S.time; const side = b.x > midAt(b.y) ? -1 : 1, to = clamp(b.x + side * (R + 8), footL(S.y) + 4, footR(S.y) - 4); say(W, S, 'caught', side, r1(S.x), r1(S.y));
+      W.past = S.time; const side = b.x > midAt(b.y) ? -1 : 1, to = clamp(b.x + side * (R + 8), footL(S.y) + 4, footR(S.y) - 4); W.aside = -side; say(W, S, 'caught', side, r1(S.x), r1(S.y));
       if (!(S.down > 0)) { goDown(S, 'rock', null, to); Object.assign(S.fall, { how: 'tumble', spin: 1, gear: [], up: 0.95, dist: 20, dx: (to - S.x) / 20, t: 0.62, wave: 1 }); S.down = 0.62 + 0.95; ev.push({ fall: { kind: 'boulder', x: S.x, y: S.y } }); }
     }
   } else if (near < -6) { W.past = S.time; say(W, S, W.bay ? 'by' : 'pass'); }

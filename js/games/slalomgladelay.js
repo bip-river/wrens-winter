@@ -115,6 +115,7 @@ export const PICS = {
     ["str8","str8-85d718.webp",-0.64,-0.6,38.4,11],
     ["trunk","trunk-cb03d6.webp",-7.56,-5.22,18.44,112.22],
     ["strunk","strunk-7f4c6b.webp",-7.4,1.8,32,114.4],
+    ["high","high-693397.webp",0,0,0,0],
     ["gates","gates-f4ee68.webp",0,0,0,0],
     ["deer","deer-966ca2.webp",0,0,0,0],
     ["deershade","deershade-e941b0.webp",0,0,0,0],

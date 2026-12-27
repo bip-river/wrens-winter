@@ -72,7 +72,7 @@ export function step(S, dt, ev = []) {
   if (S.y > G.fin - 1.5 && !W.home) { W.home = 1; BIRCHES.filter(b => b.k === 'arch').forEach((b, j) => { const at = S.time + 0.5 + 0.2 * j; W.sp[b.i] = at; W.ev.push([at, 'free', b.i, j]); }); }
   if (S.ended) return;
   const down = S.down > 0, flying = S.air > 0;
-  if (down) { W.up = flying ? W.up : bankAt(S.x, S.y); W.row = 0; if (W.on) { W.on = 0; W.bend = 0; } }
+  if (down) { W.up = flying ? W.up : bankAt(S.x, S.y); W.row = 0; if (W.on) { W.on = 0; W.bend = 0; } sameSide(S, W); }
   if (!down && !flying) {
     lane(S, W, dt, ev); bank(S, W, dt); springs(S, W, ev); trunk(S, W, dt, ev);
     if (!W.heap && Math.hypot((S.x - HEAP.x) / HEAP.rx, (S.y - HEAP.y) / HEAP.ry) < 1) { W.heap = S.time; push(S, HEAP.kick, HEAP.sling); say(W, S, 'heap', r1(S.x), r1(S.y)); }
@@ -94,19 +94,24 @@ export function step(S, dt, ev = []) {
   W.top = W.on ? lerp(1.02, TRUNK.pace, ss((S.y - R.y0) / (R.y1 - R.y0))) : 1;
 }
 
+function sameSide(S, W) {
+  const R = G.ride; if (S.rise == null || S.y < R.y0 - 6 || S.y > R.y1 + 4) return;
+  const c = axisAt(S.y), side = W.off && W.side || Math.sign(S.x - c) || 1, x = clamp(c + side * (thick(S.y) + 5.5), 3, 97); if ((S.rise - x) * side < 0) S.rise = x;
+}
 function lane(S, W, dt, ev) {
   const l = G.lane; if (S.y < l.y0 - 62 || S.y > l.y1 + 30) return;
   const h = laneHalf(S.y) - BODY, d = S.x - laneX(S.y), a = Math.abs(d), side = Math.sign(d) || 1; if (a <= h) return;
   if (S.y < l.y0 && a - h > 0.5) { shove(S, -side * Math.min(a - h, (26 + 5 * (a - h)) * dt)); return; }
-  S.x = laneX(S.y) + side * h; if (S.vx * side > 0) S.vx = -side * 5;
+  S.x = laneX(S.y) + side * Math.max(h, a - 60 * dt); if (S.vx * side > 0) S.vx = -side * 5;
   if (!(W.at.lane > S.time - 0.7)) { W.at.lane = S.time; W.row = 0; rub(S, -side, ev); say(W, S, 'scrape', r1(S.x + side * BODY), r1(S.y)); }
 }
+export const edges = y => { const l = G.lane; if (y < l.y0 - 8 || y > l.y1 + 8) return [3, 97]; const x = laneX(y), h = laneHalf(y) - BODY; return [Math.max(3, x - h), Math.min(97, x + h)]; };
 function bank(S, W, dt) {
   const b = G.bank, was = W.up; if (S.y < b.y0 || S.y > b.y1 + 2) { if (!W.on && !W.hop && S.y < G.ride.y0 - 30) W.up = 0; return; }
   const h = W.up = bankAt(S.x, S.y), dh = h - was;
   if (dh < 0) S.speed -= dh * 1.5; else S.speed -= dh * 0.5;
   if (h > 0.5) S.x -= 0.32 * h * dt;
-  if (S.x > b.x1 - 3) { S.x = b.x1 - 3; if (S.vx > 0) S.vx = 0; }
+  if (S.x > b.x1 - 3) { S.x = Math.max(b.x1 - 3, S.x - 60 * dt); if (S.vx > 0) S.vx = 0; }
 }
 function springs(S, W, ev) {
   for (const b of BIRCHES) {
@@ -138,7 +143,7 @@ function trunk(S, W, dt, ev) {
       }
       if (!W.hop && !(tapped && !W.sprung) && a < BESIDE + 1) {
         if (!W.side) W.side = Math.sign(d + 0.3 * S.vx) || -1;
-        const q = ss((S.y - (R.y0 - 34)) / 32), m = W.side * Math.max(0, BESIDE * q - d * W.side); S.x = clamp(S.x + m, 4, 96); if ((S.tx - S.x) * W.side < 0) S.tx = S.x;
+        const q = ss((S.y - (R.y0 - 34)) / 32), m = W.side * Math.min(70 * dt, Math.max(0, BESIDE * q - d * W.side)); S.x = clamp(S.x + m, 4, 96); if ((S.tx - S.x) * W.side < 0) S.tx = S.x;
         if (S.vx * W.side < 0) S.vx *= 1 - q;
         W.up = heapAt(S.y, S.x - axisAt(S.y)); if (q > 0.3 && !W.shed) { W.shed = 1; say(W, S, 'shed', W.side); }
       } else W.up = 0;

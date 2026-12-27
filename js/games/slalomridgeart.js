@@ -1,3 +1,4 @@
+import { allAt, seenAt } from './slalomrise.js';
 import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play } from '../core/sfx.js';
@@ -7,7 +8,7 @@ import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { PICS, LAY as G } from './slalomridgelay.js';
-import { LIP, LAND, ON, OFF, RIDGE, cloudAt, crest, iceAt, roof } from './slalomridge.js';
+import { CAIRNS, LIP, LAND, ON, OFF, RIDGE, STONES, cloudAt, crest, edges, iceAt, roof } from './slalomridge.js';
 import { river, keepUp } from './slalomcloud3.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -109,11 +110,11 @@ function happen(S, R, [, k, a, b, c], up) {
   void up;
 }
 
-const BAND = [LIP + 17, LAND - 2], REACH = 34;
+const BAND = [LIP + 17, LAND - 2], REACH = 34, CLOUD = -13;
 function drawRiver(g, S, R, A, top, bottom, sx, sy, u) {
-  const y0 = Math.max(Math.floor(top) - 1, BAND[0] - REACH), y1 = Math.min(Math.ceil(bottom) + 1, BAND[1] + REACH), it = y1 > y0 + 2 && river(A.s.cloud); if (!it) return;
-  keepUp(R.now); const box = [-12, y0, 124, y1 - y0]; it.draw(box, Math.min(5.5, u * Math.abs(g.getTransform().a) * 0.62), 40 + R.d, BAND, [R.x, R.y, ss(R.open), 0]);
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(it.canvas, ...it.from, sx(box[0]), sy(box[1]), box[2] * u, box[3] * u); g.restore();
+  const y0 = Math.max(Math.floor(top) - 12, BAND[0] - REACH), y1 = Math.min(Math.ceil(bottom) + 12, BAND[1] + REACH), it = y1 > y0 + 2 && river(A.s.cloud); if (!it) return;
+  keepUp(R.now); const box = [-20, y0, 140, y1 - y0]; it.draw(box, Math.min(5.5, u * Math.abs(g.getTransform().a) * 0.62), 40 + R.d, BAND, [R.x, R.y, ss(R.open), 0]);
+  g.save(); allAt(g, CLOUD, sx, sy); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(it.canvas, ...it.from, sx(box[0]), sy(box[1]), box[2] * u, box[3] * u); g.restore();
 }
 export function castAt(S, x, y) {
   const W = S.world;
@@ -121,11 +122,11 @@ export function castAt(S, x, y) {
   if (y > ON - 24 && y < OFF + 24 && !W.low) return [x + 38, y + 10, ss((y - ON + 24) / 40) * ss((OFF + 24 - y) / 40) * (S.down > 0 ? 0 : 1), 1.25];
   return null;
 }
-const CAST = [34, 34];
+const CAST = [34, 34], BANK = -42;
 function drawCast(g, S, R, sx, sy, u) {
   const at = castAt(S, R.x, R.y), rig = lastRig(); if (!at || at[2] < 0.02 || typeof document === 'undefined') return; const [x, y, a, big] = at, s = 17 * big;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  R.rim.forEach((k, i) => { if (k < 0.02) return; g.globalAlpha = a * k * [0.86, 0.62, 0.5][i]; const r = s * [1, 1.06, 1.12][i] * (0.86 + 0.14 * k); dab(g, rings(i), sx(x), sy(y - 5 * big), r * u, r * u); });
+  g.save(); allAt(g, big > 1 ? BANK : cloudAt(R.y), sx, sy); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  R.rim.forEach((k, i) => { if (k < 0.02) return; g.globalAlpha = a * k * [0.66, 0.42, 0.32][i]; const r = s * [1, 1.06, 1.12][i] * (0.86 + 0.14 * k); dab(g, rings(i), sx(x), sy(y - 5 * big), r * u, r * u); });
   if (rig) {
     const q = 5, c = SOFT.hers || (SOFT.hers = canvas(CAST[0] * q, CAST[1] * q)), p = c.getContext('2d'), k = 1.5 * big * SKIER.size * (LIFE.look.size || 1), w = c.width, h = c.height;
     p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(0, 0, w, h); p.translate(w / 2, h * 0.72); p.fillStyle = 'rgb(70,72,168)'; p.beginPath(); rig.shadow(p, q * k, 0.34, -0.62, 0); p.fill();
@@ -157,9 +158,19 @@ function drawEdge(g, R, top, bottom, sx, sy, u) {
   g.restore();
 }
 
+function drawHaze(g, top, bottom, sx, sy, u) {
+  for (const [x, d, rgb] of [[PICS.x0, 1, '236,190,214'], [PICS.x1, -1, '128,132,214']]) { const a = sx(x + 5 * d), b = sx(x - 5 * d), f = g.createLinearGradient(a, 0, b, 0); f.addColorStop(0, `rgba(${rgb},0)`); f.addColorStop(0.55, `rgba(${rgb},.72)`); f.addColorStop(1, `rgba(${rgb},.96)`); g.fillStyle = f; g.fillRect(Math.min(a, sx(x - 40 * d)), sy(top), Math.abs(sx(x - 40 * d) - a), sy(bottom) - sy(top)); }
+}
+function drawStones(g, top, bottom, sx, sy, u) {
+  const J = soft('shade'); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55;
+  for (const [x, y, r] of STONES) if (y > top - 8 && y < bottom + 8 && y > G.sunup && x < crest(y) && x > edges(y)[0] - r - 3 && !CAIRNS.includes(y)) { const q = r * u; dab(g, J, sx(x) + 1.5 * q, sy(y) + 0.35 * q, 2.3 * q, 1.1 * q); dab(g, J, sx(x) + 0.5 * q, sy(y) + 0.5 * q, 1.2 * q, 0.9 * q); }
+  g.restore();
+}
+
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = runOf(S, o), A = openPictures(PICS), W = S.world;
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
+  keep(() => drawStones(g, top, bottom, sx, sy, u), null, []);
   if (R.wolf && R.wolf.s > 0 && bottom > WOLF.from) keep(() => {
     g.save(); g.fillStyle = 'rgba(96,84,158,.6)'; const s1 = R.wolf.s, n0 = Math.max(0, Math.floor((s1 - 150) / WOLF.stride) - 1);
     for (let n = n0; n * WOLF.stride < s1; n++) { const h = headAt(n * WOLF.stride + 5), c = Math.cos(h), s = Math.sin(h); for (const [d, q] of WOLF.prints) { const e = n * WOLF.stride + d; if (e > s1 + 0.5) continue; const [x, y] = wayAt(e); if (y < top || y > bottom) continue; g.beginPath(); g.ellipse(sx(x + q * c), sy(y - q * s), 0.30 * u, 0.40 * u, -h, 0, 7); g.fill(); } }
@@ -167,6 +178,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   }, null, []);
   if (R.cracks.size && bottom > ON && top < OFF) keep(() => drawEdge(g, R, top, bottom, sx, sy, u), null, []);
   keep(() => drawSpindrift(g, R, top, bottom, sx, sy, u), null, []);
+  if (sx(PICS.x0) > 0) keep(() => drawHaze(g, top, bottom, sx, sy, u), null, []);
   if (bottom > G.fin) keep(() => { const [x, y] = G.door; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 + 0.05 * Math.sin(R.now * 7) + 0.03 * Math.sin(R.now * 17); dab(g, soft('glow'), sx(x), sy(y), 9 * u, 7 * u); g.restore(); }, null, []);
   if (bottom > BAND[0] - REACH && top < BAND[1] + REACH && R.open < 0.02) keep(() => drawRiver(g, S, R, A, top, bottom, sx, sy, u), null, []);
   if (bottom > LIP && top < OFF + 60 && !W.low) keep(() => drawCast(g, S, R, sx, sy, u), null, []);
@@ -196,7 +208,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
   const R = runOf(S, o), W = S.world;
   keep(() => {
     const a = soft('snow'), b = soft('cold'); if (!a) return; g.save(); g.imageSmoothingEnabled = true;
-    for (const q of R.bits) { const [x, y, z, p] = placeOf(q, R.d); if (p < 0 || p >= 1 || y < top - 20 || y > bottom + 30) continue; const r = q.mist ? q.r + q.grow * p : q.r * (1.1 - (q.sinks ? 0.8 : 0.4) * p); g.globalAlpha = clamp(q.a * (q.mist ? Math.min(1, p * 8) * (1 - p) ** 1.4 : 1 - p * p), 0, 1); dab(g, q.cold ? b : a, sx(x), sy(y - z), r * 1.35 * u); }
+    for (const q of R.bits) { const [x, y, z, p] = placeOf(q, R.d); if (p < 0 || p >= 1 || y < top - 20 || y > bottom + 30) continue; const [X, Y, K] = seenAt(x, y, z), r = K * (q.mist ? q.r + q.grow * p : q.r * (1.1 - (q.sinks ? 0.8 : 0.4) * p)); g.globalAlpha = clamp(q.a * (q.mist ? Math.min(1, p * 8) * (1 - p) ** 1.4 : 1 - p * p), 0, 1); dab(g, q.cold ? b : a, sx(X), sy(Y), r * 1.35 * u); }
     g.restore();
   }, null, []);
   if (bottom > BAND[0] - REACH && top < BAND[1] + REACH && R.open >= 0.02) keep(() => drawRiver(g, S, R, openPictures(PICS), top, bottom, sx, sy, u), null, []);
@@ -206,13 +218,20 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
   }, null, []);
 }
 
+export const RISE = { cols: 4, lo: -64, hi: 0, eye: 420, down: 60, deep: 1.7 };
+const FLOOR = [[LIP, 0], [LIP + 24, -18], [LIP + 56, -24], [LIP + 108, -24], [LIP + 142, -16], [LIP + 162, -14], [LIP + 180, -5], [LAND + 16, 0]];
+const floorAt = y => { let i = 1; while (i < FLOOR.length - 1 && FLOOR[i][0] < y) i++; const [y0, a] = FLOOR[i - 1], [y1, b] = FLOOR[i]; return lerp(a, b, ss((y - y0) / (y1 - y0))); };
+export const rise = (S, o) => ({ nought: S.world.low ? floorAt(o.y) : 0 });
+export function below(g, S, o, y, sx, sy, draw) { g.save(); allAt(g, y > LIP && y < LAND ? floorAt(y) : 0, sx, sy); draw(); g.restore(); }
 export const up = S => S.world.up, height = S => S.world.eye;
-const VIEWS = [[0, 1, 0.25], [1780, 1, 0.25], [1900, 0.88, 0.33], [1990, 0.84, 0.36], [2070, 0.88, 0.3], [2150, 0.97, 0.25], [2380, 1, 0.25], [9999, 1, 0.25]];
+const VIEWS = [[0, 1, 0.25], [1780, 1, 0.25], [1900, 0.88, 0.33], [1990, 0.84, 0.36], [2060, 0.85, 0.35], [2190, 1, 0.25], [9999, 1, 0.25]];
 export function camera(S, o) {
   if (o.calm) return { z: 1, at: 0 }; let i = 0; while (i < VIEWS.length - 2 && o.y > VIEWS[i + 1][0]) i++;
   const a = VIEWS[i], b = VIEWS[i + 1], q = ss((o.y - a[0]) / (b[0] - a[0])); return { z: lerp(a[1], b[1], q), at: lerp(a[2], b[2], q) - 0.25 };
 }
-export const shadow = S => (S.world.low ? 'rgba(120,84,150,.3)' : iceAt(S.x, S.y) || S.y < G.sunup ? 'rgba(24,34,120,.32)' : 'rgba(112,82,168,.5)'), falls = () => [1.5, 0.12];
+export const shadow = S => { const at = S.y > ON - 24 && S.y < OFF + 24 ? castAt(S, S.x, S.y) : null; return at && at[2] > 0.02 ? `rgba(112,82,168,${(0.5 * (1 - at[2])).toFixed(3)})` : shade(S); };
+const shade = S => (S.world.low ? 'rgba(120,84,150,.3)' : iceAt(S.x, S.y) || S.y < G.sunup ? 'rgba(24,34,120,.32)' : 'rgba(112,82,168,.5)');
+export const falls = () => [1.5, 0.12];
 export const wisp = () => ['62,66,160', 1.5];
 const over = S => { const f = S.fall; return S.down > 0 && f && f.what === 'ridge' ? { e: S.time - f.at, all: S.time - f.at + S.down } : null; };
 const GONE = [0.46, 0.72];

@@ -49,7 +49,7 @@ export function lay(S, P, L) {
 }
 export const flown = (S, y) => y > G.LIP - 6 && y < G.gates.home[0][2] - 40;
 export const keepsThumb = S => !!S.world.lean;
-export const riding = S => { const W = S.world; return !!(W.on || W.hop || (W.leap && !W.land) || W.climb || (W.drop && !W.off) || (W.fell && S.time - W.fell < DOWN.calm)); };
+export const riding = S => { const W = S.world; return !!(W.on || W.hop || W.gap || (W.leap && !W.land) || W.climb || (W.drop && !W.off && !W.rode) || (W.fell && S.time - W.fell < DOWN.calm)); };
 export const WAIT = 5600;
 export const offTrain = S => S.world.ev.filter(e => e[1] === 'side' || e[1] === 'miss').map(() => ({ k: 'train', x: G.lipx, y: G.LIP }));
 export const wholeTrain = S => !!S.world.leap && S.world.rode === N && !offTrain(S).length;
@@ -86,7 +86,7 @@ export function step(S, dt, ev = []) {
   const down = S.down > 0;
   if (down && !W.was) { say(W, S, 'l', r1(S.x), r1(S.y)); S.sling = 0; }
   W.was = down; W.big = +(!!W.lip && !W.off && !W.land);
-  if (S.y < 446) bank(S, W);
+  if (S.y < 446) bank(S, W, ev);
   if (S.y < G.LIP) { holes(S, W, dt, ev, down); return; }
   if (!W.lip) lip(S, W, ev);
   if (W.leap) return over(S, W, dt);
@@ -120,12 +120,17 @@ const S_ = S => Math.max(0.3, (BRINK[1] - S.y) / Math.max(55, S.speed) + BACK.ai
 function nearest(S, W) { if (S.y > BRINK[1] - 60) { W.to = -1; return; } const e = W.e + PACE.roof * S_(S); let k = N - 1, far = 1e9; for (let i = N - 2; i < N; i++) { W.to = i; const d = Math.abs(bankAt(S, W) - e); if (d < far) { far = d; k = i; } } W.to = k; }
 const tailAt = S => TR.len - 16 - PACE.roof * (G.LIP - S.y) / PACE.hers;
 
-const BANK = [[0, 26], [300, 27], [340, 37], [364, 55], [376, 70], [394, 70], [401, 61], [425, 44], [440, 30], [446, 3]];
-function bank(S, W) {
+const BANK = [[0, 26], [300, 27], [340, 37], [364, 55], [376, 70], [394, 70], [401, 61], [416, 51], [427, 50], [436, 38], [446, 3]];
+function bank(S, W, ev) {
   const j = BANK.findIndex(q => q[0] > S.y), [a, b] = [BANK[Math.max(0, j - 1)], BANK[Math.max(0, j)]], edge = lerp(a[1], b[1], clamp((S.y - a[0]) / (b[0] - a[0] || 1), 0, 1));
   if (S.x >= edge) return;
-  S.x = edge; S.tx = Math.max(S.tx, edge); if (S.vx < 0) S.vx = 0; if (S.air > 0 || S.down > 0) return;
-  S.speed = Math.max(40, S.speed * 0.995); if (!(W.rubAt > S.time - 0.4)) { W.rubAt = S.time; say(W, S, 'rim', r1(S.x), r1(S.y)); }
+  const into = -S.vx; S.x = edge; S.tx = Math.max(S.tx, edge); if (S.vx < 0) S.vx = 0; if (S.air > 0 || S.down > 0) return;
+  graze(S, W, ev, into, 1);
+}
+function graze(S, W, ev, into, side) {
+  S.speed = Math.max(40, S.speed * 0.995); if (W.rubAt > S.time - 0.4) return;
+  W.rubAt = S.time; if (into > 9) { S.speed = Math.max(34, S.speed * (1 - Math.min(0.45, into / 90))); S.vx = side * Math.min(16, into * 0.4); S.stumble = { at: S.time, side }; ev.push({ wobble: true, scrape: true }); }
+  say(W, S, side > 0 ? 'rim' : 'rub', r1(S.x), r1(S.y));
 }
 const carry = (S, z, dt, k) => { if (z) S.speed += clamp((z.y - S.y) / Math.max(0.05, S.air) - S.speed, -k * dt, k * dt); };
 function holes(S, W, dt, ev, down) {
@@ -156,6 +161,7 @@ function flight(S, W, dt, ev) {
     const [t0, T, h0] = W.drop, left = Math.max(0.02, T - t), p = clamp((t - t0) / (T - t0), 0, 1), [, b] = spanOf(0);
     const e1 = W.e + PACE.roof * left, s = alongAt(S.y + S.speed * left), o = clamp(e1 - s, b - 16, b - 6), y1 = railAt(T2, e1 - o)[1];
     S.speed += clamp((y1 - S.y) / left - S.speed, -170 * dt, 170 * dt); steerTo(S, S.tx, dt, LEAP.lean);
+    { const most = (railX(y1) + ROOF.edge - 1 - S.x) / Math.max(0.05, left); if (S.vx > most && most < 40) S.vx = Math.max(most, S.vx - 400 * dt); }
     W.up = lerp(h0, roofAt(0, 0), ss(p)) + (18 * (T - t0) * 4 * p * (1 - p)) * (t0 < 0.2 ? 1 : 0.35);
     return;
   }
@@ -185,7 +191,7 @@ function roofs(S, W, dt, ev) {
   if (W.hop && !W.little && S.air > 0) W.rel = Math.min(70, Math.max(W.rel, (o - spanOf(W.i + 1)[1] + 1.5) / Math.max(dt, S.air)));
   S.speed = (W.v + W.rel) * Math.cos(h);
   if (W.hop) {
-    const p = clamp(1 - S.air / W.span, 0, 1), end = spanOf(W.i)[0], to = spanOf(W.i + 1)[1], out = S.tx - xc; steerTo(S, out < -ROOF.edge + 1 && out > -ROOF.wide ? xc - ROOF.edge + 1 : S.tx, dt, LEAN);
+    const p = clamp(1 - S.air / W.span, 0, 1), end = spanOf(W.i)[0], to = spanOf(W.i + 1)[1], out = S.tx - xc; steerTo(S, out < -ROOF.edge + 1 && out > -ROOF.wide ? xc - ROOF.edge + 1 : Math.min(S.tx, xc + ROOF.edge), dt, LEAN);
     W.up = W.little ? roofAt(W.i, clamp(d, -ROOF.edge, ROOF.edge)) + 0.4 * ROOF.hop * 4 * p * (1 - p) : lerp(roofAt(W.i, 0), roofAt(W.i + 1, 0), p) + ROOF.hop * 4 * p * (1 - p);
     if (S.air > 0) return;
     W.hop = 0; W.lean = 0; W.on = S.time;
@@ -238,7 +244,7 @@ function climb(S, W, dt) {
   if (S.air > 0) {
     const T = W.got ? BACK.air : BACK.small, p = clamp(1 - S.air / T, 0, 1);
     if (!W.got) { W.up = W.h0 * (1 - p * p) + 5 * 4 * p * (1 - p); if (S.x > edge) S.vx = Math.min(S.vx, -30); return; }
-    W.up = lerp(W.h0, roofAt(W.to, 0), p) + BACK.up * 4 * p * (1 - p) * 0.6; steerTo(S, S.tx, dt, BACK.lean); const [, b] = spanOf(W.to), left = Math.max(0.03, S.air), o = W.e + W.v * left - alongAt(S.y + S.speed * left);
+    W.up = lerp(W.h0, roofAt(W.to, 0), p) + BACK.up * 4 * p * (1 - p) * 0.6; steerTo(S, Math.min(S.tx, railX(S.y) + ROOF.edge), dt, BACK.lean); const [, b] = spanOf(W.to), left = Math.max(0.03, S.air), o = W.e + W.v * left - alongAt(S.y + S.speed * left);
     if (left > 0.05) S.speed += clamp((o - clamp(o, b - 13, b - 6)) / left, -60 * dt, 60 * dt); return;
   }
   if (!W.got) { if (q) tapSettled(S); W.climb = 0; W.lean = 0; W.up = 0; W.tap = null; W.fell = S.time; settle(S); S.speed *= 0.86; say(W, S, 'soft', r1(S.x), r1(S.y)); return; }
@@ -260,7 +266,7 @@ function beside(S, W, dt, ev) {
     W.back = S.time; if (Math.abs(S.x - rx) > half || S.down > 0 || W.to < 0) { W.tap = null; return; }
     W.climb = S.time; W.lean = 1; W.h0 = 0; W.got = 0; S.air = BACK.small; S.flight = { air: BACK.small, zone: null }; S.jumps = (S.jumps || 0) + 1; ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 8 } }); say(W, S, 'bank'); return climb(S, W, dt);
   }
-  const edge = railX(S.y) - 12.5; if (S.x > edge) { S.x = edge; S.tx = Math.min(S.tx, edge + 2); if (S.vx > 0) S.vx = 0; }
+  const edge = railX(S.y) - 12.5; if (S.x > edge) { const into = S.vx - (edge - railX(S.y - S.speed * dt) + 12.5) / dt; S.x = edge; S.tx = Math.min(S.tx, edge + 2); if (S.vx > 0) S.vx = 0; if (!(S.air > 0) && !(S.down > 0)) graze(S, W, ev, into, -1); }
 }
 function over(S, W, dt) {
   if (W.land) return;

@@ -119,7 +119,7 @@ export function hitThing(S, o, ev, r) {
     ev.push({ bend: o, hit, wobble: sev > 0.25 });
     return null;
   }
-  const sev = severity(S, m, (STUFF[what] || STUFF.tree).hard, o.x, o.y);
+  const full = severity(S, m, (STUFF[what] || STUFF.tree).hard, o.x, o.y), sev = o.trip ? Math.min(full, IMPACT.fall - 0.02) : full;
   if (what === 'tree' || what === 'birch') o.shook = S.time;
   if (sev >= IMPACT.fall) return fallFrom(S, m, sev, what, o.x, o.y, ev, { size: r ? clamp(r / 3, 0, 1) : 1 });
   const outcome = sev < IMPACT.glance ? 'glance' : sev < IMPACT.stumble ? 'wobble' : 'stumble';

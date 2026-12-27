@@ -17,7 +17,7 @@ import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickLost, trickStep } from './slalomtricks.js';
-import { worldAboard, worldFlown, worldJudge, worldLed, worldLine, worldPath, worldRiding, worldStep } from './slalomworlds.js';
+import { worldAboard, worldEdges, worldFlown, worldJudge, worldLed, worldLine, worldPath, worldRiding, worldSolid, worldStep } from './slalomworlds.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
@@ -56,12 +56,39 @@ export function under(S) {
 export const dip = S => 1 - heightAt(S, S.x, S.y);
 
 const OBSTACLE_KINDS = new Set(['tree', 'birch', 'rock', 'log', 'tower']);
+export function around(px, py, R, dist, dx, more = [], within = null) {
+  const all = [[px, py, R], ...more], clear = (d, l) => (!within || within(d, l)) && all.every(([x, y, r]) => { const q = clamp((x * d + y) / (d * d + 1), 0, l); return Math.hypot(x - d * q, y - q) >= r; });
+  if (clear(dx, dist)) return [dist, dx];
+  const side = Math.sign(-px) || Math.sign(dx) || 1;
+  for (let d = Math.max(0, dx * side); d <= 0.8; d += 0.1) if (clear(side * d, dist)) return [dist, side * d];
+  if (within) for (let d = 0; d <= 0.8; d += 0.1) if (clear(-side * d, dist)) return [dist, -side * d];
+  let l = 0; while (l < dist && clear(dx, l + 0.25)) l += 0.25;
+  return [Math.min(l, dist), dx];
+}
+function standing(S, from, dist, wide = 0.8 * dist) {
+  const L = []; for (const o of [...S.obs, ...worldSolid(S)]) { if (o === from || o.y < S.y - 14 || o.y > S.y + dist + 14 || o.kind === 'log' || o.ghost || (o.star && o.hit)) continue; const x = o.x - S.x, y = o.y - S.y, r = o.kind ? rOf(o) + 1 : o.r + 1, n = Math.hypot(x, y); if (Math.abs(x) < wide + r && n > r * 0.8) L.push([x, y, Math.min(r, n - 0.01)]); }
+  return L;
+}
+function roundIt(S, o, dt) {
+  const R = rOf(o) + SKIER * 0.6, y = S.y - o.y; if (y >= R || o.by > 1.8) { o.by = 0; return; } if (S.air > 0 || S.down > 0 || y < -R) return;
+  const w = Math.sqrt(R * R - y * y); if (Math.abs(S.x - o.x) >= w) return;
+  let side = o.side; if (!side || o.by === 1) { side = Math.sign(S.x - o.x) || 1; const e = worldEdges(S), [a, b] = e ? e(o.y) : [EDGE, WIDE - EDGE]; if (side > 0 ? o.x + R > b : o.x - R < a) side = -side; o.side = side; o.from = S.x; }
+  o.by += dt; const to = (o.x + side * w) * side; S.x = side * Math.min(to, Math.max(S.x * side, o.from * side + Math.max(40, S.speed) * dt)); o.from = S.x; if (S.vx * side < 0) S.vx = 0;
+  const left = Math.abs(S.x - o.x); if (y < 0 && left < R) S.y = Math.min(S.y, Math.max(o.y - Math.sqrt(R * R - left * left), S.y - S.speed * dt));
+}
+function aside(S, f, q) {
+  if (!f.trees) { const a = Math.min(f.from, S.rise) - 5, b = Math.max(f.from, S.rise) + 5; f.at0 = S.y; f.trees = S.obs.filter(o => o.kind !== 'log' && OBSTACLE_KINDS.has(o.kind) && !o.ghost && Math.abs(o.y - S.y) < 5 && o.x > a && o.x < b); }
+  let y = f.at0; for (const o of f.trees) { const R = rOf(o) + SKIER * 0.6, d = Math.abs(S.x - o.x); if (d < R) { const side = f.at0 > o.y + 0.5 ? 1 : -1, w = Math.sqrt(R * R - d * d); y = side > 0 ? Math.max(y, o.y + w) : Math.min(y, o.y - w); } }
+  if (f.trees.length) S.y += clamp(y - S.y, -0.9, 0.9);
+}
 export function goDown(S, what, from, rise, st = null) {
   S.slip = 0;
   S.falls++; S.streak = 0; S.flow = 0; S.wob = null;
   if (st && (st.how === 'bounce' || st.how === 'sit') && from && from.y != null && from.y > S.y - 1 && OBSTACLE_KINDS.has(from.kind) && !from.tan) {
-    S.y = Math.min(S.y, from.y - (from.kind === 'log' ? 1 : rOf(from)) - SKIER * (st.how === 'bounce' ? 1.1 : 0.55));
+    const r = from.kind === 'log' ? 1 : rOf(from);
+    S.y = Math.min(S.y, from.y - (r > 5 ? Math.sqrt(Math.max(0, r * r - (S.x - from.x) ** 2)) : r) - SKIER * (st.how === 'bounce' ? 1.1 : 0.55));
   }
+  const edges = worldEdges(S); if (edges) { const [a, b] = edges(S.y); S.x = clamp(S.x, a, b); }
   const v = S.speed;
   let dist = 0, dx = 0;
   if (FALL.slide > 0 && what !== 'ridge' && what !== 'creek' && what !== 'pond' && what !== 'pit') {
@@ -72,6 +99,9 @@ export function goDown(S, what, from, rise, st = null) {
     dist = Math.max(0, dist);
     dx = clamp(S.vx / (v || 1) * 0.6 + (st ? st.dx : from && from.x != null && what !== 'log' ? Math.sign(S.x - from.x) * 0.35 : 0), -0.8, 0.8);
   }
+  if (dist > 0) { const hit = st && from && from.y != null && OBSTACLE_KINDS.has(from.kind) && from.kind !== 'log', near = standing(S, from, dist), one = hit ? [from.x - S.x, from.y - S.y, rOf(from) + 1] : near.shift();
+    const within = edges && ((d, l) => [0.25, 0.5, 0.75, 1].every(q => { const [a, b] = edges(S.y + l * q), x = S.x + d * l * q; return x >= a - 0.1 && x <= b + 0.1; }));
+    if (one || within) [dist, dx] = around(...(one || [0, -99, 0]), dist, dx, near, within); }
   const t = dist > 0 && v > 0 ? (2 * dist) / v : 0;
   S.fall = { at: S.time, x: S.x, y: S.y, v, vx: S.vx, what, dist, dx, t, hard: v > 26, own: rise == null && dist > 0 && [dx, dist] };
   if (st) Object.assign(S.fall, { how: st.how, spin: st.spin || 0, gear: st.gear || [], hit: st.hit || null, up: TUNE.down * (st.up || 1), animal: st.animal || null, o: from && OBSTACLE_KINDS.has(from.kind) ? from : null });
@@ -110,7 +140,11 @@ const SLANT = 0.75;
 function slantOf(S, f) {
   if (!f.own || S.rise != null || f.own[0] !== f.dx || f.own[1] !== f.dist) return 0;
   const y = f.y + f.dist, x = across(S, f.x + f.dx * f.dist), to = clamp(laneX(S, y) - x, -SLANT * f.dist, SLANT * f.dist);
-  return to * ([1, 0.75, 0.5, 0.25].find(k => !(S.obs || []).some(o => Math.abs(o.y - y) < 9 && Math.hypot(o.x - x - to * k, o.y - y) < (o.r || 2) + 3)) || 0);
+  const near = standing(S, null, f.dist), e = worldEdges(S);
+  const clear = k => !(S.obs || []).some(o => Math.abs(o.y - y) < 9 && Math.hypot(o.x - x - to * k, o.y - y) < (o.r || 2) + 3) && Array.from({ length: 12 }, (_, i) => (i + 1) / 12).every(p => {
+    const X = f.dx * f.dist * p + to * k * p * p, Y = f.dist * p; if (near.some(([px, py, r]) => Math.hypot(px - X, py - Y) < r - 0.05)) return false;
+    if (!e) return true; const [a, b] = e(f.y + Y); return f.x + X >= a && f.x + X <= b; });
+  return to * ([1, 0.75, 0.5, 0.25].find(clear) || 0);
 }
 export const slidX = (S, f, p) => across(S, f.x + f.dx * f.dist * p + (f.slant || 0) * p * p);
 
@@ -118,6 +152,13 @@ const CROSS = 34;
 const PUSH = 0.66;
 export function pushShare(f, e) { const c = f.cross || 0, u = e - f.t - 0.7 * (f.up || TUNE.down); if (c < 0.4 || u <= 0 || u >= c) return null; const n = Math.max(1, Math.round(c / PUSH)); return (u / c * n) % 1; }
 export function upShare(f, e) { const u = e - f.t, up = f.up || TUNE.down, c = f.cross || 0; return clamp((u <= 0.7 * up ? u : Math.max(0.7 * up, u - c)) / up, 0, 1); }
+
+function acrossTo(S, x) {
+  const e = worldEdges(S); if (e) { const [a, b] = e(S.y); x = clamp(x, a, b); }
+  const side = Math.sign(x - S.x) || 1; let far = Math.abs(x - S.x);
+  for (const [px, py, r] of standing(S, null, 0, far)) if (px * side > 0 && Math.abs(py) < r) far = Math.min(far, Math.max(0, px * side - Math.sqrt(r * r - py * py)));
+  return S.x + side * far;
+}
 
 export function rising(S, dt, ev = []) {
   S.down = Math.max(0, S.down - dt);
@@ -129,7 +170,7 @@ export function rising(S, dt, ev = []) {
     S.x = slidX(S, f, p);
     return ev;
   }
-  if (S.rise == null && f) S.rise = S.herds && S.herds.length && herdPath(S, S.y) != null ? laneX(S, S.y) : clearX(S);
+  if (S.rise == null && f) S.rise = acrossTo(S, S.herds && S.herds.length && herdPath(S, S.y) != null ? laneX(S, S.y) : clearX(S));
   if (S.rise != null) {
     if (f) {
       const up = f.up || TUNE.down;
@@ -139,6 +180,7 @@ export function rising(S, dt, ev = []) {
       }
       const q = clamp((e - f.t - 0.55 * up) / ((f.climb == null ? 0.3 : 0.45) * up + f.cross), 0, 1);
       S.x = f.from + (S.rise - f.from) * q * q * (3 - 2 * q);
+      if (f.climb == null) aside(S, f, q);
     } else S.x += (S.rise - S.x) * Math.min(1, dt * 6);
     if (f && f.climb != null) {
       const q = clamp((e - f.t) / (f.ct || f.up || TUNE.down), 0, 1);
@@ -473,7 +515,8 @@ function stepOn(S, dt) {
     for (let i = nearFrom(S.obs, S.y - 6); i < S.obs.length; i++) {
       const o = S.obs[i];
       if (sorted && o.y > S.y + 6) break;
-      if (o.hit || Math.abs(o.y - S.y) > 6) continue;
+      if (o.by) roundIt(S, o, dt);
+      if (o.hit || Math.abs(o.y - S.y) > Math.max(6, (o.r || 0) + 1)) continue;
       const struck = o.kind === 'log'
         ? (o.tan ? logHit(o, S) : Math.abs(o.y - S.y) < 1 + SKIER && Math.abs(o.x - S.x) < o.half + SKIER / 2)
         : Math.hypot(o.x - S.x, o.y - S.y) < rOf(o) + SKIER;
@@ -482,6 +525,7 @@ function stepOn(S, dt) {
         if (o.ghost) { ghostBurst(S, o, ev); break; }
         const st = hitThing(S, o, ev, rOf(o));
         if (st && st.fall) { goDown(S, o.kind || 'tree', o, FALL.slide > 0 ? null : clearX(S), st); ev.push({ fall: o, hit: st.hit }); }
+        if (!o.bend && !o.trip && OBSTACLE_KINDS.has(o.kind) && o.kind !== 'log') o.by = 1;
         break;
       }
     }

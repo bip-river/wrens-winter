@@ -9,7 +9,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
 
-export const BOWL = 15, SLING = [0.36, 95], BODY = 1.5, STEEP = 0.62;
+export const BOWL = 15, SLING = [0.36, 95], BODY = 1.5, TOE = 2.2, STEEP = 0.62;
 export const BACK = { on: 15, slide: 1.5, air: 1.55, up: 14, pace: 1.25 };
 export const HOP = { reach: 15, before: 0.42, on: 12, arc: 8.5, tap: { early: 0.85, late: 0.4 } };
 export const BALANCE = { tip: 70, sway: [26, 2.3], thumb: 9.5, most: 11, calm: 3.6, hold: [16, 7] };
@@ -20,6 +20,9 @@ export const LOAD = { warn: 1.15, lead: 44, near: 9, slow: 0.5 };
 export const SOLID = [...G.hook.map(t => ['hook', ...t]), ...G.last.map(t => ['hook', ...t]), ['hollow', G.hol.x, G.hol.y, G.hol.r], ...G.twins.map(t => ['twin', ...t])]
   .concat(G.big.slice(G.hook.length + G.last.length + 1 + G.twins.length).map(([x, y, , , r]) => ['edge', x, y, r, x < 50 ? 1 : -1]))
   .map(([k, x, y, r, side = 0], i) => ({ x, y, r, side, i, k }));
+export const solid = [...SOLID, ...SOLID.filter(t => t.k !== 'hollow').map(t => ({ ...t, y: t.y + 2 * TOE }))];
+export const YOUNG = { f0: 1.3, f1: 1.1, f2: 0.9, f3: 1.2, f4: 0.7 };
+export const FALLEN = [[12, 300, 14, 0.55], [91, 352, 16.5, -0.42], [8, 690, 13.5, -0.26], [92, 800, 16, 0.31], [10, 1660, 18, 0.37], [92, 1840, 15, -0.37], [10, 2110, 16, 0.31], [92, 2190, 12, -0.55]];
 export const along = (P, y) => { let i = 1; while (i < P.length - 1 && P[i][1] < y) i++; const a = P[i - 1], b = P[i], q = clamp((y - a[1]) / (b[1] - a[1] || 1), 0, 1); return a[0] + (b[0] - a[0]) * q * q * (3 - 2 * q); };
 export function driftAt(x, y) {
   const l = G.log, up = l.r * 2 + 1.2; if (y < l.y - l.run || y > l.y + 1) return 0;
@@ -57,6 +60,9 @@ export function lay(S, P, L) {
   L.part('ride', 'The giant’s back');
   L.part('snow', 'The trees let go'); FLAGS.snow.forEach(pair);
   L.part('home', 'Home'); G.last.forEach((t, i) => { by(t); FLAGS.last[i].forEach(pair); }); FLAGS.home.forEach(pair);
+  for (const [x, y, name, k] of G.trees) if (x > 0 && x < 100 && y > 8) S.obs.push({ x, y, r: r1(YOUNG[name] * k), kind: 'tree', edge: 1 });
+  for (const [x, y, half, tan] of FALLEN) S.obs.push({ x, y, half, tan, r: half, kind: 'log', edge: 1 });
+  S.obs.sort((a, b) => a.y - b.y);
   for (const [x, y, half] of G.roll) S.ramps.push({ x, y, half, air: 0.5, roll: true });
   for (const [x, y] of G.hump) S.ramps.push({ x, y, half: 9, air: 0.42, roll: true });
   S.ramps.push({ x: 50, y: G.log.y + 1, half: 60, air: 0.8, roll: true, lip: true, log: true });
@@ -95,8 +101,11 @@ function barkFall(S, t, ev, nx, ny) {
   const st = hitThing(S, o, ev, 3);
   if (st && !st.fall) return false;
   goDown(S, 'tree', o, null, st);
-  const f = S.fall, side = t.side || Math.sign(nx) || 1, to = clamp(t.x + side * (t.r + 7), 5, 95);
-  if (f) { f.dist = Math.max(f.dist, 9); if (S.finish) f.dist = Math.min(f.dist, S.finish - 2 - S.y); f.dx = (to - f.x) / Math.max(f.dist, 1); f.t = Math.max(f.t, 0.55); S.down = f.t + (f.up || 1.1); S.rise = to; }
+  const f = S.fall, side = t.side && nx * t.side > -0.4 ? t.side : Math.sign(nx) || 1, to = clamp(t.x + side * (t.r + 7), 5, 95), clear = t.r + BODY, n = Math.hypot(S.x - t.x, S.y - t.y) || 1;
+  if (n < clear) { S.x = f.x = clamp(t.x + (S.x - t.x) / n * clear, 3, 97); S.y = f.y = t.y + (S.y - t.y) / n * clear; }
+  const inside = d => { const px = f.x - t.x, py = f.y - t.y, ax = to - f.x, q = clamp(-(px * ax + py * d) / (ax * ax + d * d || 1), 0, 1); return Math.hypot(px + ax * q, py + d * q) < t.r + 0.5; };
+  let far = Math.max(f.dist, 9); if (S.finish) far = Math.min(far, S.finish - 2 - S.y); while (far > 3 && inside(far)) far -= 0.5;
+  f.dist = far; f.dx = (to - f.x) / Math.max(far, 1); f.t = Math.max(f.t, 0.55); S.down = f.t + (f.up || 1.1); S.rise = to; if (S.grooves && S.grooves.length && st && st.slide) Object.assign(S.grooves.at(-1), { x0: f.x, y0: f.y, x1: to, y1: f.y + far });
   ev.push({ fall: o, ...(st ? { hit: st.hit } : {}) });
   return true;
 }
@@ -158,13 +167,13 @@ function trunks(S, W, dt, ev) {
       S.x = clamp(S.x + m, 4, 96); S.tx = clamp(S.tx + m, 4, 96); S.carry = (S.carry || 0) + m;
     }
     if (Math.abs(dy) > t.r + BOWL) continue;
-    const Rr = t.r + BODY, d = Math.hypot(dx, dy) - Rr;
-    if (d < 0) {
+    const Rr = t.r + BODY, toe = TOE * (1 + 1.4 * clamp(1 - Math.abs(dx) / 9, 0, 1)), low = dy > 6 && !hol ? 6 + (dy - 6) * (Rr - 6) / (Rr + toe - 6) : dy, d = Math.hypot(dx, dy) - Rr;
+    if (Math.hypot(dx, low) < Rr) {
       const n = Math.hypot(dx, dy) || 1, nx = dx / n, ny = dy / n, v = Math.hypot(S.vx, S.speed) || 1, vn = -(S.vx * nx + S.speed * ny) / v;
       const fresh = !(W.at[t.i] > S.time - 0.6);
       if (fresh && vn > STEEP && !(W.fell && W.fell[0] === t.i && S.time - W.fell[1] < 5)) {
         W.fell = [t.i, S.time]; W.at[t.i] = S.time; say(W, S, 'x', t.i, r1(S.x), r1(S.y)); if (barkFall(S, t, ev, nx, ny)) { W.was = true; S.sling = 0; say(W, S, 'down'); return; } }
-      const side = Math.sign(dx) || t.side || 1, out = Math.sqrt(Math.max(0, Rr * Rr - dy * dy)); S.x = clamp(t.x + side * out, 3, 97); if (S.vx * side < 0) S.vx = side * 4;
+      const side = Math.sign(dx) || t.side || 1, out = Math.sqrt(Math.max(0, Rr * Rr - low * low)); { const q = Math.max(90, Math.abs(S.vx)) * dt; S.x = clamp(S.x + clamp(t.x + side * out - S.x, -q, q), 3, 97); } if (S.vx * side < 0) S.vx = side * 4;
       if (fresh) { W.at[t.i] = S.time; say(W, S, 's', r1(S.x), r1(S.y)); rub(S, side, ev, 0.6 + clamp(vn / STEEP, 0, 1)); }
       else if (S.speed > 40) S.speed = Math.max(40, S.speed - 60 * dt);
     } else if (t.k === 'hook' && d < BOWL && dx * t.side > -4 && dy > -t.r * 0.7 && W.at[t.i] == null) {

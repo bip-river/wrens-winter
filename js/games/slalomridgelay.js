@@ -9,6 +9,7 @@ export const PICS = {
   spr: [
     ["cloud","cloud-746d13.webp",0,0,0,0],
     ["wolf","wolf-985695.webp",-4.17,-6.75,8.333,10.75],
+    ["high","high-d88d01.webp",0,0,0,0],
     ["gates","gates-5dcca4.webp",0,0,0,0],
   ],
 };

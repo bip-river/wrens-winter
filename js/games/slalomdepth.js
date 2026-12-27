@@ -11,6 +11,7 @@ try {
 export const LOOK = {
   roof: 0.8,
   lean: { x: 0.3, y: 0.3, cy: 0.42 },
+  eye: null,
   leap: { k: 0.07, from: 0.75, to: 1.2, least: 0.84 }, rise: 8, with: 8,
   haze: { a: 0.3, reach: 0.3, day: { rgb: [236, 242, 249] }, night: { a: 0.2, rgb: [150, 170, 200] } },
   tracks: 1.7, sun: 1.35, sunLow: 1.15, moon: { a: -0.75, k: 1.9, alpha: 0.8 }, pop: 1.8, blue: 0.26,
@@ -25,7 +26,7 @@ const canvasOf = (w, h) => typeof OffscreenCanvas === 'function' ? new Offscreen
   : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null;
 
 export function lean(g, X, Y, W, H) {
-  const L = LOOK.lean, c = -L.x * (X - W / 2) / W, d = 1 - L.y * (Y - H * L.cy) / H;
+  const L = LOOK.lean, E = LOOK.eye, c = E ? (E.x - X) / E.up : -L.x * (X - W / 2) / W, d = E ? 1 + (E.y - Y) / E.up : 1 - L.y * (Y - H * L.cy) / H;
   g.transform(1, 0, c, d, 0, 0);
 }
 export const leanX = x => -LOOK.lean.x * (x - 50) / 100;

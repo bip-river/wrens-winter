@@ -13,7 +13,7 @@ function sunOf(im) {
   } catch { m = null; }
   SUNLIT.set(im, m); return m;
 }
-export function snowGlints(g, A, t, sx, sy, u, top, bottom) {
+export function snowGlints(g, A, t, sx, sy, u, top, bottom, at = null) {
   const M = A.M, cw = (M.x1 - M.x0) / 50;
   keep(() => {
     g.save(); g.fillStyle = '#fff';
@@ -27,7 +27,7 @@ export function snowGlints(g, A, t, sx, sy, u, top, bottom) {
         if (!m[cy * 50 + cx]) continue;
         const x = M.x0 + (cx + 0.5) * cw, y = y0 + (cy + 0.5) * 2, r = (0.09 + 0.2 * (tw - 0.82) / 0.18) * u;
         if (y < top - 2 || y > bottom + 2) continue;
-        g.globalAlpha = 0.95; g.fillRect(sx(x) - r * 1.8, sy(y) - r * 0.28, r * 3.6, r * 0.56); g.fillRect(sx(x) - r * 0.28, sy(y) - r * 1.8, r * 0.56, r * 3.6);
+        const [X, Y] = at ? at(x, y) : [x, y]; g.globalAlpha = 0.95; g.fillRect(sx(X) - r * 1.8, sy(Y) - r * 0.28, r * 3.6, r * 0.56); g.fillRect(sx(X) - r * 0.28, sy(Y) - r * 1.8, r * 0.56, r * 3.6);
       }
     }
     g.restore();

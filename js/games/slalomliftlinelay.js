@@ -5,8 +5,9 @@ export const PICS = {
   x1: 112,
   y0: -64,
   strip: 96,
-  g: ["g00-08699d.webp","g01-76152f.webp","g02-b72255.webp","g03-923ef5.webp","g04-2c57d0.webp","g05-7af6af.webp","g06-8d4c3e.webp","g07-6e7adc.webp","g08-f9a5e1.webp","g09-fbd6d9.webp","g10-4750cd.webp","g11-4afc89.webp","g12-b4f845.webp","g13-d77188.webp","g14-88f97f.webp","g15-22ac8a.webp","g16-3f3ff1.webp","g17-57d7b5.webp","g18-9daed8.webp","g19-73795b.webp","g20-0a064a.webp"],
+  g: ["g00-ca02e0.webp","g01-d83643.webp","g02-5d530c.webp","g03-0c23d8.webp","g04-a62a0f.webp","g05-eaba25.webp","g06-429ad1.webp","g07-28c654.webp","g08-00098c.webp","g09-3caade.webp","g10-1e2a04.webp","g11-088dee.webp","g12-509ead.webp","g13-f19c22.webp","g14-fc6743.webp","g15-65555b.webp","g16-176ba9.webp","g17-9aa521.webp","g18-0d9c75.webp","g19-e20002.webp","g20-c51175.webp"],
   spr: [
+    ["high","high-f90c1d.webp",0,0,0,0],
     ["t0","t0-9e4f36.webp",-7.33,-28.25,14.5,31.42],
     ["t1","t1-039221.webp",-8,-33.67,18.25,38.67],
     ["t2","t2-33f9fb.webp",-5.25,-23.17,12.25,27.92],

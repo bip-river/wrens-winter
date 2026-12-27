@@ -18,9 +18,10 @@ void place(){
   float r = go.z * smoothstep(2.6, 3.4, p.z); p.y += r * (p.z - 3.); p.z -= r * p.y * .6;
   at = vec3(p.x * car.z + p.y * car.w, p.x * car.w - p.y * car.z, p.z); nn = vec3(n.x * car.z + n.y * car.w, n.x * car.w - n.y * car.z, n.z);
 }`;
-const LOOK = `${HEAD}${BODY}
+const SEEN = `uniform highp vec4 eye; uniform highp vec2 lies; vec3 seen(vec2 p, float z){ float f = 1.; if (eye.z > 0.) { f = max(.2, 1. - (z - eye.w) / eye.z); p = eye.xy + (p - eye.xy) / f; } return vec3(p, f); }`;
+const LOOK = `${HEAD}${BODY}${SEEN}
 uniform vec4 box; uniform mat3 sunM; out vec3 sh;
-void main(){ place(); sh = sunM * (at - vec3(0., 0., 8.)) / ${f1(REACH)} * .5 + .5; vec3 w = at + vec3(car.xy, 0.); gl_Position = vec4((w.x - box.x) / box.z * 2. - 1., 1. - (w.y - w.z - box.y) / box.w * 2., -(at.y + at.z) / 160., 1.); }`;
+void main(){ place(); sh = sunM * (at - vec3(0., 0., 8.)) / ${f1(REACH)} * .5 + .5; vec3 w = at + vec3(car.xy, 0.), q = seen(vec2(w.x, w.y - w.z), w.z + lies.x + lies.y * dot(at.xy, car.zw)); gl_Position = vec4((q.x - box.x) / box.z * 2. - 1., 1. - (q.y - box.y) / box.w * 2., -(at.y + at.z) / 160., 1.) * q.z; }`;
 const LIT = `${HEAD} precision highp sampler2DShadow;
 in vec3 at, nn, sh; in vec4 tx; uniform sampler2D skin, light; uniform sampler2DShadow dark; uniform vec3 sun; uniform vec4 go; uniform float pane, bright; uniform vec3 tone; out vec4 o;
 const vec3 WARM = 1.178 * vec3(1., .658, .352), SKY = vec3(.27, .43, .80), SNOW = vec3(.88, .77, .74);
@@ -48,7 +49,7 @@ void main(){
   o = vec4(finish(q), 1.);
 }`;
 const FAR = `${HEAD}${BODY} uniform mat3 sunM; void main(){ place(); gl_Position = vec4(sunM * (at - vec3(0., 0., 8.)) / ${f1(REACH)}, 1.); }`, FARF = `${HEAD} void main(){}`;
-const FLAT = `${HEAD} layout(location=0) in vec3 p; uniform vec4 car, box; uniform vec2 run; uniform float low; out vec2 on; void main(){ vec3 a = vec3(p.x * car.z + p.y * car.w, p.x * car.w - p.y * car.z, p.z); vec2 w = a.xy + car.xy + run * max(a.z - low, 0.) - vec2(0., low); on = w; gl_Position = vec4((w.x - box.x) / box.z * 2. - 1., 1. - (w.y - box.y) / box.w * 2., 0., 1.); }`, FLATF = `${HEAD} in vec2 on; uniform vec3 ink; out vec4 o;
+const FLAT = `${HEAD}${SEEN} layout(location=0) in vec3 p; uniform vec4 car, box; uniform vec2 run; uniform float low; out vec2 on; void main(){ vec3 a = vec3(p.x * car.z + p.y * car.w, p.x * car.w - p.y * car.z, p.z); vec2 w = a.xy + car.xy + run * max(a.z - low, 0.) - vec2(0., low); on = w; vec3 q = seen(w, low + lies.x); gl_Position = vec4((q.x - box.x) / box.z * 2. - 1., 1. - (q.y - box.y) / box.w * 2., 0., 1.) * q.z; }`, FLATF = `${HEAD} in vec2 on; uniform vec3 ink; out vec4 o;
 float spot(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y * 7.13); }
 float soft(vec2 p){ vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(spot(i), spot(i + vec2(1., 0.)), f.x), mix(spot(i + vec2(0., 1.)), spot(i + 1.), f.x), f.y); }
 void main(){ float n = soft(on * vec2(.16, .07) + 9.) * .6 + soft(on * vec2(.5, .19)) * .4 - .5; o = vec4(ink * (1. - vec3(.30, .24, .10) * n), 0.); }`;
@@ -68,9 +69,11 @@ export function openTrain(skin, light, stacks, px = 1600) {
   let row = null, scale = 1; const room = (w, h) => { if (row.x + w > px) { row.y += row.h + 2; row.x = 0; row.h = 0; } if (row.y + h > px || w > px) return null; const r = [row.x, row.y, w, h]; row.x += w + 2; row.h = Math.max(row.h, h); return r; };
   const port = r => { gl.viewport(r[0], px - r[1] - r[3], r[2], r[3]); gl.scissor(r[0], px - r[1] - r[3], r[2], r[3]); };
   const set = ([p, u], c) => { gl.uniform4f(u('car'), c.x, c.y, Math.sin(c.h), Math.cos(c.h)); gl.uniform4f(u('go'), c.go, c.t, c.rock || 0, c.shade || 0); void p; };
-  const it = { canvas, gl, fine: 1, tone: [1, 1, 1], bright: 1, lost: () => gl.isContextLost(),
+  const it = { canvas, gl, fine: 1, eye: null, tone: [1, 1, 1], bright: 1, lost: () => gl.isContextLost(),
     draw(cars, u, shade, ink = [0.44, 0.53, 0.83]) {
-      const boxOf = c => { const s = Math.sin(c.h), k = Math.cos(c.h), L = c.name === 'engine' ? 25 : c.name === 'tender' ? 14 : 31, W = 8.6, z = 24, X = L * Math.abs(s) + W * Math.abs(k), Y = L * Math.abs(k) + W * Math.abs(s); return [c.x - X - 0.5, c.y - Y - z, 2 * X + 1, 2 * Y + z + 1.5]; };
+      const boxOf = c => { const s = Math.sin(c.h), k = Math.cos(c.h), L = c.name === 'engine' ? 25 : c.name === 'tender' ? 14 : 31, W = 8.6, z = 24, X = L * Math.abs(s) + W * Math.abs(k), Y = L * Math.abs(k) + W * Math.abs(s); if (!it.eye) return [c.x - X - 0.5, c.y - Y - z, 2 * X + 1, 2 * Y + z + 1.5];
+        const [ex, ey, up, nought] = it.eye, [l0, l1] = c.lies || [0, 0], a = l0 - Math.abs(l1) * L - nought, b = l0 + Math.abs(l1) * L + z - nought, f = h => 1 / Math.max(0.2, 1 - h / up), at = (o, d, end) => o + Math[end]((d - o) * f(a), (d - o) * f(b));
+        const x0 = at(ex, c.x - X - 0.5, 'min'), y0 = at(ey, c.y - Y - z, 'min'); return [x0, y0, at(ex, c.x + X + 0.5, 'max') - x0, at(ey, c.y + Y + 1.5, 'max') - y0]; };
       for (scale = Math.min(1, it.fine); ; scale *= 0.85) {
         row = { x: 0, y: 0, h: 0 }; let ok = true; for (const c of [...cars].sort((p, q) => boxOf(q)[3] - boxOf(p)[3])) { c.box = boxOf(c); const f = u * scale; c.from = room(Math.ceil(c.box[2] * f), Math.ceil(c.box[3] * f)); if (!c.from) { ok = false; break; } c.box[2] = c.from[2] / f; c.box[3] = c.from[3] / f; }
         const f = Math.min(4, u * 0.4); it.shade = ok && shade ? { box: shade, from: room(Math.ceil(shade[2] * f), Math.ceil(shade[3] * f)) } : null; if (ok && (!shade || it.shade.from) || scale < 0.3) break;
@@ -78,15 +81,15 @@ export function openTrain(skin, light, stacks, px = 1600) {
       gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
       if (it.shade && it.shade.from) {
         const [p, U] = flat, q = it.shade; gl.useProgram(p); gl.bindVertexArray(low); port(q.from); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-        gl.uniform4f(U('box'), ...q.box); gl.uniform3f(U('ink'), ...ink.map(v => (1 - v) / SOFT));
-        for (let j = 0; j < SOFT; j++) { const r = 0.075 * Math.sqrt((j + 0.5) / SOFT), g = j * 2.39996; gl.stencilFunc(gl.NOTEQUAL, j + 1, 255); gl.uniform2f(U('run'), RUN[0] + r * Math.cos(g), RUN[1] + r * Math.sin(g)); for (const c of cars) { gl.uniform4f(U('car'), c.x, c.y, Math.sin(c.h), Math.cos(c.h)); gl.uniform1f(U('low'), c.low || 0); const [from, n] = H.cars[c.name]; gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, from * 2); } }
+        gl.uniform4f(U('box'), ...q.box); gl.uniform4f(U('eye'), ...it.eye || [0, 0, 0, 0]); gl.uniform3f(U('ink'), ...ink.map(v => (1 - v) / SOFT));
+        for (let j = 0; j < SOFT; j++) { const r = 0.075 * Math.sqrt((j + 0.5) / SOFT), g = j * 2.39996; gl.stencilFunc(gl.NOTEQUAL, j + 1, 255); gl.uniform2f(U('run'), RUN[0] + r * Math.cos(g), RUN[1] + r * Math.sin(g)); for (const c of cars) { gl.uniform4f(U('car'), c.x, c.y, Math.sin(c.h), Math.cos(c.h)); gl.uniform1f(U('low'), c.low || 0); gl.uniform2f(U('lies'), (c.lies || [0])[0], 0); const [from, n] = H.cars[c.name]; gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, from * 2); } }
         gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
       }
       gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST);
       for (const c of cars) {
         if (!c.from) continue; const { solid, glass } = M.cars[c.name];
         gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, DEEP, DEEP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3); gl.useProgram(far[0]); set(far, c); gl.uniformMatrix3fv(far[1]('sunM'), false, sunM); gl.drawElements(gl.TRIANGLES, solid[1], gl.UNSIGNED_INT, solid[0] * 4); gl.disable(gl.POLYGON_OFFSET_FILL);
-        gl.enable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); port(c.from); const [p, U] = look; gl.useProgram(p); set(look, c); gl.uniformMatrix3fv(U('sunM'), false, sunM); gl.uniform4f(U('box'), ...c.box); gl.uniform3f(U('sun'), ...SUN); gl.uniform3f(U('tone'), ...it.tone.map(v => v * (c.open || 1))); gl.uniform1f(U('bright'), it.bright);
+        gl.enable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); port(c.from); const [p, U] = look; gl.useProgram(p); set(look, c); gl.uniformMatrix3fv(U('sunM'), false, sunM); gl.uniform4f(U('box'), ...c.box); gl.uniform4f(U('eye'), ...it.eye || [0, 0, 0, 0]); gl.uniform2f(U('lies'), ...c.lies || [0, 0]); gl.uniform3f(U('sun'), ...SUN); gl.uniform3f(U('tone'), ...it.tone.map(v => v * (c.open || 1))); gl.uniform1f(U('bright'), it.bright);
         [T[0], T[1], deep].forEach((t, i) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U(['skin', 'light', 'dark'][i]), 1 + i); }); gl.activeTexture(gl.TEXTURE0);
         gl.uniform1f(U('pane'), 0); gl.drawElements(gl.TRIANGLES, solid[1], gl.UNSIGNED_INT, solid[0] * 4);
         if (glass[1]) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(U('pane'), 1); gl.drawElements(gl.TRIANGLES, glass[1], gl.UNSIGNED_INT, glass[0] * 4); gl.depthMask(true); gl.disable(gl.BLEND); }

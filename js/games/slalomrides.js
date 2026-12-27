@@ -85,7 +85,7 @@ SETTLED[7] = GOLDEN_LARCHES;
 export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 10, 6, 1.8, -0.1] };
 SETTLED[31] = DOWN_TO_THE_SEA;
 
-export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8, 3.5, 0.4, -1.6] };
+export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8.4, 3.9, 0.8, -1.2] };
 SETTLED[19] = THE_GLACIER;
 
 export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 8.28, 3.78, 0.53, -0.57] };

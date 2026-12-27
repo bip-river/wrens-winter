@@ -7,7 +7,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const RIDGE = {
   pull: [16, 24], soft: 11, run: 16, ice: 2, light: [0.18, 0.6], from: 16,
-  air: [1.9, 2.7], lift: 17, lean: 34, wind: 11, true: 3.4, tip: 2.6, wide: 4.8, ring: [0.55, 1.25, 2.05], fast: 0.14, shelf: 11, slow: 50, safe: 2.2, crack: 2.4, lip: G.lip[2],
+  air: [1.9, 2.7], lift: 17, lean: 34, wind: 11, true: 3.4, tip: 2.6, wide: 4.8, ring: [0.55, 1.25, 2.05], fast: 0.14, shelf: 11, slow: 50, safe: 2.2, crack: 2.4, deep: 2.5, lip: G.lip[2],
 };
 const read = (A, y) => { const q = clamp((y - G.Y0) / G.DS, 0, A.length - 1), a = Math.floor(q); return lerp(A[a], A[Math.min(a + 1, A.length - 1)], q - a); };
 export const crest = y => read(G.cx, y), toMorning = y => read(G.wl, y), toNight = y => read(G.wr, y), roof = y => read(G.roof, y);
@@ -16,6 +16,9 @@ const FLATS = Object.values(G.gates).flat();
 export const iceAt = (x, y) => (y > G.ice[0] && y < G.ice[1]) || (y > G.ice[2] && y < G.ice[3]) ? x - crest(y) > 1 : false;
 export const kick = y => (y > LIP - 44 && y <= LIP ? 5 * ((y - LIP + 44) / 44) ** 2 : 0);
 export const pullAt = (x, y, v = 80) => { const d = x - crest(y), k = roof(y) * clamp(Math.abs(d) / RIDGE.soft, 0, 1) * Math.min(1.15, v / 80); return Math.sign(d) * k * (iceAt(x, y) ? RIDGE.pull[1] : RIDGE.pull[0]); };
+
+export const STONES = [[74.2, 11, 1.3], [22.7, 24, 0.6], [24.4, 80, 1], [18, 198, 2.1], [17.9, 207, 1.5], [9.1, 320, 2.6], [82.4, 385, 2.9], [11, 419, 1], [11.1, 490, 0.8], [12.8, 519, 3.3], [87.5, 564, 3.2], [13.2, 688, 1.9], [86.8, 706, 2.2], [13.9, 735, 1.5], [12.1, 797, 0.8], [10.3, 863, 2.2], [7.4, 888, 2.5], [12, 1012, 1.2], [12.4, 1042, 0.8], [10.5, 1166, 2.2], [18.5, 1235, 2.2], [24.6, 1254, 1.4], [22.4, 1290, 3], [60.5, 1309, 0.7], [27.1, 1367, 3.2], [23.3, 1480, 2.5], [33, 1497, 0.7], [28.2, 1695, 1.6], [25, 1715, 0.8], [41.9, 1769, 1.4], [25.7, 1808, 2.6], [29.2, 2386, 2], [88.6, 2436, 2.7], [3.2, 2487, 2.3], [7.7, 2526, 0.8], [6.4, 2702, 1.4], [10.2, 2836, 1.4], [6.2, 2865, 1.9], [3.1, 2875, 2.8], [88.6, 2920, 1.3], [10, 2980, 2.4], [10, 2988, 1.4], [13.9, 2994, 1.6], [16.6, 3004, 1.6], [13.8, 3059, 1], [82.1, 3072, 1.3], [83.6, 3156, 1.3], [14.3, 3178, 0.6], [14.1, 3233, 1.9], [14.3, 3237, 1.8]];
+export const CAIRNS = [2836, 2920, 3004, 3072], KNEE = 1.6, tall = ([, y, r]) => r >= KNEE || CAIRNS.includes(y);
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 0);
@@ -28,6 +31,7 @@ export function lay(S, P, L) {
   L.part('one', 'One ski wide', ON);
   L.part('dome', 'The dome', OFF); g.dome.forEach(pair);
   L.part('fin', 'Home'); g.home.forEach(pair);
+  for (const q of STONES) S.obs.push({ x: q[0], y: q[1], r: q[2], kind: 'rock', edge: 1, ...(tall(q) ? {} : { trip: true }) }); S.obs.sort((a, b) => a.y - b.y);
 }
 
 export const BACK = [0, 0.05, 5, 0.3];
@@ -82,6 +86,8 @@ export function step(S, dt, ev = [], down) {
   { const w = 9; W.eyeV += (w * w * ((W.leap && !W.land ? W.up : 0) - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
 }
 
+export const edges = y => { const c = crest(y); return [c - toMorning(y) - RIDGE.deep, c + toNight(y)]; };
+
 function flanks(S, W, dt, ev, c) {
   const d = S.x - c, side = Math.sign(d) || 1, k = roof(S.y), wl = toMorning(S.y), wr = toNight(S.y), ice = iceAt(S.x, S.y);
   W.snow = ice ? 'ice' : 'firm';
@@ -92,8 +98,10 @@ function flanks(S, W, dt, ev, c) {
   W.side = side;
   const t = (S.time - W.over) / RIDGE.light[0];
   if (t < 1) { W.grip = RIDGE.light[1]; W.up = W.pop * 4 * t * (1 - t); } else W.up = kick(S.y);
-  if (d > wr) { S.x = c + wr; if (S.vx > -6) S.vx = -6; if (!(W.rim > S.time - 0.6)) { W.rim = S.time; rub(S, -1, ev, 0.22); say(W, S, 'rim', r1(S.x), r1(S.y)); } }
-  else if (d < -wl) { S.x += (c - wl - S.x) * Math.min(1, 9 * dt); if (S.speed > 48) S.speed -= 95 * dt; if (!(W.deep > S.time - 0.6)) say(W, S, 'deep', r1(S.x), r1(S.y)); W.deep = S.time; }
+  const [a0, b0] = edges(S.y), [a1, b1] = edges(S.y + 2), along = q => q / 2 * S.speed;
+  if (d > wr - 0.5) S.vx = Math.min(S.vx, along(b1 - b0));
+  if (d > wr) { S.x = c + wr; if (!(W.rim > S.time - 0.6)) { S.vx = Math.min(S.vx, along(b1 - b0) - 6); W.rim = S.time; rub(S, -1, ev, 0.22); say(W, S, 'rim', r1(S.x), r1(S.y)); } }
+  else if (d < -wl) { if (d < -wl - RIDGE.deep) { S.x = c - wl - RIDGE.deep; S.vx = Math.max(S.vx, along(a1 - a0)); } S.vx += Math.max(0, along(a1 - a0) - S.vx) * Math.min(1, 24 * dt); S.x += (c - wl - S.x) * Math.min(1, 9 * dt); if (S.speed > 48) S.speed -= 95 * dt; if (!(W.deep > S.time - 0.6)) say(W, S, 'deep', r1(S.x), r1(S.y)); W.deep = S.time; }
 }
 
 function leap(S, W, ev) {

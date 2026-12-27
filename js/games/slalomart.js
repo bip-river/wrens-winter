@@ -1041,7 +1041,7 @@ export function heldUp(S, x) {
   const own = S.world ? WD.nearer(S) : null, near = own != null ? own : (ride && !WD.carried(S)) || (over && WD.stands(S)) ? over * 0.25 : over || (S.air > 0 || S.down > 0 ? 0 : roofLift(S, x, S.y));
   return { over, near, held, tip: (held && held.tip) || 0, q: near ? 1 + 0.011 * near : 1 };
 }
-export function raise(g, u, H) { if (H.over) g.translate(0, -H.over * u); if (H.tip) g.rotate(H.tip); if (H.near) g.scale(H.q, H.q); }
+export function raise(g, u, H, seen = false) { if (H.over && !seen) g.translate(0, -H.over * u); if (H.tip) g.rotate(H.tip); if (H.near) g.scale(H.q, H.q); }
 export function drawScene(g, view, S, o) {
   flipWords(g).on = !!S.mirror;
   const { w, h: H0, dpr, unit: u } = view;
@@ -1063,7 +1063,7 @@ export function drawScene(g, view, S, o) {
     snow.addColorStop(0, '#fbfaf5'); snow.addColorStop(1, '#e6ecf1');
     g.fillStyle = snow; g.fillRect(X0, 0, X1 - X0, h);
   }
-  const tilt = cine ? (X, Y) => cine.tilt(g, X, Y) : DEPTH.lean && !o.calm ? (X, Y) => lean(g, X, Y, w, h) : null;
+  const tilt = cine ? (X, Y) => cine.tilt(g, X, Y) : DEPTH.lean && (!o.calm || S.world) ? (X, Y) => { if (!o.calm || DLOOK.eye) lean(g, X, Y, w, h); } : null;
   P.setDpr(dpr);
   { const W = windOf(S, S.time || 0); P.BLOW.x = W ? W.x : null; }
   P.lifeStep(S, S.obs.filter(t => Math.abs(t.y - S.y) < 4), under(S));
@@ -1082,7 +1082,7 @@ export function drawScene(g, view, S, o) {
     return 1 - dark + dark * best;
   };
   const like = S.mode === 'daily' && S.day ? likeOf(S.day) : 1;
-  if (S.world) WD.ground(g, S, o, top, bottom, sx, sy, u, SEE);
+  DLOOK.eye = null; if (S.world) WD.ground(g, S, o, top, bottom, sx, sy, u, SEE);
   else N.ground(g, vw, top, bottom, sx, sy, u, S.time || 0, lit, GROOM.on ? y => groomAt(S, y, like) : null, GROOM.piste, GROOM.marks ?? 0.5, y => pisteMid(S, y), GROOM.on ? groomEnd(S) : null);
   if (REAL.pitch.on && !S.world) across(W => RA.drawPitch(g, W, h, S, top, bottom, sy, o.fin ? y => pitchAt(S, y) * clamp01(1 - (y - S.finish + 14) / 24) : y => pitchAt(S, y)));
   const herd = S.herds && S.herds.length ? (herdSun(skierShade(S, o)), herdStepLook(S, !!o.calm, o.stop ? o.stop.t : 0)) : null;
@@ -1171,7 +1171,9 @@ export function drawScene(g, view, S, o) {
   const lay = cine ? p => { const z = WD.lifted(S, p.x, p.y), b = WD.rests(S, p.x, p.y); if (!z && !b) return p; const [x, y] = z ? cine.lift(p.x, p.y - b, z) : [p.x, p.y - b]; return { ...p, x, y, low: y - p.y }; } : p => { if (SEE) { const q = SEE.at(p.x, p.y); return { ...p, x: q.x, y: q.y, k: q.k, ...(SEE.lost && SEE.lost(p) ? { gap: true } : null) }; }
     const d = lies(p.x, p.y); return d ? { ...p, y: p.y + d, low: d } : p; };
   if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies);
-  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (o.trail || []).map(lay) } : o;
+  const kept = S.world && (o.trail || []).some(p => WD.lost(S, p.x, p.y)) ? o.trail.map(p => (WD.lost(S, p.x, p.y) ? { ...p, gap: true } : p)) : o.trail;
+  const layAll = L => (SEE && SEE.over ? SEE.over(L.map(lay)) : L.map(lay));
+  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (kept || []).map(lay) } : kept !== o.trail ? { ...o, trail: kept } : o;
   const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, x: o.x, y: o.y } : low;
   const base = S.world ? WD.base(S) : 0;
   N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, setoffOn() && (S.mode !== 'open' || opensOn()) ? 0 : null);
@@ -1216,7 +1218,7 @@ export function drawScene(g, view, S, o) {
 
   if (o.line && o.line.length > 1) inPaint(() => {
     g.save();
-    const share = o.lineIn ?? 1, all = shaped ? o.line.map(lay) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
+    const share = o.lineIn ?? 1, all = shaped ? layAll(o.line) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
     if (o.gapAt && o.gapAt.r > 1) { const [gx, gy] = cine ? cine.under(o.gapAt.x, o.gapAt.y) : [o.gapAt.x, o.gapAt.y]; g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(gx, gy, o.gapAt.r / (cine ? Z : 1), 0, 7); g.clip('evenodd'); }
     const clear = setoffOn() && S.time < 3 ? o.y + 6 : -Infinity;
     const pts = (till == null ? all : all.filter(p => p.t <= till)).filter(p => p.y >= clear).map(p => ({ x: sx(p.x), y: sy(p.y) }));
@@ -1240,7 +1242,7 @@ export function drawScene(g, view, S, o) {
     g.restore();
   });
 
-  const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: o.teach.pts.map(lay), all: o.teach.all.map(lay), ghost: o.teach.ghost && lay(o.teach.ghost), roofs: S.roofs } : o.teach) : null;
+  const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: layAll(o.teach.pts), all: layAll(o.teach.all), ghost: o.teach.ghost && lay(o.teach.ghost), roofs: S.roofs } : o.teach) : null;
   if (taught) drawTeach(g, u, taught, sx, sy, o.night);
 
   if (RA.RACE.open && S.mode === 'open' && top < 30) RA.drawBoard(g, u, sx(WIDE_ / 2 + 26), sy(-2), RA.RACE.open.lines, { w: 44, wood: true });
@@ -1312,7 +1314,7 @@ export function drawScene(g, view, S, o) {
     if (!o.calm) {
       const on = S.world ? WD.over(S) : 0, H = S.world ? heldUp(S, o.x) : null, M = motionOf(S), body = bodyOn() && !lofty, hop = body && S.air > 0 && M.tie && M.aloft ? { x: M.aloft.x - M.tie.x, y: M.aloft.y - M.tie.y } : null;
       const far = cine ? cine.her : (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * wv.e : far);
-      const withHer = gg => { if (seat) seat(gg, o.x, o.y); if (H) { if (cine) upTo(gg, o.x, o.y - base, H); else { gg.translate(sx(o.x), sy(o.y - base)); raise(gg, uk, H); } WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
+      const withHer = gg => { if (seat) seat(gg, o.x, o.y, SEE.up || 0); if (H) { if (cine) upTo(gg, o.x, o.y - base, H); else { gg.translate(sx(o.x), sy(o.y - base)); raise(gg, uk, H, !!seat && SEE.up != null); } WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
       const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
       if (!under) {
         things.push({ y: o.y + on - 0.02, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
@@ -1448,7 +1450,7 @@ export function drawScene(g, view, S, o) {
       }
     } else if (it.me) {
       const mx = o.x + (o.stop ? o.stop.dx : 0), my = (S.world ? o.y - base : low.y) + (o.stop ? o.stop.dy : 0);
-      if (seat) seat(g, mx, my);
+      if (seat) seat(g, mx, my, SEE.up || 0);
       if (cine) upTo(g, mx, my, heldUp(S, mx)); else g.translate(sx(mx), sy(my));
       { const q = cine ? cine.her : (o.far || 1) / Z, k = wv ? q + (1 - q) * wv.e : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
@@ -1467,7 +1469,7 @@ export function drawScene(g, view, S, o) {
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
       g.save(); if (sunk && !sunk.hide) { sunk.clip(g); g.scale(sunk.k, sunk.k); }
       const up = pipeUp(S), piped = S.flight && S.flight.pipe; if (up || piped) { const q = 1 + 0.1 * (piped ? 1 : up); g.scale(q, q); }
-      if (!cine) raise(g, u, H);
+      if (!cine) raise(g, u, H, !!seat && SEE.up != null);
       const land = S.landAt != null ? S.time - S.landAt : 9;
       if (land < 0.3 && !bodyOn()) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
@@ -1557,6 +1559,7 @@ export function drawScene(g, view, S, o) {
     drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
     WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
   }
+  WD.front(g, S, o, u, sx, sy, top, bottom);
   for (const it of visits) if (it.kind === 'birds' && it.state === 'up') VA.drawFlying(g, u, S, it, sx, sy, !!o.calm);
   if (company) CO.drawAir(g, S, sx, sy, u, top, bottom);
   if (S.bear && S.bear.y < top + 2 && ['run', 'gather', 'lunge', 'miss'].includes(S.bear.phase) && top - S.bear.y < 70) {
