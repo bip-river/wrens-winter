@@ -681,8 +681,9 @@ export function wrenSvg(o = {}) {
     add(`M${pt(a1)} L${pt([X - domeR, Math.min(a1[1], Y)])} C${pt([X - domeR, Y - domeH * e])} ${pt([X - domeR * e, Y - domeH])} ${pt([X, Y - domeH])} C${pt([X + domeR * e, Y - domeH])} ${pt([X + domeR, Y - domeH * e])} ${pt([X + domeR, Math.min(a0[1], Y)])} L${pt(a0)}${curve}Z`, WREN.helmet, 'helmet');
     line(smooth(rim.slice(1, -1), false), shade(WREN.helmet, 0.55), 1.5, { part: 'helmet', op: 0.75 });
     const shell = (x, y) => { const r = domeAt(y), z = Math.sqrt(Math.max(0, r * r - x * x)); return spin(x, y, z); };
-    const seam = [-0.985, -0.9, -0.75, -0.6, -0.45].map(k => shell(0, domeH * k)).concat([shell(0, rimY - 0.5)]);
-    line(smooth(seam, false), shade(WREN.helmet, 0.78), 1.4, { part: 'helmet' });
+    const down = x => [-0.985, -0.9, -0.75, -0.6, -0.45].map(k => shell(x * Math.min(1, domeAt(domeH * k) / 12), domeH * k)).concat([shell(x, rimY - 0.5)]);
+    const band = (x0, x1) => `${smooth(down(x0), false)} L${smooth(down(x1).reverse(), false).slice(1)}Z`;
+    add(band(-3.4, 3.4), '#f4ead6', 'helmet'); for (const s of [-1, 1]) add(band(s * 4.1, s * 5.3), '#b9402f', 'helmet');
     for (const [a, y0, y1, w] of [[0.62, -29.5, -21, 2], [1.32, -23, -13, 2.1], [2.0, -23, -13, 2.1], [2.6, -23, -13, 2.1]]) for (const s of [-1, 1]) {
       const v = Math.cos(s * a + yaw); if (v < 0.12) continue;
       const kH = B.hry / 25, pA = round(s * a, y0 * kH, domeAt(y0 * kH)), pB = round(s * a, y1 * kH, domeAt(y1 * kH));

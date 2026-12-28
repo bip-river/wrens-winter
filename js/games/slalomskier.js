@@ -230,9 +230,10 @@ export function drawSkier(g, u, info) {
   };
   const helmetTop = (hy, color) => {
     blob(0, hy, 0.95, 0.95, color, 'accent', 0.4);
+    if (color === '#c9a55b') for (const [x, w, c] of [[-0.19, 0.07, '#b9402f'], [0.19, 0.07, '#b9402f'], [0, 0.26, '#f4ead6']]) { g.fillStyle = c; g.fillRect((x - w / 2) * u, (hy - 0.9) * u, w * u, 1.5 * u); }
     g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-0.35 * u, (hy - 0.35) * u, 0.22 * u, 0.14 * u, -0.6, 0, 7); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 0.08 * u; g.lineCap = 'round';
-    g.beginPath(); for (const x of [-0.28, 0.28]) { g.moveTo(x * u, (hy - 0.55) * u); g.lineTo(x * u, (hy + 0.05) * u); } g.stroke();
+    g.beginPath(); for (const x of [-0.4, 0.4]) { g.moveTo(x * u, (hy - 0.55) * u); g.lineTo(x * u, (hy + 0.05) * u); } g.stroke();
     g.strokeStyle = NAVY; g.lineWidth = 0.22 * u; g.beginPath(); g.ellipse(0, hy * u, 0.92 * u, 0.92 * u, 0, 0.15, Math.PI - 0.15); g.stroke();
     const lg = g.createLinearGradient(-0.7 * u, 0, 0.7 * u, 0);
     if (!lg) return;

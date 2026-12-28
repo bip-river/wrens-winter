@@ -67,8 +67,9 @@ void main() {
 
     alb = lin(uHelm[0]) * (1. + .16 * bd.x); alb = mix(alb, lin(uHelm[1]), .35 * (.5 + bd.y)); rough = .34; spec = .045;
     float ph = (vU.x * 2. - 1.) * 3.14159, a = abs(ph), k = vU.y, vent = 1.;
+    float sx = abs(P.x), over = smoothstep(6.96, 7.02, P.y); alb = mix(alb, lin(vec3(.945, .895, .79)) * (1. + .10 * bd.x), smoothstep(.140, .128, sx) * over); alb = mix(alb, lin(vec3(.735, .235, .18)) * (1. + .12 * bd.x), smoothstep(.158, .168, sx) * smoothstep(.206, .196, sx) * over);
 
-    vec2 g = vec2(P.x, P.z - .46); for (int i = 0; i < 3; i++) { float x0 = .20 + .21 * float(i), z0 = -.02 - .10 * float(i), l = .30 - .035 * float(i); vec2 d = vec2(abs(g.x) - x0 - .10 * (g.y - z0) * (g.y - z0), g.y - z0); d.y = max(abs(d.y) - l, 0.); vent = min(vent, length(d * vec2(1., 1.)) - .052); }
+    vec2 g = vec2(P.x, P.z - .46); for (int i = 0; i < 3; i++) { float x0 = .30 + .18 * float(i), z0 = -.02 - .10 * float(i), l = .30 - .035 * float(i); vec2 d = vec2(abs(g.x) - x0 - .10 * (g.y - z0) * (g.y - z0), g.y - z0); d.y = max(abs(d.y) - l, 0.); vent = min(vent, length(d * vec2(1., 1.)) - .052); }
     if (P.y < 7.25) vent = 1.; float cut = smoothstep(.006, -.010, vent), lip = smoothstep(.034, .004, vent) * (1. - cut); alb = mix(alb, lin(vec3(.07, .08, .06)), cut); ao *= 1. - cut * .75; sh *= 1. - cut * .9; N = bump(N, vent < .04 ? smoothstep(-.02, .04, vent) : 1., .05 * step(vent, .05));
     float band = smoothstep(.012, .0, abs(k - .80 - .02 * cos(ph))) * smoothstep(1.0, 1.25, a); alb = mix(alb, lin(vec3(.93, .88, .76)), band * .85);
 

@@ -62,7 +62,7 @@ const dark = (c, k) => mixc(c, 0x15131f, k), pale = (c, k) => mixc(c, 0xfff4e6, 
 export function inks(jacket = '#5e3557', helmet = '#c9a55b') {
   if (INKS && INKS.key === jacket + helmet) return INKS;
   const own = OTHERS.get(jacket), j = own ? rgb(jacket) : mixc(rgb(jacket), 0x8a3f74, 0.42), h = rgb(helmet);
-  return (INKS = { key: jacket + helmet, j, jd: dark(j, 0.34), jl: pale(j, 0.16), cream: 0xf1e8d6, h, hd: dark(h, 0.42), hs: 0x4a3a22, hp: pale(h, 0.34), brass: pale(h, 0.12),
+  return (INKS = { key: jacket + helmet, j, jd: dark(j, 0.34), jl: pale(j, 0.16), cream: 0xf1e8d6, h, hd: dark(h, 0.42), hs: 0x4a3a22, hp: pale(h, 0.34), top: helmet === '#c9a55b' ? 0xfaf1de : pale(h, 0.34), edge: helmet === '#c9a55b' ? 0xb9402f : dark(h, 0.42), brass: pale(h, 0.12),
     pants: 0x55607f, pl: 0x6d7897, pd: 0x3d4660, boot: 0x363a44, bl: 0x8e97a5, glove: 0x34313b, gl: 0x5b5663, skin: 0xe0ab88, cheek: 0xe08f7c, lip: 0xb8665a, hair: 0x6b442b, hl: 0x8a5b38, hd2: 0x4a2f1f,
     ski: 0x2c3342, skil: 0x46506a, base: 0xc9543f, pole: 0x6f7986, band: 0x6f9a86, frame: 0x262b3a, ...own });
 }
@@ -113,9 +113,9 @@ export function shape(P, o = {}) {
     if (z < -0.02 && z > -0.2 && y < 0.3) return K.frame;
     if (y > 0.1 && z < 0.2) return K.hd;
     if (z > -0.02 && z < 0.05 && y < 0.3) return K.hd;
-    const ax = Math.abs(x), v = (y + 0.12) / 0.36, slot = ax - 0.4 + 0.07 * y;
+    const ax = Math.abs(x), v = (y + 0.12) / 0.36, slot = ax - 0.44 + 0.07 * y;
     if (z > 0.2 && Math.abs(v) < 1 && Math.abs(slot) < 0.075 * Math.sqrt(1 - v * v)) return K.hs;
-    if (z > 0 && ax < 0.16) return ax > 0.125 ? K.hd : K.hp;
+    if (z > 0 && ax < 0.22) return ax > 0.14 ? K.edge : K.top;
     return K.h;
   }, { gloss: 0.55 });
   if (K.wool) R.egg(add(H, hu, hr * 1.12), mul(hs, hr * 0.4), mul(hf, hr * 0.4), mul(hu, hr * 0.4), (x, y, z) => (Math.sin(x * 9) * Math.sin(y * 9) * Math.sin(z * 9) > 0.12 ? 0xd9cfbd : 0xfbf6ea), {});

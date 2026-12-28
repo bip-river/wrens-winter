@@ -1,5 +1,5 @@
 
-const VERSION = '0.126.0';
+const VERSION = '0.127.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -24,10 +24,10 @@ const FILES = [
   'assets/fonts/jost-latin-700-normal.woff2',
   'assets/fonts/libre-caslon-text-latin-700-normal.woff2',
   'assets/icons/apple-touch-icon.png',
-  'assets/icons/favicon.svg',
+  'assets/icons/favicon.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
-  'assets/icons/icon.svg',
+  'assets/icons/icon-maskable-512.png',
   'assets/opening/cloud-1.webp',
   'assets/opening/cloud-2.webp',
   'assets/opening/cloud-far.webp',
