@@ -12,7 +12,7 @@ export const hillBell = () => { try { [0, 4, 7, 11].forEach((s, i) => bell(s, { 
 
 export const WANTS = { tap: [1.05, 1.3], flick: [0.55, 0.85] };
 export function hintAt(S) {
-  if (!cameDown(S) || !S.started || S.ended || S.down > 0) return null;
+  if (!S.world || S.world.kind !== 'open' || !S.started || S.ended || S.down > 0) return null;
   const W = S.world, H = W.hill, q = W.tap, T = S.tr, up = onHill(S);
   if (q && q.quiet && q.t == null && !(S.air > 0)) { const t = tapClock(S, q); if (t > -(up ? WANTS.tap[H.missed ? 1 : 0] : q.early) && t <= q.late) return 'tap'; }
   if (!up) return null;
@@ -23,7 +23,7 @@ export function hintAt(S) {
 
 export class HillHints {
   constructor(game, S) {
-    this.game = game; this.S = S; this.kind = null; hillBegun();
+    this.game = game; this.S = S; this.kind = null; if (cameDown(S)) hillBegun();
     const dot = (...in_) => el('div', { class: 'slh-dot' }, ...in_);
     this.tap = el('div', { class: 'slh slh-tap', role: 'img', 'aria-label': 'Tap to leap' }, el('i', { class: 'slh-ring' }), el('i', { class: 'slh-ring b' }), dot());
     this.flick = el('div', { class: 'slh slh-flick', role: 'img', 'aria-label': 'Flick up to spin' }, el('i', { class: 'slh-up' }), el('i', { class: 'slh-up b' }), el('i', { class: 'slh-up c' }), el('div', { class: 'slh-go' }, el('i', { class: 'slh-tail' }), dot()));

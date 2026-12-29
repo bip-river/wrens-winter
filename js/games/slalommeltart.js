@@ -135,20 +135,32 @@ function solid(g, R, A, T, L, eye, top, bottom, sx, sy, u) {
 function onto(g, T, sx, sy, u) { const b = T.box; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(T.canvas, ...T.from, sx(b[0]), sy(b[1]), b[2] * u, b[3] * u); g.restore(); }
 function over(g, T, sx, sy, u) { T.top(); onto(g, T, sx, sy, u); }
 let GRAIN = null;
+export const uneven = d => { let m = 0; for (let j = 0; j < d.length; j += 4) { if (d[j + 3] < 250) return 255; m += d[j + 1]; } m /= d.length / 4; let far = 0; for (let j = 1; j < d.length; j += 4) far = Math.max(far, Math.abs(d[j] - m)); return far; };
+const PLAIN = 40, PIECE = { n: 18, tile: 3, of: 8, laid: 60 };
+const paper = (w, h = w) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); return [c, c.getContext('2d', { willReadFrequently: true })]; };
 function grain(A) {
-  if (GRAIN != null) return GRAIN; const M = A.M, n = 18; for (let i = 0; i < M.n; i++) for (let y = 6; y < M.strip - n - 6; y += 10) for (let x = 6; x < 94 - n; x += 8) {
+  if (GRAIN != null) return GRAIN; const M = A.M, { n, tile, of, laid } = PIECE, w = n * M.p, W = tile * w, bits = [];
+  if (!A.g.filter(im => im).length) return null;
+  for (let i = 0; i < M.n && bits.length < of; i++) for (let y = 6, here = 0; here < 3 && y < M.strip - n - 6; y += 13) for (let x = 6; here < 3 && x < 94 - n; x += 17) {
     const im = A.g[i], Y = M.y0 + i * M.strip + y; let ok = !!im; for (let a = -3; ok && a <= n + 3; a += 2) for (let b = -3; ok && b <= n + 3; b += 2) ok = shore(x + a, Y + b) < -2; if (!ok || STREAMS.some(s => s.P.some(q => q[0] > x - 4 && q[0] < x + n + 4 && q[1] > Y - 4 && q[1] < Y + n + 4))) continue;
-    const w = n * M.p, c = Object.assign(document.createElement('canvas'), { width: 2 * w, height: 2 * w }), q = c.getContext('2d'); for (const h of [0, 1]) for (const v of [0, 1]) { q.setTransform(h ? -1 : 1, 0, 0, v ? -1 : 1, h ? 2 * w : 0, v ? 2 * w : 0); q.drawImage(im, (x - M.x0) * M.p, y * M.p, w, w, 0, 0, w, w); }
-    const I = q.getImageData(0, 0, 2 * w, 2 * w), d = I.data; let m = 0; for (let j = 1; j < d.length; j += 4) m += d[j]; m /= d.length / 4; for (let j = 0; j < d.length; j += 4) { const e = d[j + 1] - m; d[j] = e > 0 ? 255 : 40; d[j + 1] = e > 0 ? 255 : 110; d[j + 2] = e > 0 ? 255 : 160; d[j + 3] = Math.min(150, Math.abs(e) * 3.2); } q.setTransform(1, 0, 0, 1, 0, 0); q.putImageData(I, 0, 0);
-    return (GRAIN = q.createPattern(c, 'repeat')); }
-  if (A.g.every(im => im)) GRAIN = false; return null;
+    const [c, q] = paper(w); q.drawImage(im, (x - M.x0) * M.p, y * M.p, w, w, 0, 0, w, w); const I = q.getImageData(0, 0, w, w), d = I.data; if (uneven(d) > PLAIN) continue;
+    let m = 0; for (let j = 1; j < d.length; j += 4) m += d[j]; m /= d.length / 4;
+    for (let j = 0; j < d.length; j += 4) { const e = d[j + 1] - m, r = Math.hypot((j / 4) % w - w / 2, Math.floor(j / 4 / w) - w / 2) / (w / 2), v = 128 + 3 * e; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255 * ss((1 - r) / 0.6); }
+    q.putImageData(I, 0, 0); bits.push(c); here++;
+  }
+  if (bits.length < 3) { if (A.g.length === M.n && A.g.every(im => im)) GRAIN = false; return null; }
+  const [c, q] = paper(W); q.fillStyle = '#808080'; q.fillRect(0, 0, W, W);
+  for (let k = 0; k < laid; k++) { const x = W * hash(k * 1.7), y = W * hash(k * 2.9 + 5), b = bits[k % bits.length], f = hash(k * 4.1) < 0.5 ? -1 : 1; for (const a of [-W, 0]) for (const e of [-W, 0]) { q.setTransform(f, 0, 0, 1, x + a + w / 2, y + e + w / 2); q.drawImage(b, -w / 2, -w / 2); } }
+  const I = q.getImageData(0, 0, W, W), d = I.data; for (let j = 0; j < d.length; j += 4) { const e = (d[j] - 128) / 3; d[j] = e > 0 ? 255 : 40; d[j + 1] = e > 0 ? 255 : 110; d[j + 2] = e > 0 ? 255 : 160; d[j + 3] = Math.min(190, Math.abs(e) * (e > 0 ? 9 : 4.5)); }
+  q.setTransform(1, 0, 0, 1, 0, 0); q.putImageData(I, 0, 0); return (GRAIN = q.createPattern(c, 'repeat'));
 }
 function plain(g, A, L, top, bottom, sx, sy, u) {
   const G0 = grain(A), k = u / A.M.p;
-  const c = lightAt((top + bottom) / 2), tone = (a, k) => `rgb(${a.map((v, i) => Math.round(255 * Math.min(1, (v * (c[0][i] * 0.4 * k + c[1][i])) / 1.3) ** (1 / 2.2))).join()})`, white = tone([0.9, 0.93, 0.95], 1), side = tone([0.2, 0.6, 0.8], 0.4), foot = 'rgba(70,190,225,.55)';
-  const one = (O, x, y, a, h, z) => { const s = Math.sin(a), q = Math.cos(a), way = (d, k) => { g.beginPath(); for (const [i, p] of O.entries()) { const X = sx(x + (p[0] * q - p[1] * s) * k), Y = sy(y + (p[0] * s + p[1] * q) * k + d); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.closePath(); }; g.fillStyle = foot; way(WALL + 0.6, 1.1); g.fill(); g.fillStyle = side; for (let i = 0; i < 4; i++) { way(WALL - h * i / 4 - z, 1); g.fill(); } g.fillStyle = white; way(WALL - h - z, 1); g.fill(); if (G0) { G0.setTransform(new DOMMatrix([k * q, k * s, -k * s, k * q, sx(x), sy(y + WALL - h - z)])); g.fillStyle = G0; g.fill(); } g.lineWidth = 0.3 * u; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); };
-  g.save(); g.lineCap = g.lineJoin = 'round'; for (const s of STREAMS) if (s.b > top && s.a < bottom) for (let i = 1; i < s.P.length; i++) { const [a, b, w, z] = s.P[i - 1], [d, e, , y] = s.P[i]; g.strokeStyle = '#2f9fd8'; g.lineWidth = (2.6 + 2.1 * w) * u; g.beginPath(); g.moveTo(sx(a), sy(b - z)); g.lineTo(sx(d), sy(e - y)); g.stroke(); }
-  pieces(L, top, bottom, (b, x, y) => one(b.s.O, x, y, b.a, b.s.h, b.z)); for (const [x, y, O] of RIMS) if (y + 24 > top && y - 24 < bottom) one(O, x, y, 0, WALL + 0.9, 0); RAFTS.forEach((r, k) => { if (r.y1 + 8 > top && r.y0 - 6 < bottom) one(LINES[k], L.rafts[k].x, L.rafts[k].mid, 0, WALL, L.rafts[k].z); }); g.restore();
+  const c = lightAt((top + bottom) / 2), tone = (a, k) => `rgb(${a.map((v, i) => Math.round(255 * Math.min(1, (v * (c[0][i] * 0.4 * k + c[1][i])) / 1.3) ** (1 / 2.2))).join()})`, white = tone([0.66, 0.75, 0.84], 1), side = tone([0.2, 0.6, 0.8], 0.4), foot = 'rgba(70,190,225,.55)';
+  const one = (O, x, y, a, h, z) => { const s = Math.sin(a), q = Math.cos(a), way = (d, k) => { g.beginPath(); for (const [i, p] of O.entries()) { const X = sx(x + (p[0] * q - p[1] * s) * k), Y = sy(y + (p[0] * s + p[1] * q) * k + d); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.closePath(); }; g.fillStyle = foot; way(WALL + 0.6, 1.1); g.fill(); g.fillStyle = side; for (let i = 0; i < 4; i++) { way(WALL - h * i / 4 - z, 1); g.fill(); } g.fillStyle = white; way(WALL - h - z, 1); g.fill(); if (G0) { G0.setTransform(new DOMMatrix([k * q, k * s, -k * s, k * q, sx(x), sy(y + WALL - h - z)]).translate(-65, -80)); g.fillStyle = G0; g.fill(); } g.lineWidth = 0.3 * u; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); };
+  const brooks = ice => { for (const s of STREAMS) if (s.b > top && s.a < bottom) for (let i = 1; i < s.P.length; i++) { const [a, b, w, z] = s.P[i - 1], [d, e, , y] = s.P[i]; const r = 1.3 + 1.05 * w; if (shore(d, e) > (ice ? -r : 0.4 - r)) continue; g.strokeStyle = '#2f9fd8'; g.lineWidth = 2 * r * u; g.beginPath(); g.moveTo(sx(a), sy(b - z)); g.lineTo(sx(d), sy(e - y)); g.stroke(); } };
+  g.save(); g.lineCap = g.lineJoin = 'round'; brooks(false);
+  pieces(L, top, bottom, (b, x, y) => one(b.s.O, x, y, b.a, b.s.h, b.z)); for (const [x, y, O] of RIMS) if (y + 24 > top && y - 24 < bottom) one(O, x, y, 0, WALL + 0.9, 0); RAFTS.forEach((r, k) => { if (r.y1 + 8 > top && r.y0 - 6 < bottom) one(LINES[k], L.rafts[k].x, L.rafts[k].mid, 0, WALL, L.rafts[k].z); }); brooks(true); g.restore();
 }
 export function ready() { const A = openPictures(PICS); if (!A.s.shore) return false; shoreFrom(A.s.shore.im); RIVERS.forEach((r, k) => { ease(LIVE.rivers[k] || (LIVE.rivers[k] = openRiver(k)), 99); }); return true; }
 const stir = (r, y) => (r.u ? 1 : lerp(0.2, 1, ss((y - r.y0 + 150) / 140)));

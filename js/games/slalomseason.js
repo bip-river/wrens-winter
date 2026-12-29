@@ -129,7 +129,7 @@ export function shelf(st, { onStart, rest = false, pictures }) {
   const list = past(st).slice().sort((a, b) => b.n - a.n);
   if (list.length) {
     const L = lifetime(st);
-    box.append(el('p', { class: 'ss-life' }, el('b', { text: `All ${L.seasons} seasons: ` }), `${many(L.medals, 'medal')}` + (L.diamonds ? `, ${L.diamonds} Diamond` : '') + (L.open ? ` · Open hill best ${L.open.toLocaleString('en-US')} gates` : '')));
+    box.append(el('p', { class: 'ss-life' }, el('b', { text: `${L.seasons === 2 ? 'Both' : `All ${L.seasons}`} seasons: ` }), `${many(L.medals, 'medal')}` + (L.diamonds ? `, ${L.diamonds} Diamond` : '') + (L.open ? ` · Open hill best ${L.open.toLocaleString('en-US')} gates` : '')));
   }
   if (list.length) box.append(pictures(list));
   if (list.length && list.some(s => canPlay(st, s.n))) box.append(el('p', { class: 'ss-note', text: 'Touch a season to look closer, or to go back to it.' }));

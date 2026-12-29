@@ -48,7 +48,7 @@ export function startMenus() {
   watch.observe(over, { childList: true });
   watch.observe(root(), { attributes: true, attributeFilter: ['class'] });
   if (scheme && scheme.addEventListener) scheme.addEventListener('change', dark);
-  addEventListener('resize', () => { if (now) place(false); });
+  addEventListener('resize', () => { if (now) place(false); else if (pane) set(innerHeight + 60, false); });
   dress();
 }
 export function watchWrap(wrap) { if (watch && wrap) watch.observe(wrap, { childList: true }); }

@@ -31,6 +31,7 @@ export function tapStep(S) {
 }
 
 const key = q => 'taps:' + q.name, done = q => store.get(key(q), 0);
+export const tapped = name => done({ name });
 export function tapAsk(S) {
   const q = S.world && S.world.tap;
   if (!q || q.quiet || !S.hand || !open(S, q) || done(q) >= TAP.teach) return 0;

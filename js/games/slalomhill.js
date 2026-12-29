@@ -149,7 +149,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };

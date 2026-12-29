@@ -1,4 +1,4 @@
-import { askTap, tapClock, tapSettled } from './slalomtap.js';
+import { askTap, tapClock, tapped, tapSettled } from './slalomtap.js';
 import { trickTouch } from './slalomtricks.js';
 import { lies, swells } from './slalomswell.js';
 import { PICS, GATES, LAY as G } from './slalomwideopenlay.js';
@@ -61,7 +61,7 @@ export function lay(S, P, L) {
   S.obs.sort((a, b) => a.y - b.y);
 }
 const up_ = W => !!W.hill && W.hill.on, nextOf = W => (up_(W) ? TREES[W.hill.i] : WALLS[W.i]), nth = W => (up_(W) ? 0 : W.i);
-export const byHill = W => up_(W) || (!!W.hill && W.i === 0);
+export const byHill = W => up_(W) || (!!W.hill && W.i === 0) || W.leapt.includes('clip') || !tapped('wall');
 export const nextWall = W => { const w = nextOf(W); W.tap = w ? askTap('wall', w.y - LEAP.at, { ...(up_(W) ? TAPS : LEAP.tap), quiet: byHill(W) }) : null; };
 const past = W => { if (up_(W)) W.hill.i++; else W.i++; nextWall(W); };
 

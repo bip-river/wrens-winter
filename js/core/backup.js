@@ -24,22 +24,22 @@ export function makeBackup(storage, { version = '', now = new Date() } = {}) {
 
 export function backupName(now = new Date()) {
   const p = n => String(n).padStart(2, '0');
-  return `slalom-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
+  return `wrens-winter-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
 }
 
 export function readBackup(text) {
   let b;
   try { b = JSON.parse(String(text).replace(/^﻿/, '')); } catch {
-    return { ok: false, why: 'This isn’t a Slalom backup. Choose a file whose name starts with “slalom-backup”.' };
+    return { ok: false, why: 'This isn’t a Wren’s Winter backup. Choose a file whose name starts with “wrens-winter-backup”.' };
   }
   if (!b || typeof b !== 'object' || b.kind !== KIND) {
-    return { ok: false, why: 'This isn’t a Slalom backup. Choose a file whose name starts with “slalom-backup”.' };
+    return { ok: false, why: 'This isn’t a Wren’s Winter backup. Choose a file whose name starts with “wrens-winter-backup”.' };
   }
   if (!Number.isInteger(b.format) || b.format < 1) {
     return { ok: false, why: 'This backup is damaged and can’t be read.' };
   }
   if (b.format > FORMAT) {
-    return { ok: false, why: 'This backup is from a newer version of Slalom. Connect to the internet so the app can update, then try again.' };
+    return { ok: false, why: 'This backup is from a newer version of Wren’s Winter. Connect to the internet so the app can update, then try again.' };
   }
   if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) {
     return { ok: false, why: 'This backup is damaged and can’t be read.' };

@@ -23,6 +23,7 @@ const rnd = seed => { seed = (Math.abs(Math.floor(seed)) * 48271 + 12345) % 2147
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 
 const WIDTH = { bold: [0.84, 430], carve: [0.7, 360] };
+const LOW = { under: 500, name: 0.6, clear: 30 };
 const AT = 0.17;
 export const DRAWN_BACK = 0.2;
 const NAME_CLEAR = 34;
@@ -59,9 +60,9 @@ export function freshly() {
 }
 const unstyle = game => { if (game && game.canvas) { game.canvas.style.filter = ''; game.canvas.style.transform = ''; } };
 
-function wordOf(W, dpr, night, bold = false, painted = false) {
+function wordOf(W, H, dpr, night, bold = false, painted = false) {
   const [word, sub] = titleLines(), fk = bold ? 'bold' : 'carve';
-  const [share, most] = WIDTH[fk], room = Math.min(W * share, most);
+  const [share, most] = WIDTH[fk], room = Math.min(W * share, most, H < LOW.under ? H * LOW.name : most);
   const probe = canvas(4, 4).getContext('2d');
   const track = bold ? 0.3 : 0.44;
   probe.font = font(fk, 100);
@@ -268,7 +269,7 @@ export class StartScreen {
   touch(e) {
     e.stopPropagation();
     if (this.outAt != null) { if (!this.game.dead) this.game.down(e); return; }
-    if (this.settleAt != null && this.tv < this.settleAt) { this.hurry = true; this.press = copy(e); return; }
+    if (this.settleAt == null || this.tv < this.settleAt) { this.hurry = true; this.press = copy(e); return; }
     const r = this.root.getBoundingClientRect();
     this.leave(e.clientX - r.left, e);
   }
@@ -399,9 +400,9 @@ export class StartScreen {
     if (this.nameEl) this.nameEl.style.cssText = `top:${this.nameAt().toFixed(1)}px;opacity:${(ease((tn - inFor * 0.7) / 0.6) * fade * (out >= 0 && L === 'powder' ? 1 - ease(out / 0.5) : 1)).toFixed(3)}`;
   }
 
-  theWord() { return this.word || (this.word = wordOf(this.W, this.dpr, this.night, this.plan.bold, this.plan.painted)); }
+  theWord() { return this.word || (this.word = wordOf(this.W, this.H, this.dpr, this.night, this.plan.bold, this.plan.painted)); }
   nameAt() { const Wd = this.theWord(), P = this.plan; return this.H * AT + Wd.px * (P.painted ? 1.75 : 1.9) + (Wd.sub ? Wd.subPx * (P.painted ? 2.35 : 1.9) : 0) - upOf(Wd); }
-  low() { return this.o.behind ? Math.max(DRAWN_BACK, (this.nameAt() + NAME_CLEAR + this.o.behind * this.W / 100) / this.H - 0.25) : DRAWN_BACK; }
+  low() { const back = this.o.behind ? this.o.behind * this.W / 100 : this.H < LOW.under ? LOW.clear : 0; return back ? Math.max(DRAWN_BACK, (this.nameAt() + NAME_CLEAR + back) / this.H - 0.25) : DRAWN_BACK; }
 
   drawWord(g, Wd, X, Y, arrive, t, inFor, k, out, L, night) {
     const blow = out >= 0 && L === 'powder';

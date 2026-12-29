@@ -152,6 +152,7 @@ export function restPictures(P = null) {
     for (const [, im] of layers(A)) for (const q of im) close(q);
     for (const q of Object.values(A.s)) close(q.im);
     A.g = []; A.o = []; A.s = {};
+    A.asks = A.asks.filter(({ run, ok }) => { if (run) ok(false); return !run; });
     if (KEPT.has(A.P.dir) && !A.asks.length) HERE.delete(A.P.dir);
   }
 }

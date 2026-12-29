@@ -205,7 +205,7 @@ export default class Slalom {
         if (this.early) { this.drag = this.finger(this.early); this.early = null; } },
     });
     this.getting = new Getting(this.wrap, { name: S => this.nameHere(S), draw: () => this.draw(0), courses: () => this.pickRun(),
-      count: () => { if (!this.startScr) this.settleAt = performance.now() / 1000; this.mist = false; if (!this.startScr) this.countIn(); } });
+      count: () => { this.mist = false; if (!this.startScr) { this.settleAt = performance.now() / 1000; this.countIn(); } else if (this.startScr.outAt != null) this.go(); } });
     lookStored(PICTURED()).then(() => { this.dayKnown(); setTimeout(() => tidyPictures(PICTURED()), 8000); });
     this.banner = tapToGo(this.wrap, () => this.go());
     goButton(this.banner.node);
@@ -249,6 +249,7 @@ export default class Slalom {
         if (document.hidden) { this.awayAt = Date.now(); return; }
         if (this.startOn() && this.awayAt && Date.now() - this.awayAt >= HOUR && this.S && !document.querySelector('.scrim:not(.going)')) this.freshStart();
         this.awayAt = null;
+        if (this.cutShort()) this.countIn();
       };
       document.addEventListener('visibilitychange', this.onAway);
     }
@@ -445,7 +446,7 @@ export default class Slalom {
   hillHints(S) {
     if (this.guide && this.guide.S !== S) { this.guide.drop(); this.guide = null; }
     const on = onHill(S); document.documentElement.classList.toggle('sl-onhill', on);
-    if (on && !this.guide) this.guide = new HillHints(this, S);
+    if (!this.guide && S && S.world && S.world.kind === 'open') this.guide = new HillHints(this, S);
   }
   hillMoved(S, d) {
     for (const L of [this.trail, this.way, this.falls]) for (const p of L) p.y += d;
@@ -641,8 +642,12 @@ export default class Slalom {
     return !this.dead && !!S && S.started && !S.ended && this.loop.held && !this.counting && !this.startScr && !this.mapEl && !this.scoreEl && !this.banner.shown && !menuOpen()
       && !(typeof document !== 'undefined' && document.querySelector('.scrim:not(.going), .set:not(.going)'));
   }
+  cutShort() {
+    const S = this.S;
+    return !this.dead && !!S && this.countCut === S && !S.started && this.loop.held && !this.counting && !this.startScr && !this.mapEl && !menuOpen() && !document.querySelector('.scrim:not(.going), .set:not(.going)');
+  }
   backIn() {
-    if (this.waiting() && !document.hidden) this.countIn();
+    if ((this.waiting() || this.cutShort()) && !document.hidden) this.countIn();
     else this.feelSync();
   }
 
@@ -702,7 +707,7 @@ export default class Slalom {
       }
       if (this.dead || this.S !== S || !!S.started !== under || !this.loop.held) { this.stopCount(); return; }
       const away = this.mapEl || (typeof document !== 'undefined' && (document.hidden || document.querySelector('.scrim:not(.going)')));
-      if (away) { this.stopCount(); this.showBanner(); return; }
+      if (away) { this.stopCount(); this.countCut = S; this.showBanner(); return; }
       if (k === 0) { this.go(); return; }
       c.style.setProperty('--each', each + 's');
       this.countShow(String(k), false);
@@ -1859,6 +1864,7 @@ export default class Slalom {
     const again = () => (timed(S) ? this.newRun() : this.askNew());
     const kind = this.mode === 'open'
       ? { label: 'Open hill', note: 'Free ride has no score.', seg: [[false, 'Scored'], [true, 'Free ride']].map(([free, name]) => ({ label: name, checked: () => freeOn() === free, onTap: () => this.setFree(free) })) }
+      : onHill(S) ? { label: HILL_NAME, note: 'For practice: no medals here, and no remix.', seg: [{ label: 'Course', off: true, checked: () => true }, { label: 'Remix', off: true, checked: () => false }] }
       : this.mode === 'course'
         ? { label: courseName(this.course), note: remixOpen(this.course) ? (worldKind(this.course) ? 'Mirrored, with tighter gates, and faster.' : 'Mirrored, in other light, and faster.') : `A gold medal here opens its remix.`,
           seg: [[false, 'Course'], [true, 'Remix']].map(([rx, name]) => ({ label: name, off: !remixOpen(this.course), checked: () => !!(this.S && this.S.remix) === rx, onTap: () => this.setRemix(rx) })) }
@@ -1878,7 +1884,7 @@ export default class Slalom {
       { top: true, pic: 'courses', label: 'Courses', hint: S ? this.nameHere(S) : nameOf(this.mode, this.course), onTap: () => this.pickRun() },
       { top: true, primary: move === 'next', pic: 'next', label: 'Next course', hint: nx != null ? courseName(nx) : '', off: nx == null, onTap: () => this.setRun('course', nx) },
       { more: true, ...kind },
-      { more: true, label: 'Practice a part', off: !slips, onTap: () => { const b = this.practiceLine(S, this.falls); if (b && b.click) b.click(); } },
+      { more: true, label: 'Practice a part', note: this.mode !== 'course' ? `Only on the courses, not on ${this.mode === 'open' ? 'the Open hill' : 'Today’s course'}.` : slips ? 'Where you missed a gate or fell, or any other part.' : 'Opens at the finish, after a missed gate or a fall.', off: !slips, onTap: () => { const b = this.practiceLine(S, this.falls); if (b && b.click) b.click(); } },
       { more: true, label: 'Pace ghost', seg: PACE_MODES.map(([k, name]) => ({ label: name, checked: () => this.ghostMode === k, onTap: () => this.setPace(k) })) },
       { more: true, label: 'Statistics', onTap: () => this.showWinter() },
       { end: true, label: 'Settings', onTap: () => this.shell.settings() },

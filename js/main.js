@@ -17,7 +17,7 @@ import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from '
 
 installPalette();
 
-export const VERSION = '0.136.0';
+export const VERSION = '0.137.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');
@@ -115,7 +115,7 @@ function menuSheet(title, items, face = 'menu') {
   };
   const ready = (b, it) => { if (it.off) { b.disabled = true; b.classList.add('off'); } else b.addEventListener('click', tap(it)); return b; };
   const card = it => el('button', { class: 'menu-act' + (it.primary ? ' primary' : ''), type: 'button', html: art(it.pic) }, el('span', { text: it.label }), el('small', { text: it.hint || '', hidden: !it.hint }));
-  const row = it => el('button', { class: 'menu-wide', type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: it.label }), el('span', { class: 'hint chev' }));
+  const row = it => el('button', { class: 'menu-wide' + (it.note ? ' noted' : ''), type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: it.label }), el('span', { class: 'hint chev' }), it.note ? el('small', { class: 'menu-note', text: it.note }) : null);
   const segCard = ({ label, seg: opts, note }) => {
     const seg = el('div', { class: 'sheet-seg', role: 'group', 'aria-label': label });
     for (const o of opts) {
@@ -184,7 +184,9 @@ function dialog(opts) {
   if (page) {
     const shut = () => closeNode(s);
     s._back = back ? () => { shut(); back(); } : shut;
-    box.append(navBar(opts.title, { back: back && s._back, close: shut, label: back && back.label }));
+    const nav = navBar(opts.title, { back: back && s._back, close: shut, label: back && back.label });
+    box.addEventListener('scroll', () => nav.classList.toggle('over', box.scrollTop > 40), { passive: true });
+    box.append(nav);
   } else box.append(el('h2', { text: opts.title }));
   if (opts.shut && !page) {
     const x = el('button', { class: 'dialog-x', type: 'button', 'aria-label': 'Close', html: X_ICON });
@@ -327,7 +329,7 @@ function pickBackup() {
     if (!f) return;
     let text = '';
     try { text = await f.text(); } catch { text = ''; }
-    const got = f.size > 5e6 ? { ok: false, why: 'This file is too big to be a Slalom backup.' } : readBackup(text);
+    const got = f.size > 5e6 ? { ok: false, why: 'This file is too big to be a Wren’s Winter backup.' } : readBackup(text);
     if (!got.ok) { dialog({ title: 'Can’t restore', text: got.why, center: true }); return; }
     const d = describe(got.backup);
     dialog({
