@@ -92,7 +92,7 @@ SETTLED[3] = METRONOME;
 export const POWDER_BOWL = { world: 'bowl', level: 'blue' };
 SETTLED[8] = POWDER_BOWL;
 
-export const THE_GIANTS = { world: 'giants', level: 'black', over: [0, 8, 3.5, 1.2, 0] };
+export const THE_GIANTS = { world: 'giants', level: 'black', over: [0, 11, 5, 1, 0.25] };
 SETTLED[14] = THE_GIANTS;
 
 export const STEAM_BASINS = { world: 'basins', fast: -4, level: 'black', over: [0, 16, 5.5, 0.7, 0.16] };

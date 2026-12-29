@@ -195,8 +195,8 @@ const ALL_PILLOWS = {
   limits: { said: S => { const W = S.world; return !W || whole(S) ? '' : W.best ? `Your best row was ${times(W.best, 'one pillow', '# pillows')}.` : 'You went round the first one: ski straight on to it.'; }, slips: S => (S.world ? broken(S) : []) },
 };
 const DODGE = {
-  text: 'Dodge every load of snow, with no falls', ok: S => !!S.world && !buried(S).length && !S.falls,
-  limits: { said: S => { const n = S.world ? buried(S).length : 0; return [n ? `Snow came down on you ${times(n, 'once', '# times')}.` : '', FELL(S)].filter(Boolean).join(' '); }, slips: S => (S.world ? buried(S) : []) },
+  text: 'Ski round every pile of snow, with no falls', ok: S => !!S.world && !buried(S).length && !S.falls,
+  limits: { said: S => { const n = S.world ? buried(S).length : 0; return [n ? `You hit ${times(n, 'one pile', '# piles')} of snow.` : '', FELL(S)].filter(Boolean).join(' '); }, slips: S => (S.world ? buried(S) : []) },
 };
 const WHOLE_PACK = {
   text: 'Call all seven wolves and touch no flag', ok: (S, T) => !!S.world && S.world.n >= WOLVES && !T.touch,
@@ -1029,6 +1029,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c11' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c11');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(14) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c14' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c14');
   },
 ];
 export const SAVES_V = UPGRADES.length;
