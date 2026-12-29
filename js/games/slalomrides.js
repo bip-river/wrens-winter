@@ -161,6 +161,8 @@ SETTLED[30] = SNOW_MONKEYS;
 
 export const WHITE_RIBBONS = { world: 'white', fast: 80, level: 'black', over: [0, 15, 5, 0.9, 0.2] };
 SETTLED[32] = WHITE_RIBBONS;
+export const REINDEER_DRIVE = { world: 'reindeer', level: 'blue', fast: -13, over: [0, 16, 7, 3.2, 0.9] };
+SETTLED[33] = REINDEER_DRIVE;
 
 export function layPlan(S, P) {
   const L = {

@@ -25,6 +25,7 @@ import { CRACKS, caught } from './slalomfloe.js';
 import { BEDS, disturbed } from './slalommonkeys.js';
 import { scraped } from './slalomwhite.js';
 import { buried } from './slalomgiants.js';
+import { strayed } from './slalomreindeer.js';
 import { broken, whole } from './slalompillows.js';
 import { offTrain, wholeTrain } from './slalomtrain.js';
 import { FIRES as WOLVES } from './slalomlongway.js';
@@ -227,6 +228,10 @@ const EVERY_WAVE = {
   text: 'Catch all seven waves as they draw back', ok: S => !!S.world && rode(S) >= SURGES.length,
   every: { tick: 'wave', count: S => [S.world ? rode(S) : 0, SURGES.length], said: (n, of) => (n ? `You caught ${n} of ${of}. Get into the pale water sooner.` : 'Ski into the pale water as it runs back to the crack.'), slips: S => (S.world ? unridden(S) : []) },
 };
+const WHOLE_HERD = {
+  text: 'Bring all 28 reindeer home', ok: S => !!S.world && S.world.n >= 28,
+  limits: { said: () => '', slips: S => (S.world ? strayed(S) : []) },
+};
 export const CHALLENGES = {
   open: LEAP_WALLS,
   birch: FREE_BIRCHES,
@@ -240,6 +245,7 @@ export const CHALLENGES = {
   tight: EVERY_WATER,
   yard: FREE_LOGS,
   dawn: BRING_HOME,
+  reindeer: WHOLE_HERD,
   field: ALL_PILLOWS,
   giants: DODGE,
   fork3: BRING_STONES,
@@ -286,6 +292,7 @@ export function nextGoal(S, s, ladder = false) {
   }
   const t = total(S), have = s.medal || 0, top = topMedal();
   if (S.missed && have < 3 && missedOut(S, 3) && t <= medalTime(S, 3)) return say('nextGoldClean');
+  if (have < top && tooFew(S, have + 1) && t <= medalTime(S, have + 1)) return `Next: ${MEDALS[have + 1].toLowerCase()}. You were fast enough, so bring more of them home.`;
   if (S.missed) return say('nextGates', S.missed, Math.max(0, S.missed - (S.caught || 0)) * PENALTY);
   if (S.falls && !s.noFalls) return say('nextNoFalls');
   if (have === 3 && top === 4 && slowed(S) && !dirty(S) && t <= medalTime(S, 4)) return 'Next: Diamond. You were fast enough: now at full game speed (Settings).';
@@ -406,7 +413,9 @@ const diamondAt = S => {
 export const medalTime = (S, m) => Math.round((m === 4 ? diamondAt(S) : par(S) + marginOf(S, m)) * 100) / 100;
 const dirty = S => !!(S.missed || S.falls);
 export const CLEAN = { gates: 3 };
-export const missedOut = (S, m) => m >= CLEAN.gates && S.missed > 0;
+export const tooFew = (S, m) => !!(S.world && S.world.need) && S.world.n < S.world.need[m];
+export const tooWord = (S, m) => { const n = S.world && S.world.need ? S.world.need[m] : 0; return n ? `${n} home` : ''; };
+export const missedOut = (S, m) => (m >= CLEAN.gates && S.missed > 0) || tooFew(S, m);
 export const medal = (S, time) => time == null ? 0 : [4, 3, 2, 1].filter(m => m <= topMedal() && !(m === 4 && (dirty(S) || slowed(S))) && !missedOut(S, m)).find(m => time <= medalTime(S, m)) || 0;
 
 
@@ -638,7 +647,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', floe: 'tipping plates', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', monkeys: 'snowball', sea: 'sea', narrows: 'last blocks', white: 'bare tops', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', floe: 'tipping plates', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', monkeys: 'snowball', reindeer: 'pen', sea: 'sea', narrows: 'last blocks', white: 'bare tops', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };

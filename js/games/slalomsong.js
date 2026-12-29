@@ -18,7 +18,7 @@ import { LAY as LONGWAY_LAY } from './slalomlongwaylay.js';
 import { LAY as GLADE_LAY } from './slalomgladelay.js';
 import { LAY as FLOWERS_LAY } from './slalomflowerslay.js';
 import { LAY as BRAIDS_LAY } from './slalombraidslay.js';
-import { likeOf, runOf } from './slalomhill.js';
+import { likeOf, runOf, signOf } from './slalomhill.js';
 
 export const UNIT = 62;
 export const TIGHT = 0.62 * UNIT, LONG = 5;
@@ -125,8 +125,8 @@ export const REGIONS = {
   open: { name: 'Open hill', key: -1, lead: 'piano', leads: ['piano', 'soloflute', 'solocello', 'bells', 'solohorn', 'soloviolin'], sing: ['flute', 'cello', 'fiddle'] },
 };
 const OCTAVE = { flute: 12, farhorn: -12 };
-const RUNS = ['green', 'blue', 'black', 'double', 'back', 'spring'];
-export const regionOf = S => (S.mode === 'open' ? 'open' : RUNS[S.mode === 'daily' ? likeOf(S.day) : runOf(S.course)] || 'green');
+const RUNS = ['green', 'blue', 'black', 'double', 'back', 'spring'], tuneOf = n => RUNS[runOf(n)] || RUNS[signOf(n)];
+export const regionOf = S => (S.mode === 'open' ? 'open' : S.mode === 'daily' ? RUNS[likeOf(S.day)] || 'green' : tuneOf(S.course) || 'green');
 const LEADS = ['piano', 'soloflute', 'solocello', 'bells', 'solohorn', 'soloviolin'];
 export const bandOf = r => { const P = { ...BAND }; for (const [k, p] of Object.entries(REGIONS[r].part || {})) P[k] = { ...P[k], ...p }; const Q = REGIONS[r], keep = [...Q.sing, Q.lead, ...(Q.leads || [])]; for (const k of ['cello', 'flute', 'fiddle', 'glassy', 'farhorn', ...LEADS]) if (!keep.includes(k)) delete P[k]; return P; };
 const FIRST = [['strings', 'Strings'], ['halo', 'Bells'], ['second', 'A second tune'], ['pizz', 'Plucked strings']], ORDERS = [[0, 1, 2, 3], [1, 0, 3, 2], [0, 3, 1, 2]];

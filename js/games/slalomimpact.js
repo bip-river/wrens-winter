@@ -13,7 +13,7 @@ export const STUFF = {
   tree: { hard: 1 }, birch: { hard: 0.95 }, rock: { hard: 1.15 }, tower: { hard: 1.2 }, log: { hard: 1.05 },
   hut: { hard: 1.2 }, snowcat: { hard: 1.3 },
   heap: { hard: 0.7 },
-  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, camel: { hard: 1, mass: 450 }, bear: { hard: 1, mass: 300 }, bison: { hard: 1.15, mass: 900 },
+  moose: { hard: 1.08, mass: 450 }, elk: { hard: 0.98, mass: 300 }, reindeer: { hard: 0.92, mass: 100 }, camel: { hard: 1, mass: 450 }, bear: { hard: 1, mass: 300 }, bison: { hard: 1.15, mass: 900 },
   timber: { hard: 1.15 }, truck: { hard: 1.25 }, boards: { hard: 1.1 }, post: { hard: 0.85 }, wing: { hard: 0.95 }, stump: { hard: 1.05 }, sign: { hard: 0.8 }, snowbank: { hard: 0.5 }, person: { hard: 0.95 },
 };
 const SKIER_KG = 70;

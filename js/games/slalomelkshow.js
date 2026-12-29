@@ -37,11 +37,11 @@ void main(){ float t = vH.x, v = vH.y, r = vH.z, s = sin(v * 5. + r * 50.) * .5 
 const FUR = HAIR.replace('out float vO;', `out float vO, vL; out vec3 vN; ${DAWN}`).replace('vT = T;', 'vT = T; vL = dawn(R); vN = normalize(vec4(aD + vec3(.42, .30, 0.), 0.) * m);').replace('g += uLag', 'g += .6 * uLag');
 
 const h1 = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a + (b - a) * t;
-function mane(A, tall, many, long) {
+function mane(A, tall, many, long, pale) {
   const V = [], T = [], root = []; let n = 0;
   for (let i = 0; i < A.nv; i++) {
     let w = 0; for (let e = 0; e < 4; e++) { const b = A.i[i * 4 + e]; if (b === 3 || b === 4) w += A.w[i * 4 + e] / 255; else if (b === 2) w += 0.35 * A.w[i * 4 + e] / 255; else if (b === SKULL) w += 0.2 * A.w[i * 4 + e] / 255; }
-    const c = i * 4; if (w > 0.4 && A.c[c] < 105 && A.c[c + 3] > 90) root.push([h1(i + 3), i, w]);
+    const c = i * 4; if (w > 0.4 && (pale ? A.c[c] > 150 : A.c[c] < 105) && A.c[c + 3] > 90) root.push([h1(i + 3), i, w]);
   }
   root.sort((a, b) => a[0] - b[0]);
   for (const [r, i, w] of root.slice(0, many)) {
@@ -57,11 +57,11 @@ export function openElk(bufs) {
   const make = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const at = {}; return [p, n => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n)))]; };
   const coat = make(COAT, LIT), hair = make(FUR, LOCK);
   const put = (a, t = gl.ARRAY_BUFFER) => { gl.bindBuffer(t, gl.createBuffer()); gl.bufferData(t, a, gl.STATIC_DRAW); }, on = (i, n, type, norm, step = 0, from = 0) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, type, norm, step, from); };
-  const kinds = Object.fromEntries(Object.entries(bufs).map(([name, { buf, tall, many, long }]) => {
+  const kinds = Object.fromEntries(Object.entries(bufs).map(([name, { buf, tall, many, long, pale, tips }]) => {
     const A = shapeOf(buf), body = gl.createVertexArray(), fur = gl.createVertexArray();
     gl.bindVertexArray(body); put(A.p); on(0, 3, gl.SHORT, true); put(A.n); on(1, 3, gl.BYTE, true); put(A.c); on(2, 4, gl.UNSIGNED_BYTE, true); put(A.i); on(3, 4, gl.UNSIGNED_BYTE, false); put(A.w); on(4, 4, gl.UNSIGNED_BYTE, true); put(A.t, gl.ELEMENT_ARRAY_BUFFER);
-    const L = mane(A, tall, many, long); gl.bindVertexArray(fur); put(L.V); let o = 0; for (const [i, n] of [[0, 3], [1, 3], [2, 4], [3, 4], [4, 4], [5, 2]]) { on(i, n, gl.FLOAT, false, 80, o); o += n * 4; } put(L.T, gl.ELEMENT_ARRAY_BUFFER);
-    return [name, { body, fur, n: A.nt * 3, m: L.T.length, tall }];
+    const L = mane(A, tall, many, long, pale); gl.bindVertexArray(fur); put(L.V); let o = 0; for (const [i, n] of [[0, 3], [1, 3], [2, 4], [3, 4], [4, 4], [5, 2]]) { on(i, n, gl.FLOAT, false, 80, o); o += n * 4; } put(L.T, gl.ELEMENT_ARRAY_BUFFER);
+    return [name, { body, fur, n: A.nt * 3, m: L.T.length, tall, tips: tips || (name === 'bull' ? TIPS : null), under: pale ? 0.12 : 0 }];
   }));
   return { canvas, gl, lost: () => gl.isContextLost(),
     draw(herd, u, time) {
@@ -70,8 +70,9 @@ export function openElk(bufs) {
         const N = w.body.now, p = u * w.k * SHOW.fine, up = w.z || 0, low = p * 0.5, s = w.body.built.S / 1.5, sun = w.cast || SUN; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, gx0 = 9, gx1 = -9, gy0 = 9, gy1 = -9;
         const see = (x, y, z, e, g) => { x0 = Math.min(x0, x - e); x1 = Math.max(x1, x + e); y0 = Math.min(y0, y * FLAT - z - e); y1 = Math.max(y1, y * FLAT - z + e); const X = x + sun[0] * Math.max(0, z + up), Y = y + sun[1] * Math.max(0, z + up); gx0 = Math.min(gx0, X - g); gx1 = Math.max(gx1, X + g); gy0 = Math.min(gy0, Y * FLAT - g); gy1 = Math.max(gy1, Y * FLAT + g); };
         for (let i = 0; i < 32; i++) { const e = (i > 8 && i < 14 ? 0.12 : i < 5 ? 0.46 : i < 9 ? 0.30 : FEET.has(i) ? 0.26 : 0.24) * s; see(N[i * 3], N[i * 3 + 1], N[i * 3 + 2], e, e * 1.25); }
-        if (w.kind === 'bull') for (const t of TIPS) { const [x, y, z] = w.body.at(SKULL, t); see(x, y, z, 0.05, 0.06); }
+        if (kinds[w.kind].tips) for (const t of kinds[w.kind].tips) { const [x, y, z] = w.body.at(SKULL, t); see(x, y, z, 0.05, 0.06); }
         { const [x, y, z] = w.body.nose(); see(x, y, z, 0.12 * s, 0.14 * s); }
+        y1 += kinds[w.kind].under;
         const c = { w: Math.ceil((x1 - x0) * p), h: Math.ceil((y1 - y0) * p) }, d = { w: Math.ceil((gx1 - gx0) * low), h: Math.ceil((gy1 - gy0) * low) }; c.box = [x0, y0, c.w / p, c.h / p]; d.box = [gx0, gy0, d.w / low, d.h / low]; cells.push(c, d);
       }
       const W = Math.min(2048, Math.max(canvas.width, 1024, ...cells.map(c => c.w + 2 * AIR))), H = lay(cells, W); if (canvas.width < W || canvas.height < H) { canvas.width = W; canvas.height = Math.max(canvas.height, Math.min(4096, H + 60)); }
@@ -87,11 +88,12 @@ export function openElk(bufs) {
     } };
 }
 
-let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+let ONE = null, lost = 0, own = 60, whose = 'elk'; const alone = pictures(), along = pictures();
 resting(() => { const it = ONE; ONE = null; return it && it.gl; });
-export function theElk(bufs) {
+export function theElk(bufs, who = 'elk') {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }
+  if (ONE && whose !== who) { const e = ONE.gl.getExtension('WEBGL_lose_context'); ONE = null; if (e) e.loseContext(); } whose = who;
   if (!ONE && bufs && !SHOW.off) try { ONE = openElk(bufs); if (!ONE) SHOW.off = true; else if (!HORSES.any && noChip(ONE.gl)) { ONE = null; SHOW.off = true; } } catch (e) { ONE = null; SHOW.off = true; SHOW.why = String(e && e.message || e); }
   return ONE;
 }

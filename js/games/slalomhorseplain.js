@@ -7,7 +7,7 @@ function limb(g, P, X, Y, k) {
   for (const [x, y, r] of P) { g.moveTo(X + (x + r) * k, Y + y * k); g.arc(X + x * k, Y + y * k, r * k, 0, 7); }
 }
 export function drawPlain(g, body, K, X, Y, k, sun = null, shade = null) {
-  const N = body.now, B = body.built, z = B.S / TALL; if (!N[2]) return; const see = sun ? (x, y, z) => [x + sun[0] * z, (y + sun[1] * z) * FLAT] : (x, y, z) => [x, y * FLAT - z], at = (i, r) => [...see(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]), r * z], part = (L, c) => { g.fillStyle = c; g.beginPath(); limb(g, L, X, Y, k); g.fill(); };
+  const N = body.now, B = body.built, z = B.S / TALL * (K.stout || 1); if (!N[2]) return; const see = sun ? (x, y, z) => [x + sun[0] * z, (y + sun[1] * z) * FLAT] : (x, y, z) => [x, y * FLAT - z], at = (i, r) => [...see(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]), r * z], part = (L, c) => { g.fillStyle = c; g.beginPath(); limb(g, L, X, Y, k); g.fill(); };
   const nose = body.nose(), hoof = (s, b) => { const f = I[s + b], e = body.at(f, B.REST[f].map((v, n) => v + B.D[f][n] / B.K[f][n])); return [...see(...e), 0.055 * z]; }, far = N[I.lra * 3 + 1] < N[I.rra * 3 + 1] ? ['l', 'r'] : ['r', 'l'], dark = shade || css(K.coat, 0.75), mid = shade || css(K.coat, 1.7), low = shade || css(K.low, 1.3), hair = shade || css(K.hair[1], 1.2);
   const legs = s => { for (const [L, h] of [[HIND, 'ft'], [FORE, 'ho']]) { const P = L.map(([b, r]) => at(I[s + b], r)); part([...P, hoof(s, h)], low); part(P.slice(0, 2), dark); } };
   legs(far[0]); part([at(I.t0, 0.05), at(I.t1, 0.07), at(I.t2, 0.08), at(I.t3, 0.07), at(I.t4, 0.04)], hair); if (!shade) legs(far[1]);

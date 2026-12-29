@@ -1476,7 +1476,7 @@ export function drawScene(g, view, S, o) {
     const cut = WD.cut(S), gone = S.ended && o.stop ? WD.taken(S, S.finish, o.stop.t) : 0;
     g.save(); g.globalAlpha *= clamp01(1.3 - gone * 1.3); if (gone) g.translate(0, (9 * gone * gone - 3 * gone) * u);
     if (cut) drawTape(g, u, sx, sy, S, cut, live, cut.e, cut.v, cut.vx, dark);
-    else if (gone < 1) drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
+    else if (gone < 1 && WD.taped(S)) drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
     if (gone > 0) { g.restore(); g.save(); WD.sweeps(g, S, o.stop.t, sx, sy, u, (q, k, X, y) => K.drawFinish(q, k, X, y, live, `700 ${2.6 * k}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }, 'cloth'), K.finishPost); }
     else WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u); g.restore();
   }

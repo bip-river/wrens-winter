@@ -23,7 +23,7 @@ import * as CARD from './slalomcards.js';
 import { say as tell } from './slalomwords.js';
 import { CUE_RUNS, LEAD, TEACH, cueOf, makeHud, readSecs } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
+import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, restAt, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
@@ -54,7 +54,7 @@ import { afterFrame } from './slalomwork.js';
 import { sharpness, frame as sharpFrame, pause as sharpPause, settle as sharpSettle } from './slalomsharp.js';
 import { wildLoad, wildSound } from './slalomwildsound.js';
 import {
-  CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, MAP, MEDALS, PACE_MODES, QUICK, TRIES, VIBE, VIEW, assistSpeed, challengeDone, medalTime, courseKey, courseName, dailyStats, dateOf, feelsOf, fmtRun, gapShows, ghostKeyOf, ghostPlace, ghostShown, ghostTimeAt, goalsMet, keyOf, lastOfLine, lockWhy, SLOWER, asksSlower,
+  CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, MAP, MEDALS, PACE_MODES, QUICK, TRIES, VIBE, VIEW, assistSpeed, challengeDone, medalTime, tooWord, courseKey, courseName, dailyStats, dateOf, feelsOf, fmtRun, gapShows, ghostKeyOf, ghostPlace, ghostShown, ghostTimeAt, goalsMet, keyOf, lastOfLine, lockWhy, SLOWER, asksSlower,
   mapSigns, medal, nameOf, nextCourse, nextGoal, openGoalAt, openGoalMet, openGoals, paceGhost, paceMode,
   practiceRun, runKey, runOpen, runWord, before, sameDaily, speedShare, spotsOf, statsOf, clockText, hintLine, missShows, thingY, upgradeSaves, topMedal, valid, warmMedals, laidTimes, remixOpen, remixWords, remixName, weekKept, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt
 } from './slalomscore.js';
@@ -1308,7 +1308,7 @@ export default class Slalom {
         wren: { beat: beatNow, mood: moodOf({ medal: beatNow ? 5 : mNow, falls: S.falls || 0, missed: miss, first: before == null, best: !!rec.best, clean }), wear: wearNow(),
           card: S.mode !== 'course' || S.remix ? null : earned(localStorage, doneWas, this.finishedCourses()) },
         head, grow: grown,
-        clear: { m: mNow, fresh: rec.medal > 0 && mNow >= have, have, rungs: Array.from({ length: Math.min(4, topMedal()) }, (_, i) => ({ m: i + 1, time: fmtRun(medalTime(S, i + 1)) })) },
+        clear: { m: mNow, fresh: rec.medal > 0 && mNow >= have, have, rungs: Array.from({ length: Math.min(4, topMedal()) }, (_, i) => ({ m: i + 1, time: fmtRun(medalTime(S, i + 1)), too: tooWord(S, i + 1) })) },
         time: fmtRun(tNow), under: tSub,
         stats: [
           ...(full && ribbons && ribbons.all ? [['Ribbons', `${ribbons.got} of ${ribbons.all}`]] : []),
@@ -1507,7 +1507,7 @@ export default class Slalom {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     const lift = this.lift * VIEW.ahead - this.back * (WILD.view || 0) - (this.startLift || 0);
     let at = lift;
-    if (glide > 0) at = lift - Math.max(0, CLOSE.at + CLOSE.past * this.unit / this.h - (SKIER_AT - lift)) * glide;
+    if (glide > 0) at = lift - Math.max(0, (restAt(S) ?? CLOSE.at) + CLOSE.past * this.unit / this.h - (SKIER_AT - lift)) * glide;
     if (stop && stop.near > 0 && !glide) at = lift - Math.max(0, CLOSE.hill - (SKIER_AT - lift + (stop.dy * this.unit) / this.h)) * stop.near;
     if (this.settleAt != null && !this.calm && !this.mirrored && this.canvas.clientWidth > this.wrap.clientWidth - 8) {
       const e = now - this.settleAt, k = settleOf(e);
@@ -1707,7 +1707,7 @@ export default class Slalom {
       const n = el('div', { class: 'sl-sc-rung medal' + (r.m === c.m ? ' won' : r.m < c.m ? ' under' : '') });
       const art = el('span', { class: 'sl-sc-rart medal' });
       art.innerHTML = r.m === 4 ? CARD.diamondSvg(r.m === c.m ? 40 : 28) : CARD.medalSvg(r.m, r.m === c.m ? 40 : 28);
-      n.append(art, el('b', { text: MEDALS[r.m] }), el('small', { text: r.time }));
+      n.append(art, el('b', { text: MEDALS[r.m] }), el('small', { text: r.time }), ...(r.too ? [el('small', { text: r.too })] : []));
       if (r.m === c.m && c.fresh) { n.classList.add('fresh'); n.prepend(el('i', { class: 'sl-sc-new', text: 'New' })); }
       row.append(n);
     }
