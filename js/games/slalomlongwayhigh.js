@@ -1,6 +1,7 @@
 import { LAY as Y } from './slalomlongwaylay.js';
 import { FEET, LAMPS, TORCHES } from './slalomlongwayland.js';
 import { eyeNow, isUp, seenAt, standUp, stood } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const RISE = { cols: 4, lo: -12, hi: 20, eye: 230, down: 75 }, TARN = -11;
@@ -21,6 +22,7 @@ export function leaned(g, x, y, foot, tall, u, sx, sy) { if (!isUp()) return fal
 const TALL = 0.92;
 export const tree = (g, s, x, y, foot, k, slim, u, sx, sy) => standUp(g, { im: s.im, x: s.x * k * slim, y: s.y * k, w: s.w * k * slim, h: s.h * k }, x, y + foot, u, sx, sy, foot, v => TALL * Math.max(0, -v), 14);
 const SHEETS = new Map(), ROOM = 120, AFTER = 0.1, FEW = 2; let last = -1, left = 0;
+resting(() => { SHEETS.clear(); });
 export function litTree(g, id, s, lights, turn, ...at) {
   if (turn !== last) { last = turn; left = FEW; }
   let c = SHEETS.get(id); const off = c && c.im === s.im ? lights.reduce((a, [, l], i) => a + Math.abs(Math.min(1, l) - c.lit[i]), 0) : 9;

@@ -1,5 +1,6 @@
 import { buildTrain, shadowShapes, RIG } from './slalomtrainmesh.js';
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const unit = v => { const l = Math.hypot(...v); return v.map(a => a / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const RUN = [1.12, 0.8], SUN = unit([-RUN[0], -RUN[1], 1]), DEEPEST = 1024, REACH = 37, SOFT = 10;
@@ -100,6 +101,7 @@ export function openTrain(skin, light, stacks, px = 1600) {
 }
 
 export const REAL = { any: false, train: null, off: false, lost: 0, late: null };
+resting(() => { const it = REAL.train; REAL.train = null; return it && it.gl; });
 export function realTrain(skin, light, stacks) {
   if (REAL.off || typeof document === 'undefined') return null;
   if (REAL.train && REAL.train.lost()) { REAL.train = null; if (REAL.lost++ > 2) REAL.off = true; }

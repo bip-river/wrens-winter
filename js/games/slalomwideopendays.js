@@ -1,12 +1,14 @@
 import { keep } from './slalompalette.js';
 import { seenAt } from './slalomrise.js';
 import { LAY as G } from './slalomwideopenlay.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 
 const CELL = 256;
 const wisps = () => once('wisps', () => keep(() => {

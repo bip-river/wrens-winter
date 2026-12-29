@@ -9,6 +9,7 @@ import { LAND, swell } from './slalombeavershills.js';
 import { FACE, TURN, frontAt, goes, green, lies, pondUp, share, spotOf, spring, waveX, waveZ, waveHigh } from './slalombeavers.js';
 import { ACROSS, WATER, pace, theWater } from './slalombeaverswater.js';
 import { cracks, frozen, happens, iceOf, pondOfGap, pondPic, poured, running as leaking, scores, shards, skates, swirls } from './slalombeaversice.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -17,6 +18,7 @@ export const SNOW = '#eef1f8';
 const snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6), ring = (notes, vel, after = 0, gap = 0.08) => notes.forEach((n, i) => bell(n, { vel, after: after + gap * i, pan: 0.15 * (i % 2 ? 1 : -1) }));
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => { const c = canvas(64, 64), q = c.getContext('2d'), f = q.createRadialGradient(32, 32, 0, 32, 32, 32); const [r, g, b] = name === 'foam' ? [232, 236, 236] : [96, 118, 166]; f.addColorStop(0, `rgba(${r},${g},${b},.95)`); f.addColorStop(0.5, `rgba(${r},${g},${b},.5)`); f.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return c; }, null, [])));
 const TUFTS = 8, tufts = name => (typeof document === 'undefined' ? null : once('tufts' + name, () => keep(() => {

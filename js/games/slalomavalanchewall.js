@@ -1,4 +1,5 @@
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const { min, max, ceil, floor, sin } = Math;
 export const N = 256;
@@ -117,6 +118,7 @@ export function plainWall(M) {
 }
 
 export const SNOW3 = { any: false, hold: false, it: null, off: false, lost: 0, late: null };
+resting(() => { const it = SNOW3.it; SNOW3.it = null; return it && it.gl; });
 export function realWall(bytes) {
   if (!bytes || SNOW3.hold || typeof document === 'undefined') return null; if (SNOW3.it && SNOW3.it.lost()) { SNOW3.it = null; if (SNOW3.lost++ > 2) SNOW3.off = true; }
   if (SNOW3.it) return SNOW3.it; const M = reelOf(bytes); if (!SNOW3.off) try { SNOW3.it = openWall(M); if (!SNOW3.it || (!SNOW3.any && noChip(SNOW3.it.gl))) { SNOW3.it = null; SNOW3.off = true; } else SNOW3.late = lateness({ least: 40 }); } catch (e) { SNOW3.it = null; SNOW3.off = true; SNOW3.why = String((e && e.message) || e); }

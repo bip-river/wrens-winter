@@ -1,6 +1,7 @@
 import { noChip, pictures } from './slalomheadshow.js';
 import { KINDS, WATER, LAYOUT as G, surgeOf } from './slalombraids.js';
 import { FLOW } from './slalombraidswater.js';
+import { resting } from './slalomrest.js';
 
 export const VIEW = { across: 150, down: 210, low: 12, any: false, off: false, why: null };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TURN = 0.62, STAYS = 7;
@@ -72,6 +73,7 @@ void main() {
 }`;
 
 let C = null;
+resting(() => { const q = C; if (q) C = null; return q && q.gl; });
 function open() {
   if (C) return C; if (VIEW.off || typeof document === 'undefined') return null;
   try {
@@ -79,7 +81,7 @@ function open() {
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
     const at = {}, u = n => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n))), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    C = { c, gl, p, u, v, strips: new Map(), tex: null }; C.table = tables(C); c.addEventListener('webglcontextlost', e => { e.preventDefault(); C = null; }); return C;
+    C = { c, gl, p, u, v, strips: new Map(), tex: null }; C.table = tables(C); c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (C && C.gl === gl) C = null; }); return C;
   } catch (e) { VIEW.off = true; VIEW.why = String((e && e.message) || e); if (typeof console !== 'undefined') console.warn('river view:', VIEW.why.slice(0, 400)); return null; }
 }
 const texture = (gl, { wrap = gl.CLAMP_TO_EDGE, mips = false } = {}) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap], [gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };

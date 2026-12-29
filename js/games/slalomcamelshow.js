@@ -1,6 +1,7 @@
 import { noChip, pictures } from './slalomheadshow.js';
 import { HEAD, HAIR, SHOW as HORSES, ease, shapeOf } from './slalomhorseshow.js';
 import { BONES, FLAT } from './slalomhorsebody.js';
+import { resting } from './slalomrest.js';
 
 export const RISE = 0.7; const TO = [RISE, FLAT].map(v => (v / Math.hypot(RISE, FLAT)).toFixed(4));
 
@@ -94,6 +95,7 @@ export function openCamels(buf, { tall, many = 1500 }) {
 }
 
 let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theCamels(buf, built) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }

@@ -2,6 +2,7 @@ import { noChip, pictures } from './slalomheadshow.js';
 import { HEAD, HAIR, SHOW as HORSES, ease, shapeOf } from './slalomhorseshow.js';
 import { BONES, FLAT } from './slalomhorsebody.js';
 import { BULL } from './slalomelkbody.js';
+import { resting } from './slalomrest.js';
 
 const FEET = new Set(['lho', 'rho', 'lft', 'rft'].map(b => BONES.indexOf(b))), AIR = 3, SKULL = BONES.indexOf('head');
 export const SHOW = { fine: 1, off: false, why: null }, SUN = [1.75, 0.5];
@@ -87,6 +88,7 @@ export function openElk(bufs) {
 }
 
 let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theElk(bufs) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }

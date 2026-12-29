@@ -5,6 +5,7 @@ import { PICS, LAY as G } from './slalomavalanchelay.js';
 import { SNOW3, pace, realWall } from './slalomavalanchewall.js';
 import { realSlab, slabPace } from './slalomavalancheslab.js';
 import { RUN, SET, blockAt, ranFor, slidFor, snoutAt, upAt, wayAt } from './slalomavalanche.js';
+import { resting, restPics } from './slalomrest.js';
 
 const { abs, min, max, sin, cos, exp, ceil, floor, hypot, sqrt, PI } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -23,6 +24,7 @@ const blind = () => typeof document === 'undefined';
 const asWas = f => (g, ...a) => { const q = g.imageSmoothingQuality, j = g.lineJoin, c = g.lineCap; try { return f(g, ...a); } finally { g.imageSmoothingQuality = q; g.lineJoin = j; g.lineCap = c; } };
 const placed = g => g.getTransform() || { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = blind() ? null : f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = () => (blind() ? null : once('soft', () => keep(() => { const c = canvas(64, 64), q = c.getContext('2d'), f = q.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,254,252,.95)'); f.addColorStop(0.5, 'rgba(255,254,252,.5)'); f.addColorStop(1, 'rgba(255,254,252,0)'); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return c; }, null, [])));
 const shadeOf = (name, im) => once('shade-' + name, () => keep(() => { const c = canvas(im.width >> 1, im.height >> 1), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = SHADE; q.fillRect(0, 0, c.width, c.height); return c; }, null, []));

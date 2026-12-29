@@ -1,4 +1,5 @@
 import { noChip, lateness } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 export const LENS = { x: 50, low: 12, a: 140, d: 330 };
 export const SUN = { az: 150, el: 11.5 };
@@ -154,6 +155,7 @@ export function openIce({ any = false } = {}) {
   return it;
 }
 export const ICED = { it: null, off: false, any: false, skip: false, lost: 0, late: null, why: '' };
+resting(() => { const it = ICED.it; ICED.it = null; return it && it.gl; });
 export function ice() {
   if (typeof document === 'undefined' || ICED.off) return null; if (ICED.it && ICED.it.lost()) { ICED.it = null; if (ICED.lost++ > 2) ICED.off = true; }
   if (!ICED.it && !ICED.off) try { ICED.it = openIce({ any: ICED.any }); if (!ICED.it) ICED.off = true; else ICED.late = lateness({ least: 40 }); } catch (e) { ICED.it = null; ICED.off = true; ICED.why = String((e && e.message) || e); }

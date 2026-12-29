@@ -5,6 +5,7 @@ import { LAYOUT as G, WALLS, driftAt } from './slalomwideopen.js';
 import { ALL, OVER, HAY, lineX } from './slalomhorses.js';
 import { goes, passes } from './slalomsolid.js';
 import { dice } from './slalomhorseways.js';
+import { resting } from './slalomrest.js';
 
 const { sin, cos, abs, min, max, sign, hypot, atan2, sqrt, PI } = Math, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, spin = a => ((a + PI) % TAU + TAU) % TAU - PI;
@@ -111,5 +112,6 @@ const MINE = { starry: 0, shells: 12, least: 5, fine: 1, off: false }, SUNLIT = 
   swap('s += mix(vec3(2.6, 1.25, .12), vec3(2.4, 2.6, 2.9), uStarry) * smoothstep(.12, .42, eye) * uForm;', 's += vec3(.10, .045, .015) * smoothstep(.12, .42, eye);'); return s;
 };
 let ONE = null;
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theDog(bytes, any) { if (!bytes || MINE.off) return null; if (ONE && ONE.lost()) ONE = null; if (!ONE) try { ONE = openWolves(bytes, { lit: SUNLIT, show: MINE, cast: [1.5, 0.42] }); if (!ONE || (!any && noChip(ONE.gl))) { ONE = null; MINE.off = true; } } catch (e) { MINE.off = true; console.error(e); ONE = null; } return ONE; }
 export const drawDog = (D, w, px, t) => D.draw([{ body: w.body, k: DOG.k, z: w.up / DOG.k, coat: COAT_, form: 1, hot: 0, lamps: [] }], px, t)[0];

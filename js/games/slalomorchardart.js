@@ -14,6 +14,7 @@ import { pipeShade } from './slalompipeart.js';
 import { against, headOf, offEachOther, offHer, offStanding, shapeOfHer, UP } from './slalomloose.js';
 import { APPLE } from './slalomwaxwinglay.js';
 import { BIRD, bird, drawBird, feeding, flying, goUp, hash, places, seat, sitting, takes } from './slalomwaxwing.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -28,6 +29,7 @@ const TALL = v => Math.max(0, -0.8 * v), treeAt = new Map(TREES.map(t => [Math.r
 const among = (x, y, z, front) => { const t = treeAt.get(Math.round(front * 10)); if (!t) return seenAt(x, y, z); const h = t[2] + TALL(y - z - t[1] + t[2]); return seenAt(x, y - z + h, h); };
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = (r, g, b) => (typeof document === 'undefined' ? null : once('soft' + r, () => keep(() => {
   const c = canvas(64, 64), q = c.getContext('2d'), f = q.createRadialGradient(32, 32, 0, 32, 32, 32);

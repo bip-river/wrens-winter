@@ -8,6 +8,7 @@ import { herdGround, herdHear, herdSee, herdThings } from './slalombisonart.js';
 import { VIEW, fineOf, lay as put, paintAir, paintGround, plainPuffs, pond, seen, slabs } from './slalombasinsview.js';
 import { M_PER_UNIT, distText } from './slalommeasure.js';
 import { depthAt, BIG, FIRST, GEYSER, MOST, power, stored, SWELL, SWELLS, POOLS_END, VENTS, bisonLand, highUp, inAt, lieAt, lifted, poolAt, riseAt, shoreAt, swR } from './slalombasins.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
@@ -18,6 +19,7 @@ const SUN = G.sun, ALL = [...SWELLS, { ...GEYSER, look: 3 }], LAST = SWELLS.leng
 export const SNOW = '#eceffa', WAIT = 3000, snowAt = y => (y < 0 ? '#f6f0f2' : SNOW);
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const TINT = { snow: [255, 254, 252], shade: [84, 110, 190], steam: [250, 252, 255], drop: [222, 240, 252], deep: [14, 40, 104] };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {
@@ -211,6 +213,7 @@ export function paint(g, S, o, A, M, top, bottom, sx, sy, u) {
   if (VIEW.skip || !paintGround(g, F)) return false; R.live = true; R.F = F; return true;
 }
 const PLAIN = new Map();
+resting(() => { PLAIN.clear(); });
 function swelling(g, q, i, up, sx, sy, u) {
   if (up < 0.03) return; let P = PLAIN.get(i); if (!P) PLAIN.set(i, P = slabs(q.R, 11 + i * 7).sort((a, b) => a.c[1] - b.c[1])); const hill = (x, y) => { const r = Math.min(1, Math.hypot(x, y * 1.08) / q.R); return q.H * up * (1 - r * r) ** 1.35 * (1 + 0.25 * r * r); };
   g.fillStyle = '#1f7fa6'; g.beginPath(); for (let j = 0; j <= 40; j++) { const a = TAU * j / 40, x = Math.cos(a) * q.R * 0.9, y = Math.sin(a) * q.R * 0.83; g.lineTo(sx(q.x + x), sy(q.y + y - (Math.sin(a) < 0 ? hill(x * 0.6, y * 0.6) : 0))); } g.fill();

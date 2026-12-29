@@ -1,6 +1,7 @@
 import { LAY as G } from './slalomduneslay.js';
 import { highAt } from './slalomdunes.js';
 import { SHADOW_GLSL, SNOW_LIGHT, piecesGL, pilAt } from './slalomdunesbreak.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const LENS = {
@@ -123,6 +124,7 @@ void main() {
 const FINE = 2;
 
 let GL = null;
+resting(() => { const q = GL; if (q) GL = null; return q && q.gl; });
 function open() {
   if (GL !== null) return GL || null; if (typeof document === 'undefined' || !H) { GL = false; return null; }
   let c, gl; try { c = document.createElement('canvas'); gl = c.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }); } catch { gl = null; }
@@ -134,7 +136,7 @@ function open() {
     GL = { c, gl, p, u, strips: new Map(), sharp: gl.getExtension('EXT_texture_filter_anisotropic') };
     const tex = (w, h, d, near) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_WRAP_S, near ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, near ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
     GL.lump = tex(N, N, rubble()); GL.none = tex(1, 1, new Uint8Array(4), true); GL.live = tex(1, 1, new Uint8Array(4), true); GL.blank = true; GL.pieces = piecesGL(gl, GL.lump);
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); GL = null; });
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (GL && GL.gl === gl) GL = null; });
   } catch (e) { if (typeof console !== 'undefined') console.warn('dunes: ' + String(e.message || e).slice(0, 300)); GL = false; }
   return GL || null;
 }

@@ -11,6 +11,7 @@ import { bentAt } from './slalomimpact.js';
 import { landAt } from './slalomyardhills.js';
 import { covered, flumed, round, shades, sunAt, toil, working } from './slalomyardwork.js';
 import { FLUME, LEAP, LOGS, RAMP, bareAt, base, boardAt, heapAt, highAt, iceAt, lookUp, midAt, rampAt, roofAt, rutX, hopOf, offSnow } from './slalomyard.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
@@ -23,6 +24,7 @@ const DEEP = -1.9;
 export const SNOW = '#c9bfe0', WAIT = 3000;
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const TINT = { snow: [255, 254, 252], shade: [92, 84, 176], foot: [74, 64, 148], dust: [238, 204, 146], steam: [252, 253, 255], smoke: [226, 230, 242], ice: [214, 240, 252], gold: [255, 176, 64] };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {

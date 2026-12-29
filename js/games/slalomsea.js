@@ -12,6 +12,7 @@ import { SNOW } from './slalomsealand.js';
 import { BERG, FLOE, GULFED, RISE as HIGH, WATER, ice, level, lying, seaAt, seatsOf, tide } from './slalomseahigh.js';
 import { bird, birdShade, friendsSea, friendsStand, friendsStep, onIce, pose, puffin, railOf } from './slalomseafriends.js';
 import { carriedBy, fallen, gulfOpen, moreAir, moreGround, moreIce, moreSea, moreSee, breathNet, shoved } from './slalomseamoreart.js';
+import { resting } from './slalomrest.js';
 
 export { LAYOUT, PICS, GATES };
 export const SHOALS = 5;
@@ -483,6 +484,7 @@ function shade(g, cx, cy, hi, sx, sy, u) {
   }, null, []);
 }
 let GHOSTLY = null; const LIGHT = new Map();
+resting(() => { LIGHT.clear(); GHOSTLY = null; });
 const pale = s => { let c = LIGHT.get(s); if (!c) { const im = Object.assign(document.createElement('canvas'), { width: s.im.width, height: s.im.height }), x = im.getContext('2d'); x.drawImage(s.im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(206,244,255,.72)'; x.fillRect(0, 0, im.width, im.height); LIGHT.set(s, c = { ...s, im }); } return c; };
 function spirit(g, S, p, sx, sy, u) {
   const G = p && p.of, w = G && G.w; if (!w || !w.whale || p.show <= 0.01 || p.y < w.y || typeof document === 'undefined') return; const A = ART().s; if (!A.whU || !A.finU || !A.flU) return;

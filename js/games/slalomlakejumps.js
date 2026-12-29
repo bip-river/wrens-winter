@@ -3,6 +3,7 @@ import { keep } from './slalompalette.js';
 import { inLight } from './slalompictures.js';
 import { isUp, seenAt } from './slalomrise.js';
 import { before, house, ramp, wall } from './slalomlakehigh.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -15,6 +16,7 @@ export function ramps(g, P, top, bottom, sx, sy, u) {
 
 const SEA = { w: 64, h: 66, n: 12, across: 3, fast: 6 };
 let MOMENTS = null;
+resting(() => { MOMENTS = null; });
 const moments = im => (MOMENTS && MOMENTS.im === im ? MOMENTS : (MOMENTS = Object.assign(Array.from({ length: SEA.n }, (_, i) => { const w = im.width / SEA.across, h = im.height / (SEA.n / SEA.across), c = Object.assign(document.createElement('canvas'), { width: w, height: h }); c.getContext('2d').drawImage(im, (i % SEA.across) * w, Math.floor(i / SEA.across) * h, w, h, 0, 0, w, h); return c; }), { im })));
 const ADRIFT = [[-3, 724, 4, 8], [57, 689, 0, 8], [38, 686, 3, 3.5], [20, 685, 5, 5], [63, 732, 3, 3.5], [103, 728, 0, 8], [103, 703, 1, 5], [-15, 702, 4, 9], [118, 716, 2, 7], [-22, 726, 5, 5], [125, 698, 5, 5]];
 function adrift(R) {

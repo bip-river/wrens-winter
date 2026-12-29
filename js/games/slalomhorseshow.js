@@ -1,5 +1,6 @@
 import { noChip, pictures } from './slalomheadshow.js';
 import { BONES, REST, RUN, FLAT, TALL } from './slalomhorsebody.js';
+import { resting } from './slalomrest.js';
 
 const FEET = new Set(['lho', 'rho', 'lft', 'rft'].map(b => BONES.indexOf(b)));
 const AIR = 3;
@@ -113,6 +114,7 @@ export function openHorses(buf) {
 }
 
 let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theHorses(buf) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }

@@ -2,10 +2,12 @@ import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalombeaverslay.js';
 import { plate as bare } from './slalombeaverstall.js';
 import { ahead, damAt } from './slalombeavers.js';
+import { resting, restPics } from './slalomrest.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const dice = h => { const rnd = () => ((h = (h * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9; i++) rnd(); return rnd; };
 const bit = (R, b) => R.bits.push({ at: R.clock, ...b }), puffs = (R, n, f) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j)); };

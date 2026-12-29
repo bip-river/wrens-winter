@@ -9,6 +9,7 @@ import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { burst, drawSpray, sprayStep } from './slalomspray.js';
 import { VIEW, fineOf, paintRiver, wetFor } from './slalombraidsview.js';
+import { resting, restPics } from './slalomrest.js';
 
 const { abs, min, max, sin, cos, exp, floor, hypot, atan2, sqrt, PI } = Math, TAU = 2 * PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -21,6 +22,7 @@ const EYE = { lean: 0.0042, tall: 0.26, at: 0.42 };
 
 const blind = () => typeof document === 'undefined';
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = blind() ? null : f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = (rgb, mid = 0.5) => once('soft' + rgb + mid, () => keep(() => { const c = canvas(48, 48), q = c.getContext('2d'), f = q.createRadialGradient(24, 24, 0, 24, 24, 24); f.addColorStop(0, `rgba(${rgb},.95)`); f.addColorStop(0.5, `rgba(${rgb},${mid})`); f.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = f; q.fillRect(0, 0, 48, 48); return c; }, null, []));
 

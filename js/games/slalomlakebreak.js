@@ -2,6 +2,7 @@ import { keep } from './slalompalette.js';
 import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalomlakelay.js';
 import { BREAK } from './slalomlake.js';
+import { resting } from './slalomrest.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = 2 * Math.PI;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -40,6 +41,7 @@ function made(q) {
   return { im: c, x: x0 - q.x, y: y0 - q.y, w: c.width / RES, h: c.height / RES };
 }
 const NET = new Map(), TALL = 32;
+resting(() => { NET.clear(); });
 function net(n, i) {
   const k = n + '/' + i; if (NET.has(k)) return NET.get(k); const y0 = i * TALL, c = canvas((WIDE[1] - WIDE[0]) * 6, TALL * 6), g = c.getContext('2d');
   keep(() => { g.lineJoin = g.lineCap = 'round'; g.beginPath(); for (const q of piecesOf(n)) if (q.y + q.far > y0 - 1 && q.y - q.far < y0 + TALL + 1) { q.P.forEach(([x, y], j) => g[j ? 'lineTo' : 'moveTo']((x - WIDE[0]) * 6, (y - y0) * 6)); g.closePath(); } g.globalAlpha = 0.16; g.strokeStyle = '#bfeaff'; g.lineWidth = 8; g.stroke(); g.globalAlpha = 0.85; g.strokeStyle = '#f6fdff'; g.lineWidth = 1.5; g.stroke(); }, null, []);

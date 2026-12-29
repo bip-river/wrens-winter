@@ -1,5 +1,6 @@
 import { noChip, pictures } from './slalomheadshow.js';
 import { DEPTH } from './slalomdepth.js';
+import { resting } from './slalomrest.js';
 
 export const VIEW = { across: 140, down: 330, low: 12, focus: 1, moves: 1, any: false, skip: false, off: false, why: null, mist: 3 };
 export const AT = { x0: -42, y0: -64, w: 184, h: 2400, p: 1.5, up: [40, 12], deep: 18, in: [128, 24] };
@@ -192,6 +193,7 @@ export function pond(isWater) {
 }
 
 let G = null;
+resting(() => { const q = G; if (q) G = null; return q && q.gl; });
 function open() {
   if (G) return G; if (VIEW.off || typeof document === 'undefined') return null;
   try {
@@ -204,7 +206,7 @@ function open() {
     const Z = noisePicture(), S = softPicture(Z), Q = { softly: S, c, gl, P, vao, put, on, pic, strips: new Map(), slabs: new Map(), patch: sheet(160, 128), side: sheet(40, 128), disc: sheet(48, 14), quad: vao(() => { put(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])); on(0, 2); }), noise: pic(Z.N, Z.N, Z.out, gl.REPEAT), soft: pic(S.w, S.h, S.out, gl.CLAMP_TO_EDGE), waves: pic(POND.nx, POND.ny, null, gl.REPEAT, [gl.RG16F, gl.RG, gl.FLOAT]), none: pic(1, 1, new Uint8Array(4), gl.CLAMP_TO_EDGE), maps: null, fog: null };
     gl.bindTexture(gl.TEXTURE_2D, Q.noise); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, Q.waves); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, POND.nx, POND.ny, gl.RG, gl.FLOAT, new Float32Array(POND.nx * POND.ny * 2));
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); return G = Q;
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.gl === gl) G = null; }); return G = Q;
   } catch (e) { VIEW.off = true; VIEW.why = String((e && e.message) || e); if (typeof console !== 'undefined') console.warn('basins view:', VIEW.why.slice(0, 400)); return null; }
 }
 const upload = (Q, im, soft = 0) => { const { gl } = Q, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); if (soft) gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, soft ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };

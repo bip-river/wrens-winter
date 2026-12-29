@@ -1,5 +1,6 @@
 import { eyeNow, isUp, seated, seenAt } from './slalomrise.js';
 import { keep } from './slalompalette.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const RISE = { cols: 4, lo: -42, hi: 20, eye: 230, down: 75 };
@@ -16,6 +17,7 @@ export const seaAt = (x, y, z) => { const b = sea(); return seenAt(x, y + b, b +
 export const seatsOf = riding => { const on = seated((x, y) => (isUp() ? level(y) : 0), S => riding(S), true); return (S, o, top, bottom) => on(S, o, top, bottom); };
 
 const CUT = new Map();
+resting(() => { CUT.clear(); });
 function cut(s) {
   let c = CUT.get(s); if (c || typeof document === 'undefined') return c;
   keep(() => {

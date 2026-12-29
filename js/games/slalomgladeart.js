@@ -11,6 +11,7 @@ import { BIRCHES, OF, TRUNK, HEAP, axisAt, thick, midAt, backAt, heapAt, bankAt 
 import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -21,6 +22,7 @@ const DEEP = Math.max(...HERD.map(d => d.y));
 const GOLD = ['#c98a1c', '#eab02a', '#fbd24a', '#ffe88c'], SHADE = '#8d8fc2', SUN = G.sun || [2.1, 0.55];
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = { snow: [255, 250, 244], shade: [150, 156, 212], gold: [255, 214, 120] }[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);

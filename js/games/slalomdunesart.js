@@ -7,6 +7,7 @@ import { DRIFTS, POUR, frontAt, highAt, tailAt, wayAt, wayOf } from './slalomdun
 import { dipsBy, drawLand, drifts, eyeStep, landReady, lensOf, live, reach, spotOn } from './slalomdunesland.js';
 import { cracksAt, dipAt, driftOf, frontSeen, letGo, parted, poseDrift, poseSheet, reachOf, shapeOf, sheetOf, tailSeen, warm } from './slalomdunesbreak.js';
 import { SUN, litAt, herdGround, herdHere, herdSeen, herdThings } from './slalomcamelart.js';
+import { resting, restPics } from './slalomrest.js';
 export { herdHere };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
@@ -17,6 +18,7 @@ const snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, 
 export const SNOW = '#e6e4f0';
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(w)), height: Math.max(1, Math.ceil(h)) });
 const TINT = { snow: [255, 253, 250], shade: [96, 120, 196], sand: [222, 126, 52] };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {

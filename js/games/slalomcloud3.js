@@ -1,4 +1,5 @@
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const N = 512, HIGH = 24, SPAN = 150;
@@ -73,6 +74,7 @@ export function plainRiver(im) {
 }
 
 export const RIVER = { it: null, off: false, lost: 0, late: null };
+resting(() => { const it = RIVER.it; RIVER.it = null; return it && it.gl; });
 export function river(s) {
   if (typeof document === 'undefined' || !s) return null;
   if (RIVER.it && RIVER.it.lost()) { RIVER.it = null; if (RIVER.lost++ > 2) RIVER.off = true; }

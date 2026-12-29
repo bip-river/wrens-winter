@@ -1,3 +1,4 @@
+import { resting } from './slalomrest.js';
 export const CINE = { on: true, far: 480, zoom: 0.93, at: 0.225, from: 26, wide: 0.92, soon: 2.3, deep: 0.72, air: 1 };
 export const LENS = { off: false, level: 0, n: 0, late: 0, last: 0 };
 const paced = dpr => { const now = performance.now(), gap = now - LENS.last; LENS.last = now; if (gap > 400 || dpr > 2) return; LENS.n++; if (gap > 38) LENS.late++; };
@@ -46,6 +47,7 @@ export function develop(g, C, view) {
   if (CINE.air) g.drawImage(aired(w, h, C), 0, 0, W, H);
 }
 let AIR = null;
+resting(() => { SHEET = BLUR = AIR = null; });
 function aired(w, h, C) {
   const key = [w, h, C.Y0 | 0, CINE.air].join(); if (AIR && AIR.key === key) return AIR.c; const c = AIR ? AIR.c : document.createElement('canvas'), a = Math.ceil(w / 4), b = Math.ceil(h / 4), ex = c.getContext('2d'); c.width = a; c.height = b;
   const im = ex.createImageData(a, b), D = im.data, back = Y => Y / (1 + Y / C.A), top = back(-C.Y0);

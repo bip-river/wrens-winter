@@ -9,6 +9,7 @@ import { trench } from './slalombowlart.js';
 import { PICS, LAY as Y } from './slalompillowslay.js';
 import { P, GREAT, TINY, SNOWS, rise as rise_, high, dent, moguls } from './slalompillows.js';
 import { MARTEN, martenBy, martenGround, martenPose, martenThing, secs } from './slalommarten.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -17,6 +18,7 @@ const snd = f => { try { f(); } catch {  } };
 const blind = () => typeof OffscreenCanvas !== 'function' && typeof document === 'undefined';
 const canvas = (w, h) => (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 const MADE = {}, once = (k, f) => MADE[k] || (MADE[k] = f());
+resting(() => restPics(MADE));
 const soft = (k, rgb) => (blind() ? null : once(k, () => { const c = canvas(64, 64), g = c.getContext('2d'); keep(() => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of [[0, 1], [0.4, 0.62], [0.72, 0.18], [1, 0]]) q.addColorStop(a, `rgba(${rgb},${b})`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, null, []); return c; }));
 const dab = (g, im, x, y, rx, ry = rx) => im && g.drawImage(im, x - rx, y - ry, 2 * rx, 2 * ry);
 
@@ -172,6 +174,7 @@ function shake(R, S, n = 1) {
 }
 
 let made = 0; const WARP = new Map();
+resting(() => { WARP.clear(); });
 const LEVELS = 15, SUN = [0.95, 1.1], WIDE = 1.22;
 const SWELL = 0.36;
 function piece(A, p) {

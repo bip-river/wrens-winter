@@ -8,6 +8,7 @@ import { lies, swells } from './slalomswell.js';
 import { SNOW } from './slalomglacierland.js';
 import { allAt, asPainted, layerUp, seenAt, upright } from './slalomrise.js';
 import { flockOf, pottering, flying, takeOff, alight, drawChough } from './slalomchough.js';
+import { resting } from './slalomrest.js';
 
 export { PICS, GATES };
 const art = () => openPictures(PICS);
@@ -614,6 +615,7 @@ function pools(g, S, R, sx, sy, u, top, bottom) {
   }, null, []);
 }
 const LIT = new Map();
+resting(() => { LIT.clear(); });
 function sunOf(i) {
   let m = LIT.get(i); if (m !== undefined) return m; m = null; const A = art();
   try { const c = Object.assign(document.createElement('canvas'), { width: 50, height: 48 }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(A.g[i], 0, 0, 50, 48); const d = x.getImageData(0, 0, 50, 48).data; m = new Uint8Array(2400); for (let k = 0; k < 2400; k++) m[k] = d[k * 4 + 1] > 190 ? 1 : 0; } catch { m = null; }

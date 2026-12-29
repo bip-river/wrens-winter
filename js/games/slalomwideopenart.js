@@ -18,6 +18,7 @@ import { DAY, deepSnow } from './slalomlongwaysnow.js';
 
 import { CAST, granSeen, granTracks, hillGlow, hillThings } from './slalomgranshillart.js';
 import { HILL_LAYOUT, HILL_PICS, cameDown, onHill } from './slalomgranshill.js';
+import { resting, restPics } from './slalomrest.js';
 
 let Q = null, coming = null;
 export const herdHere = () => coming ||= Promise.all([import('./slalomhorses.js'), import('./slalomhorsebody.js'), import('./slalomhorseshow.js'), import('./slalomhorseplain.js'), import('./slalomdog.js')]).then(all => { Q = Object.assign({}, ...all); }, () => { coming = null; });
@@ -71,6 +72,7 @@ export const late = (S, own) => { const d = S.remix ? null : dayOf(own.herd || 0
 export const keeps = (S, s) => { if (S.remix) return; s.herd = (s.herd || 0) + 1; for (const d of [dayOf(s.herd), dayOf(s.herd + 1)]) if (d && !hasPictures(picsOn(d.kind))) turn(2).then(() => fetched(d)); };
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = { snow: [255, 252, 246], shade: [143, 163, 218], smoke: [226, 230, 244], breath: [246, 249, 255] }[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);

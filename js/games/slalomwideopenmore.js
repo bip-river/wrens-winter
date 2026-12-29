@@ -1,10 +1,12 @@
 import { keep } from './slalompalette.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const painted = (key, h, y0, color) => (typeof document === 'undefined' ? null : once(key, () => keep(() => {
   const c = canvas(124, h), q = c.getContext('2d'), I = q.createImageData(124, h); for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < 124; i++, o += 4) { const [r, a, b, k = 1] = color(i - 11.5, j + y0 + 0.5); I.data[o] = r; I.data[o + 1] = a; I.data[o + 2] = b; I.data[o + 3] = 255 * k; } q.putImageData(I, 0, 0); return c;
 }, null, [])));

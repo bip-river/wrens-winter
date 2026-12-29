@@ -1,8 +1,10 @@
 import { makeLand, sheet } from './slalomweight.js';
 import { play } from '../core/sfx.js';
+import { resting, restPics } from './slalomrest.js';
 
 export const FEELS = { on: true };
 const MADE = new Map(), RUNS = new WeakMap();
+resting(() => restPics(MADE));
 function landOf(W, A) {
   const K = W.FEEL; if (!K || typeof document === 'undefined') return null; if (K.high) { let q = MADE.get(K); if (!q) MADE.set(K, q = makeLand({ high: (x, y) => K.high(x, y) * (K.gain ?? 1), hop: K.hop ?? 4, thump: K.thump ?? 14, fall: K.fall ?? 330 })); return q; }
   const s = A.s.land; if (!s) return null; let q = MADE.get(s.im); if (q !== undefined) return q; q = null;

@@ -306,7 +306,9 @@ export function plainWater() {
     } };
 }
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 export const WATER = { any: false, it: null, plain: null, off: false, lost: 0, late: null };
+resting(() => { const it = WATER.it; WATER.it = null; return it && it.gl; });
 export function theWater() {
   if (typeof document === 'undefined') return null; if (WATER.off) return (WATER.plain ||= plainWater());
   if (WATER.it && WATER.it.lost()) { WATER.it = null; if (WATER.lost++ > 2) WATER.off = true; }

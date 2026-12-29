@@ -2,6 +2,7 @@ import { LAY as G } from './slalomlakelay.js';
 import { POLES, gapAt, wayAt } from './slalomlake.js';
 import { keep } from './slalompalette.js';
 import { allAt, isUp, seenAt } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -95,6 +96,7 @@ export function moveSwans(S, R, splash, flap) {
   R.swans = F.filter(s => s.st === 'rest' || (Math.abs(s.x - 50) < 110 && s.y > R.y - 190 && s.y < R.y + 330));
 }
 const CUTS = new Map();
+resting(() => { CUTS.clear(); });
 const cut = (im, i) => { let c = CUTS.get(i); if (!c) { const [x, y, w, h] = G.swans.s[i]; c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); CUTS.set(i, c); } return c; };
 function swan(g, im, s, X, Y, u) {
   const M = G.swans, n = M.n, row = s.st === 'rest' ? 21 + (Math.floor(s.p * 0.4 + s.i) % 3) : s.up && s.st === 'run' && s.vy < 1 ? 23 : s.st === 'run' ? 12 + Math.floor((s.p % 1) * 8) : Math.floor((s.p % 1) * 12), i = row * n + clamp(Math.round(s.a * 180 / Math.PI / 15) + 4, 0, n - 1), [, , w, h, ox, oy] = M.s[i], k = u / M.p; g.drawImage(cut(im, i), X + ox * u, Y + oy * u, w * k, h * k);

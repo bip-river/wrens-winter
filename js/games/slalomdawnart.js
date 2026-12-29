@@ -10,6 +10,7 @@ import { PICS, LAY as G } from './slalomdawnlay.js';
 import { EDGE, SNOWS as SWELLS, SUNUP, driftAt, edgeAt, knollAt } from './slalomdawn.js';
 import { JUMP, WHO, herdHome } from './slalomelk.js';
 import { DAY, deepSnow } from './slalomlongwaysnow.js';
+import { resting, restPics } from './slalomrest.js';
 
 let Q = null, coming = null;
 export const herdHere = () => coming ||= Promise.all([import('./slalomhorsebody.js'), import('./slalomelkbody.js'), import('./slalomelkshow.js'), import('./slalomhorseplain.js')]).then(all => { Q = Object.assign({}, ...all); }, () => { coming = null; });
@@ -40,6 +41,7 @@ const deepAt = y => ss((y - G.deep[0]) / 30) * ss((G.deep[1] + 40 - y) / 30);
 export const ownPowder = true, ownWind = true, leafy = S => inDeep(S.x, S.y);
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const COLORS = { shade: [128, 148, 212], lamp: [255, 176, 92], core: [255, 232, 176], beam: [255, 233, 200], flame: [255, 204, 146] };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {

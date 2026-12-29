@@ -34,6 +34,7 @@ import { planOf } from './slalomrides.js';
 import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
+import { whereIs, whereWas } from './slalomwhere.js';
 import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
 import { edgeAt } from './slalomtopo.js';
 import { LINE_IN, MIST_WAIT, SETOFF, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, setoffOn, settleOf, tracksIn } from './slalomsetoff.js';
@@ -270,7 +271,7 @@ export default class Slalom {
       tick: dt => this.tick(dt),
       draw: alpha => this.draw(alpha),
       onHold: () => this.held(),
-      onGo: () => { this.leadOn(); if (FLOW.coach) store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.carded(false); this.hintState(); this.letGo(); this.wrap.classList.add('sl-going'); this.feelSync();
+      onGo: () => { this.isHere(); this.leadOn(); if (FLOW.coach) store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.carded(false); this.hintState(); this.letGo(); this.wrap.classList.add('sl-going'); this.feelSync();
         if (this.early) { this.drag = this.finger(this.early); this.early = null; } },
     });
     this.getting = new Getting(this.wrap, { name: S => this.nameHere(S), draw: () => this.draw(0), courses: () => this.pickRun(),
@@ -338,6 +339,8 @@ export default class Slalom {
       { id: 'runs', label: 'Courses', face: TOOL_FACE.courses, onTap: () => this.pickRun() },
     ]);
     upgradeSaves();
+    const was = this.startOn() && !this.titled ? whereWas() : null;
+    if (was) { this.backAt(was); return; }
     const saved = store.get('save:slalom');
     if (valid(saved) && !saved.ended && (saved.mode !== 'daily' || saved.day === dayOf())) {
       this.S = saved; countAhead(saved);
@@ -350,6 +353,18 @@ export default class Slalom {
       this.build();
     } else { if (this.startOn() && !this.titled) this.goOn(); this.newRun(); }
   }
+  backAt(was) {
+    this.titled = true; COUNT_IN.ran = !was.left;
+    if (was.mode === 'course' && !(was.course >= 1 && was.course <= lastCourse())) was.course = this.course;
+    this.mode = was.mode; this.course = was.course; this.remix = was.remix; this.hillAsked = was.hill;
+    if (was.ended) {
+      const n = was.mode === 'course' && (statsOf('course', was.course).medal || 0) >= 1 ? nextCourse(was.course) : null;
+      if (n != null) { this.course = n; this.remix = false; } else this.goOn();
+    }
+    const cl = document.documentElement.classList; cl.add('sl-short', 'sl-lit');
+    this.newRun();
+  }
+  isHere() { whereIs({ mode: this.mode, course: this.course, remix: this.remix, hill: this.hillAsked }); }
   goOn() {
     dayBegins(this.finishes());
     const to = pickUp({ mode: this.mode, course: this.course, remix: this.remix });
@@ -434,6 +449,7 @@ export default class Slalom {
     this.retryHide();
     sharpSettle();
     this.S = this.mode === 'course' ? newCourse(this.course, this.remix && remixOpen(this.course)) : this.mode === 'daily' ? newDaily(dayOf()) : newRun('open', 0, randomSeed(), freeOn() ? { free: true, cap: freePace() } : { from: this.openFrom() });
+    if (!this.wantStart) this.isHere();
     if (this.mode === 'course') worldMeets(this.S, statsOf('course', this.course, this.S.remix), statsOf('course', this.course));
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
     countAhead(this.S);
@@ -1522,6 +1538,7 @@ export default class Slalom {
     }
     this.banner.hide();
     store.del('save:slalom');
+    whereIs({ ended: true });
     if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
     const nextRun = S.mode === 'course' && S.course <= 24 ? runOf(S.course) + 1 : 0;
     const shut = nextRun > 0 && nextRun < RUNS.length && !runOpen(nextRun);
@@ -2325,7 +2342,7 @@ export default class Slalom {
       document.documentElement.classList.remove('sl-fin-day', 'sl-fin-dark', 'sl-eve');
       if (part && !this.calm) mistSound(true);
       b.classList.add(part && !this.calm ? 'parting' : 'gone'); b.setAttribute('aria-hidden', 'true');
-      setTimeout(() => b.remove(), part && !this.calm ? 900 : 260);
+      setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst')) c.width = c.height = 1; }, part && !this.calm ? 900 : 260);
       return;
     }
     if (RACE.fin && RACE.fin.hide) { RACE.fin.hide = false; if (this.S) this.draw(0); }

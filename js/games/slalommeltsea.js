@@ -1,6 +1,7 @@
 import { lateness, noChip } from './slalomheadshow.js';
 import { DEEP, SHAPES, ROWS, W, X0, fbm, noise, dice } from './slalommeltice.js';
 import { STEP, heightAt } from './slalommeltlens.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const SUN = [2.05, 1.05];
@@ -249,6 +250,7 @@ export function openSea({ lines: LINES, pits = [], isles, streams, hole, inHole,
 }
 
 export const SEA = { it: null, off: false, any: false, lost: 0, late: null, why: '' };
+resting(() => { const it = SEA.it; SEA.it = null; return it && it.gl; });
 export function sea(all) {
   if (typeof document === 'undefined' || SEA.off) return null;
   if (SEA.it && SEA.it.lost()) { SEA.it = null; if (SEA.lost++ > 2) SEA.off = true; }

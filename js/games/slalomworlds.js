@@ -59,6 +59,7 @@ import * as melt from './slalommelt.js';
 import * as meltArt from './slalommeltart.js';
 import * as floe from './slalomfloe.js';
 import * as floeArt from './slalomfloeart.js';
+import { restBut } from './slalomrest.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
 export const WORLDS = { larches, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt } };
@@ -103,7 +104,8 @@ export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThum
 export const worldBring = S => bringPictures(pics(S), S.y);
 export const worldReady = S => picturesReady(pics(S), S.y);
 export const worldShare = S => shareHere(pics(S), S.y);
-export const worldRest = S => restPictures(S && S.world ? pics(S) : null);
+const placeOf = S => (!S ? null : [S.world ? pics(S).dir : S.mode, S.course, S.remix ? 'remix' : ''].join());
+export const worldRest = S => { restPictures(S && S.world ? pics(S) : null); restBut(placeOf(S)); };
 export const worldStore = kind => storePictures(WORLDS[kind].PICS);
 export const worldKept = kind => hasPictures(WORLDS[kind].PICS);
 

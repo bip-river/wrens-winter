@@ -1,4 +1,5 @@
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -84,6 +85,7 @@ export function openBoulder(px = 420, sun = [-1.22, -0.62, 1]) {
 }
 
 export const STONE = { any: false, it: null, off: false, lost: 0, late: null };
+resting(() => { const it = STONE.it; STONE.it = null; return it && it.gl; });
 export function realBoulder() {
   if (STONE.off || typeof document === 'undefined') return null;
   if (STONE.it && STONE.it.lost()) { STONE.it = null; if (STONE.lost++ > 2) STONE.off = true; }

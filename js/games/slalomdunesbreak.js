@@ -1,6 +1,7 @@
 import { LAY as G } from './slalomduneslay.js';
 import { crown, highAt, run, wayAt } from './slalomdunes.js';
 import { SUN, litAt } from './slalomcamelart.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -60,6 +61,7 @@ export function parted(x, y) { for (const [px, py] of postsBy(y)) { const e = y 
 const inLane = (x, y) => 1 - ss((Math.abs(x - wayAt(y)) - BREAK.lane) / 5);
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const boundsOf = k => once('b' + k, () => { const q = PIL[k], d = G.drifts[k]; let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let y = d.y - 60; y < d.y + 60; y += 2) for (let x = -30; x <= 124; x += 2) if (q && pilAt(k, x, y) > 1.5 || crown(k, x, y) < 1.04) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); } return [a, b, c, e]; });
 export function driftOf(k, flowAt, partAt) {
   return once('d' + k, () => {

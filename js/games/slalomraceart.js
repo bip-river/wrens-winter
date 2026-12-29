@@ -12,6 +12,7 @@ import { postsOf } from './slalomgates.js';
 import { clearOf, headOf, shapeOfHer } from './slalomloose.js';
 import { PICS, LAY as G } from './slalomracelay.js';
 import { BANKS, ROLL, bankOn, tallAt, rimAt, upAt, highAt, over_, outcome, runOut, OUT } from './slalomrace.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -24,6 +25,7 @@ export const seats = seated(highAt, over_);
 export const lookUp = S => { const z = 0.75 * (S.world.eye || 0); return (RISE.down + z) / (1 - z / RISE.eye) - RISE.down; };
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = { snow: [255, 253, 250], gold: [255, 236, 200], shade: [118, 146, 214] }[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);

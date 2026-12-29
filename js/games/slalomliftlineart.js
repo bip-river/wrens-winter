@@ -8,6 +8,7 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomliftlinelay.js';
 import { DROP, FRESH, SLEDGES, TURNS, combed, onFresh, rampAt, roofAt } from './slalomliftline.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
@@ -48,6 +49,7 @@ const CAT_UP = 7, DECK_UP = D.z;
 const seen = (x, Y, z) => seenAt(x, Y + z, z);
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const TINT = { snow: [255, 248, 250], shade: [150, 138, 214], smoke: [236, 226, 240], glow: [255, 176, 92], lamp: [255, 226, 168] };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {

@@ -1,4 +1,5 @@
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 export const RELIEF = { on: true, any: false, eye: 380, sharp: 8, it: new Map() };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -87,6 +88,7 @@ function open(im, P, shape) {
 }
 
 const FEW = 3; let last = null;
+resting(() => { last = null; return [...RELIEF.it.values()].map(q => { const it = q.it; q.it = null; return it && it.gl; }); });
 function used(dir) {
   if (last === dir) return; last = dir; const q = RELIEF.it.get(dir); RELIEF.it.delete(dir); RELIEF.it.set(dir, q);
   const open = [...RELIEF.it.values()].filter(o => o.it && o.it.close); for (const o of open.slice(0, Math.max(0, open.length - FEW))) { o.it.close(); o.it = null; }

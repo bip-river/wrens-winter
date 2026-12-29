@@ -1,10 +1,12 @@
 import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalombeaverslay.js';
 import { iceOf, pondPic } from './slalombeaversice.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (v === undefined) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const dice = h => { const rnd = () => ((h = (h * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 9; i++) rnd(); return rnd; };
 export const BELOW = {
   0: { store: [27, 106], trunks: [[52, 72, 12, 0.5], [66, 104, 10, 2.5]], swim: [[70, 78], [58, 84], [44, 93], [30, 101], [17, 105]], from: 12, v: 17 },

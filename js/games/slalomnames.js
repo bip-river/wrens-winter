@@ -2,6 +2,7 @@ import { specOf, SIGS } from './slalomhill.js';
 import { CLEAR, drawRunMark, drawRunLine } from './slalomclear.js';
 import { setoffOn } from './slalomsetoff.js';
 import { underName } from './slalomopen.js';
+import { resting } from './slalomrest.js';
 
 export const CNAME = { on: true, style: 'acts', place: 'air', when: 'every', count: 'same' };
 export const VEIL = { on: true, k: 1 };
@@ -100,6 +101,7 @@ export function nameSpot(word, w, unit, lane) {
 }
 
 const SOFT = new Map();
+resting(() => { SOFT.clear(); });
 function soft(ch, L, night, kind, res) {
   const key = [ch, L.toFixed(1), night ? 1 : 0, kind, res].join('|');
   if (SOFT.has(key)) return SOFT.get(key);

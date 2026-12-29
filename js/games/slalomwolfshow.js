@@ -1,5 +1,6 @@
 import { noChip, pictures } from './slalomheadshow.js';
 import { BONES, EYES, FLAT, stout } from './slalomwolfbody.js';
+import { resting } from './slalomrest.js';
 
 const SOFT = 4, ROOM = 0.32, AIR = 30;
 export const SHOW = { starry: 1, shells: 14, least: 5, fine: 1, off: false, any: false, why: null };
@@ -104,6 +105,7 @@ export function openWolves(buf, own = {}) {
 }
 
 let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theWolves(buf) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }

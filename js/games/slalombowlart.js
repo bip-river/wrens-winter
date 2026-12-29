@@ -9,6 +9,7 @@ import { snowGlints } from './slalomglints.js';
 import { store } from '../core/store.js';
 import { SPRAY } from './slalomspray.js';
 import { RUNS_FOR, hareGround, harePose, hareThing } from './slalomhares.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -20,6 +21,7 @@ const spr = (g, s, u, k) => g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k 
 const canvas = (w, h) => (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 const blind = () => typeof OffscreenCanvas !== 'function' && typeof document === 'undefined';
 const made = {};
+resting(() => restPics(made));
 const once = (k, f) => made[k] || (made[k] = f());
 const soft = (k, rgb, a) => blind() ? null : once(k, () => { const c = canvas(64, 64), g = c.getContext('2d'); keep(() => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(0.45, `rgba(${rgb},${a * 0.5})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, null, []); return c; });
 const shade = () => soft('shade', '72,104,196', 0.8), glow = () => soft('glow', '255,196,84', 0.9), white = () => soft('white', '255,253,247', 1);

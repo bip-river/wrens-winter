@@ -6,6 +6,7 @@ import { openPictures } from './slalompictures.js';
 import { downOf, drawGate, leant, postsOf } from './slalomgates.js';
 import { FLAGS, GATES, GONE, LAYOUT as G, PICS, SNOWS, iceAt, seen, through } from './slalommoonless.js';
 import { RISE, fallAt, footOf, isUp, onFlag, pane, seat, shine, stand, windowIn } from './slalommoonlesshigh.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -15,6 +16,7 @@ const snd = f => { try { f(); } catch {  } };
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const blind = () => typeof document === 'undefined';
 const made = {}, once = (k, f) => made[k] || (made[k] = blind() ? null : keep(f, null, []));
+resting(() => restPics(made));
 
 export const SNOW = '#dfe2ec';
 export const LOOK22 = { night: [30, 53, 134], under: [24, 62, 112], her: [118, 108, 84], warm: [226, 92, 84], silk: [255, 158, 104], near: '216,255,250' };

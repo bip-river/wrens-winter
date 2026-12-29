@@ -1,6 +1,7 @@
 import { keep } from './slalompalette.js';
 import { inLight } from './slalompictures.js';
 import { allAt, isUp, seenAt, seenOn, sheetUp, standUp, through } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const RISE = { cols: 4, lo: -26, hi: 10, eye: 230, down: 75 };
@@ -42,6 +43,7 @@ export function ramp(g, s, name, mid, lip, back, high, sx, sy, u) {
 const LOW = [[-32, 13], [-13, 12], [-2, 7], [7, 0], [18, 0]], HIGH = [[-63.3, 31], [-40, 24], [-20, 15], [-4, 6], [5.5, 0], [28.2, 0]];
 export function wall(g, s, high, y, sx, sy, u) { const { up, shade } = parts(s, -3); flat(g, shade, 0, y, sx, sy, u); sheetUp(g, up, 0, y, u, sx, sy, [-30, 0, 30, 50, 70, 100, 134], over(high ? HIGH : LOW, () => 1)); }
 const HOUSE = [[15.3, 24, 12.5, 38], [14.4, 22.4, 11.6, 35], [15.8, 25, 13, 40], [14.2, 21.5, 11.2, 34]], LAMPLIT = new Map();
+resting(() => { PARTS.clear(); LAMPLIT.clear(); });
 function lamplit(up, glow, dusk) {
   if (!glow || !dusk) return inLight(up.im, dusk); let c = LAMPLIT.get(up.im); if (c && c.dusk === dusk) return c;
   LAMPLIT.set(up.im, c = Object.assign(made(up.im), { dusk })); keep(() => { const q = c.getContext('2d'), k = up.im.width / up.w; q.drawImage(inLight(up.im, dusk), 0, 0); q.globalCompositeOperation = 'lighter'; q.drawImage(glow.im, (glow.x - up.x) * k, (glow.y - up.y) * k, glow.w * k, glow.h * k); q.globalCompositeOperation = 'destination-in'; q.drawImage(up.im, 0, 0); }, null, []); return c;

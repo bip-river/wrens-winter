@@ -7,6 +7,7 @@ import { PICS, LAY as G } from './slalomtrainlay.js';
 import { HOLE, PACE, ROOF, PASS, STACKS, railAt, alongAt, rolling, spanOf, roofAt } from './slalomtrain.js';
 import { pace, realTrain } from './slalomtrain3.js';
 import { allAt, eyeNow, seenAt, standUp, through } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -172,6 +173,7 @@ function pieces(S, R, top, bottom) {
 }
 
 const KEPT = new Map(), STEP = Math.PI / 36, LOW = [0, 0, 6, 1.2];
+resting(() => { KEPT.clear(); });
 function kept(it, c, u) {
   const k = Math.round(c.h / STEP), key = [c.name, k, c.low, Math.round(u * 4)].join(); let q = KEPT.get(key);
   if (!q) {

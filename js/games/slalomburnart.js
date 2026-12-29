@@ -6,6 +6,7 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomburnlay.js';
 import { BODIES, BURN, GIANT, STANDS, TREES, by, moving, pose, rimAt, side } from './slalomburn.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -131,6 +132,7 @@ function shadowOf(k) {
   if (SHADOWS.has(k)) return SHADOWS.get(k); const s = stillOf(k, 0); if (!s) return null; const c = canvas(s.im.width / 2, s.im.height / 2), g = c.getContext('2d'); keep(() => { g.drawImage(s.im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = SHADE; g.fillRect(0, 0, c.width, c.height); }, null, []); SHADOWS.set(k, { ...s, im: c }); return SHADOWS.get(k);
 }
 const REST = new Map();
+resting(() => { LITS.clear(); STILL.clear(); SHADOWS.clear(); REST.clear(); });
 function restOf(b, i, p, roll, u, cap) {
   const key = i, was = REST.get(key), q = Math.min(cap, u); if (was && was.p === p && was.u > 0.7 * q) { REST.delete(key); REST.set(key, was); return was; } const t = b.tree, st = styleOf(t), at = placed(p, t.H, b.a, b.b, roll), im = barkOf(t.bark); if (!im) return null;
   const m = 5, x0 = Math.min(p[0], p[3]) - 10, x1 = Math.max(p[0], p[3]) + 10, y0 = Math.min(p[1] - p[2], p[4] - p[5]) - 10, y1 = Math.max(p[1] - p[2], p[4] - p[5]) + m + 3, c = canvas((x1 - x0) * q, (y1 - y0) * q), g = c.getContext('2d');

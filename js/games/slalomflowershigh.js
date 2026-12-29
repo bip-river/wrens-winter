@@ -2,6 +2,7 @@ import { keep } from './slalompalette.js';
 import { LAY as G } from './slalomflowerslay.js';
 import { onSnow } from './slalomflowers.js';
 import { eyeNow, isUp, seenAt, seenOn, standUp, through } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const RISE = { cols: 4, lo: -14, hi: 8, eye: 230, down: 75 };
@@ -18,6 +19,7 @@ export const seat = (x, y, z = 0) => { if (!isUp()) return [x, y - z, 1]; const 
 export const brookAt = (x, y) => (isUp() ? seenAt(x, y + BROOK, BROOK) : [x, y, 1]);
 
 const SIDE = new Map();
+resting(() => { SIDE.clear(); });
 const side = s => {
   let c = SIDE.get(s.im); if (c || typeof document === 'undefined') return c || s;
   keep(() => { const im = Object.assign(document.createElement('canvas'), { width: s.im.width, height: s.im.height }), q = im.getContext('2d'); q.drawImage(s.im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(84,124,190,.62)'; q.fillRect(0, 0, im.width, im.height); SIDE.set(s.im, c = { ...s, im }); }, null, []);

@@ -1,6 +1,8 @@
 import { noChip, pictures } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 let G = null;
+resting(() => { const q = G; if (q) G = null; return q && q.gl; });
 export const LENS = {
   across: 110, down: 160, set: 26,
   row: 1,
@@ -103,7 +105,7 @@ function open() {
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const q = gl.getActiveUniform(p, i).name; u[q] = gl.getUniformLocation(p, q); }
     G = { c, gl, p, u, strips: new Map(), less: 1, well: 0, late: 0, wait: 5, rose: false, rate: pictures() };
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.gl === gl) G = null; });
   } catch (e) { if (typeof console !== 'undefined') console.warn('relief: ' + String(e.message || e).slice(0, 200)); G = false; }
   return G || null;
 }

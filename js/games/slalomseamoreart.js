@@ -5,6 +5,7 @@ import { LAY as LAYOUT } from './slalomsealay.js';
 import { isUp, stood } from './slalomrise.js';
 import { BERG, FLOE, GULFED, WATER, ice, lying } from './slalomseahigh.js';
 import { STREAMS, GULF, SHELF, BARS, CRESTS, BELL, CALLS, PIT, bed, crestY, pitAt, rising, tapCue } from './slalomseamore.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -21,6 +22,7 @@ const rag = (n, k = 1) => (hash(n) - 0.5) * 2 * k;
 const across = i => { const s = STREAMS[i]; return i === GULF ? [36, 64] : s.b > 50 ? [-14, 114] : [114, -14]; };
 const broken = (S, i) => clamp((S.time - S.world.op[i]) / FALL, 0, 1);
 const SHEETS = new Map();
+resting(() => { SHEETS.clear(); });
 function part(id, s, key, clip) {
   let c = SHEETS.get(id); if (!c) SHEETS.set(id, c = { im: Object.assign(document.createElement('canvas'), { width: s.im.width, height: s.im.height }) });
   if (c.key !== key) { c.key = key; keep(() => { const q = c.im.getContext('2d'); q.save(); q.clearRect(0, 0, c.im.width, c.im.height); q.beginPath(); clip(q); q.clip(); q.drawImage(s.im, 0, 0); q.restore(); }, null, []); } return c.im;

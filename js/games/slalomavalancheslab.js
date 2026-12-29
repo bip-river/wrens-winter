@@ -1,6 +1,7 @@
 import { N, SNOW3, noise } from './slalomavalanchewall.js';
 import { RUN } from './slalomavalanche.js';
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const { abs, min, max, sin, cos, sqrt, exp, ceil, floor, hypot, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const NEAR = 150;
@@ -217,6 +218,7 @@ export function openSlab(sun, sheets, soft) {
 }
 
 export const SLAB3 = { it: null, off: false, lost: 0, late: null };
+resting(() => { const it = SLAB3.it; SLAB3.it = null; return it && it.gl; });
 export function realSlab(sun, sheets) {
   if (SLAB3.off || SNOW3.hold || typeof document === 'undefined') return null;
   if (SLAB3.it && SLAB3.it.lost()) { SLAB3.it = null; if (SLAB3.lost++ > 2) SLAB3.off = true; }

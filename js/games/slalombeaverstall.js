@@ -1,6 +1,7 @@
 import { openPictures } from './slalompictures.js';
 import { lateness, noChip } from './slalomheadshow.js';
 import { LAY, PICS } from './slalombeaverslay.js';
+import { resting } from './slalomrest.js';
 
 export const TALL = {
   across: 250, down: 290,
@@ -37,6 +38,7 @@ void main() {
 }`;
 
 let G = null;
+resting(() => { const q = G; if (q) G = null; return q && q.gl; });
 function open() {
   if (G !== null) return G || null; if (typeof document === 'undefined') { G = false; return null; }
   let c, gl; try { c = document.createElement('canvas'); gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance' }); } catch { gl = null; }
@@ -46,7 +48,7 @@ function open() {
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const q = gl.getActiveUniform(p, i).name; u[q] = gl.getUniformLocation(p, q); }
     G = { c, gl, p, u, strips: new Map(), less: 1, late: lateness({ least: 40 }), im: null };
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G && G.gl === gl) G = null; });
   } catch (e) { if (typeof console !== 'undefined') console.warn('tall: ' + String(e.message || e).slice(0, 200)); G = false; }
   return G || null;
 }
@@ -76,6 +78,7 @@ function further(q, i, rows) {
 }
 function letGo(i) { const q = G.strips.get(i), { gl } = G; if (!q) return; gl.deleteTexture(q.tex); if (q.vao) { gl.deleteVertexArray(q.vao); gl.deleteBuffer(q.vb); gl.deleteBuffer(q.ib); } G.strips.delete(i); }
 const PLATES = new Map();
+resting(() => { PLATES.clear(); });
 export function plate(i) {
   const im = openPictures(PICS).g[i]; if (!im) return null; if (!ready()) return im; let q = PLATES.get(i); if (q && q.im === im) return q.c;
   const c = q ? q.c : PLATES.size > 7 ? PLATES.get([...PLATES.keys()].sort((a, b) => Math.abs(b - i) - Math.abs(a - i))[0]).c : canvas(im.width, im.height); for (const [k, v] of PLATES) if (v.c === c) PLATES.delete(k);

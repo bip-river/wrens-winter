@@ -1,4 +1,5 @@
 import { noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 export const SUN = [1.04, 0.5];
 export const SHOW = { any: false, off: false, fine: 1, flume: 8.5, why: null };
@@ -146,6 +147,7 @@ const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2
 export const looks = (list, dirt) => { const pal = new Float32Array(128), how = new Float32Array(128); list.forEach(([c, dull = 0.9, metal = 0, glow = 0, uneven = 0.35, dirty = 1], i) => { pal.set([...lin(c), dull], i * 4); how.set([metal, glow, uneven, dirty], i * 4); }); return { pal, how, dirt }; };
 
 let ONE = null, lost = 0;
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theYard(buf) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }

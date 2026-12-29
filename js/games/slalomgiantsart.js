@@ -8,6 +8,7 @@ import { bell, singing } from './slalomsong.js';
 import { PICS, GATES, LAY as G } from './slalomgiantslay.js';
 import { SOLID, LOAD, BACK, HOP, axisAt, bankAt, backAt, halfAt, thick, driftAt } from './slalomgiants.js';
 import { allAt, seenAt, seenOn, standUp, through } from './slalomrise.js';
+import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -199,6 +200,7 @@ const trunkAt = v => { const h = Math.max(0, -v); return h < 28 ? h * h / 56 : h
 const sized = (s, k) => s && { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k };
 function behind(at, k, low) { const up = -at[1] / k, a = Math.abs(at[0]) / k; return up > low && up < 118 && a < (up > 108 ? 13 : up > 98 ? 17 : up > 44 ? 21 : 13); }
 const LUMPS = new Map();
+resting(() => { POOLS.clear(); LUMPS.clear(); });
 function lump(s) {
   if (!s || LUMPS.has(s.im)) return s && LUMPS.get(s.im); let v = s;
   try { const [c, q] = sheet(s.im.width, s.im.height); q.drawImage(s.im, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), D = I.data; for (let i = 0; i < D.length; i += 4) D[i + 3] *= ss((D[i] - 148) / 36); q.putImageData(I, 0, 0); v = { ...s, im: c }; } catch {  }

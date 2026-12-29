@@ -9,6 +9,7 @@ import { bentAt } from './slalomimpact.js';
 import { FIRS, KNOLLS, PATCH, halfOf, onSnow } from './slalomflowers.js';
 import { FLAT, Solids, goes, wayRound } from './slalomsolid.js';
 import { RISE, brookAt, fir, isUp, seat, sinks, slab } from './slalomflowershigh.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -17,6 +18,7 @@ const snd = f => { try { f(); } catch {  } };
 const SUN = G.sun, SHADE = 'rgb(30,48,58)';
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
+resting(() => restPics(MADE));
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const soft = name => (typeof document === 'undefined' ? null : once(name, () => keep(() => {
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = { snow: [255, 252, 246], shade: [30, 48, 58] }[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);

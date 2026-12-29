@@ -1,5 +1,6 @@
 import { SHUT, SPAN } from './slalomeagle.js';
 import { lateness, noChip } from './slalomheadshow.js';
+import { resting } from './slalomrest.js';
 
 const N = 14, STEP = SPAN / N, SUN = [-0.668, -0.465, 0.581], HINGE = [0, -8.4, 0.7], NECK = [0, 11.5, -0.6], TAU = 6.2832;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -166,6 +167,7 @@ export function openBird(skin, A = PARTS, px = 900, own = {}) {
 }
 
 export const REAL = { any: false, bird: null, off: false, hide: false, lost: 0, late: null, tone: [1, 1, 1] };
+resting(() => { const it = REAL.bird; REAL.bird = null; return it && it.gl; });
 export function realBird(skin) {
   if (REAL.off || typeof document === 'undefined') return null;
   if (REAL.bird && REAL.bird.lost()) { REAL.bird = null; if (REAL.lost++ > 2) REAL.off = true; }

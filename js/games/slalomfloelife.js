@@ -6,6 +6,7 @@ import { lateness, noChip } from './slalomheadshow.js';
 import { LAYOUT as G } from './slalomfloe.js';
 import { SUN } from './slalomfloesea.js';
 import { bits } from './slalommeltspray.js';
+import { resting } from './slalomrest.js';
 
 const { min, max, sin, cos, atan2, floor, hypot, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const snd = f => { try { f(); } catch {  } };
@@ -49,6 +50,7 @@ function birdStep(S, R, L) {
   if (R.live) { const w = floor((b.ph - 1.2) / (2 * PI)); if (w !== b.w && work && b.amp > 0.2) { b.w = w; snd(() => play('wings', { gain: 0.11 * clamp(1.4 - hypot(p[0] - R.x, p[1] - R.y) / 140, 0, 1), rate: 1.35, lp: 3000, pan: clamp((p[0] - 50) / 60, -0.7, 0.7) })); } }
 }
 export const BIRD = { it: null, off: false, any: false, lost: 0, late: null };
+resting(() => { const it = BIRD.it; BIRD.it = null; return it && it.gl; });
 function eagle(skin) {
   if (BIRD.off || typeof document === 'undefined') return null; if (BIRD.it && BIRD.it.lost()) { BIRD.it = null; if (BIRD.lost++ > 1) BIRD.off = true; }
   if (!BIRD.it && !BIRD.off) try { const e = SUN.el * PI / 180, a = SUN.az * PI / 180; BIRD.it = openBird(skin.im, PARTS, 420, { sun: [cos(e) * cos(a), cos(e) * sin(a), sin(e) + 0.22], light: { warm: [2.7, 1.95, 1.25], sky: [0.34, 0.42, 0.66], snow: [0.62, 0.52, 0.50] }, beak: 1.7, wedge: 5.5 }); if (!BIRD.it || (!BIRD.any && noChip(BIRD.it.gl))) { BIRD.it = null; BIRD.off = true; } else BIRD.late = lateness({ least: 40 }); } catch { BIRD.it = null; BIRD.off = true; }

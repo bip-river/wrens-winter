@@ -12,6 +12,7 @@ import { COATS, SHOW, pace, theWolves } from './slalomwolfshow.js';
 import { SPRAY } from './slalomspray.js';
 import { NIGHT, deepSnow } from './slalomlongwaysnow.js';
 import { COME, FALL, GO, RISE, newWolf, packStep, placed } from './slalomlongwaypack.js';
+import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -22,6 +23,7 @@ const snd = f => { try { f(); } catch {  } };
 const canvas = (w, h) => (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 const blind = () => typeof OffscreenCanvas !== 'function' && typeof document === 'undefined';
 const made = {};
+resting(() => restPics(made));
 const once = (k, f) => made[k] || (made[k] = blind() ? null : keep(f, null, []));
 
 export const LOOK25 = { glow: 1, sky: 1, torch: 1, back: 1, night: 1 };

@@ -2,6 +2,7 @@ import { noChip, pictures } from './slalomheadshow.js';
 import { HEAD, HAIR, SHOW as HORSES, shapeOf } from './slalomhorseshow.js';
 import { BONES, FLAT } from './slalomhorsebody.js';
 import { TALL } from './slalombisonbody.js';
+import { resting } from './slalomrest.js';
 
 const AIR = 3, B = n => BONES.indexOf(n), SKULL = B('head'), FEET = new Set(['lho', 'rho', 'lft', 'rft'].map(B)), LONG = 0.165;
 export const SHOW = { shells: 11, least: 4, fine: 1, off: false, why: null }, SUN = [1.22, 0.92];
@@ -91,6 +92,7 @@ export function openBison(buf) {
 }
 
 let ONE = null, lost = 0, own = 60; const alone = pictures(), along = pictures();
+resting(() => { const it = ONE; ONE = null; return it && it.gl; });
 export function theBison(buf) {
   if (SHOW.off || typeof document === 'undefined') return null;
   if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }
