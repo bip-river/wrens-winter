@@ -144,7 +144,7 @@ function restyle(doc) {
 }
 const ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'color'];
 function fix(el) {
-  if (!(el instanceof Element) || el.closest('[class*="medal"],[class*="ldisc"],.sl-hero,.sl-truemark,.sl-calmed')) return;
+  if (!(el instanceof Element) || el.closest('[class*="medal"],[class*="ldisc"],.sl-hero,.sl-truemark,.sl-calmed,.vw')) return;
   for (const a of ATTRS) { const v = el.getAttribute(a); if (v && /^#|^rgb|^hsl/.test(v)) el.setAttribute(a, cached(v)); }
   const st = el.getAttribute('style');
   if (st && /#|rgb|hsl/.test(st)) { const nv = st.replace(COLOR_RE, m => cached(m)); if (nv !== st) el.setAttribute('style', nv); }

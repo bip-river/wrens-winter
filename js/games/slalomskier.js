@@ -837,7 +837,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const sun = info.falls;
   g.save();
   const L = info.shade || { a: 0.83, k: 1 }, way = sun || [Math.sin(L.a) * Math.min(1.3, L.k), Math.cos(L.a) * Math.min(1.3, L.k)], up = lift * rise * cast * (sun ? 1.6 : 4.4), down1 = (info.below || 0) * Math.min(0.4, 0.8 / Math.max(0.1, Math.hypot(...way)));
-  paint(g, u, info.shade, { sx: up * way[0] + (sun && sun[2] != null ? (info.below || 0) * sun[2] : down1 * way[0]), sy: up * way[1] + (sun && sun[3] != null ? (info.below || 0) * sun[3] : (info.below || 0) + down1 * way[1]), shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow, cut: info.cut, water: info.water,
+  paint(g, u, info.shade, { sx: up * way[0] + (sun && sun[2] != null ? (info.below || 0) * sun[2] : down1 * way[0]), sy: up * way[1] + (sun && sun[3] != null ? (info.below || 0) * sun[3] : (info.below || 0) + down1 * way[1]), shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow, cut: info.cut, water: info.water, glow: info.glow,
    
     lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();

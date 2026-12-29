@@ -152,7 +152,7 @@ export function drawSnow(g, view, S, top, lit, calm) {
   const C = snowKind(S); let gust = gustNow(S, t, C);
   const want = snowAmount(S, t) * (1 + 0.25 * gust);
   const area = (w * h) / (390 * 700);
-  const target = Math.round(NMAX * Math.min(1, want) * area);
+  const target = Math.round(NMAX * Math.min(1, want) * area * (S.thick || 1));
   let dTop = (top - st.top) * u; st.top = top;
   if (Math.abs(dTop) > h * 0.8) { st.flakes = []; st.wisps = []; dTop = 0; }
   const one = windOf(S, t);

@@ -1,5 +1,4 @@
 import { PICS, GATES, LAY as G } from './slalombasinslay.js';
-import { M_PER_UNIT, distText } from './slalommeasure.js';
 import { CHARGE, FLAT, RUSH, herdStep, moodsOf, near, newHerd, partsOf, struck } from './slalombison.js';
 import { hitAnimal } from './slalomimpact.js';
 import { Solids, gapTo, passes } from './slalomsolid.js';
@@ -78,7 +77,6 @@ export function afresh(S) {
 export const FULL = 12;
 export const quiet = S => { const W = S.world, went = new Set(W.ev.filter(e => e[1] === 'deep').map(e => e[2])), at = (x, y) => ({ k: 'pool', x: r1(x), y: r1(y) });
   return [...VENTS.filter((v, i) => W.v[i] < 0).map(v => at(v.x, v.y)), ...SWELLS.map((q, i) => [q, i]).filter(([q, i]) => q.H < 0 && q.y + q.R < S.y && !went.has(i)).map(([q]) => at(q.x, q.y - q.R))]; };
-export const row = S => { const W = S.world; return W.run > 1 && W.mode === 'water' && S.time < W.set + 1.5 ? `${W.run} in a row` : W.far && S.time < W.set + 2.8 ? (W.dry ? `Dry across, ${distText(W.high * M_PER_UNIT)} up` : 'Into the shallows') : 0; };
 export const tally = (S, most) => { const n = stored(S.world); return { label: 'Geyser pools', n, text: `${n} of ${MOST}`, best: most > n ? `${most} of ${MOST}` : '' }; };
 
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);

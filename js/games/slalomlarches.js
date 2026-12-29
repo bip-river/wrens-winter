@@ -323,23 +323,28 @@ function gustAir(g, S, R, sx, sy, u, top, bottom) {
         const h = hash(i * 2.3 + y0 * 0.7), v = 70 + 50 * hash(i * 4.1), q = ((R.t * v / 170 + hash(i * 9.1 + y0)) % 1 + 1) % 1, x = dir > 0 ? -30 + 160 * q : 130 - 160 * q, mid = Math.sin(Math.PI * h);
         const y = y0 + 4 + (y1 - y0 - 8) * h + (x - 50) * 0.16 * dir + 2 * Math.sin(q * 7 + i), l = 8 + 11 * hash(i * 1.9), a = Math.sin(Math.PI * q) * (0.2 + 0.8 * mid) * 0.6;
         const x0 = sx(x - l * dir), yA = sy(y - 0.16 * l - 0.6), x1 = sx(x + l * 0.3 * dir), yB = sy(y + 0.05 * l - 0.6);
-        const w = (0.9 + 1.3 * hash(i * 6.7)) * u, bend = 1.2 * Math.sin(q * 11 + i), ds = 2.4 * u;
+        const w = (1.3 + 1.8 * hash(i * 6.7)) * u, bend = 1.2 * Math.sin(q * 11 + i), ds = 2.4 * u;
         for (const lit of [0, 1]) {
           const o = lit ? 0 : ds, G = g.createLinearGradient(x0 + o, yA + o * 0.7, x1 + o, yB + o * 0.7), col = lit ? '255,255,255' : '58,84,150', k = lit ? a : a * 0.34;
           G.addColorStop(0, `rgba(${col},0)`); G.addColorStop(0.7, `rgba(${col},${k.toFixed(3)})`); G.addColorStop(1, `rgba(${col},0)`);
           g.strokeStyle = G; g.lineWidth = lit ? w : w * 1.5; g.beginPath(); g.moveTo(x0 + o, yA + o * 0.7); g.quadraticCurveTo(sx(x - l * 0.3 * dir) + o, sy(y - 0.16 * l * 0.2 - 0.6 + bend) + o * 0.7, x1 + o, yB + o * 0.7); g.stroke();
         }
       }
-      for (let c = more ? -1 : 0; c < 3; c++) {
-        const sh = c < 0;
-        g.strokeStyle = sh ? 'rgba(46,66,120,0.2)' : GOLDS[c + 2]; g.lineWidth = (sh ? 0.5 : (0.34 + 0.08 * c) * (more ? 1.25 : 1)) * u; g.beginPath();
-        for (let i = sh ? 0 : c; i < 150; i += sh ? 1 : 3) {
-          const h = hash(i * 3.1 + y0), v = 62 + 40 * hash(i * 5.3), q = ((R.t * v / 150 + hash(i * 7.7 + y0)) % 1 + 1) % 1, x = dir > 0 ? -20 + 140 * q : 120 - 140 * q, mid = Math.sin(Math.PI * clamp((h * 1.2 - 0.1), 0, 1));
-          const y = y0 + 6 + (y1 - y0 - 12) * h + (x - 50) * 0.16 * dir + 2.5 * Math.sin(q * 9 + i), a = 0.16 * dir + 0.5 * Math.sin(q * 14 + i * 2), l = (1.3 + mid) * (more ? 1.7 : 1), up = sh ? 0 : 3 + 3 * mid, ox = sh ? (3 + 3 * mid) * 0.9 : 0, oy = sh ? (3 + 3 * mid) * 0.5 : 0;
-          g.moveTo(sx(x + ox - Math.cos(a) * l), sy(y + oy - Math.sin(a) * l * dir - up)); g.lineTo(sx(x + ox + Math.cos(a) * l), sy(y + oy + Math.sin(a) * l * dir - up));
-        }
-        g.stroke();
+      const shade = [], leaves = [[], [], []], size = more ? 1 : 0.8;
+      const leaf = (p, [x0, y0, x1, y1, wd, head]) => {
+        const mx = x0 + (x1 - x0) * head, my = y0 + (y1 - y0) * head, n = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y0 - y1) / n * wd * 2, ny = (x1 - x0) / n * wd * 2;
+        p.moveTo(x0, y0); p.quadraticCurveTo(mx + nx, my + ny, x1, y1); p.quadraticCurveTo(mx - nx, my - ny, x0, y0);
+      };
+      for (let i = 0; i < 130; i++) {
+        const h = hash(i * 3.1 + y0), h2 = hash(i * 9.7 + y0), v = 62 + 40 * hash(i * 5.3), q = ((R.t * v / 150 + hash(i * 7.7 + y0)) % 1 + 1) % 1, x = dir > 0 ? -20 + 140 * q : 120 - 140 * q, mid = Math.sin(Math.PI * clamp((h * 1.2 - 0.1), 0, 1));
+        const y = y0 + 6 + (y1 - y0 - 12) * h + (x - 50) * 0.16 * dir + 2.5 * Math.sin(q * 9 + i), a = 0.16 * dir + 0.22 * Math.sin(q * 14 + i * 2), l = (2 + 1.8 * h2 * h2) * size, wd = (0.27 + 0.23 * h2) * size * u;
+        const up = 3 + 3 * mid, cx = Math.cos(a) * l, cy = Math.sin(a) * l * dir, head = dir > 0 ? 0.74 : 0.26;
+        leaves[i % 3].push([sx(x - cx), sy(y - cy - up), sx(x + cx), sy(y + cy - up), wd, head]);
+        if (more && h2 > 0.55) shade.push([sx(x - cx + up * 0.9), sy(y - cy + up * 0.5), sx(x + cx + up * 0.9), sy(y + cy + up * 0.5), wd * 0.8, head]);
       }
+      const fill = (list, color) => { g.fillStyle = color; g.beginPath(); for (const q of list) leaf(g, q); g.fill(); };
+      fill(shade, 'rgba(46,66,120,0.22)');
+      g.globalAlpha = 0.95; leaves.forEach((list, c) => fill(list, GOLDS[2 + c])); g.globalAlpha = 1;
     }
     g.restore();
   }, null, []);

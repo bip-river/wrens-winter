@@ -139,12 +139,14 @@ export function storePictures(P) {
   A.lost = false;
   return new Promise(ok => { A.asks.push({ all: true, ok }); pump(A); tell(A); });
 }
-export function nearPictures(A, top, bottom, sur = null) {
+export function nearPictures(A, top, bottom, sur = null, aside = false) {
   if (!A.open) return;
-  A.sur = sur;
-  const a = stripAt(A, top) - PICTURES.near[0], b = stripAt(A, bottom) + PICTURES.near[1];
+  if (!aside) A.sur = sur;
+  const a = stripAt(A, top) - PICTURES.near[0], b = stripAt(A, bottom) + (aside ? 1 : PICTURES.near[1]), t = aside || A.also ? now() : 0;
   for (let i = Math.max(0, a); i <= Math.min(A.M.n - 1, b); i++) strip(A, i);
-  for (const [, im] of layers(A)) for (let i = PICTURES.top; i < im.length; i++) if (im[i] && (i < a - 1 || i > b + 2)) { close(im[i]); delete im[i]; }
+  if (aside) { A.also = [a - 1, b + 2, t]; return; }
+  const also = A.also && t - A.also[2] < 1500 ? A.also : null;
+  for (const [, im] of layers(A)) for (let i = PICTURES.top; i < im.length; i++) if (im[i] && (i < a - 1 || i > b + 2) && !(also && i >= also[0] && i <= also[1])) { close(im[i]); delete im[i]; }
   A.at = top;
   for (const q of A.P.only ? A.P.spr : []) if (A.P.only[q[0]]) { if (!away(A, q[0])) stand(A, q); else if (A.s[q[0]]) { close(A.s[q[0]].im); delete A.s[q[0]]; } }
   if (A.lost && !A.going.size && Date.now() - (A.tried || 0) > 4000) { A.tried = Date.now(); A.lost = false; pump(A); }

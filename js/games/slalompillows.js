@@ -60,7 +60,6 @@ export const flown = (S, y) => y > FIELD[0] - 4 && (y < DOWN[0] || (y < DOWN[1] 
 export const keepsThumb = S => !!S.world.hop;
 export const riding = S => { const h = S.world.hop; return !!(h && h.big); };
 export const WAIT = 4200;
-export const row = S => { const m = S.world.mg; return m.n > 1 && S.time < m.at + 1.5 ? `${m.n} in a row` : 0; };
 export const tally = (S, most = 0) => { const n = S.world.best; return n || most ? { label: 'Pillows in a row', n, text: String(n), best: most > n ? 'best ' + most : most === n ? 'your best' : most ? 'new best' : '' } : null; };
 
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);

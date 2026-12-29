@@ -156,7 +156,7 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
   mine.forEach(() => dots.append(el('i')));
   const V = view = { over, body, turn, t: 0, last: 0, tx: 0, ty: 0, vx: 0, vy: 0, want: [0, 0], side: 0, flip: 0, wrote: 0, art: null, off: false };
   function show(k, dir = 0) {
-    const c = mine[k]; i = k; seenCard(st, c.id); V.c = c; V.t = 0; V.side = 0; V.flip = 0; V.wrote = 0; V.backed = false; over.setAttribute('aria-label', c.name);
+    const c = mine[k]; i = k; seenCard(st, c.id); if (V.art && V.art.drop) V.art.drop(); V.c = c; V.t = 0; V.side = 0; V.flip = 0; V.wrote = 0; V.backed = false; over.setAttribute('aria-label', c.name);
     turn.replaceChildren(); const F = frame(c, w), cv = el('canvas'); cv.width = Math.round(F.pw * px); cv.height = Math.round(F.ph * px); F.hole.append(cv); const shine = el('div', { class: 'pc-shine' }); F.f.append(shine);
     const bk = el('div', { class: 'pc-back pc-face' }), bc = el('canvas'); bc.width = Math.round(w * px); bc.height = Math.round(h * px); bk.append(bc); turn.append(F.f, bk);
     cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', c.name); bc.setAttribute('role', 'img'); bc.setAttribute('aria-label', 'On the back: ' + [...c.text, c.from === 'gran' ? 'Gran' : 'W.'].join(' '));
@@ -180,7 +180,7 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
     const r = place(), me = body.getBoundingClientRect(); over.classList.add('going'); say('card2', { gain: 0.6, rate: 0.9, lp: 5000 });
     if (still_ || !r) body.animate([{ opacity: 1 }, { opacity: 0, transform: still_ ? 'none' : 'translateY(40px) scale(.94)' }], { duration: 200, fill: 'forwards' });
     else { V.side = 0; from.classList.add('lifted'); body.animate([{ transform: 'none' }, { transform: `translate(${(r.x + r.width / 2 - (me.x + me.width / 2)).toFixed(1)}px,${(r.y + r.height / 2 - (me.y + me.height / 2)).toFixed(1)}px) scale(${(r.width / w).toFixed(4)}) rotate(var(--tip, 0deg))` }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
-    setTimeout(() => { over.remove(); if (from) { from.classList.remove('lifted'); if (from.matches('button')) from.focus({ preventScroll: true }); } view = null; if (done) done(); }, still_ || !r ? 210 : 345);
+    setTimeout(() => { over.remove(); if (V.art && V.art.drop) V.art.drop(); if (from) { from.classList.remove('lifted'); if (from.matches('button')) from.focus({ preventScroll: true }); } view = null; if (done) done(); }, still_ || !r ? 210 : 345);
   }
   const keys = e => { x.classList.remove('quiet'); if (from) from.classList.remove('quiet'); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); turnOver(); } else if (e.key === 'ArrowRight' && i < mine.length - 1) { e.stopPropagation(); show(i + 1, 1); } else if (e.key === 'ArrowLeft' && i > 0) { e.stopPropagation(); show(i - 1, -1); } };
   addEventListener('keydown', keys, true);
@@ -219,7 +219,7 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
 
 export function arriveCard(box, id, { st = localStorage, course = 0, nameOf = () => '', at = 2.6 } = {}) {
   keepCard(st, id, course);
-  const c = cardOf(id), w = 86, B = Math.round(Math.min(250, innerWidth * 0.62, innerHeight * 0.36)), big = B / w, F = frame({ name: '' }, B), still_ = calm();
+  const c = cardOf(id), w = box.classList.contains('vw') && box.clientHeight < 700 ? 64 : 86, B = Math.round(Math.min(250, innerWidth * 0.62, innerHeight * 0.36)), big = B / w, F = frame({ name: '' }, B), still_ = calm();
   const b = el('button', { class: 'pc-card pc-new', type: 'button', 'aria-label': `A new postcard: ${c.name}. Open it`, style: `width:${B}px;height:${cardHeight(B).toFixed(1)}px` });
   F.f.querySelector('.pc-name').textContent = c.name; b.append(F.f);
   const spot = el('div', { class: 'pc-spot', style: `width:${w}px;height:${cardHeight(w).toFixed(1)}px` }, b), word = el('p', { class: 'pc-word', role: 'status', text: 'A new postcard' });

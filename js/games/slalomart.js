@@ -370,24 +370,40 @@ function curve(g, p) {
   }
 }
 
-const TEACH_RED = '254,1,254';
+const WAY = { r: 12, size: 96, step: 2.6, clear: 3 };
+const lamps = [null, null];
+function lampOf(night) {
+  if (lamps[night]) return lamps[night];
+  const { r, size } = WAY, c = size / 2, cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size }), g = cv.getContext('2d');
+  keep(() => {
+    const disc = (x, y, rx, ry, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+    const halo = (far, from, to) => { const f = g.createRadialGradient(c, c, 0, c, c, far * r); f.addColorStop(0, from); f.addColorStop(1, to); disc(c, c, far * r, far * r, f); };
+    if (night) halo(3.2, 'rgba(255,192,88,.66)', 'rgba(255,170,60,0)');
+    else { disc(c + 0.7 * r, c + 0.8 * r, 1.15 * r, 0.95 * r, 'rgba(36,48,100,.4)'); halo(2.4, 'rgba(255,140,50,.6)', 'rgba(255,140,50,0)'); disc(c, c, 1.3 * r, 1.3 * r, 'rgba(110,30,30,.55)'); }
+    disc(c, c, r, r, night ? 'rgba(236,140,34,.96)' : '#e2481c');
+    disc(c - 0.2 * r, c - 0.2 * r, 0.46 * r, 0.46 * r, night ? '#fff4d2' : '#ffd08a');
+  }, null, []);
+  return (lamps[night] = cv);
+}
 function drawTeach(g, u, T, sx, sy, night) {
   const k = T.alpha;
   if (k <= 0.01) return;
-  const pts = T.pts.map(p => ({ x: sx(p.x), y: sy(p.y) }));
   if (T.roofs && T.roofs.length) {
     const over = y => T.roofs.some(r => y > r.y1 && y < r.y1 + 52), runs = [[]];
     T.pts.forEach((p, i) => { if (over(p.y - (p.low || 0))) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
-    if (runs.length > 1) { for (const q of runs) if (q.length > 1) drawTeach(g, u, { ...T, roofs: null, pts: q.map(i => T.pts[i]), growing: T.growing && q[q.length - 1] === T.pts.length - 1 }, sx, sy, night); return; }
+    if (runs.length > 1) { for (const q of runs) if (q.length > 1) drawTeach(g, u, { ...T, roofs: null, pts: q.map(i => T.pts[i]), growing: T.growing && q[q.length - 1] === T.pts.length - 1, from: T.from ?? T.pts[0].y }, sx, sy, night); return; }
   }
+  const I = lampOf(night ? 1 : 0), lit = (x, y, r) => { const s = r / WAY.r * WAY.size; g.drawImage(I, sx(x) - s / 2, sy(y) - s / 2, s, s); };
   g.save();
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = `rgba(255,255,255,${(night ? 0.18 : 0.55) * k})`; g.lineWidth = 1.5 * u;
-  g.beginPath(); curve(g, pts); g.stroke();
-  g.strokeStyle = `rgba(${TEACH_RED},${0.85 * k})`; g.lineWidth = 0.5 * u;
-  g.beginPath(); curve(g, pts); g.stroke();
-  const e = pts[pts.length - 1];
-  if (T.growing) { g.fillStyle = `rgba(${TEACH_RED},${0.9 * k})`; g.beginPath(); g.arc(e.x, e.y, 0.75 * u, 0, 7); g.fill(); }
+  g.globalAlpha *= Math.min(1, k);
+  const { step, clear } = WAY, first = (T.from ?? T.pts[0].y) + clear;
+  for (let i = 1; i < T.pts.length; i++) {
+    const P = T.pts[i - 1], Q = T.pts[i];
+    if (!(Q.y > P.y)) continue;
+    for (let n = Math.floor(Math.max(P.y, first) / step) + 1; n * step <= Q.y; n++) { const y = n * step, h = Math.abs(Math.sin(n * 91.7) * 437.5) % 1; lit(P.x + (Q.x - P.x) * (y - P.y) / (Q.y - P.y) + (h - 0.5) * 0.35, y, (0.54 + 0.1 * h) * u); }
+  }
+  const e = T.pts[T.pts.length - 1];
+  if (T.growing) lit(e.x, e.y, 0.9 * u);
   g.restore();
 }
 
@@ -1125,34 +1141,36 @@ export function drawScene(g, view, S, o) {
 
   chuteFloor(g, u, S, sx, sy, top, bottom);
 
-  if (o.line && o.line.length > 1) inPaint(() => {
+  if (o.line && o.line.length > 1 && !o.boldDark) inPaint(() => {
     g.save();
     const share = o.lineIn ?? 1, all = shaped ? layAll(o.line) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
     if (o.gapAt && o.gapAt.r > 1) { const [gx, gy] = cine ? cine.under(o.gapAt.x, o.gapAt.y) : [o.gapAt.x, o.gapAt.y]; g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(gx, gy, o.gapAt.r / (cine ? Z : 1), 0, 7); g.clip('evenodd'); }
     const clear = S.time < 3 ? o.y + 6 : -Infinity;
     const pts = (till == null ? all : all.filter(p => p.t <= till)).filter(p => p.y >= clear).map(p => ({ x: sx(p.x), y: sy(p.y) }));
+    const bold = o.bold || 1; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (bold > 1 && pts.length > 1) { g.strokeStyle = 'rgba(255,253,246,.66)'; g.lineWidth = 3.2 * u; g.beginPath(); curve(g, pts); g.stroke(); }
     if (o.line[1].t != null) {
       const gap = 0.08; let next = Math.ceil(L[0].t / gap) * gap + gap;
-      g.strokeStyle = 'rgba(201,165,91,.5)'; g.lineWidth = 0.35 * u; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(201,165,91,.5)'; g.lineWidth = 0.35 * u * bold;
       if (pts.length > 1) { g.beginPath(); curve(g, pts); g.stroke(); }
       g.fillStyle = BRASS; g.strokeStyle = 'rgba(92,70,30,.45)'; g.lineWidth = 0.22 * u;
       for (let i = 1; i < L.length; i++) {
         while (next <= L[i].t) {
           const f = (next - L[i - 1].t) / ((L[i].t - L[i - 1].t) || 1), x = L[i - 1].x + (L[i].x - L[i - 1].x) * f, y = L[i - 1].y + (L[i].y - L[i - 1].y) * f;
           const grown = till == null ? 1 : clamp01((till - next) / 0.16);
-          if (grown > 0.05 && y >= clear) { g.beginPath(); g.arc(sx(x), sy(y), 0.8 * u * grown, 0, 7); g.fill(); g.stroke(); }
+          if (grown > 0.05 && y >= clear) { g.beginPath(); g.arc(sx(x), sy(y), 0.8 * u * bold * grown, 0, 7); g.fill(); g.stroke(); }
           next += gap;
         }
       }
     } else {
-      g.strokeStyle = BRASS; g.lineWidth = 0.9 * u; g.setLineDash([1.6 * u, 2.2 * u]); g.lineCap = 'round';
+      g.strokeStyle = bold > 1 ? '#a8701c' : BRASS; g.lineWidth = 0.9 * u * bold; g.setLineDash([1.6 * u * bold, 2.2 * u * bold]); g.lineCap = 'round';
       g.beginPath(); curve(g, pts); g.stroke();
     }
     g.restore();
   });
 
   const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: layAll(o.teach.pts), roofs: S.roofs } : o.teach) : null;
-  if (taught) drawTeach(g, u, taught, sx, sy, o.night);
+  if (taught) drawTeach(g, u, taught, sx, sy, WD.worldDark(S));
 
   let finFont = null;
   if (S.finish != null && S.finish < bottom + 40) {
@@ -1385,7 +1403,7 @@ export function drawScene(g, view, S, o) {
       if (land < 0.3 && !bodyOn()) { const q = 1 - land / 0.3; g.scale(1 + 0.08 * q, 1 - 0.14 * q); }
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
-      const seen = g => WD.shown(g, u, S, (g, faint = false) => drawSkier(g, u * 1.4, { faint,
+      const seen = g => WD.shown(g, u, S, (g, faint = false) => drawSkier(g, u * 1.4, { faint, glow: faint ? null : WD.worldDark(S) ? 0 : 1 - dark,
         torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S), hold: (held && held.hold) || null,
         water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S), ownSnow: WD.ownSnow(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop),
@@ -1513,6 +1531,11 @@ export function drawScene(g, view, S, o) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const SX = cine ? (x, y = o.y) => cine.point(x, y)[0] : Z === 1 && !ox ? sx : x => Z * (sx(x) + ox), SY = cine ? y => cine.point(50, y)[1] : Z === 1 ? sy : y => Z * sy(y);
   if (!(cine && cine.lens)) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
+  if (o.boldDark && o.line && o.line.length > 1) keep(() => {
+    const k = u * Z, P = o.line.filter(p => p.y > o.y + 4).map(p => ({ x: SX(p.x, p.y), y: SY(p.y) })); if (P.length < 2) return;
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); curve(g, P); g.strokeStyle = 'rgba(255,206,120,.20)'; g.lineWidth = 3.2 * k; g.stroke();
+    g.strokeStyle = '#ffd98a'; g.lineWidth = 0.9 * k * o.bold; g.setLineDash([1.6 * k * o.bold, 2.2 * k * o.bold]); g.stroke(); g.restore();
+  }, null, []);
   drawSnow(g, view, S, top, lit, !!o.calm);
   if (!o.calm && S.started) {
     const snowing = FALLING.on ? snowAmount(S, S.time || 0) : 0;

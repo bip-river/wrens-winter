@@ -3,9 +3,11 @@ import { keep } from './slalompalette.js';
 import { RIBBON } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
 import { byLamps, dusky } from './slalomworlds.js';
+import { View, viewFor, warmView } from './slalomview.js';
 
-export const FIN = { slow: 0.5, tape: 1 };
+export const FIN = { slow: 0.5, tape: 1, stay: 3.4 };
 export const finOn = S => !!S && !S.practice && (S.mode === 'course' || S.mode === 'daily') && S.finish != null;
+export const placeOf = S => (finOn(S) ? viewFor(S) : null);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -154,6 +156,7 @@ function layStats(s, way, few = s.children.length) {
   return way.lines ? lines <= way.lines : seen.at(-1).offsetLeft + seen.at(-1).offsetWidth - seen[0].offsetLeft <= wide + 1;
 }
 export function fitFin(box) {
+  if (box.classList.contains('vw')) { fitView(box); return; }
   const n = box.querySelector('.sl-sc-in'), last = n && n.lastElementChild; if (!last) return;
   const s = box.querySelector('.fin-stats'), all = s ? s.children.length : 0, ways = !s ? [null] : s.classList.contains('one') ? WAYS.slice(1) : WAYS;
   const over = () => last.offsetTop + last.offsetHeight + 6 > n.clientHeight;
@@ -167,6 +170,18 @@ export function fitFin(box) {
   for (let few = all - 1; few > 0; few--) if (fits(few)) return;
   for (let i = 5; over() && i < 11; i++) small(i);
 }
+function fitView(box) {
+  const n = box.querySelector('.sl-sc-in'), low = box.querySelector('.fv-low-part'), top = box.querySelector('.fv-top-part'), rest = box.querySelector('.fin-rest'), s = box.querySelector('.fin-stats'), V = box.fin.sky; if (!n || !low) return;
+  box.classList.remove('snug'); box.style.removeProperty('--fin-k');
+  const k0 = parseFloat(getComputedStyle(box).getPropertyValue('--fin-k')) || 1, H = box.clientHeight;
+  for (const b of box.querySelectorAll('.fin-main .sl-sc-act')) fitWords(b);
+  if (s) { const ways = s.classList.contains('one') ? WAYS.slice(1) : WAYS, room = low.offsetHeight + H * 0.06; for (const w of ways) if (layStats(s, w) && (!rest || rest.offsetHeight <= room)) break; }
+  const side = H < 480 && box.clientWidth > H, gap = () => side ? n.clientHeight - top.offsetHeight - low.offsetHeight - 10 : low.offsetTop - (top.offsetTop + top.offsetHeight), want = side ? 0 : H * 0.2;
+  for (let i = 0; i < 9 && gap() < want; i++) { if (!i) box.classList.add('snug'); else box.style.setProperty('--fin-k', (k0 * (1 - 0.045 * i)).toFixed(3)); }
+  const turn = box.querySelector('.fv-turn'), more = rest && turn ? Math.min(56, Math.max(0, rest.offsetHeight - turn.offsetHeight)) : 0;
+  n.style.setProperty('--low', low.offsetHeight + more + 'px');
+  V.place(low.getBoundingClientRect().top - box.getBoundingClientRect().top - more - (H > 740 ? 12 : 4));
+}
 export function fitWords(b) {
   const t = el('span', { style: 'position:absolute;visibility:hidden;white-space:nowrap', text: b.textContent }), pad = parseFloat(getComputedStyle(b).paddingLeft) || 12, full = parseFloat(getComputedStyle(b).fontSize) || 16.5;
   const long = () => { t.textContent = b.firstChild.textContent; b.append(t); const w = t.getBoundingClientRect().width; t.remove(); return w > b.clientWidth - pad * 2 - 1; };
@@ -175,7 +190,7 @@ export function fitWords(b) {
 }
 export function mountain(kind) { if (typeof Image === 'undefined') return null; if (!kept || kept.kind !== kind || kept.failed) kept = new Summit(kind); return kept; }
 export const finLight = (S, name) => { const l = lightFor(S, name); return l === 'day' && (dusky(S) || byLamps(S)) ? 'dusk' : l; };
-export const warmFinish = (S, name) => { if (finOn(S) && typeof Image !== 'undefined') mountain(finLight(S, name)).sea(); };
+export const warmFinish = (S, name) => { if (!finOn(S) || typeof Image === 'undefined') return; warmView(placeOf(S)); mountain(finLight(S, name)).sea(); };
 export const SUN = [0.4, 0.55, 0.7, 0.86, 1, 1];
 const PEAK = 358;
 const SEA = 0.585;
@@ -262,6 +277,7 @@ export function askLine(q, then = '') {
   return n;
 }
 export function finBox(o) {
+  if (o.view && !o.sky) return viewBox(o);
   const sky = o.sky || new Sky(o.kind, o.medal, o.calm, o.sun);
   const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet'));
   const time = el('span', { class: 'fin-time', text: o.time });
@@ -292,5 +308,25 @@ export function finBox(o) {
     el('div', { class: 'fin-acts sl-sc-acts' },
       el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
   box.fin = { sky, time, landed, hill: o.hill || null };
+  return box;
+}
+
+function viewBox(o) {
+  const v = o.view, sky = new View(v, { calm: o.calm, sun: SUN[o.medal] ?? 1 });
+  const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet')), time = el('span', { class: 'fin-time', text: o.time });
+  let at = BEAT.rung, landed = null;
+  for (const n of o.line.querySelectorAll('.sl-sc-rung')) if (n.matches('.under, .won')) { n.style.setProperty('--at', at.toFixed(2) + 's'); if (n.matches('.won')) landed = at + 0.24; at += BEAT.gap; }
+  const rest = (landed || BEAT.rung) + BEAT.rest - 0.1, stats = o.stats.length ? [el('dl', { class: 'fin-stats' + (o.week && o.stats.length === 1 ? ' one' : '') }, ...o.stats.map(([l, x, best]) => el('div', {}, el('dt', { text: l }), el('dd', { text: x }, ...(best ? [el('small', { text: best })] : [])))))] : [];
+  const more = el('div', { class: 'fin-rest' }, ...o.lines, ...stats, ...(o.week ? [o.week] : []), ...(!o.ask && o.next ? [el('p', { class: 'sl-sc-next', text: o.next })] : []));
+  const flip = more.childElementCount ? el('button', { type: 'button', class: 'fv-more sl-sc-act', 'aria-expanded': 'false', text: 'More' }) : null;
+  const top = [el('h2', { class: 'sl-sc-title', text: o.title }), ...(o.date ? [el('p', { class: 'fin-date', text: o.date })] : []), el('p', { class: 'fin-big' }, time), ...(o.sub ? [el('p', { class: 'fin-sub', text: o.sub })] : [])];
+  const low = el('div', { class: 'fv-low-part' }, el('div', { class: 'fv-turn' }, el('div', { class: 'fv-won' }, o.line, el('p', { class: 'fin-near', text: o.near || '' }), ...(o.ask ? [askLine(o.ask, o.next)] : [])), more), ...(flip ? [flip] : []));
+  const ink = v.sky === 'dark' ? '#16263a' : '#ffffff';
+  const box = el('div', { class: `sl-score fin stay vw kind-${sky.kind}${o.calm ? ' calm' : ''}`, role: 'dialog', 'aria-label': o.title, style: `--rest:${rest.toFixed(2)}s;--mist:${v.snow};--sky-ink:${ink};--rib:${own(MID)};--rib-lo:${own(LOW)};--rib-hi:${own(HIGHL)}` },
+    el('div', { class: 'fin-fog', 'aria-hidden': 'true' }, el('div', { class: 'fin-puffs' }, el('i'), el('i'))), sky.c,
+    el('div', { class: 'sl-sc-in' }, el('div', { class: 'fv-top-part' }, ...top), low),
+    el('div', { class: 'fin-acts sl-sc-acts' }, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
+  if (flip) flip.addEventListener('click', () => { const open = box.classList.toggle('open'); flip.textContent = open ? 'Medals' : 'More'; flip.setAttribute('aria-expanded', String(open)); });
+  sky.look(box); box.fin = { sky, time, landed, pool: v.snow, hill: null, ink };
   return box;
 }

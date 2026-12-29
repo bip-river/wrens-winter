@@ -1,6 +1,6 @@
 import { keep } from './slalompalette.js';
 
-export const RUN_WORD = ['Green run', 'Blue run', 'Black run', 'Double black', 'Backcountry', 'Spring', 'Out in the world'];
+export const RUN_WORD = ['Green run', 'Blue run', 'Black run', 'Double black', 'Backcountry', 'Spring', 'Far Snow'];
 const MARK = [
   { color: '#2f8a4a', path: 'M12,6.6 a5.4,5.4 0 1 0 0.01,0 Z' },
   { color: '#2459a8', path: 'M7.2,7.2 h9.6 v9.6 h-9.6 Z' },

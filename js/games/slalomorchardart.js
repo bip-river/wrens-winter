@@ -348,7 +348,6 @@ export function posts(q) {
   if (!q.pipe) return [[q.x - q.w / 2, q.y, 1], [q.x + q.w / 2, q.y, 1]];
   const [a, b] = DOOR.posts.map(d => rim(q.pipe, q.y) + q.pipe * d); return [[Math.min(a, b), q.y, 1], [Math.max(a, b), q.y, 1]];
 }
-export const row = S => { for (let i = S.world.ev.length - 1; i >= 0 && S.time - S.world.ev[i][0] < 1.7; i--) if (S.world.ev[i][1] === 'row') return `All ${S.world.ev[i][3]} apples!`; return 0; };
 const SPREAD = 16.5;
 export function view(S, o, tall) {
   if (!S.ended || !o.stop || !S.world.with) return null;

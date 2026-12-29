@@ -23,7 +23,7 @@ import * as CARD from './slalomcards.js';
 import { say as tell } from './slalomwords.js';
 import { CUE_RUNS, LEAD, TEACH, cueOf, makeHud, readSecs } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, restAt, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
+import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldStore, worldTally, worldTape, restAt, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
@@ -34,12 +34,13 @@ import { MIST_WAIT, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, read
 import { runMarkSvg } from './slalomclear.js';
 import { StartScreen, HOUR, START_WIND } from './slalomstart.js';
 import { pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
-import { BEAT, CLOSE, Clock, closing, coast, finBox, finLight, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish, askLine } from './slalomfinish.js';
+import { BEAT, CLOSE, Clock, closing, coast, finBox, finLight, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish, askLine, FIN, placeOf } from './slalomfinish.js';
+import { coinFor, Held, strike, threadOf } from './slalomview.js';
 import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
 import { HillLine, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, standBy, turnWords } from './slalomopen.js';
 import { weekRow } from './slalomweek.js';
 import { Waiting } from './slalomwaits.js';
-import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, measureRows, chainOf, distOf, distText, farText, openBest, keepOpen, skiedAll, skiedAdd } from './slalommeasure.js';
+import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, measureRows, distOf, distText, farText, openBest, keepOpen, skiedAll, skiedAdd } from './slalommeasure.js';
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
 import {
@@ -214,8 +215,6 @@ export default class Slalom {
     this.wrap.append(b);
     this.clock = el('div', { class: 'sl-clock', 'aria-hidden': 'true' });
     this.wrap.append(this.clock);
-    this.combo = el('div', { class: 'sl-combo', 'aria-hidden': 'true' });
-    this.wrap.append(this.combo);
     this.take = el('div', { class: 'sl-take', 'aria-hidden': 'true', hidden: true });
     this.wrap.append(this.take);
     this.retryBtn = el('button', { class: 'sl-retry', type: 'button', 'aria-label': 'Retry', html: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5.5 12a6.5 6.5 0 1 0 2-4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.6 4.2v4.4H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Retry</span>' });
@@ -963,7 +962,7 @@ export default class Slalom {
     measureStep(S, events);
     skiedAdd(S);
     if (S.world && S.world.sur && S.world.came && !S.world.met) { const k = keyOf(S.mode, S.course, S.remix), s = stats.get(k); if (surpriseSeen(S, s)) stats.put(k, s); }
-    this.comboShow(S);
+    this.inkShow(S);
     this.takeShow(S);
     if (!S.ended) this.cueCheck(S);
     const flying = S.air > 0;
@@ -1118,27 +1117,8 @@ export default class Slalom {
     c.classList.toggle('row', !!(own && own.row));
     c.innerHTML = `<span class="sl-take-ico${armed ? ' armed' : ''}"${own && own.say ? ` role="img" aria-label="${own.say}"` : ''}>${own ? own.icon : iconOf(fill)}</span>${own && own.row ? '' : `<b>${n}</b>`}`;
   }
-  comboShow(S = this.S) {
-    const c = this.combo;
-    if (!c) return;
-    const on = measureOn(S) && S.started && !S.ended && !this.mapEl && !this.wordsWait;
-    c.classList.toggle('by', on && (S.mirror ? 100 - S.x : S.x) > (c.classList.contains('by') ? 64 : 68));
-    for (const n of [c, this.take]) if (n) n.classList.toggle('lit', on && worldInky(S));
-    let st = on ? chainOf(S) : null; const row = on ? worldRow(S) : 0;
-    if (row && typeof row === 'object') st = { kind: 'big', lines: [row.text, ...(row.sub ? [row.sub] : [])] };
-    else if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), typeof row === 'string' ? row : `${row} in a row`] };
-    const key = on ? JSON.stringify(st || null) : '';
-    if (key === this.comboKey) return;
-    this.comboKey = key;
-    c.hidden = !on;
-    if (!on) { c.replaceChildren(); return; }
-    const bits = [];
-    if (st) {
-      const box = el('div', { class: 'slx-stack ' + st.kind });
-      for (const t of st.lines) box.append(el('div', { class: 'slx-line', text: t }));
-      bits.push(box);
-    }
-    c.replaceChildren(...bits);
+  inkShow(S = this.S) {
+    this.take?.classList.toggle('lit', measureOn(S) && S.started && !S.ended && !this.mapEl && !this.wordsWait && worldInky(S));
   }
   far() { return farText(skiedAll()); }
 
@@ -1251,7 +1231,7 @@ export default class Slalom {
     const ending = this.ending = S.mode === 'course' && finOn(S) ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft(), had: !!wholeOf(localStorage) }) : null;
     if (ending === 'all') keepWhole(localStorage, 0, new Date());
     const remixNew = !remixWas && remixOpen(S.course) ? `Its remix is open: ${remixWords(S.course).replace(/^./, c => c.toLowerCase())}` : '';
-    const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Spring and Out in the world' : runWord(nextRun).replace(/^the /, '')) : null;
+    const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Spring and Far Snow' : runWord(nextRun).replace(/^the /, '')) : null;
     const gap = shut && !opened && S.mode === 'course' && !nextCourse(S.course) ? coursesOf(runOf(S.course)).find(n => n !== S.course && !((statsOf('course', n).medal || 0) >= 1)) : null;
     const stillShut = shut && !opened && (gap != null || coursesOf(runOf(S.course)).at(-1) === S.course || coursesOf(runOf(S.course)).every(n => statsOf('course', n).won > 0)) ? `${lockWhy(nextRun).replace(/ to open$/, '')} opens ${runWord(nextRun)}.` : '';
     this.refresh();
@@ -1725,10 +1705,11 @@ export default class Slalom {
       return b;
     });
     const box = this.finScore(o, acts);
-    box.addEventListener('pointerdown', e => { e.stopPropagation(); if (!e.target.closest('.sl-sc-act')) e.preventDefault(); });
-    box.addEventListener('touchstart', e => { if (e.target.closest('.sl-sc-act')) e.stopPropagation(); }, { passive: true });
+    box.addEventListener('pointerdown', e => { e.stopPropagation(); if (!e.target.closest('.sl-sc-act, .fv-art, .fv-hold')) e.preventDefault(); });
+    box.addEventListener('touchstart', e => { if (e.target.closest('.sl-sc-act, .fv-art, .fv-hold')) e.stopPropagation(); }, { passive: true });
     this.wrap.append(box);
     this.scoreEl = box;
+    this.wrap.style.setProperty('--pool', box.fin.pool || '');
     document.documentElement.classList.add(box.classList.contains('kind-day') ? 'sl-fin-day' : 'sl-fin-dark');
     requestAnimationFrame(() => box.classList.add('on'));
     this.finShow(box);
@@ -1754,10 +1735,12 @@ export default class Slalom {
     const c = o.clear, m = c.m, medalAt = o.wren.beat ? 5 : m, next = m < 4 ? medalTime(S, m + 1) : null;
     const eve = o.ending ? new Evening({ courses: this.courseList(), whole: o.ending === 'all', calm: this.calm, words: endWords(o.ending) }) : null;
     const kind = eve ? eve.kind : finLight(S, o.title);
+    const view = eve ? null : placeOf(S), at = view && c.rungs.map(r => medalTime(S, r.m));
+    const line = view && threadOf({ m, at, time: total(S), names: MEDALS, texts: c.rungs.map(r => r.time), fresh: c.fresh, capped: m < 4 && total(S) <= at[m] });
     return finBox({
-      ...both, sky: eve, kind, medal: medalAt,
+      ...both, view, line, sky: eve, kind, medal: medalAt,
       near: next != null ? nearWords(total(S), m, next, MEDALS[m + 1] === 'Diamond' ? 'Diamond' : MEDALS[m + 1].toLowerCase(), m + 1 >= CLEAN.gates && S.missed ? 'every gate' : m + 1 >= 4 && S.falls ? 'no falls' : '') : '',
-      wren: this.herFace(o, kind, SUN[medalAt]), ladder: this.clearMedal(c),
+      wren: view ? null : this.herFace(o, kind, SUN[medalAt]), ladder: view ? null : this.clearMedal(c),
       lines: [...this.scoreLines(o), ...c.have > m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[c.have]}` })] : []],
       ask: o.ask,
       next: day ? ((kept.days || 0) <= 3 ? 'A new course every day.' : '') : o.next,
@@ -1781,23 +1764,57 @@ export default class Slalom {
     this.finFill(box);
   }
   finFill(box) {
-    const F = box.fin, S = this.S;
+    const F = box.fin, S = this.S; F.t0 = performance.now();
+    if (F.sky.v) this.finCoin(box);
     if (F.hill) F.hill.start();
     F.timers = F.landed != null ? [setTimeout(() => medalSound(medal(S, total(S))), (this.calm ? 0.3 : F.landed) * 1000)] : [];
     if (F.hill && F.hill.best) F.timers.push(setTimeout(() => medalSound(2), (this.calm ? 0.3 : F.hill.done) * 1000));
     const C = this.finClock; this.finClock = null;
     if (C && !this.calm) {
       F.time.classList.add('wait');
+      if (F.ink) { C.n.style.setProperty('--land', F.ink); C.n.classList.add('own'); }
       F.timers.push(setTimeout(() => { if (box.isConnected) C.to(F.time, BEAT.fly * 1000, () => { F.time.classList.add('here'); F.time.classList.remove('wait'); }, !box.classList.contains('kind-day')); else C.drop(); }, BEAT.clock * 1000));
       F.clock = C;
     } else if (C) C.drop();
     const card = this.lastScore && this.lastScore.wren && this.lastScore.wren.card;
-    if (card && F.sky) F.card = arriveCard(box, card, { course: S.course, nameOf: courseName, at: this.calm ? 0.8 : (F.landed || BEAT.rung) + 1.6 });
+    if (card && F.sky) F.card = arriveCard(box, card, { course: S.course, nameOf: courseName, at: this.calm ? 0.8 : (F.landed || BEAT.rung) + (this.firstHeld(box) ? FIN.stay + 1.6 : 1.6) });
     if (card) F.timers.push(setTimeout(() => this.keepIt(box), this.calm ? 1500 : 6400));
+  }
+  firstHeld(box) { return !this.calm && box.clientHeight > 500 && !!box.querySelector('.fv-new'); }
+  holdRoom(box, over, first) {
+    const b = box.getBoundingClientRect(), top = first ? box.querySelector('.fv-top-part').getBoundingClientRect().bottom - b.top : 0, low = first ? box.querySelector('.fin-acts').offsetHeight : 0;
+    over.style.paddingTop = first ? top + 'px' : ''; over.style.setProperty('--top', first ? top + 'px' : ''); over.style.bottom = first ? low + 'px' : ''; over.style.setProperty('--room', first ? Math.max(120, b.height - top - low - 74) + 'px' : '');
+  }
+  async finCoin(box) {
+    const F = box.fin, S = this.S, v = F.sky.v, m = medal(S, total(S)), line = box.querySelector('.fv-line'), name = nameOf(S.mode, S.course, S.remix), calm = this.calm;
+    const coin = await coinFor({ v, name, m, time: fmtRun(total(S)), medal: MEDALS[m] || '' }); if (!box.isConnected || this.scoreEl !== box) { coin.drop(); return; }
+    F.coin = coin; strike(line, coin, m);
+    const won = line.querySelector('.won'); if (!coin.ok || !won) return;
+    const held = F.held = new Held({ coin, m, calm, label: `${MEDALS[m]} medal. Turn it with a finger` });
+    const over = el('div', { class: 'fv-hold' + (m === 4 ? ' diamond' : ''), role: 'dialog', 'aria-label': `${MEDALS[m]} medal` }, held.n, el('p', { text: MEDALS[m] }));
+    const art = won.querySelector('.fv-art'); art.setAttribute('role', 'button'); art.tabIndex = 0; art.setAttribute('aria-label', `Hold the ${MEDALS[m].toLowerCase()} medal`);
+    let first = this.firstHeld(box), back = 0;
+    const rest = s => { clearTimeout(back); if (first) F.timers.push(back = setTimeout(() => { if (box.isConnected) down(); }, s * 1000)); };
+    const key = e => { if (e.key === 'Escape' && over.isConnected && !first) { e.preventDefault(); e.stopPropagation(); down(); art.focus({ preventScroll: true }); } };
+    const turned = () => { if (!over.isConnected) { removeEventListener('resize', turned); return; } if (box.clientHeight > 500) this.holdRoom(box, over, first); else if (first) down(); };
+    const up = () => {
+      over.classList.remove('away'); over.classList.toggle('first', first); this.holdRoom(box, over, first); box.append(over);
+      const r = art.getBoundingClientRect(), a = held.n.getBoundingClientRect(); over.style.setProperty('--fx', `${(r.left + r.width / 2 - a.left - a.width / 2).toFixed(1)}px`); over.style.setProperty('--fy', `${(r.top + r.height / 2 - a.top - a.height / 2).toFixed(1)}px`);
+      held.off = held.on = false; held.start(0); addEventListener('resize', turned); addEventListener('keydown', key, true); if (!first) { over.tabIndex = -1; over.focus({ preventScroll: true }); }
+    };
+    const down = () => {
+      if (over.classList.contains('away') || !over.isConnected) return; clearTimeout(back); first = false; over.classList.add('away'); box.classList.remove('holding'); removeEventListener('keydown', key, true); removeEventListener('resize', turned);
+      setTimeout(() => { held.stop(); over.remove(); line.classList.remove('coming'); }, calm ? 160 : 380);
+    };
+    art.addEventListener('click', up); art.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(); } }); over.addEventListener('click', e => { if (!e.target.closest('.fv-coin')) down(); });
+    if (!first) return;
+    line.classList.add('coming'); box.classList.add('holding'); over.addEventListener('pointerdown', () => clearTimeout(back)); over.addEventListener('pointerup', e => { if (e.target.closest('.fv-coin')) rest(FIN.stay + 1); });
+    F.timers.push(setTimeout(() => { if (box.isConnected) { up(); rest(FIN.stay); } }, Math.max(0, F.landed - 0.25) * 1000 - (performance.now() - F.t0)));
   }
   keepIt(box) {
     if (!box.isConnected || box.classList.contains('way') || !this.shell || !this.shell.iosTab || store.get('tip:slalom:home', false)) return;
-    const n = keepNote(), last = box.querySelector('.sl-sc-next'), rest = box.querySelector('.fin-rest'), low = box.querySelector('.fin-acts'); if (!rest || !low) return;
+    const vw = box.classList.contains('vw'), last = box.querySelector(vw ? '.fv-won .fin-near' : '.sl-sc-next'), rest = box.querySelector('.fin-rest'), low = box.querySelector('.fin-acts'); if (!rest || !low || (vw && (!last || last.textContent))) return;
+    const n = keepNote();
     if (last) last.replaceWith(n); else rest.append(n);
     if (n.getBoundingClientRect().bottom > low.getBoundingClientRect().top + 4) { if (last) n.replaceWith(last); else n.remove(); } else this.homeTip();
   }
@@ -1820,11 +1837,11 @@ export default class Slalom {
     if (!b) return;
     this.scoreEl = null;
     const F = b.fin, mist = part && !this.calm;
-    F.sky.stop(); if (F.hill) F.hill.stop(); for (const t of F.timers || []) clearTimeout(t); if (F.clock) F.clock.drop(); if (F.card) F.card();
+    F.sky.stop(); if (F.held) F.held.stop(); if (F.coin) { const coin = F.coin; setTimeout(() => coin.drop(), 900); } if (F.hill) F.hill.stop(); for (const t of F.timers || []) clearTimeout(t); if (F.clock) F.clock.drop(); if (F.card) F.card();
     document.documentElement.classList.remove('sl-fin-day', 'sl-fin-dark', 'sl-eve');
     if (mist) mistSound(true);
     b.classList.add(mist ? 'parting' : 'gone'); b.setAttribute('aria-hidden', 'true');
-    setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst')) c.width = c.height = 1; }, mist ? 900 : 260);
+    setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst, .fv-air')) c.width = c.height = 1; }, mist ? 900 : 260);
   }
   closeMap() {
     this.closeMapCard();

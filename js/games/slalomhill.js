@@ -195,7 +195,7 @@ SPECS[34] = { t: 0.85, gates: 35, feat: [], sig: 'etna' };
 export const AREAS = [
   { name: 'Backcountry', courses: [20, 22] },
   { name: 'Spring', courses: [29, 31, 30], signs: { 29: 1, 30: 2, 31: 1 } },
-  { name: 'Out in the world', courses: [33, 17, 32, 34, 24, 13, 18], signs: { 33: 1, 17: 2, 32: 2, 34: 2, 24: 3, 13: 3, 18: 3 } },
+  { name: 'Far Snow', courses: [33, 17, 32, 34, 24, 13, 18], signs: { 33: 1, 17: 2, 32: 2, 34: 2, 24: 3, 13: 3, 18: 3 } },
 ];
 const OWN_ONLY = ['gust'];
 const thingsNow = () => Object.keys(FEATURES).filter(f => !OWN_ONLY.includes(f));
@@ -985,8 +985,8 @@ export function lookFeed(S) {
 export const REMIX = {
   unlock: 'gold', mirror: true, layout: 'same', chal: false,
   light: { day: 'night', dawn: 'dusk', dusk: 'dawn', night: 'dawn', nightfall: 'dawn' },
-  byRun: { Green: 'dusk', Blue: 'night', Black: 'dawn', 'Double black': 'night', Backcountry: 'dusk', Spring: 'dawn', 'Out in the world': 'dusk' },
-  wide: 0.9, fast: 3, by: { Green: 1, Blue: 1, Black: 1, 'Double black': 1, Backcountry: 1, Spring: 1, 'Out in the world': 1 },
+  byRun: { Green: 'dusk', Blue: 'night', Black: 'dawn', 'Double black': 'night', Backcountry: 'dusk', Spring: 'dawn', 'Far Snow': 'dusk' },
+  wide: 0.9, fast: 3, by: { Green: 1, Blue: 1, Black: 1, 'Double black': 1, Backcountry: 1, Spring: 1, 'Far Snow': 1 },
   cap: { 21: 1.25, 24: 2 },
 };
 export const setRemix = o => Object.assign(REMIX, o);

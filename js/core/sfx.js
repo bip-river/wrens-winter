@@ -98,7 +98,11 @@ const ALWAYS = new Set(['song3', 'song2', 'song1', 'songgo', 'songgom', 'songend
 let recent = [];
 let panSide = 1;
 export const setPanFlip = on => { panSide = on ? -1 : 1; };
+let hushed = false;
+export function hush(f) { const was = hushed; hushed = true; try { return f(); } finally { hushed = was; } }
+export const isHushed = () => hushed;
 export function play(name, o = {}) {
+  if (hushed) return;
   const b = bufs.get(name), dst = out();
   if (!dst) return;
   if (!b) { load(); return; }
@@ -189,6 +193,7 @@ export function carveStop() {
 const loops = {};
 let loopWatch = 0;
 export function loopAt(name, k, lp = EASE.top, tau = 0.25) {
+  if (hushed) return;
   const dst = out(), was = loops[name];
   if (!dst || !bufs.has(name)) { if (was && !dst) loopStop(name); if (!bufs.has(name)) load(); return; }
   if (!loopWatch && typeof setInterval !== 'undefined') loopWatch = setInterval(() => { for (const n of Object.keys(loops)) if (clock() - loops[n].fed > 150) loopStop(n); }, 100);

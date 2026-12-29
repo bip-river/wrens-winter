@@ -3,9 +3,8 @@ import { store } from '../core/store.js';
 import { TUNE, grade } from './slalomhill.js';
 
 export const M_PER_UNIT = 0.25;
-export const CHAIN = { gap: 2.5, show: 1.6 };
+export const CHAIN = { gap: 2.5 };
 export const TIGHT = { m: 0.75, room: 2 };
-const LINK_WORDS = { tight: 'Tight gate', air: 'Clean landing', bank: 'Bank', skim: 'Pond skim', water: 'Water saved', wave: 'Wave caught', eagle: 'Past the eagle', narrow: 'Narrow way', zone: 'Landing zone' };
 
 const MILES = ['US', 'LR', 'MM'];
 export function regionOf(lang) {
@@ -22,7 +21,7 @@ export const farText = (m, imp = imperial()) => imp ? (m < MI / 10 ? distText(m,
 export const speedText = (ms, imp = imperial()) => imp ? `${Math.round(ms * 2.23694)} mph` : `${Math.round(ms * 3.6)} km/h`;
 
 export const measureOn = S => !!S && !S.practice && !S.free;
-const M0 = S => S.meas || (S.meas = { y0: S.y, top: 0, chain: null, flash: null, longest: 0, kept: 0, bigSkids: 0, knocks: 0 });
+const M0 = S => S.meas || (S.meas = { y0: S.y, top: 0, chain: null, longest: 0, kept: 0, bigSkids: 0, knocks: 0 });
 
 export function distOf(S) {
   if (!S) return 0;
@@ -51,41 +50,30 @@ export function measureStep(S, ev) {
   const m = M0(S);
   if (S.speed > m.top && !(S.down > 0)) m.top = S.speed;
   if (!measureOn(S)) return;
-  const link = k => {
-    const c = m.chain || (m.chain = { links: [], t: 0 });
-    c.links.push(LINK_WORDS[k]); c.t = S.time;
+  const link = () => {
+    const c = m.chain || (m.chain = { n: 0, t: 0 });
+    c.n++; c.t = S.time;
   };
   for (const e of ev) {
-    if (e.fall || e.pole || (e.gate && !e.made)) { if (m.chain) end(m, true, S.time); }
+    if (e.fall || e.pole || (e.gate && !e.made)) { if (m.chain) end(m, true); }
     if (e.gate && e.made && !e.flown && !e.gate.easy) {
       const touched = !!(e.gate.hit && e.gate.hit.at === S.time);
       const sp = touched ? null : spareOf(S, e.gate);
-      if (sp != null && sp <= TIGHT.m && !(S.world && S.world.carries)) link('tight');
+      if (sp != null && sp <= TIGHT.m && !(S.world && S.world.carries)) link();
     }
     if (e.pivot >= SMOOTH.skid) m.bigSkids++;
     if (e.pole && !e.fall && (e.square ?? 1) >= SMOOTH.knock) m.knocks++;
-    const k = e.bank ? 'bank' : e.tick === 'pond' ? 'skim' : e.tick === 'water' ? 'water' : e.tick === 'wave' ? 'wave' : e.tick === 'eagle' ? 'eagle' : (e.tick === 'fork' || e.tick === 'bridge') ? 'narrow' : e.tick === 'zone' ? 'zone' : e.land && !e.hard && !e.zone && !e.soft && !e.deep && !(S.world && S.world.hops != null) ? 'air' : null;
-    if (k) link(k);
+    if (e.bank || ['pond', 'water', 'wave', 'eagle', 'fork', 'bridge', 'zone'].includes(e.tick) || (e.land && !e.hard && !e.zone && !e.soft && !e.deep && !(S.world && S.world.hops != null))) link();
   }
-  if (m.chain && S.time - m.chain.t > CHAIN.gap) end(m, false, S.time);
+  if (m.chain && S.time - m.chain.t > CHAIN.gap) end(m);
 }
-function end(m, broken, t) {
+function end(m, broken) {
   const c = m.chain; m.chain = null;
-  if (!c) return;
-  if (!broken && c.links.length > m.longest) m.longest = c.links.length;
-  m.flash = { broken, t, n: c.links.length, links: c.links };
-}
-export function chainOf(S) {
-  const m = S && S.meas;
-  if (!m) return null;
-  const words = links => { const L = [...new Set(links)], late = [...new Set([...links].reverse())].slice(0, 3); return L.filter(w => late.includes(w)).map((w, i) => (i === 0 && L.length <= 3 ? w : '+ ' + w)); };
-  if (m.chain) return { kind: 'grow', lines: words(m.chain.links) };
-  if (m.flash && S.time - m.flash.t < CHAIN.show) { const F = m.flash; return F.n > 1 || F.broken ? { kind: F.broken ? 'broken' : 'done', lines: words(F.links) } : null; }
-  return null;
+  if (c && !broken && c.n > m.longest) m.longest = c.n;
 }
 export function measureEnd(S) {
   const m = M0(S);
-  if (m.chain) end(m, false, S.time);
+  if (m.chain) end(m);
   return m;
 }
 

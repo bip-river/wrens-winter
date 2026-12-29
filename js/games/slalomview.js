@@ -1,0 +1,137 @@
+import { el } from '../core/util.js';
+import { Coin } from './slalomcoin.js';
+
+export const VIEWS = {
+  7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles' },
+  18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand' },
+  22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few' },
+  24: { at: '24-the-ice-sheet', near: 0.4653, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow' },
+  29: { at: '29-first-flowers', near: 0.4896, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals' },
+  31: { at: '31-down-to-the-sea', near: 0.4833, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow' },
+};
+export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
+const FEET = 0.655;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const file = (v, n) => `courses/ends/${v.at}/${n}.webp`;
+let kept = null;
+const picture = src => { const i = new Image(); i.decoding = 'async'; i.src = src; i.ready = i.decode ? i.decode().then(() => i, () => null) : new Promise(ok => { i.onload = () => ok(i); i.onerror = () => ok(null); }); return i; };
+export function warmView(v) {
+  if (!v || typeof Image === 'undefined') return null;
+  if (!kept || kept.v !== v) kept = { v, soft: picture(file(v, 'soft')), relief: picture(file(v, 'medal')), far: picture(file(v, 'far')), near: picture(file(v, 'near')) };
+  return kept;
+}
+
+const some = Math.random;
+const AIR = {
+  snow: { n: 54, make: () => ({ r: 0.7 + some() ** 3 * 2.6, vx: -7 + some() * 10, vy: 16 }) },
+  few: { n: 26, make: () => ({ r: 0.6 + some() ** 3 * 1.6, vx: -4 + some() * 6, vy: 10 }) },
+  needles: { n: 22, make: () => ({ r: 1 + some() * 1.1, vx: 9 + some() * 12, vy: 15, turn: some() * 7, spin: -1.5 + some() * 3, c: ['#d9962f', '#e8b04a', '#b9741f'][some() * 3 | 0] }) },
+  petals: { n: 13, make: () => ({ r: 1.5 + some() * 1.5, vx: 10 + some() * 14, vy: 9, turn: some() * 7, spin: -1 + some() * 2, c: ['#ffffff', '#f6c9d8', '#fff1c4'][some() * 3 | 0] }) },
+  sand: { n: 30, make: () => ({ r: 0.5 + some() * 0.6, vx: 150 + some() * 190, vy: 0, long: 24 + some() * 60, low: 0.40 + some() * 0.24 }) },
+};
+class Air {
+  constructor(kind) { this.k = AIR[kind] || AIR.snow; this.kind = kind; this.c = el('canvas', { class: 'fv-air' }); this.P = null; }
+  draw(W, H, t, dt) {
+    const c = this.c, q = Math.min(2, window.devicePixelRatio || 1); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
+    if (!this.P) this.P = Array.from({ length: Math.round(this.k.n * clamp(W * H / 330000, 0.8, 2)) }, () => ({ ...this.k.make(), x: some(), y: some(), w: some() * 7 }));
+    const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); const up = Math.min(1, t / 2.5);
+    for (const p of this.P) {
+      const near = p.r / 2; p.x += (p.vx * (0.5 + near) + Math.sin(t * 0.8 + p.w) * 7) * dt / W; p.y += p.vy * (0.6 + near) * dt / H;
+      if (p.y > 1.03) { p.y = -0.03; p.x = some(); } if (p.x > 1.12) p.x = -0.12; if (p.x < -0.12) p.x = 1.12;
+      const x = p.x * W, y = (p.low || p.y) * H;
+      if (p.long) { const a = 0.34 * up * Math.sin(Math.PI * clamp(p.x, 0, 1)), l = g.createLinearGradient(x - p.long, 0, x, 0); l.addColorStop(0, 'rgba(246,206,170,0)'); l.addColorStop(1, `rgba(246,206,170,${a.toFixed(3)})`); g.strokeStyle = l; g.lineWidth = p.r; g.beginPath(); g.moveTo(x - p.long, y + 2 * Math.sin(t + p.w)); g.lineTo(x, y); g.stroke(); continue; }
+      if (p.c) { g.save(); g.translate(x, y); g.rotate(p.turn + p.spin * t); g.globalAlpha = 0.9 * up; g.fillStyle = p.c; const s = Math.abs(Math.sin(t * 1.3 + p.w)) * 0.6 + 0.4; g.beginPath(); if (this.kind === 'needles') g.ellipse(0, 0, p.r * 4.2, p.r * 0.62, 0, 0, 7); else g.ellipse(0, 0, p.r * 1.7, p.r * s, 0, 0, 7); g.fill(); g.restore(); continue; }
+      g.globalAlpha = up * (p.r > 2 ? 0.5 : 0.85) * (p.y < 0.26 || p.y > 0.58 ? 0.42 : 1); g.fillStyle = '#fff';
+       g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill(); g.globalAlpha = 1;
+    }
+  }
+}
+
+export class View {
+  constructor(v, { calm = false, sun = 1 } = {}) {
+    const K = warmView(v); this.v = v; this.kind = v.ink === 'dark' ? 'day' : 'moon'; this.calm = calm; this.off = false; this.x = this.y = this.tx = this.ty = 0;
+    const img = (i, c) => { const n = i.cloneNode(); n.className = c; n.alt = ''; n.draggable = false; return n; };
+    this.far = img(K.far, 'fv-far'); this.near = img(K.near, 'fv-near'); this.wait = Promise.all([K.far.ready, K.near.ready]);
+    this.stage = el('div', { class: 'fv-stage' }, this.far, this.near); this.near.style.top = v.near * 100 + '%';
+    this.air = calm ? null : new Air(v.air);
+    this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${(0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1)).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? 0.5 : 0.28}` },
+      img(K.soft, 'fv-wide'), this.stage, el('i', { class: 'fv-sun' }), el('i', { class: 'fv-top' }), el('i', { class: 'fv-low' }), ...(this.air ? [this.air.c] : []));
+  }
+  place(words) {
+    const W = this.c.clientWidth, H = this.c.clientHeight; if (!W) return; this.W = W; this.H = H;
+    const low = H < 480 && W > H, at = low ? H * 0.86 : words || H * 0.62, h = low ? W * 0.56 * 1.5 : Math.max(at / FEET, H * 0.93, Math.min(W * 1.5, H * 2.3)) * 1.05, w = h / 1.5, s = this.stage.style;
+    s.width = w + 'px'; s.height = h + 'px'; s.left = (low ? 0 : -(w - W) * (w < W ? 0.5 : 0.6)) + 'px'; s.top = Math.min(at - FEET * h, 0) + 'px'; this.c.classList.toggle('wide', low || w < W + 8); this.c.classList.toggle('low', low);
+  }
+  start() {
+    this.wait.then(p => {
+      if (this.off || !this.c.isConnected || !p.every(Boolean)) return; this.c.classList.add('up'); const t0 = performance.now(); let was = t0;
+      const frame = now => {
+        if (this.off || !this.c.isConnected) return; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - was) / 1000); was = now;
+        this.x += (this.tx - this.x) * Math.min(1, dt * 5); this.y += (this.ty - this.y) * Math.min(1, dt * 5); if (!this.held) { this.tx *= 1 - dt * 1.2; this.ty *= 1 - dt * 1.2; }
+        const e = Math.exp(-t / 2.4), M = (n, z, d) => { n.style.transform = `translate3d(${(this.x * d).toFixed(2)}px, ${(this.y * d * 0.4 + e * z * 60).toFixed(2)}px, 0) scale(${(1 + e * z).toFixed(4)})`; };
+        M(this.far, 0.03, 5); M(this.near, 0.13, 13);
+        this.air.draw(this.W, this.H, t, dt); requestAnimationFrame(frame);
+      };
+      if (!this.calm) requestAnimationFrame(frame);
+    });
+  }
+  look(node) {
+    if (this.calm) return; let x0 = null, y0 = 0;
+    node.addEventListener('pointerdown', e => { if (e.target.closest('button, .fv-medal')) return; x0 = e.clientX; y0 = e.clientY; this.held = true; });
+    node.addEventListener('pointermove', e => { if (x0 != null) { this.tx = clamp((e.clientX - x0) / 90, -1, 1); this.ty = clamp((e.clientY - y0) / 120, -1, 1); } });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(n, () => { x0 = null; this.held = false; });
+  }
+  stop() { this.off = true; }
+}
+
+export class Held {
+  constructor({ coin, m, calm, label }) {
+    this.coin = coin; this.m = m; this.calm = calm; this.yaw = 0; this.v = 0; this.off = false; this.sway = 0; const c = coin.c; c.className = 'fv-coin';
+    this.hang = el('div', { class: 'fv-hang' }, c);
+    this.n = el('div', { class: 'fv-medal' + (m ? '' : ' none'), role: 'img', 'aria-label': label }, this.hang);
+    let x = null, moved = 0, last = 0;
+    c.addEventListener('pointerdown', e => { x = e.clientX; moved = 0; last = e.timeStamp; this.v = 0; this.held = true; try { c.setPointerCapture(e.pointerId); } catch {  } e.preventDefault(); this.wake(); });
+    c.addEventListener('pointermove', e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
+    const up = () => { if (x == null) return; x = null; this.held = false; this.land = false; if (moved < 6) this.v = 8.2; this.goal = null; this.wake(); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+  start(wait = 0) { this.yaw = this.calm || !this.m ? 0 : -Math.PI * 2; this.t0 = performance.now() + wait * 1000; this.land = !this.calm && !!this.m; this.wake(); }
+  wake() { if (this.on || this.off) return; this.on = true; this.was = performance.now(); requestAnimationFrame(n => this.frame(n)); }
+  frame(now) {
+    this.on = false; if (this.off || !this.n.isConnected) return; const dt = Math.min(0.04, Math.max(0, (now - this.was) / 1000)); this.was = now; const t = (now - this.t0) / 1000;
+    if (this.land && t >= 0) { const k = clamp(t / 1.9, 0, 1); if (!this.held && k < 1) this.yaw = -Math.PI * 2 * (1 - k) ** 3; else { this.land = false; this.v = 0; } }
+    else if (!this.held && !this.land) {
+      this.v *= Math.exp(-dt * 1.1); const rest = Math.round((this.yaw + this.v * 0.35) / Math.PI) * Math.PI;
+      if (Math.abs(this.v) < 5) { this.v += (rest - this.yaw) * 26 * dt; this.v *= Math.exp(-dt * 5.5); } this.yaw += this.v * dt;
+    }
+    const idle = this.calm ? 0 : 1, a = idle * (this.m === 4 ? 0.24 : 0.13) * Math.sin(t * 0.62), b = idle * 0.045 * Math.sin(t * 0.47 + 1);
+    this.coin.glint = this.calm || !this.m || t < 1 || t > 2.7 ? null : -1.5 + (t - 1) * 1.8;
+    this.coin.draw(this.yaw - 0.05 + (this.held ? 0 : a), 0.07 + b, 0, this.m || 2, this.m ? 0 : 0.85);
+    if (idle) this.hang.style.transform = `rotate(${(0.55 * Math.sin(t * 0.8) + (t < 5 ? 3.2 * Math.exp(-Math.max(0, t) * 0.9) * Math.sin(t * 3.4) : 0)).toFixed(3)}deg)`;
+    if (idle || this.held || Math.abs(this.v) > 0.01) this.wake();
+  }
+  stop() { this.off = true; }
+}
+
+export function threadOf({ m, at, time, names, texts, fresh, capped = false }) {
+  let x = -0.5; const n = at.length;
+  if (time <= at[0]) { let i = 0; while (i < n - 1 && time <= at[i + 1]) i++; x = i >= n - 1 ? n - 1 + 0.43 + clamp((at[n - 1] - time) / 4, 0, 1) * 0.05 : i + 0.45 + 0.37 * (at[i] - time) / (at[i] - at[i + 1]); } else x = -0.32 - 0.12 * clamp((time - at[0]) / Math.max(2, (at[0] - at[1]) * 2), 0, 1);
+  if (capped) x = Math.min(x, m - 1 + 0.82);
+  const pos = i => `${((i + 0.5) / n * 100).toFixed(2)}%`, row = el('div', { class: 'sl-sc-ladder fv-line', role: 'img', 'aria-label': m ? `${names[m]} medal` : 'No medal', style: `--you:${pos(x)};--n:${n};--lead:${m ? 0 : 0.46}` }, el('i', { class: 'fv-rail' }), ...(m === n ? [] : [el('i', { class: 'fv-you' })]));
+  at.forEach((_, i) => { const k = i + 1; row.append(el('div', { class: 'sl-sc-rung medal fv-stop' + (k === m ? ' won' : k < m ? ' under' : ''), 'data-m': k }, el('span', { class: 'sl-sc-rart medal fv-art' }, el('i')), el('b', { text: names[k] }), el('small', { text: texts[i] }))); });
+  if (fresh && m) row.querySelector('.won').append(el('i', { class: 'fv-new', text: 'New' }));
+  return row;
+}
+export function strike(line, coin, m) {
+  const q = Math.min(3, window.devicePixelRatio || 1);
+  for (const s of line.querySelectorAll('.fv-stop')) {
+    const k = +s.dataset.m; if (k > m || !coin || !coin.ok) continue;
+    const c = coin.still(Math.round((k === m ? 66 : 38) * q), k, 0, -0.12, 0.08, 1.4);
+    const a = s.querySelector('.fv-art'); a.replaceChildren(c); a.classList.add('struck');
+  }
+}
+export const day = d => d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' });
+export async function coinFor({ v, name, m, time, medal, size = 900 }) {
+  const K = warmView(v), [relief, soft] = await Promise.all([K.relief.ready, K.soft.ready, document.fonts && document.fonts.load ? Promise.all([document.fonts.load('500 40px Jost'), document.fonts.load('700 40px Jost')]).catch(() => 0) : 0]);
+  return new Coin({ m, front: relief ? { relief, name, foot: 'Wren’s Winter' } : { flake: true, name, foot: 'Wren’s Winter' }, back: m ? { big: time, small: day(new Date()), word: medal.toUpperCase(), name } : { flake: true, name }, env: soft }, size);
+}

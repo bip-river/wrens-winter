@@ -114,6 +114,7 @@ export const worldKeeps = (S, s) => { if (S.world && of(S).keeps) of(S).keeps(S,
 export const REINS = { most: 21, rest: 7, settle: 700 }, twoWay = S => !!(S && S.world && of(S).twoWay);
 export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThumb(S));
 
+export const worldPics = S => pics(S);
 export const worldBring = S => bringPictures(pics(S), S.y, S.world.sur);
 export const worldReady = S => picturesReady(pics(S), S.y);
 export const worldShare = S => shareHere(pics(S), S.y);
@@ -131,8 +132,8 @@ export function gateArt(S) {
 
 export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
   const W = of(S), A = openPictures(pics(S)), M = A.M, SNOW = W.snowAt ? W.snowAt(M.y0, S) : W.SNOW || '#f6f5f3';
-  if (see && W.land) { nearPictures(A, ...see.reach, S.world.sur); W.land(g, S, o, A, see, top, bottom, u); W.ground(g, S, o, ...see.reach, sx, sy, u, see); return; }
-  nearPictures(A, top, bottom, S.world.sur); if (o.live !== false) feel(W, S, A);
+  if (see && W.land) { nearPictures(A, ...see.reach, S.world.sur, !!o.aside); W.land(g, S, o, A, see, top, bottom, u); W.ground(g, S, o, ...see.reach, sx, sy, u, see); return; }
+  nearPictures(A, top, bottom, S.world.sur, !!o.aside); if (o.live !== false) feel(W, S, A);
   if (W.inRelief) { const L = W.inRelief(S, o, top, bottom), m = raises() && g.getTransform(); if (m && relief(g, M, A.g, L, m.a * u, m.e, W.sheen ? W.sheen(S, o) : null)) { W.ground(g, S, o, top, bottom, sx, sy, u); return; } }
   if (groundUp(g, W, pics(S), A, S, o, top, bottom, sx, sy, u)) { W.ground(g, S, o, top, bottom, sx, sy, u); return; }
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
@@ -180,7 +181,7 @@ export const ownSnow = part('ownSnow', false);
 export const pool = part('pool', null);
 export const surf = (S, x, y) => (S.world && of(S).surf ? of(S).surf(S, x, y) : null);
 export const wet = S => !!(S.world && of(S).wet && of(S).wet(S)) || feltOff(S), bare = part('bare', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false), byLamps = part('byLamps', false);
-export const worldInky = part('inky', false), worldRow = part('row', 0);
+export const worldInky = part('inky', false);
 export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
 export const passers = S => (of(S).passers ? of(S).passers(S) : null);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);

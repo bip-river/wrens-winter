@@ -348,7 +348,6 @@ export function beside(S, G, p) {
 export const bar = S => { const W = S.world, Q = W.ride, R = RUNS.get(S); return R && (Q ? Q.boat && !Q.off : W.due != null && !W.sunk && W.st === 'sea') && !(S.down > 0) ? barOf(S, R) : null; };
 export const stance = S => { const Q = S.world.ride; return Q && Q.boat && !Q.off && !(S.down > 0) ? stood(S, RUNS.get(S)) : null; };
 export const inky = S => !!S.started && !S.ended && S.y > 1030;
-export const row = S => { const W = S.world; if (!(W.chain > 1) || W.ride) return 0; for (let i = W.ev.length - 1; i >= 0 && S.time - W.ev[i][0] < 1.9; i--) if (W.ev[i][1] === 'hop') return W.chain; return 0; };
 export const dusky = () => true;
 const LOW = 0.24, RAISED = 0.38;
 export const deep = S => { const W = S.world, K = W.sink; if (!K) return 0; if (W.st !== 'sunk') return (W.st === 'sea' || W.st === 'ride') && K.end != null && K.up == null ? RAISED * (1 - ss((S.time - K.end) / 0.3)) : 0; const e = S.time - K.at; return K.up != null ? RAISED * (1 - ss((S.time - K.up) / 0.14)) : e < UNDER ? lerp(LOW, 1, ss(e / 0.62)) : 1 - (1 - RAISED) * ss((e - UNDER) / 0.3); };

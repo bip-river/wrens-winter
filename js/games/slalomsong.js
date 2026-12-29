@@ -1,6 +1,7 @@
 import { createBand, loadNotes, notesReady } from '../core/band.js';
 import { urgent } from '../core/turn.js';
 import { store } from '../core/store.js';
+import { isHushed } from '../core/sfx.js';
 import { LAY as LARCH_LAY } from './slalomlarchlay.js';
 import { LAY as OPEN_LAY } from './slalomwideopenlay.js';
 import { LAY as DAWN_LAY } from './slalomdawnlay.js';
@@ -495,4 +496,4 @@ export function follow(game, sound, { allowed, scene = () => null, medal } = {})
   requestAnimationFrame(tick);
 }
 export const playing = () => (live ? live.song : null);
-export const bell = (step, o) => { const song = singing() ? playing() : null; if (song) song.ring(step, o); return !!song; };
+export const bell = (step, o) => { if (isHushed()) return true; const song = singing() ? playing() : null; if (song) song.ring(step, o); return !!song; };

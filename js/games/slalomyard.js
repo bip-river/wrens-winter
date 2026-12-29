@@ -102,13 +102,6 @@ export function afresh(S) {
 export const stood = S => G.gates.map((g, i) => ({ k: 'log', x: g.x, y: g.y, i, log: g.log })).filter(q => q.log && q.y < S.y && !S.world.logs[q.i]).map(({ k, x, y }) => ({ k, x, y }));
 export const flew = far => distText(far * M_PER_UNIT);
 const asked = S => { const q = S.world.tap; return !!q && !S.world.sprung && tapClock(S, q) > -LEAP.tap.early; };
-export const row = S => {
-  const W = S.world, far = d => flew(Math.max(0, d)); if (S.down > 0) return 0;
-  if (W.mode === 'flume' && S.y > LIP - RAMP.long - 130) return !asked(S) ? 0 : { big: 1, text: 'Tap', sub: 'at the red edge' };
-  if (W.mode === 'fly' && W.leapt) return { big: 1, text: far(S.y - LIP) };
-  if (W.mode === 'road') { const at = Math.max(...W.logs); return at && S.time - at < 1.7 ? `${W.n} of ${LOGS} logs` : 0; }
-  if (!W.far || S.time > W.set + 2.6) return 0; return W.leapt ? { big: 1, text: far(W.far), sub: W.n ? `${W.n} log${W.n > 1 ? 's' : ''} under the ramp` : 'No logs under the ramp' } : { big: 1, text: 'Sawdust!', sub: 'Tap at the red edge to leap' };
-};
 export const inky = S => { if (!S.started || S.ended) return false; if (S.world.mode === 'flume' && asked(S)) return true; if (S.mirror || S.world.mode !== 'road' || S.y > 460) return false; const y = haulerAt(S.time) - S.y; return y > -32 && y < 66; };
 export const tally = (S, most) => { const W = S.world, n = W.n; return { label: 'Logs to the mill', n, text: `${n} of ${LOGS}`, best: W.leapt && W.far ? `a ${flew(W.far)} leap` : most > n ? `most: ${most} of ${LOGS}` : '' }; };
 

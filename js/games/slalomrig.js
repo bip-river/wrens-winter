@@ -256,11 +256,15 @@ function light3(rig, light, o, R, W, H, w, h, ss, out) {
   const sun = o.sun ?? 0xfff1d6, dim = o.dim ?? 0x7f8fc4;
   const uR = 1.16 * (sun >> 16 & 255) / 255, uG = 1.16 * (sun >> 8 & 255) / 255, uB = 1.16 * (sun & 255) / 255;
   const dR = 0.55 + 0.45 * (dim >> 16 & 255) / 150, dG = 0.55 + 0.45 * (dim >> 8 & 255) / 150, dB = 0.55 + 0.45 * (dim & 255) / 150;
+  const own = o.glow != null, full = own ? 1.22 : 1;
+  const rim = own ? clamp(o.glow, 0, 1) * clamp((power - 0.4) / 0.4, 0, 1) * clamp(((sun >> 16 & 255) - (sun & 255) + 20) / 60, 0, 1) : 0;
+  const kr = sun >> 16 & 255, kg = 0.85 * (sun >> 8 & 255), kb = 0.56 * (sun & 255), warm = own ? 0.08 * rim : 0;
   const uy = -rig.st, uz = rig.ct;
   const hl = Math.hypot(lx, ly, lz + 1), hx = lx / hl, hy = ly / hl, hz = (lz + 1) / hl;
   const across = Math.hypot(lx, ly) || 1e-6, steps = 6, SX = [], SY = [], UP = [];
   for (let k = 1; k <= steps; k++) { const d = 1.9 * (k / steps) ** 2 + 0.09; SX.push(Math.round(lx / across * R * d)); SY.push(Math.round(ly / across * R * d)); UP.push(lz / across * d); }
   const near = Math.max(1, Math.round(0.11 * R));
+  const ax = Math.round(lx / across * R * 0.1), ay = Math.round(ly / across * R * 0.1), bx = Math.round(lx / across * R * 0.23), by = Math.round(ly / across * R * 0.23), tx = Math.round(lx / across * R * 0.42), ty = Math.round(ly / across * R * 0.42);
   const inv = 1 / (ss * ss), pool = o.water || null, wr = pool ? pool.c >> 16 & 255 : 0, wg = pool ? pool.c >> 8 & 255 : 0, wb = pool ? pool.c & 255 : 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let r = 0, g = 0, b = 0, n = 0, shut = -1, ao = 1, gone = 0;
@@ -290,10 +294,18 @@ function light3(rig, light, o, R, W, H, w, h, ss, out) {
       if (shut > 0) lit *= 1 - 0.85 * shut;
       lit *= power;
       const sky = 0.5 + 0.5 * (ny * uy + nz * uz);
-      const amb = (0.62 + 0.08 * sky) * ao, edge = 1 - nz, cr = c >> 16 & 255, cg2 = c >> 8 & 255, cb = c & 255, lk = lit * (0.88 + 0.12 * ao);
+      const amb = (0.62 + 0.08 * sky) * ao, edge = 1 - nz, lk = lit * (0.88 + 0.12 * ao);
+      let cr = c >> 16 & 255, cg2 = c >> 8 & 255, cb = c & 255;
+      if (own) { const mid = 0.3 * cr + 0.59 * cg2 + 0.11 * cb; cr = clamp(mid + (cr - mid) * full, 0, 255); cg2 = clamp(mid + (cg2 - mid) * full, 0, 255); cb = clamp(mid + (cb - mid) * full, 0, 255); }
       let R1 = cr * amb * dR, G1 = cg2 * amb * dG, B1 = cb * amb * dB;
       R1 += (cr * uR + 13 - R1) * lk; G1 += (cg2 * uG + 10 - G1) * lk; B1 += (cb * uB + 8 - B1) * lk;
+      if (own) { const away = 1 - lk; R1 *= 1 - 0.13 * away + warm * lk; B1 += (255 - B1) * 0.08 * away; B1 *= 1 - 2 * warm * lk; }
       if (edge > 0.55) { const rk = (edge - 0.55) / 0.45 * 0.2 * ao; R1 += (206 - R1) * rk; G1 += (219 - G1) * rk; B1 += (238 - B1) * rk; }
+      if (rim && edge > 0.15) {
+        const open = (dx, dy) => X + dx < 0 || Y + dy < 0 || X + dx >= W || Y + dy >= H || Z[(Y + dy) * W + X + dx] === FAR;
+        const near1 = open(ax, ay), q = (near1 ? 1 : open(bx, by) ? 0.5 : 0) * (open(-tx, -ty) ? 0 : rim * clamp(0.4 + nl, 0, 0.82));
+        R1 += (kr - R1) * q; G1 += (kg - G1) * q; B1 += (kb - B1) * q;
+      }
       if (gl) {
         const hh = nx * hx + ny * hy + nz * hz;
         if (hh > 0.8) { const q = (hh - 0.8) * 5, sp = q * q * q * gl / 255 * (0.35 + 0.65 * lit) * 0.9; R1 += (255 - R1) * sp; G1 += (252 - G1) * sp; B1 += (244 - B1) * sp; }

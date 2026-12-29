@@ -308,5 +308,4 @@ export function stance(S) {
   if (W.on && W.tap && W.tap.name === 'roof' && (W.tap.t != null || W.near > 0)) return { lift: 0, ln, cast: 1, trick: { absorb: W.tap.t != null ? 0.75 : 0.45 * ss(W.near) } };
   return null;
 }
-export const row = S => { const W = S.world; return W.on && W.i > 0 && W.i < N && S.time - W.on < 1.3 ? W.rode : 0; };
 export const tally = (S, most = 0) => { const n = S.world.rode || 0; return n || most ? { label: 'Coaches', n, text: n + ' of ' + N, best: most > n ? 'best ' + most : most === n ? 'your best' : most ? 'new best' : '' } : null; };
