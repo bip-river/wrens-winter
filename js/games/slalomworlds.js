@@ -70,7 +70,7 @@ const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor
 export const layWorld = (S, P, L) => WORLDS[P.world].lay(S, P, L);
 export const worldStep = (S, dt, ev, down) => { tapStep(S); of(S).step(S, dt, ev, down); };
 export const worldPath = S => (of(S).path ? of(S).path(S) : null);
-export const worldWait = S => of(S).WAIT || 2600;
+export const worldWait = S => { const w = of(S).WAIT; return (typeof w === 'function' ? w(S) : w) || 2600; };
 export const worldWords = (S, g) => (of(S).words ? of(S).words(S, g) : null);
 export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
 export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));

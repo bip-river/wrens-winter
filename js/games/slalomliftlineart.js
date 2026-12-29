@@ -9,6 +9,7 @@ import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomliftlinelay.js';
 import { DROP, SLEDGES, TURNS, combed, rampAt, roofAt } from './slalomliftline.js';
 import { resting, restPics } from './slalomrest.js';
+import { WAITING, climbed, coolAgain, drawFolk, dusk, flare, folkAt, isDark, lit, standsAt, standsDark, treeGlow, village } from './slalomvillage.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
@@ -30,6 +31,8 @@ const evening = () => (typeof document === 'undefined' ? null : once('evening', 
   }
   q.putImageData(I, 0, 0); return c;
 }, null, [])));
+
+const EVE = { canvas: (w, h) => canvas(w, h), once: (k, f) => once(k, f), sunAt, LAMPS, DIM, WARM, FROM, LAST, evening };
 
 let NOW_ = null;
 function lampsIn(L0, C, top, bottom) {
@@ -131,7 +134,7 @@ const ring = (R, n, x, y, r, v, on = 0, more) => puffs(R, n, (h, h2) => { const 
 const grains = (R, n, x, y, z, v, more) => puffs(R, n, (h, h2) => ({ dot: 1, x: x + (h - 0.5) * 3, y: y + (h2 - 0.5) * 2, z, vx: (h - 0.5) * v, vy: (h2 - 0.3) * v * 0.7, vz: 8 + 22 * h2, r: 0.12 + 0.24 * h, life: 0.55 + 0.35 * h2, drag: 0.7, g: 58, ...more }));
 
 function see(S, R) {
-  if (R.did === R.n) return R; R.did = R.n; if (S.started && !R.asked) { R.asked = 1; snd(() => turn(2).then(() => want(SNOWCAT))); } R.clock += R.dt;
+  if (R.did === R.n) return R; R.did = R.n; village(S, R); if (S.started && !R.asked) { R.asked = 1; snd(() => turn(2).then(() => want(SNOWCAT))); } R.clock += R.dt;
   const W = S.world, E = W.ev, t = R.t; if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length; R.seen++) {
     const [at, k, a, b, c, d, lv] = E[R.seen]; if (at > t) break; if (t - at > 1.5) continue;
@@ -151,7 +154,7 @@ function see(S, R) {
   lets(R, S);
   { const on = sunAt(R.x, R.y) > 0.5; if (S.started && R.sun && !on && R.y < 730 && !(S.down > 0) && W.went !== 'leap') snd(() => [9, 7, 4, 2, 0].forEach((s, i) => bell(s, { vel: 0.26, after: 0.12 * i, pan: 0.1 * i - 0.2 }))); R.sun = on; }
   cat(R, S);
-  { const q = clamp((R.y - TREE[1] + 78) / 128, 0, 1), n = Math.floor(q * 5 + 0.01); if (n > R.lit && S.started && q < 1.01) { if (R.y < TREE[1] + 90 && !(S.down > 0)) snd(() => bell([0, 2, 4, 7, 9][Math.min(4, n - 1)] + 2, { vel: 0.26, pan: -0.3 })); R.lit = n; } }
+  { const q = clamp((R.y - TREE[1] + 78) / 128, 0, 1), n = Math.floor(q * 5 + 0.01); if (n > R.lit && S.started && q < 1.01 && !R.dark) { if (R.y < TREE[1] + 90 && !(S.down > 0)) snd(() => bell([0, 2, 4, 7, 9][Math.min(4, n - 1)] + 2, { vel: 0.26, pan: -0.3 })); R.lit = n; } }
   if (R.end != null && !R.over) { R.over = 1; const won = W.turns >= TURNS; snd(() => { play('cheer', { gain: won ? 0.8 : 0.5, rate: 1.02, lp: 5600, delay: 0.1 }); if (won) { play('cowbell', { gain: 0.6, delay: 0.2 }); [0, 4, 7, 11, 14].forEach((s, i) => bell(s, { vel: 0.42, after: 0.3 + 0.1 * i, pan: 0.2 * Math.sin(i * 2) })); } }); }
   if (R.dt > 0) {
     runLift(R, S);
@@ -224,7 +227,8 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     if (y < top - 3 || y > bottom + 56) continue; const sway = +name.slice(1) < 8 ? 0.008 : 0, hit = S.down > 0 && S.fall && S.fall.o;
     out.push({ y: hit && Math.abs(hit.x - x) < 1 && Math.abs(hit.y - y) < 1 ? Math.min(y, o.y - 0.02) : y, real: g => {
       const s = A.s[name], [fx, fy] = seenAt(x, y, 0), X = sx(fx), Y = sy(fy); if (!s) return; g.translate(X, Y); if (live && sway) { if (!up) lean(g, X, Y, w, h); g.transform(1, 0, sway * Math.sin(t + x * 0.3 + y * 0.05), 1, 0, 0); }
-      if (up) { const f = HIGH[name]; g.translate(-X, -Y); standUp(g, sized(s, k), x, y, u, sx, sy, 0, f ? v => k * f(v / k) : TALL, BANDS_[name] || 1); } else drawSpr(g, s, u, k);
+      const f = HIGH[name], put = (s, a) => { g.save(); g.globalAlpha *= a; if (up) { g.translate(-X, -Y); standUp(g, sized(s, k), x, y, u, sx, sy, 0, f ? v => k * f(v / k) : TALL, BANDS_[name] || 1); } else drawSpr(g, s, u, k); g.restore(); };
+      if (!standsDark(EVE, R, A, name, y, put)) put(s, 1);
     } });
   }
   if (top < C.y1 + 10) {
@@ -232,7 +236,8 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     for (const [i, d] of G.drop.entries()) { const q = R.drops && R.drops[i]; if (q && R.clock - q.at < DROP.fall + 1.5 && d.y > top - 6 && d.y < bottom + 40) out.push({ y: d.y + 5.9, real: g => keep(() => falling(g, R, d, i, R.clock - q.at, sx, sy, u), null, []) }); }
   }
   if (bottom > H.y0 - 30 && top < D.y1 + 12) hut(R, S, A, out, u, sx, sy);
-  const W2 = A.s.who; for (const p of PEOPLE) if (W2 && p.y > top - 2 && p.y < bottom + 16) out.push({ y: p.y, real: g => { const f = live ? doing(R, S, p) : [p.idle, false, 0]; g.imageSmoothingQuality = 'high'; allAt(g, p.z, sx, sy); if (p.deck) { const B = soft('shade'); if (B) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'multiply'; g.drawImage(B, sx(p.x - 3), sy(p.y - p.z - 1.3), 6 * u, 2.8 * u); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } person(g, W2.im, CELL, f, p.i, sx(p.x), sy(p.y - p.z - f[2]), u); } });
+  const W2 = A.s.who; for (const p of isDark(S) ? [...PEOPLE, ...WAITING] : PEOPLE) if (W2 && p.y > top - 2 && p.y < bottom + 16) out.push({ y: standsAt(R, p).y, real: g => { g.imageSmoothingQuality = 'high'; allAt(g, p.z, sx, sy); const { x: X, y: Y } = standsAt(R, p); if (p.waits && R.sw != null) { const B = soft('shade'), a = treeGlow(R, 0.4), d = Math.atan2(Y - TREE[1], X - TREE[0]), far = Math.hypot(X - TREE[0], Y - TREE[1]), l = 5 + 0.14 * far; if (B && a > 0) { g.save(); g.translate(sx(X), sy(Y - 0.3)); g.rotate(d); g.globalAlpha = 0.8 * a; g.globalCompositeOperation = 'multiply'; g.drawImage(B, -1.2 * u, -1.5 * u, l * u, 3 * u); g.restore(); } }
+    if (p.deck || p.waits) { const B = soft('shade'); if (B) { g.globalAlpha = p.waits ? 0.7 : 0.45; g.globalCompositeOperation = 'multiply'; g.drawImage(B, sx(X - 3), sy(Y - p.z - 1.3), 6 * u, 2.8 * u); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } if (p.waits) { if (A.s.folk) drawFolk(g, A.s.folk.im, p, folkAt(p, t, R.sw == null ? null : R.t - R.sw, live), sx(X), sy(Y), u); return; } const f = live ? doing(R, S, p) : [p.idle, false, 0]; person(g, W2.im, CELL, f, p.i, sx(X), sy(Y - p.z - f[2]), u); } });
   const K_ = S.world.cat; if (K_.y > top - 20 && K_.y < bottom + 34) { const [n, q] = facing(K_.a, K_.y), go = K_.mode === 'go' ? 1 : 0.4; out.push({ y: K_.y + 9, real: g => { g.imageSmoothingQuality = 'high'; allAt(g, CAT_UP, sx, sy); g.translate(sx(K_.x + (live ? 0.05 * go * Math.sin(t * 71) : 0)), sy(K_.y - (live ? 0.07 * go * Math.abs(Math.sin(t * 53)) : 0))); g.rotate(q); drawSpr(g, A.s[n], u); } }); }
   return out;
 }
@@ -271,19 +276,27 @@ function drawBits(g, R, sx, sy, u, top, bottom) {
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fffafc'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
 }
 const BULB = ['#ffc864', '#ff8a5c', '#ffd98a', '#8fe0c0', '#ffb04a'], bulb = (g, [x, Y, k], i, sx, sy, u) => { g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = BULB[i % 5]; g.beginPath(); g.arc(sx(x), sy(Y + 0.5 * k), 0.42 * k * u, 0, TAU); g.fill(); g.restore(); };
+function crown(g, R, one, sx, sy, u) {
+  const at = seen(TREE[0] - 1.9, TREE[1] - 55.6, HIGH.t8(-55.6)), e = R.sw == null ? -1 : R.t - R.sw - 0.94, k = ss(e / 0.14), f = e < 0 ? 0 : Math.exp(-(((e - 0.13) / 0.28) ** 2)), [x, y, n] = at, r = 2.1 * n * u * (1 + 0.12 * f), X0 = sx(x), Y0 = sy(y);
+  one(at, 6.5 + 7 * f, k * (0.3 + 0.35 * f), 0.24);
+  g.save(); g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 10; i++) { const p = j => { const w = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 0.42 * r : r; return [X0 + Math.cos(w) * q, Y0 + Math.sin(w) * q]; }, L = 0.5 - 0.5 * Math.cos(-Math.PI / 2 + (i + 0.5) * Math.PI / 5 + 0.8), mix_ = (a, b) => a.map((v, j) => Math.round(lerp(v, b[j], k))), c = i % 2 ? mix_([92, 90, 130], [255, 196, 92]) : mix_([132, 128, 164], [255, 236, 176]); g.globalAlpha = 1; g.fillStyle = `rgb(${c.map(v => Math.round(v * (0.86 + 0.14 * L)))})`; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(...p(i)); g.lineTo(...p(i + 1)); g.fill(); }
+  const w = treeGlow(R, 1); if (w > 0) { const X = sx(TREE[0]), Y = sy(TREE[1] - 4), F = g.createRadialGradient(X, Y, 0, X, Y, 52 * u); for (const [q, a] of [[0, 0], [0.35, 0], [0.5, 0.55], [0.68, 0.4], [1, 0]]) F.addColorStop(q, `rgba(255,158,70,${a})`); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = w; g.fillStyle = F; g.beginPath(); g.arc(X, Y, 52 * u, 0, TAU); g.fill(); }
+  g.restore();
+}
 function lights(g, R, sx, sy, u, top, bottom) {
   const L = soft('glow'), P = soft('lamp'); if (!L) return; g.save(); g.globalCompositeOperation = 'lighter';
   const one = ([x, Y, k], r, a, c = 0.42) => { r *= k; g.globalAlpha = clamp(a, 0, 1); g.drawImage(L, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); g.globalAlpha = clamp(a * 1.7, 0, 1); g.drawImage(P, sx(x) - r * c * u, sy(Y) - r * c * u, 2 * r * c * u, 2 * r * c * u); };
   const burn = n => 0.85 + 0.1 * Math.sin(R.now * (2.1 + hash(n)) + n * 2.3) + 0.05 * Math.sin(R.now * 7.3 + n * 5), near = y => ss(1 - Math.abs(y - R.y) / 60), won = R.end != null ? ss((R.t - R.end) / 0.8) : 0;
   for (const [i, [x, y, z]] of G.bulbs.entries()) if (y - z > top - 4 && y - z < bottom + 4) one(seen(x, y - z, STRING), 2.3, 0.42 * burn(i) + 0.22 * near(y), 0.34);
-  for (const [i, [x, y, z]] of POSTS.entries()) if (y - z > top - 14 && y - z < bottom + 14) { const k = y < FROM ? 0.6 : 1; one(seenAt(x, y, z), 6.5 + 3 * near(y), k * (0.26 * burn(i + 30) + 0.22 * near(y) + 0.16 * won * (y > G.fin - 60)), 0.24); }
-  for (const [k, L] of STRUNG.entries()) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) for (const [i, [x, y, z]] of L.entries()) if (i % 2) { const q = seenAt(x, y, z); bulb(g, q, i + k, sx, sy, u); one([q[0], q[1] + 0.5 * q[2], q[2]], 2.4, 0.36 * burn(i + 90 * k) + 0.3 * won, 0.3); }
+  for (const [i, [x, y, z]] of POSTS.entries()) if (y - z > top - 14 && y - z < bottom + 14) { const k = (y < FROM ? 0.6 : 1) * lit(R, y), f = flare(R, y); if (k > 0) one(seenAt(x, y, z), 6.5 + 3 * near(y) + 5 * f, k * (0.5 * f + 0.26 * burn(i + 30) + 0.22 * near(y) + 0.16 * won * (y > G.fin - 60)), 0.24); }
+  for (const [k, L] of STRUNG.entries()) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) for (const [i, [x, y, z]] of L.entries()) if (i % 2 && lit(R, y, 0.012 * i + 0.1 * k) > 0.5) { const q = seenAt(x, y, z); bulb(g, q, i + k, sx, sy, u); one([q[0], q[1] + 0.5 * q[2], q[2]], 2.4, 0.36 * burn(i + 90 * k) + 0.3 * won, 0.3); }
   const C = R.cat; if (C && C.y > top - 30 && C.y < bottom + 60) {
     const face = ss((Math.cos(C.a) + 0.2) / 0.6), k = R.toot && R.clock - R.toot < 0.5 && (R.clock - R.toot < 0.18 || R.clock - R.toot > 0.26) ? 1.7 : 1; for (const [x, y, z, a] of [[-3.2, 9.4, 6, 1], [3.2, 9.4, 6, 1], [-3.4, 6.8, 13.2, 0.7], [3.4, 6.8, 13.2, 0.7]]) { const [X, Y] = CAT_(C, x, y); one(seen(X, Y - z, CAT_UP), 5.5, 0.5 * a * face * k, 0.3); }
     const w = (R.now * 1.1) % 1, [X, Y] = CAT_(C, -3.2, -1.6), f = Math.max(0, Math.cos(w * TAU)) ** 6; one(seen(X, Y - 14.3, CAT_UP), 2.4 + 3.2 * f, 0.26 + 0.3 * f, 0.16);
   }
   if (H.y1 + 20 > top - 6 && H.y1 + 14 < bottom) for (let i = 0; i < 5; i++) { const q = (R.now * (0.9 + 0.2 * i) + i * 0.37) % 1; one(seen(H.x + 6.4 + 1.1 * Math.sin(i * 2.4) * (1 - q), H.y1 + 20.4 - D.z - 1.6 - 3.4 * q, DECK_UP), 2.6 * (1 - 0.6 * q), 0.5 * (1 - q) * burn(i + 7), 0.4); }
-  if (TREE[1] > top - 10 && TREE[1] - 60 < bottom) { const q = clamp((R.y - TREE[1] + 78) / 128, 0, 1) * 1.15; for (const [i, [x, y, z, r]] of G.lamps.entries()) { const v = y - z, k = 0.2 + 0.8 * ss((q - z / 54) / 0.1), f = Math.exp(-(((q - z / 54) / 0.07) ** 2)); one(seen(TREE[0] + x, TREE[1] + v, HIGH.t8(v)), (2.4 + 1.2 * k + 1.6 * f) * (0.8 + 0.3 * r), (0.3 * k + 0.35 * f) * burn(i + 60), 0.32); } one(seen(TREE[0], TREE[1] - 24, 24), 34, 0.16 * clamp(q, 0, 1), 0.01); }
+  if (TREE[1] > top - 10 && TREE[1] - 64 < bottom) { const d = R.dark, q = d ? Math.min(1, climbed(R)) * 1.15 : clamp((R.y - TREE[1] + 78) / 128, 0, 1) * 1.15; if (!d || q > 0) for (const [i, [x, y, z, r]] of G.lamps.entries()) { const v = y - z, k = (d ? 0 : 0.2) + (d ? 1.25 : 0.8) * ss((q - z / 54) / 0.1), f = Math.exp(-(((q - z / 54) / 0.07) ** 2)); one(seen(TREE[0] + x, TREE[1] + v, HIGH.t8(v)), (2.4 + 1.2 * k + 1.6 * f) * (0.8 + 0.3 * r), (0.3 * k + 0.35 * f) * burn(i + 60), 0.32); } one(seen(TREE[0], TREE[1] - 24, 24), 34, 0.16 * clamp(q, 0, 1), 0.01); if (d) crown(g, R, one, sx, sy, u); }
   g.restore();
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
@@ -293,7 +306,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
     g.lineCap = 'round'; g.strokeStyle = '#2f2a3c'; g.lineWidth = Math.max(0.7, 0.14 * u); for (const L of STRUNG) if (L.at(-1)[1] > top - 4 && L[0][1] - 20 < bottom) { g.beginPath(); L.forEach(([x, y, z], i) => { const [X, Y] = seenAt(x, y, z); g[i ? 'lineTo' : 'moveTo'](sx(X), sy(Y)); }); g.stroke(); }
     const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of G.smoke.entries()) { const X = x + dx, Y = y - z; if (Y < top - 5 || Y - 60 > bottom) continue; for (let j = 0; j < 14; j++) { const q = (R.now * 0.06 + j / 14 + i * 0.3) % 1, [a, b, k] = seen(X - 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, Y - 36 * q, 12 + 20 * q), r = (1.1 + 6 * q) * k; g.globalAlpha = 0.5 * ss(q / 0.08) * (1 - q) ** 1.2; g.drawImage(I, sx(a) - r * u, sy(b) - r * u, 2 * r * u, 2 * r * u); } }
     drawBits(g, R, sx, sy, u, top, bottom);
-    const L0 = evening(), M = bottom > FROM && L0 && lampsIn(L0, S.world.cat, top, bottom); if (M) { const y0 = Math.max(FROM, Math.floor(top) - 3), y1 = Math.min(LAST, Math.ceil(bottom) + 24); if (y1 > y0) { g.save(); allAt(g, 0, sx, sy); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; for (const [a, w, x0, x1] of [[0, M.width, -12, 112], [0, 1, -50, -12], [M.width - 1, 1, 112, 150]]) g.drawImage(M, a, y0 - FROM, w, y1 - y0, sx(x0), sy(y0), sx(x1) - sx(x0), sy(y1) - sy(y0)); g.restore(); } }
+    const L0 = R.dark ? dusk(EVE, R, openPictures(PICS), top, bottom) : evening(), M = bottom > FROM && L0 && lampsIn(L0, S.world.cat, top, bottom); if (M) { const y0 = Math.max(FROM, Math.floor(top) - 3), y1 = Math.min(LAST, Math.ceil(bottom) + 24); if (y1 > y0) { g.save(); allAt(g, 0, sx, sy); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.globalAlpha = 1; for (const [a, w, x0, x1] of [[0, M.width, -12, 112], [0, 1, -50, -12], [M.width - 1, 1, 112, 150]]) g.drawImage(M, a, y0 - FROM, w, y1 - y0, sx(x0), sy(y0), sx(x1) - sx(x0), sy(y1) - sy(y0)); if (R.dark) coolAgain(g, EVE, R, sx, sy, u, top, bottom); g.restore(); } }
     { const C = S.world.cat, W = cone('gold', [255, 184, 96]); if (W && C.y < bottom + 10 && C.y + BEAM.far > top) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.13; allAt(g, 0, sx, sy); beamOn(g, W, C, sx, sy, u); g.restore(); } }
     lights(g, R, sx, sy, u, top, bottom);
     const rush = Math.max(clamp((S.sling || 0) / 0.2, 0, 1), 0.7 * ss((S.world.fresh - 0.25) / 0.75)) * (S.down > 0 || S.ended ? 0 : 1);

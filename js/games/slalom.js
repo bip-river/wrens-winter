@@ -28,6 +28,7 @@ import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, wor
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
+import { surpriseKeeps, surpriseMeets, surpriseSeen } from './slalomsurprise.js';
 import { CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
 import { edgeAt } from './slalomtopo.js';
 import { MIST_WAIT, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, settleOf, tracksIn } from './slalomsetoff.js';
@@ -281,6 +282,7 @@ export default class Slalom {
       const n = was.mode === 'course' && (statsOf('course', was.course).medal || 0) >= 1 ? nextCourse(was.course) : null;
       if (n != null) { this.course = n; this.remix = false; } else this.goOn();
     }
+    this.backOn = this.mode === was.mode && this.course === was.course && !!this.remix === !!was.remix;
     const cl = document.documentElement.classList; cl.add('sl-short', 'sl-lit');
     this.newRun();
   }
@@ -369,6 +371,8 @@ export default class Slalom {
     this.S = this.mode === 'course' ? newCourse(this.course, this.remix && remixOpen(this.course)) : this.mode === 'daily' ? newDaily(dayOf()) : newRun('open', 0, randomSeed(), freeOn() ? { free: true, cap: freePace() } : { from: this.openFrom() });
     if (!this.wantStart) this.isHere();
     if (this.mode === 'course') worldMeets(this.S, statsOf('course', this.course, this.S.remix), statsOf('course', this.course));
+    this.came = this.wantStart || (old ? runKey(old) !== runKey(this.S) || (!old.started && !!this.came) : !this.backOn);
+    if (this.mode === 'course' && !this.practiceAt) surpriseMeets(this.S, statsOf('course', this.course, this.S.remix), this.came);
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
     countAhead(this.S);
     attachQuick(this.S);
@@ -960,6 +964,7 @@ export default class Slalom {
     if (Math.abs(S.y - this.prev.y) > FOOT) this.prev.y = S.y - S.speed * dt;
     measureStep(S, events);
     skiedAdd(S);
+    if (S.world && S.world.sur && S.world.came && !S.world.met) { const k = keyOf(S.mode, S.course, S.remix), s = stats.get(k); if (surpriseSeen(S, s)) stats.put(k, s); }
     this.comboShow(S);
     this.takeShow(S);
     if (!S.ended) this.cueCheck(S);
@@ -1389,6 +1394,7 @@ export default class Slalom {
     S.recorded = true;
     if (S.mode === 'course' && !S.remix && !s.medal) s.tries = triedAt(S, s);
     s.played++;
+    surpriseKeeps(S, s);
     s.gates = (s.gates || 0) + S.made;
     let best = false, earned = 0, quick = false, challenge = false, goals = null, level = 0, was = null, tally = null;
     if (timed(S) && S.ended && !worldEnding(S)) {

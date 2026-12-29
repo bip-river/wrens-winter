@@ -30,7 +30,7 @@ export function hillGlow(g, R, u, sx, sy, top) {
   g.restore();
 }
 
-const KIT = { jacket: '#1f6f78', helmet: '#b8392f' };
+export const KIT = { jacket: '#1f6f78', helmet: '#b8392f' };
 wears(KIT.jacket, { hair: 0xc9c6c4, hl: 0xf0ede8, hd2: 0x9b9896, ski: 0x9a6236, skil: 0xc48a52, pants: 0x5b4c42, pl: 0x77665a, pd: 0x40352e, glove: 0xd9b15a, band: 0xb8392f, gl: 0xe8cb86, wool: 1 });
 export const CAST = { falls: [0.7, 0.28], a: 0.3 };
 const granY = (q, o) => q.y - (o.back || 0) * q.v, granX = (q, V, o) => q.x - (o.back || 0) * V.vx;

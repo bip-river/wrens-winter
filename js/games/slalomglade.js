@@ -43,7 +43,7 @@ export function lay(S, P, L) {
 export const path = S => along(S.tight ? G.way : G.safe, S.y + 8 + (S.speed || 40) * 0.1);
 export const flown = (S, y) => y > G.ride.y0 - 30 && y < G.ride.y1 + 110;
 export const keepsThumb = S => !!S.world.lean || (S.air > 0 && S.y > G.ride.y1 - 30 && S.y < G.ride.y1 + 110);
-export const WAIT = 3400;
+export const WAIT = S => (S && S.world && S.world.sur === 'wood' ? 5100 : 3400);
 export const spot = S => S.gates.filter(g => g.y < G.ride.y0 - 30).at(-1).y + 1;
 export function afresh(S) { const W = S.world; if (W.tap.at != null) W.tap.at = -99; for (const k of ['set', 'hop', 'on', 'off', 'leap', 'land', 'heap']) if (W[k]) W[k] = -99; W.at = {}; for (const k of Object.keys(W.sp)) W.sp[k] = -99; }
 export function words(S, g) {

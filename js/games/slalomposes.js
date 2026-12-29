@@ -132,6 +132,10 @@ export function skiing(info, s, i) {
       if (TK.reach) go(TK.reach, [sd * 2.2, 2.4, z + 0.4], [sd * 3.3, -2.4, z - 2]);
       if (TK.pick) { if (sd === TK.to) go(TK.pick, [sd * 2.5, 0.7, z + 3.2], [sd * 3.6, -2.4, z + 1.4]); else go(TK.pick, [sd * 2.7, 1.5, z + 0.9], [sd * 4.8, -0.6, z + 1.8]); }
       if (TK.wave && sd === TK.to) { const w = Math.sin(TK.ph || 0); go(TK.wave, [sd * (3.75 - 0.4 * w * w), 0.7 + 2.3 * w, z + 2.7], [sd * 2.7, 0.3 + 0.8 * w, z + 0.3]); }
+      if (TK.hurl) { const w = TK.w, a = Math.min(1, w), b = Math.max(0, w - 1), mid = (p, q, r) => p.map((v, k) => lerp(lerp(v, q[k], a), r[k], b)); if (sd === TK.to) go(TK.hurl, mid([sd * 3.5, -1.5, z + 2.3], [sd * 2.6, 2.3, z + 3.1], [sd * 0.5, 3.1, z + 0.7]), [sd * 2.6, -3, z]); else go(TK.hurl, mid([sd * 1.5, 2.9, z + 1.5], [sd * 2.3, 0.4, z + 0.7], [sd * 2.5, -0.6, z + 0.4]), [sd * 3.2, -3, z - 1]); }
+      if (TK.stow && sd === TK.to) go(TK.stow, [sd * 0.55, 1.15, z + 1.3], [sd * 2.6, -2.2, z - 0.6]);
+      if (TK.hang && sd === TK.to) { tx += (hx + sd * 0.5 - tx) * TK.hang; ty += (hy - 0.9 - ty) * TK.hang; tz += (h - 4 - tz) * TK.hang; }
+      if (TK.free === sd) P.held[n] = 0;
       if (absorb) go(Math.min(1, absorb), [sd * 2.1, 2.7, z + 0.4], [sd * 3.0, -2.6, 0.9]);
       if (TK.load) go(TK.load, [sd * 1.75, -1.0, z + 0.1], [sd * 3.0, -5.4, z + 0.9]);
       if (TK.mill) {

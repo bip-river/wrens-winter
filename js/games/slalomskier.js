@@ -263,7 +263,7 @@ export function drawSkier(g, u, info) {
     return;
   }
   const wb = info.wob, we = wb ? info.time - wb.at : -1;
-  const wk = wb && we >= 0 && we < wb.dur ? { style: wb.style, side: wb.side || 1, a: wb.amp * (1 - we / wb.dur) * (1 - we / wb.dur), e: we, q: we / wb.dur } : null;
+  const wk = wb && we >= 0 && we < wb.dur ? { style: wb.style, side: wb.side || 1, a: wb.amp * (1 - we / wb.dur) * (1 - we / wb.dur) * (wb.in ? smooth(Math.min(1, we / wb.in)) : 1), e: we, q: we / wb.dur } : null;
   if (wk) {
     const { style, side, a, e } = wk, amp = wb.amp, swing = Math.sin(e * Math.PI * 2 * 2.8);
     const jolt = e < 0.12 ? Math.sin((e / 0.12) * Math.PI) * Math.min(1, amp * 1.6) : 0;
@@ -763,7 +763,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   let wk = null, sway = 0;
   if (wb && we >= 0 && we < wb.dur) {
     const q = we / wb.dur, spring = (t0, a, w) => (we < t0 ? we / t0 : Math.exp(-(we - t0) * a) * Math.cos((we - t0) * w));
-    wk = { style: wb.style, side: wb.side || 1, a: wb.amp * (1 - q) * (1 - q), e: we, q, h: 0 };
+    wk = { style: wb.style, side: wb.side || 1, a: wb.amp * (1 - q) * (1 - q) * (wb.in ? smooth(Math.min(1, we / wb.in)) : 1), e: we, q, h: 0 };
     if (wb.style === 'quiver') sway = Math.sin(we * 46) * 0.09 * Math.max(0.35, wk.a / 0.3);
     else if (wb.style === 'rock') sway = wk.side * Math.sin(we * Math.PI * 2 * (3.2 - 1.2 * q)) * 0.3 * wk.a;
     else if (wb.style === 'twist') sway = wk.side * 0.85 * wb.amp * spring(0.12, 4.5, 9);
@@ -801,6 +801,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const R = lastRig();
   if (brand) { const F = R.see(brand), q = 1 + lift * 0.28 * Math.sqrt(rise); s.flame = { x: F[0] * hill * q, y: (F[1] * q - lift * 1.6 * rise) * hill }; }
   if (info.bar) { const q = 1 + lift * 0.28 * Math.sqrt(rise); info.bar.at = down ? null : out.hands.map(h => { const F = R.see(h.hd); return [F[0] * hill * q, (F[1] * q - lift * 1.6 * rise) * hill]; }); }
+  if (TK && TK.tell && !down) { const h = out.hands[TK.to > 0 ? 1 : 0], F = R.see([0, 1, 2].map(i => h.hd[i] + 0.8 * h.fore[i])); TK.tell(F[0] * hill / 1.4, F[1] * hill / 1.4, g, u); }
   const M = R.see(out.mouth), W = R.see(out.way), wl = Math.hypot(W[0], W[1]) || 1;
   s.face = { x: M[0], y: M[1], ux: W[0] / wl, uy: W[1] / wl };
   { const B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }

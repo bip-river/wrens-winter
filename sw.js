@@ -1,5 +1,5 @@
 
-const VERSION = '0.138.0';
+const VERSION = '0.139.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -230,6 +230,8 @@ const FILES = [
   'js/games/slalomavalancheslab.js',
   'js/games/slalomavalanchewall.js',
   'js/games/slalomback.js',
+  'js/games/slalombarrel.js',
+  'js/games/slalombarrelart.js',
   'js/games/slalombasins.js',
   'js/games/slalombasinsart.js',
   'js/games/slalombasinslay.js',
@@ -337,6 +339,7 @@ const FILES = [
   'js/games/slalomgiants.js',
   'js/games/slalomgiantsart.js',
   'js/games/slalomgiantslay.js',
+  'js/games/slalomgiveway.js',
   'js/games/slalomglacier.js',
   'js/games/slalomglacierland.js',
   'js/games/slalomglacierlay.js',
@@ -344,6 +347,7 @@ const FILES = [
   'js/games/slalomgladeart.js',
   'js/games/slalomgladelay.js',
   'js/games/slalomglints.js',
+  'js/games/slalomgran.js',
   'js/games/slalomgranshill.js',
   'js/games/slalomgranshillart.js',
   'js/games/slalomgranshillhints.js',
@@ -478,6 +482,7 @@ const FILES = [
   'js/games/slalomstag.js',
   'js/games/slalomstart.js',
   'js/games/slalomsummit.js',
+  'js/games/slalomsurprise.js',
   'js/games/slalomswell.js',
   'js/games/slalomtap.js',
   'js/games/slalomterrain.js',
@@ -493,6 +498,7 @@ const FILES = [
   'js/games/slalomtrees.js',
   'js/games/slalomtricks.js',
   'js/games/slalomtricksart.js',
+  'js/games/slalomvillage.js',
   'js/games/slalomvisitart.js',
   'js/games/slalomvisits.js',
   'js/games/slalomwaits.js',
@@ -519,6 +525,7 @@ const FILES = [
   'js/games/slalomwinter.js',
   'js/games/slalomwolfbody.js',
   'js/games/slalomwolfshow.js',
+  'js/games/slalomwood.js',
   'js/games/slalomwords.js',
   'js/games/slalomwork.js',
   'js/games/slalomworlds.js',

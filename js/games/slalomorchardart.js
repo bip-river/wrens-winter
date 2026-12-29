@@ -16,6 +16,8 @@ import { against, headOf, offEachOther, offHer, offStanding, shapeOfHer, UP } fr
 import { APPLE } from './slalomwaxwinglay.js';
 import { BIRD, bird, drawBird, feeding, flying, goUp, hash, places, seat, sitting, takes } from './slalomwaxwing.js';
 import { resting, restPics } from './slalomrest.js';
+import { barrelGround, barrelHappens, barrelNow, barrelSeen, drawBarrel, offBarrel, roundBarrel } from './slalombarrelart.js';
+import { TOSS, appleThrown, appleUnder, drawGran, granSees, isGran, reaches } from './slalomgran.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -129,7 +131,7 @@ function see(S, R, o) {
   const W = S.world, E = W.ev, t = R.t, dt = R.dt;
   if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length; R.seen++) {
-    const [at, k, a, b] = E[R.seen]; if (at > t + 0.02) break;
+    const [at, k, a, b, c, d] = E[R.seen]; if (at > t + 0.02) break;
     if (k === 'apple') {
       R.rolls.push(roller(a, S, t - at > 1.5, R)); if (t - at > 1.5) continue;
       const h = HANG[a]; R.note++;
@@ -139,10 +141,12 @@ function see(S, R, o) {
     else if (k === 'up') { R.note = 0; R.first = Math.min(4, Math.floor(W.with / 9)); if (o.live) snd(() => play('silk', { gain: 0.22 + 0.2 * W.e, rate: 0.9 + 0.2 * W.e, lp: 2600, pan: a * 0.4 })); }
     else if (k === 'down' && b > 0) { if (o.live) snd(() => play('snowfall', { gain: 0.5, rate: 1.1, delay: 0.05, pan: a * -0.4 })); }
     else if (k === 'row') { const q = TREES.filter(v => v[4] === a); for (const v of q) shake(R, S, v, o, 0.6); if (o.live) snd(() => { for (let j = 0; j < 4; j++) bell(3 + (R.first || 0) + 2 * j, { vel: 0.5 + 0.1 * j, pan: 0.5 * (j / 3 - 0.5), after: 0.07 * j }); }); }
-    else if (k === 'lost') { for (let j = 0; j < a; j++) leave(R, S); if (o.live) snd(() => play('plop2', { gain: 0.4, rate: 0.8, lp: 1800 })); }
+    else if (S.world.barrel && t - at < 0.5) barrelHappens(k, a, b, c, d, S, R, puffs);
+    if (k === 'lost') { for (let j = 0; j < a; j++) leave(R, S); if (o.live) snd(() => play('plop2', { gain: 0.4, rate: 0.8, lp: 1800 })); }
   }
   const F = S.air > 0 && S.flight && S.flight.pipe ? S.flight.pipe : null;
   if (F && S.world.far > 0.35) for (const q of TREES) if (q[4] >= 0 && !R.shook.has(q) && q[1] - 7 * q[5] < S.y && q[1] > S.y - 16 && (q[0] - 50) * F.side > 0) shake(R, S, q, o);
+  granSees(S, R); barrelSeen(S, R, puffs);
   if (dt > 0) { roll(S, R, dt); fly(S, R, dt, o); }
   R.bits = R.bits.filter(b => t - b.at < b.life);
   if (R.bits.length > 520) R.bits.splice(0, R.bits.length - 520);
@@ -172,7 +176,7 @@ function roll(S, R, time) {
     for (const a of R.left) { a.vy *= Math.exp(-1.6 * dt); a.y += a.vy * dt; const c = inPipe(a.y) ? pipeMid(P, a.y) + (a.h3 - 0.5) * 1.5 * pipeFloor(P, a.y) : a.x; a.vx += (3 * (c - a.x) - 2.6 * a.vx) * dt * 1.5; a.x += a.vx * dt; }
     for (const a of all) drop(a, dt, R);
     hanging(S, R, her, dt); if (!S.ended) pushes(S, R, her);
-    offEachOther(all, (a, hard) => tick(R, a, hard)); offStanding(all, solid, (a, hard) => tick(R, a, hard)); offHer(all, her, dt, (a, hard) => { tick(R, a, hard, true); if (!S.ended && hard > 3) knocked(S, a, her); });
+    offEachOther(all, (a, hard) => tick(R, a, hard)); offBarrel(S.world.barrel, all, (a, hard) => tick(R, a, hard)); offStanding(all, solid, (a, hard) => tick(R, a, hard)); offHer(all, her, dt, (a, hard) => { tick(R, a, hard, true); if (!S.ended && hard > 3) knocked(S, a, her); });
     if (!S.ended) for (const a of R.rolls) { a.by = against(a, her, STAY.gap) ? (a.by || 0) + dt : 0; if (a.by > STAY.most) { knocked(S, a, her); a.by = 0; } }
   }
   all.forEach((a, i) => { const dx = a.x - from[i][0], dy = a.y - from[i][1], d = Math.hypot(dx, dy); spin(a, d, time); if (d > 0.02) a.way = Math.atan2(dx, dy); if (!a.air) a.z = groundAt(a.x, a.y); });
@@ -213,6 +217,7 @@ function go(S, R, a, q, her, dt) {
   else { const v = S.speed, k = 1.7 * ss((S.time - a.at) / 1.1); let on = a.vy - v; const loose = 0.42 * v * (1 - ss((S.time - a.at - 0.35) / 0.9)); on += ((p.off - a.y + S.y) * k * 1.5 - on * k - (on + loose) * 1.1) * dt * 1.6; a.vy = Math.max(6, v + on); }
   if (!a.home) {
     let to = wayOf(a.y, p.amp, p.side); const dy = a.y - a.z - her.y + her.z, dx = a.x - her.x; if (Math.abs(dy) < PAST.far) { const room = PAST.room * Math.sqrt(1 - (dy / PAST.far) ** 2), s = dx < 0 ? -1 : 1; if ((to - her.x) * s < room) to = her.x + s * room; }
+    to = roundBarrel(S.world.barrel, a, to);
     const w = a.air ? 2.2 : 5; a.vx += (w * w * (to - a.x) - 2 * w * a.vx) * dt;
   }
   a.x += a.vx * dt; a.y += a.vy * dt;
@@ -221,6 +226,7 @@ function tick(R, a, hard, her) { if (R.live && hard > (her ? 9 : 16) && R.t - (R
 function drop(a, dt, R) {
   const z = groundAt(a.x, a.y), was = a.g ?? z; a.g = z;
   if (!a.air && was - z > 0.12 && G.rolls.some(q => a.y > q && a.y < q + 14)) { a.air = true; a.z = was; a.vz = 5 + 7 * a.h2; }
+  if (!a.air && was - z > 45 * dt) { a.air = true; a.z = was; a.vz = 0; }
   if (!a.air) { a.z = z; return; }
   a.vz -= GRAV * dt; a.z += a.vz * dt;
   if (a.z <= z) { a.z = z; const hit = -a.vz; if (hit > 9) { a.vz = hit * 0.3; if (R.live && hit > 16 && R.t - (R.thud || -9) > 0.045) { R.thud = R.t; snd(() => play('plop1', { gain: 0.3 + 0.3 * a.h, rate: 0.62 + 0.3 * a.h2, lp: 2200, pan: pan(a.x) })); } puffs(R, R.t, 3, (h, h2) => ({ x: a.x, y: a.y, z: z + 0.3, vx: 14 * (h - 0.5), vy: a.vy * 0.4, vz: 5 * h2, r: 0.5 + 0.6 * h, life: 0.3 + 0.2 * h2, g: 30 })); } else { a.air = false; a.vz = 0; } }
@@ -261,7 +267,7 @@ function fly(S, R, dt, o) {
       if (b.y0 < y - 90) { b.gone = true; continue; }
       if (b.y0 > y + 190) continue;
       const mine = b.at != null && !W.A[b.at]; sitting(b, dt, t, mine, (q, what) => mine && eaten(R, HANG[b.at], q, what, false));
-      const startle = b.great ? R.burst && t - R.burst > 0.42 * b.h ** 1.5 : b.y0 < y + 24 + 16 * b.h;
+      const startle = b.great ? R.burst && t - R.burst > 0.42 * b.h ** 1.5 : b.y0 < Math.max(y + 24, S.world.barrel ? S.world.barrel.y - 4 : 0) + 16 * b.h;
       if (startle) { const c = Math.sign(50 - b.x) || 1; goUp(b, c * (4 + 22 * b.h2) + (b.great ? (b.x - GREAT[0]) * 0.8 : 0), 6 + 30 * b.h, 14 + 12 * b.h2); if (!b.great && o.live && t - (R.pip || -9) > 0.6) { R.pip = t; snd(() => { play('wing2', { gain: 0.35, rate: 2.2, pan: pan(b.x) }); play('waxwing', { gain: 0.8, rate: 0.96 + 0.1 * b.h, pan: pan(b.x) }); }); } }
       continue;
     }
@@ -279,8 +285,10 @@ const moving = R => [...R.rolls, ...R.left].map(a => (R.back ? { ...a, x: a.x - 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = now(S, o), A = openPictures(PICS);
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
+  if (R.barrel) keep(() => barrelGround(g, S, R, sx, sy, u, { SUN, SHADE, shadeAt }), null, []);
   keep(() => {
     g.save(); g.fillStyle = `rgb(${SHADE})`; g.globalCompositeOperation = 'darken';
+    if (isGran(S)) { g.globalAlpha = 0.5; appleUnder(R, u, sx, sy, SUN, (X, Y, r, h) => appleShade(g, X, Y, r, h)); }
     for (const a of moving(R)) { const z = groundAt(a.x, a.y), h = a.z - z, y = a.y - z; if (y < top - 4 || y > bottom + 4) continue; const r = a.r, X = a.x + (0.85 * r + h) * SUN[0], Y = y + (0.85 * r + h) * SUN[1]; g.globalAlpha = 0.74 * (1 - 0.75 * shadeAt(X, y)) * (1 - 0.72 * ss(h / 16)); const [Xs, Ys, near] = seenAt(X, Y + z, z); appleShade(g, sx(Xs), sy(Ys), r * u * near, h); }
     g.restore();
     for (const q of R.specks) { g.fillStyle = q.c; g.beginPath(); const [X, Y, near] = seenAt(q.x, q.y, groundAt(q.x, q.y)); g.arc(sx(X), sy(Y), q.r * u * near, 0, 7); g.fill(); }
@@ -302,6 +310,9 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
       if (bare < 1) put(a, 1); put(b, bare);
     }, null, []); }) });
   }
+  if (isGran(S)) R.fruit = (g, X, Y, u, a) => apple(g, A.s, X, Y, u, a, false);
+  if (isGran(S) && TOSS.y > top - 14 && TOSS.y < bottom + 16) out.push({ y: TOSS.y, real: g => keep(() => drawGran(g, S, R, u, sx, sy, { SUN, SHADE, apple: (X, Y, u, a) => apple(g, A.s, X, Y, u, a, false) }), null, []) });
+  { const B = barrelNow(S, R); if (B && B.y - B.z > top - 10 && B.y - B.z < bottom + 14) out.push({ y: B.y, real: g => keep(() => drawBarrel(g, S, R, sx, sy, u), null, []) }); }
   for (let i = 0; i < ALL; i++) if (!W.A[i]) { const a = HANG[i]; if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue;
     out.push({ y: a.front, real: g => keep(() => { const sway = (live ? 0.16 * Math.sin(R.now * 1.4 + a.h * 9) : 0) + 0.5 * rock(R, a)[0], [X0, Y0, near] = among(a.x, a.y, a.z, a.front - 0.3), q = R.swing.get(i), X = sx(X0 + sway + (q ? q.x - a.x : 0)), Y = sy(Y0 + (q ? q.y - a.y : 0)), r = a.r * u * near; g.strokeStyle = '#4b382c'; g.lineWidth = 0.2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - r * (AT - 0.12)); g.quadraticCurveTo(X + 0.15 * u, Y - r * AT - 0.7 * u, sx(X0) + 0.7 * u * (a.h - 0.5), Y - r * AT - 1.3 * u); g.stroke(); apple(g, A.s, X, Y, u * near, a, true); }, null, []) }); }
   const mine = o.y + 24 + over(S) + 0.1, her = o.y - groundAt(o.x, o.y) - over_(S, o);
@@ -319,7 +330,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
       if (b.dot) { g.globalAlpha = 1 - ss((p - 0.7) / 0.3); g.fillStyle = b.c || '#fffdf8'; g.beginPath(); g.arc(sx(x), sy(Y), near * b.r * 0.36 * u, 0, 7); g.fill(); continue; }
       const r = near * b.r * (0.5 + 0.5 * ss(e / 0.14)) * (1 + 1.2 * p); g.globalAlpha = (b.pale ? 0.42 : 0.8) * (1 - p) * ss(e / 0.06); g.drawImage(I, sx(x) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u);
     }
-    g.globalAlpha = 1; g.imageSmoothingEnabled = true;
+    g.globalAlpha = 1; g.imageSmoothingEnabled = true; if (isGran(S)) appleThrown(g, R, u, sx, sy, (X, Y, u, a) => apple(g, A.s, X, Y, u, a, false));
     for (const b of R.birds) { if (b.gone || b.sit) continue; const y = b.y - b.z; if (y < top - 4 || y > bottom + 4) continue; const [X, Y, near] = seenAt(b.x, b.y, b.z); g.save(); g.translate(sx(X), sy(Y)); g.scale(near, near); drawBird(g, A.s, u, b); g.restore(); }
   }, null, []);
 }
@@ -343,7 +354,7 @@ export function view(S, o, tall) {
 }
 const REACH = new WeakMap();
 export function stance(S) {
-  const f = S.air > 0 && S.flight; if (!f || S.down > 0) return null;
+  const f = S.air > 0 && S.flight; if (!f || S.down > 0) return reaches(S, RUNS.get(S));
   const q = clamp(1 - S.air / f.air, 0, 1), hump = (c, w) => Math.max(0, 1 - ((q - c) / w) ** 2), own = S.tr && S.tr.cur ? null : trickPose(S);
   if (!f.pipe) return { lift: 0.25 * Math.sin(Math.PI * q), ln: clamp(S.vx / 62, -0.95, 0.95) * 0.7, cast: 1, trick: own || { ext: 0.7 * hump(0.1, 0.2) + 0.6 * hump(0.9, 0.2), tuck: 0.6 * hump(0.5, 0.4) } };
   const side = f.pipe.side; let r = REACH.get(S); if (!r || r.t > S.time) REACH.set(S, r = { t: S.time, v: 0 }); r.v += (clamp(S.world.far / 0.7, 0, 1) - r.v) * Math.min(1, (S.time - r.t) * 9); r.t = S.time;

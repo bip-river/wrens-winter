@@ -1372,7 +1372,7 @@ export function drawScene(g, view, S, o) {
       const air = held ? held.lift : S.air > 0 ? Math.sin(Math.PI * Math.min(1, S.air / (S.flight ? S.flight.air : 0.6))) : Math.max((S.bump || 0) * 0.12, S.down > 0 ? 0 : S.rail ? 0.42 : C.floatAt(S.crests, o.y));
       const motion = skierStep(S, motionOf(S)), pipe = S.pipes && S.pipes.length && !(S.down > 0) ? pipeAt(S) : null;
       if (pipe) { motion.skid = 0; if (!(S.air > 0)) motion.ln += (-Math.sign(S.x - pipeMid(pipe, S.y)) * pipeUp(S) - motion.ln * pipeUp(S)); }
-      if (held) { motion.skid = 0; motion.ln = held.ln; }
+      if (held) { motion.skid = 0; if (held.ln != null) motion.ln = held.ln; }
       const wall = S.world ? WD.wall(S) : null; if (wall) { motion.skid = 0; motion.ln += (wall.dir - motion.ln) * wall.q; }
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
       g.save(); if (sunk && !sunk.hide) { sunk.clip(g); g.scale(sunk.k, sunk.k); }

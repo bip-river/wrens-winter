@@ -2,6 +2,7 @@ import { GATES, PICS, LAY as G } from './slalomorchardlay.js';
 import { grade } from './slalomhill.js';
 import { pitchTop } from './slalomreal.js';
 import { PIPE, pipeDeep, pipeHalf, pipeMid } from './slalompipe.js';
+import { barrel } from './slalombarrel.js';
 export { GATES, G as LAYOUT, PICS };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -36,6 +37,7 @@ export function step(S, dt, ev = []) {
   const F = S.air > 0 && S.flight && S.flight.pipe ? S.flight : null;
   if (F) fly(S, W, F, dt); else { if (W.k >= 0) down(S, W); terrace(S, W, dt); }
   if ((S.falls || 0) > W.falls) { W.falls = S.falls; lose(S, W, Math.ceil(W.with * SWING.fell), 'fall'); }
+  barrel(S, W, dt, n => lose(S, W, n, 'barrel'), (...e) => { say(W, S, ...e); if (e[0] === 'knock') ev.push({ wobble: true }); });
   W.e += (Math.min(1, W.with / SWING.full) - W.e) * Math.min(1, dt / 0.35);
   W.top = (1 + SWING.fast * W.e) / (S.y > P.y0 && S.y < P.y1 ? pitchTop(S, grade(S, S.next).t) : 1); S.lift = Math.round(W.e * 1000) / 1000;
   const w = 2.6; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt;

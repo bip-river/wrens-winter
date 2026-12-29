@@ -13,6 +13,7 @@ import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { resting, restPics } from './slalomrest.js';
+import { WAVE, birches, freedAt, wood } from './slalomwood.js';
 import { TALL as TIMES, birchOf, bowAt, drawBirch, drawDrift, drawShade, lumpsBreak, posed, rodSpot } from './slalombirch.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -32,7 +33,7 @@ const soft = name => (typeof document === 'undefined' ? null : once(name, () => 
 }, null, [])));
 const shade = s => s && once(s.im, () => keep(() => { const c = canvas(s.im.width, s.im.height), q = c.getContext('2d'); q.drawImage(s.im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = SHADE; q.fillRect(0, 0, c.width, c.height); return c; }, null, []));
 
-const LOOK = b => ({ dir: b.x1 > b.x0 ? 1 : -1, big: b.d > 18 }), LOOKS = BIRCHES.map(LOOK);
+const LOOK = b => ({ dir: b.x1 > b.x0 ? 1 : -1, big: b.d > 18 }), LOOKS = BIRCHES.map(LOOK), look = b => LOOKS[b.i] || (LOOKS[b.i] = LOOK(b));
 const treeOf = (R, b, e, shake, live) => { const M = R.trees ||= new Map(), k = R.n + ' ' + R.now; let v = M.get(b); if (!v || v.k !== k) M.set(b, v = { k, T: posed(birchOf(b), e, live ? R.now : 0, live ? shake : 0) }); return v.T; };
 const shaken = (R, b) => { const e = R.under && R.under[b.i] != null ? R.t - R.under[b.i] : 9; return e < 1.6 ? Math.exp(-3 * e) * Math.sin(e * 22) : 0; };
 const rootY = b => b.y0 - b.z0;
@@ -42,9 +43,9 @@ const leaf = q => { q.T = fallTime(q); return q; };
 const CARPET = [G.ride.y1 + 60, G.home[0][2] - 10];
 const COUNT = { big: 64, old: 130, door: 54, twig: 16, rim: 16, arch: 150 };
 const leavesOf = b => once('l' + b.i, () => {
-  const l = LOOKS[b.i], o = [], n = COUNT[b.k], end = b.k === 'arch';
+  const l = look(b), o = [], n = b.wood ? WAVE.leaves : COUNT[b.k], end = b.k === 'arch' || !!b.wood;
   for (let j = 0; j < n; j++) {
-    const h = q => hash(b.i * 91 + j * 7.3 + q * 31.7), s = 0.35 + 0.65 * h(1), wake = h(2) < 0.45, late = (wake ? 0.04 * h(11) : 0.05 * h(11) + 0.42 * h(12) ** 1.7), p = rodSpot(b, late, s), big = l.big ? 1 : 0.6, vf = 7 + 6 * h(3), up = (end ? 20 + 50 * h(4) : 6 + 26 * h(4)) * big;
+    const h = q => hash(b.i * 91 + j * 7.3 + q * 31.7), s = 0.35 + 0.65 * h(1), wake = h(2) < 0.45, late = (wake ? 0.04 * h(11) : 0.05 * h(11) + 0.42 * h(12) ** 1.7), p = rodSpot(b, late, s), big = l.big ? 1 : 0.6, vf = (b.wood ? 4.5 : 7) + 6 * h(3), up = (end ? 20 + 50 * h(4) : 6 + 26 * h(4)) * big;
     const q = { x: p[0] + 3 * (h(13) - 0.5) * big, y: p[1], z: Math.max(1, p[2] - 3 * big * h(14)), vx: end ? l.dir * (4 + 44 * h(5)) : (h(5) - 0.5) * 46 * big - l.dir * 16 * big, vy: end ? (h(6) - 0.6) * 60 : wake ? 30 + 34 * h(6) : (h(6) - 0.35) * 26, up, vf, wind: 1.5 + 3 * h(7), w: h(8) * 6.28, c: Math.floor(h(9) * 3.99), r: 0.5 + 0.36 * h(10), late, drag: wake ? 0.9 : 2.2 };
     o.push(leaf(q));
   }
@@ -75,6 +76,13 @@ const bit = (R, b, t) => R.bits.push({ ...b, at: t });
 const puffs = (R, t, n, f, over = 0.05) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j), t + over * Math.random()); };
 const grains = (R, t, n, f) => puffs(R, t, n, (h, h2, j) => ({ ...f(h, h2, j), dot: true, r: 0.1 + 0.16 * Math.random(), life: 0.55 + 0.4 * h2, drag: 0.7, g: 60 }));
 function bitAt(b, t) { const e = t - b.at, dr = b.drag ?? 1.6, q = (1 - Math.exp(-dr * e)) / dr, gr = b.g ?? 16; return [b.x + b.vx * q, b.y + b.vy * q, Math.max(0, b.z + b.vz * e - 0.5 * gr * e * e), e / b.life]; }
+function thrownOff(R, t, q, much = 1) {
+  const l = look(q), m = l.big ? 1 : 0.5;
+  puffs(R, t, Math.round((l.big ? 40 : 10) * much), (h, h2) => { const p = bowAt(q, 0.14 + 0.72 * h); return { x: p[0], up: q.z0, y: p[1] - q.z0, z: p[2], vx: (-l.dir * (8 + 34 * h2) + (Math.random() - 0.5) * 24) * m, vy: (Math.random() - 0.4) * 26 * m, vz: (10 + 40 * h2 * h) * m, r: (0.6 + 1.5 * h2 * h2) * (l.big ? 1 : 0.6), life: 0.45 + 0.6 * h2, g: 52 }; }, 0.09);
+  for (const o of lumpsBreak(q)) { puffs(R, t + o.at, l.big ? 4 : 2, (h, h2) => ({ x: o.x + (h - 0.5) * 1.6 * m, up: q.z0, y: o.y - q.z0, z: o.z, vx: o.vx * 0.6 + (h - 0.5) * 12 * m, vy: (h2 - 0.4) * 8 * m, vz: o.vz * 0.5, r: (0.7 + 1.1 * h2) * m, life: 0.5 + 0.45 * h, drag: 1.2, g: 26 }), 0.06); grains(R, t + o.at, l.big ? 5 : 2, (h, h2) => ({ x: o.x + (h - 0.5) * 2 * m, up: q.z0, y: o.y - q.z0, z: o.z, vx: o.vx + (h - 0.5) * 22 * m, vy: 10 * (h2 - 0.4), vz: o.vz + 8 * h2 })); }
+  puffs(R, t, Math.round((l.big ? 20 : 7) * much), (h, h2, j) => { const g = 6.283 * h, d = (0.8 + 3.2 * h2) * m; return { low: j % 3 > 0, x: q.x1 + Math.cos(g) * d, up: q.z1, y: q.y1 - q.z1 + 0.6 * Math.sin(g) * d, z: 0.4 + 1.6 * Math.random() * m, vx: Math.cos(g) * (12 + 18 * h2) * m, vy: (Math.sin(g) * 12 + 14) * m, vz: (12 + 26 * h2) * m, r: (0.7 + 1.3 * h2) * (l.big ? 1 : 0.6), life: 0.45 + 0.5 * h2, g: 48 }; }, 0.10);
+  grains(R, t, Math.round((l.big ? 34 : 10) * much), (h, h2) => { const g = 6.283 * h; return { x: q.x1 + Math.cos(g) * 2.4 * m, up: q.z1, y: q.y1 - q.z1 + Math.sin(g) * 1.4 * m, z: 0.5, vx: Math.cos(g) * (10 + 30 * h2) * m, vy: (Math.sin(g) * 16 + 12) * m, vz: (18 + 34 * h2) * m }; });
+}
 function see(S, R) {
   if (R.shown === R.n) return R; R.shown = R.n;
   const W = S.world, E = W.ev, P = R.path, t = R.t;
@@ -87,14 +95,12 @@ function see(S, R) {
     if (hard > 0.3 && t - (R.rustle || 0) > 0.22) { R.rustle = t; const k = hard; snd(() => play('needles', { gain: 0.18 + 0.25 * k, rate: 1.1 + 0.3 * Math.random() })); }
     if (R.thrown.length > 640) R.thrown.splice(0, R.thrown.length - 640);
   }
+  wood(S, R, b => thrownOff(R, t, b, 0.5));
   for (; R.seen < E.length; R.seen++) {
     const [at, k, a, b, d, e] = E[R.seen]; if (at > t) break; if (t - at > 1.5) continue;
     if (k === 'free') {
-      const q = BIRCHES[a], l = LOOKS[a], n = l.big ? 40 : 10, m = l.big ? 1 : 0.5; R.gold = Math.max(R.gold, l.big ? 1 : 0.3 + 0.08 * (b || 1)); R.freed = t;
-      puffs(R, t, n, (h, h2) => { const p = bowAt(q, 0.14 + 0.72 * h); return { x: p[0], up: q.z0, y: p[1] - q.z0, z: p[2], vx: (-l.dir * (8 + 34 * h2) + (Math.random() - 0.5) * 24) * m, vy: (Math.random() - 0.4) * 26 * m, vz: (10 + 40 * h2 * h) * m, r: (0.6 + 1.5 * h2 * h2) * (l.big ? 1 : 0.6), life: 0.45 + 0.6 * h2, g: 52 }; }, 0.09);
-      for (const o of lumpsBreak(q)) { puffs(R, t + o.at, l.big ? 4 : 2, (h, h2) => ({ x: o.x + (h - 0.5) * 1.6 * m, up: q.z0, y: o.y - q.z0, z: o.z, vx: o.vx * 0.6 + (h - 0.5) * 12 * m, vy: (h2 - 0.4) * 8 * m, vz: o.vz * 0.5, r: (0.7 + 1.1 * h2) * m, life: 0.5 + 0.45 * h, drag: 1.2, g: 26 }), 0.06); grains(R, t + o.at, l.big ? 5 : 2, (h, h2) => ({ x: o.x + (h - 0.5) * 2 * m, up: q.z0, y: o.y - q.z0, z: o.z, vx: o.vx + (h - 0.5) * 22 * m, vy: 10 * (h2 - 0.4), vz: o.vz + 8 * h2 })); }
-      puffs(R, t, l.big ? 20 : 7, (h, h2, j) => { const g = 6.283 * h, d = (0.8 + 3.2 * h2) * m; return { low: j % 3 > 0, x: q.x1 + Math.cos(g) * d, up: q.z1, y: q.y1 - q.z1 + 0.6 * Math.sin(g) * d, z: 0.4 + 1.6 * Math.random() * m, vx: Math.cos(g) * (12 + 18 * h2) * m, vy: (Math.sin(g) * 12 + 14) * m, vz: (12 + 26 * h2) * m, r: (0.7 + 1.3 * h2) * (l.big ? 1 : 0.6), life: 0.45 + 0.5 * h2, g: 48 }; }, 0.10);
-      grains(R, t, l.big ? 34 : 10, (h, h2) => { const g = 6.283 * h; return { x: q.x1 + Math.cos(g) * 2.4 * m, up: q.z1, y: q.y1 - q.z1 + Math.sin(g) * 1.4 * m, z: 0.5, vx: Math.cos(g) * (10 + 30 * h2) * m, vy: (Math.sin(g) * 16 + 12) * m, vz: (18 + 34 * h2) * m }; });
+      const q = BIRCHES[a], l = LOOKS[a]; R.gold = Math.max(R.gold, l.big ? 1 : 0.3 + 0.08 * (b || 1)); R.freed = t;
+      thrownOff(R, t, q);
       snd(() => {
         if (q.k === 'arch') { play('silk', { gain: 0.9, rate: 0.8, lp: 3000, delay: 0.05 * (a % 2) }); if (a % 2) { [0, 2, 4, 7].forEach((s, i) => bell(5 + s, { vel: 0.5, after: 0.08 * i })); } return; }
         if (!l.big) { play('silk', { gain: 0.55, rate: 1.35 + 0.05 * b, lp: 5200 }); play('twigs', { gain: 0.22, rate: 1.3 + 0.1 * Math.random() }); if (!bell(2 + b, { vel: 0.42 + 0.02 * b })) play('medal', { gain: 0.2, rate: 0.7 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, b)] / 12), lp: 4600 }); return; }
@@ -173,20 +179,20 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
   keep(() => {
     g.save(); g.globalCompositeOperation = 'darken'; g.imageSmoothingEnabled = true;
-    for (const b of BIRCHES) {
+    for (const b of birches(S)) {
       const y = rootY(b); if (y < top - 30 || y > bottom + 20) continue;
-      const at = W.sp[b.i], T = treeOf(R, b, at == null || R.t < at ? null : R.t - at, shaken(R, b), !o.calm);
+      const at = freedAt(S, R, b), T = treeOf(R, b, at == null || R.t < at ? null : R.t - at, shaken(R, b), !o.calm);
       level(g, b.z0, sx, sy, () => drawShade(g, A.s.birch && shade(A.s.birch).getContext ? shade(A.s.birch) : null, T, sx, sy, u, SHADE, groundUnder(A)));
     }
     allAt(g, 0, sx, sy);
     if (HEAP.y > top - 30 && HEAP.y < bottom + 30) for (const [name, much] of heapNow(R.t, W)) { const s = A.s['s' + name]; if (!s) continue; g.globalAlpha = much; g.drawImage(shade(s), sx(HEAP.x + s.x), sy(HEAP.y + s.y), s.w * u, s.h * u); g.globalAlpha = 1; }
     const Rd = G.ride, s = A.s.strunk; if (s && Rd.y1 + 20 > top && Rd.y0 - 10 < bottom) { const im = shade(s), bent = bentNow(S, R); slices(s, (v0, v1) => { const f = v => { const t = clamp((v - 2) / (Rd.y1 - Rd.y0 + 4), 0, 1); return bent * t * t; }, a = f(v0), b = f(v1); g.drawImage(im, 0, (v0 - s.y) / s.h * im.height, im.width, (v1 - v0) / s.h * im.height, sx(50 + s.x - SUN[0] * a), sy(Rd.y0 + v0 - SUN[1] * a), s.w * u, (v1 - v0 - SUN[1] * (b - a)) * u + 0.6); }); }
     g.restore();
-    for (const b of BIRCHES) { const at = W.sp[b.i], y = rootY(b); if (y < top - 30 || y > bottom + 20) continue; drawDrift(g, A.s.birch, treeOf(R, b, at == null || R.t < at ? null : R.t - at, shaken(R, b), !o.calm), sx, sy, u); }
+    for (const b of birches(S)) { const at = freedAt(S, R, b), y = rootY(b); if (y < top - 30 || y > bottom + 20) continue; drawDrift(g, A.s.birch, treeOf(R, b, at == null || R.t < at ? null : R.t - at, shaken(R, b), !o.calm), sx, sy, u); }
   }, null, []);
   if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 6) keep(() => { g.save(); allAt(g, 0, sx, sy); deerGround(g, shade(A.s.deershade), R.deer, R.t, R.now, sx, sy, u); g.restore(); }, null, []);
   keep(() => level(g, 0, sx, sy, () => herShadow(g, S, R, sx, sy, u)), null, []);
-  for (const b of BIRCHES) { const at = W.sp[b.i]; if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; for (const q of falling(b, W)) if (e - q.late >= q.T) { const [x, y, , a] = leafAt(q, e - q.late); const [X, Y, k] = seenAt(x, y, b.z0); if (Y > top - 2 && Y < bottom + 2) lying.push([X, Y, a, q.r * k, q.c, 1]); } }
+  for (const b of birches(S)) { const at = freedAt(S, R, b); if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; for (const q of falling(b, W)) if (e - q.late >= q.T) { const [x, y, , a] = leafAt(q, e - q.late); const [X, Y, k] = seenAt(x, y, b.z0); if (Y > top - 2 && Y < bottom + 2) lying.push([X, Y, a, q.r * k, q.c, 1]); } }
   if (HEAP.y > top - 30 && HEAP.y < bottom + 30) keep(() => { g.save(); allAt(g, 0, sx, sy); g.translate(sx(HEAP.x), sy(HEAP.y)); for (const [name, much] of heapNow(R.t, W)) { g.globalAlpha = much; drawSpr(g, A.s[name], u, 1); } g.restore(); }, null, []);
   for (const q of R.thrown) { const e = R.t - q.at; if (e >= q.T) { const [x, y, , a] = leafAt(q, e), [X, Y, k] = seenAt(x, y, 0); if (Y > top - 2 && Y < bottom + 2) lying.push([X, Y, a, q.r * k, q.c, 1]); } }
   keep(() => {
@@ -210,11 +216,11 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
       if (up) { g.translate(-X, -Y); standUp(g, sized(s, k), x, y + z, u, sx, sy, z, TALL, 1); } else drawSpr(g, s, u, k);
     } });
   }
-  for (const b of BIRCHES) {
+  for (const b of birches(S)) {
     const y = rootY(b); if (y < top - 12 - far || y > bottom + TIMES * b.d + 6 + far) continue;
-    const at = W.sp[b.i], e = at == null || R.t < at ? null : R.t - at;
-    if (e != null && b.y0 > G.fin) continue;
-    const by = e == null ? lerp(y, b.y1 - b.z1, clamp((R.x - b.x0) / (b.x1 - b.x0), 0, 1)) + (Math.abs(R.x - b.x1) < 9 ? 3 : 0) : e < 0.7 && Math.abs(R.y - y) < 40 ? Math.min(y, R.y - 0.04) : y;
+    const at = freedAt(S, R, b), e = at == null || R.t < at ? null : R.t - at;
+    if (e != null && b.y0 > G.fin && !sweeps(R, b, e)) continue;
+    const by = e == null ? lerp(y, b.y1 - b.z1, clamp((R.x - b.x0) / (b.x1 - b.x0), 0, 1)) + (Math.abs(R.x - b.x1) < 9 ? 3 : 0) : e < 0.7 && Math.abs(R.y - y) < 44 ? Math.min(y, R.y - 0.04) : y;
     out.push({ y: by, real: g => drawBirch(g, A.s.birch, treeOf(R, b, e, shaken(R, b), live), sx, sy, u) });
   }
   if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 16) out.push(...deerThings(A.s.deer && A.s.deer.im, soft('snow'), R.deer, R.t, R.now, sx, sy, u).map(q => ({ ...q, real: g => { allAt(g, 0, sx, sy); q.real(g); } })));
@@ -249,7 +255,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   const R = runOf(S, o), W = S.world, fly = [];
   const n = Math.round(clamp(R.gold, 0, 1.6) * 60);
   if (n > 0 && R.path.length > 2 && !(S.down > 0)) for (let i = 0; i < n; i++) { const h = hash(i * 13.7), h2 = hash(i * 5.9), f = (i + 0.5) / n, lag = 0.05 + 0.95 * f ** 0.8, [x, y] = pathAt(R.path, R.t - lag), wd = lerp(1.6, 7.5, f), a = R.t * (5 + 3 * h) + h2 * 6.28; fly.push([x + (h - 0.5) * 2 * wd + 0.7 * Math.sin(a), y - 1 - 9 * h2 * (0.3 + f) + 0.5 * Math.cos(a), a, (0.55 + 0.35 * h2) * (1 - 0.25 * f), Math.floor(hash(i * 3.1) * 3.99)]); }
-  for (const b of BIRCHES) { const at = W.sp[b.i]; if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; if (e > 9) continue; for (const q of falling(b, W)) { const k = e - q.late; if (k < 0 || k >= q.T) continue; const [x, y, z, a] = leafAt(q, k), [X, Y, n] = seenAt(x, y, z + b.z0); fly.push([X, Y, a, q.r * n, q.c]); } }
+  for (const b of birches(S)) { const at = freedAt(S, R, b); if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; if (e > 9) continue; for (const q of falling(b, W)) { const k = e - q.late; if (k < 0 || k >= q.T) continue; const [x, y, z, a] = leafAt(q, k), [X, Y, n] = seenAt(x, y, z + b.z0); fly.push([X, Y, a, q.r * n, q.c]); } }
   fly.push(...flying(R, false));
   if (R.burst && R.t - R.burst[0] < 4) { for (let i = 0; i < 150; i++) { const h = hash(i * 3.3 + 7), h2 = hash(i * 8.1 + 2), h3 = hash(i * 5.7 + 9), e = R.t - R.burst[0] - 0.12 * hash(i * 2.3 + 4); if (e < 0) continue; const a = 6.283 * h, v = 14 + 46 * h2, vz = 16 + 44 * h3 * h3, dr = 1.7, q = (1 - Math.exp(-dr * e)) / dr, z = Math.max(0, vz * q * 1.1 - 8.5 * e); if (z <= 0 && e > 0.3) continue; const d = 2.5 + 5 * hash(i * 9.1 + 5); fly.push([R.burst[1] + Math.cos(a) * (d + v * q) + Math.sin(e * 3 + i) * Math.min(1, 3 * e), R.burst[2] + Math.sin(a) * (0.7 * d + v * 0.6 * q) + 22 * q - z, e * (4 + 4 * h2) + 6.283 * h3, 0.5 + 0.36 * h, i % 4]); } }
   const Y0 = G.ride.y1 + 6, Y1 = G.fin - 40;
@@ -260,9 +266,10 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
     if (rush > 0.08) { g.lineCap = 'round'; g.strokeStyle = '#fffaf0'; const Y = R.y - (W.up || 0); for (let j = 0; j < 18; j++) { const h = hash(j * 4.3), c = (R.t * (2.2 + h) + h * 7) % 1, x = R.x + (j % 2 ? 1 : -1) * (4.5 + 15 * hash(j * 2.9)), y = Y + 32 - 80 * c, l = 6 + 10 * h; g.globalAlpha = 0.6 * rush * Math.sin(Math.PI * c); g.lineWidth = (0.2 + 0.3 * h) * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x + (R.x - x) * 0.05), sy(y - l)); g.stroke(); } g.globalAlpha = 1; }
   }, null, []);
 }
+const sweeps = (R, b, e) => e < 0.26 && b.y0 - R.y < 44 && R.x > Math.min(b.x0, b.x1) - 8 && R.x < Math.max(b.x0, b.x1) + 8;
 export function front(g, S, o, u, sx, sy, top, bottom) {
   const R = runOf(S, o), W = S.world, s = openPictures(PICS).s.birch;
-  for (const b of BIRCHES) { const at = W.sp[b.i]; if (b.y0 > G.fin && at != null && R.t >= at && b.y0 > top - 12 && b.y0 < bottom + 60) keep(() => drawBirch(g, s, treeOf(R, b, R.t - at, shaken(R, b), !o.calm), sx, sy, u), null, []); }
+  for (const b of birches(S)) { const at = freedAt(S, R, b); if (b.y0 > G.fin && at != null && R.t >= at && !sweeps(R, b, R.t - at) && b.y0 > top - 12 && b.y0 < bottom + 60) keep(() => drawBirch(g, s, treeOf(R, b, R.t - at, shaken(R, b), !o.calm), sx, sy, u), null, []); }
   return false;
 }
 

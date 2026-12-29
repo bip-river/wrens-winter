@@ -78,22 +78,23 @@ export const bowAt = (b, s) => { const B = birchOf(b), p = placeIn(bowedRun(), s
 export const isUp = T => T.up;
 const swept = d => { const m = Math.hypot(d[0], d[1]), k = 1.5 / (1 + 1.6 * m); return [d[0] * k, d[1] * k]; };
 function boughsOf(T) {
-  if (T.boughs) return T.boughs; const { B, P, D, up, t } = T, out = [], droop = lerp(1.28, 0.42, up);
+  if (T.boughs) return T.boughs; const { B, P, D, up, t, q } = T, out = [], droop = lerp(1.28, 0.42, up);
   for (const o of B.boughs) {
-    const s = o.s, p = between(P, s), n = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), tx = n[0] - m[0], tz = n[1] - m[1], tl = Math.hypot(tx, tz) || 1, Tx = tx / tl, Tz = tz / tl, c0 = Math.cos(o.a), ca = c0 > 0 ? c0 * lerp(0.15, 1, up) : c0, l = o.l * B.L, back = swept(between(D, s)), ex = 0.8 * ca * Tz + 0.55 * Tx, ez = -0.8 * ca * Tx + 0.55 * Tz, es = 0.8 * o.side, gx = back[0] * 0.8, gz = -droop + back[1] * 0.8;
+    const s = o.s, grown = T.e == null || s < tipFrom(B) ? 1 : lerp(0.12, 1, ss((q - 0.02) / 0.2)), p = between(P, s), n = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), tx = n[0] - m[0], tz = n[1] - m[1], tl = Math.hypot(tx, tz) || 1, Tx = tx / tl, Tz = tz / tl, c0 = Math.cos(o.a), ca = c0 > 0 ? c0 * lerp(0.15, 1, up) : c0, l = o.l * B.L * grown, back = swept(between(D, s)), ex = 0.8 * ca * Tz + 0.55 * Tx, ez = -0.8 * ca * Tx + 0.55 * Tz, es = 0.8 * o.side, gx = back[0] * 0.8, gz = -droop + back[1] * 0.8;
     const at = v => { const a = v - 0.25 * v * v, c = v ** 1.8; return [p[0] + (ex * a + gx * c) * l, es * a * l, p[1] + (ez * a + gz * c) * l]; };
-    out.push({ o, p, at, back, l });
+    out.push({ o, p, at, back, l, grown });
   }
   return (T.boughs = out.filter(o => !(under(T) && o.at(0.8)[0] > 0.90 * B.d)));
 }
 const under = T => T.e == null || T.e < 0.03;
+const tipFrom = B => { if (B.tip == null) { const R = bowedRun(); let s = 1; while (s > 0.5 && placeIn(R, s)[0] * B.L > 0.84 * B.d) s -= 0.01; B.tip = s; } return B.tip; };
 function spraysOf(T) {
   if (T.sprays) return T.sprays; const { B, up, t, q } = T, out = [];
   for (const g of boughsOf(T)) for (const y of g.o.sprays) {
     if (T.e != null && q > y.gone) continue; const [X, sd, Z] = g.at(y.t); if (under(T) && X > 0.90 * B.d) continue;
     const hx = g.back[0] * 1.15 + 0.5 * (y.h - 0.5) + 0.05 * Math.sin(t * 1.9 + 9 * y.h + B.b.i) * (1 + 6 * T.shake), hz = -1 + g.back[1] * 1.15;
     const px = X - g.p[0], pz = Z - g.p[1], m = Math.hypot(px, sd, pz) || 1, sun = (B.w[0] * px * TO_SUN[0] + sd * TO_SUN[1] + pz * TO_SUN[2]) / m + 0.55 * (y.h - 0.5) + lerp(0.66 - 0.5 * B.sg * (X / B.d - 0.62), 0.10, up);
-    out.push({ X, sd, Z, hx, hz, k: y.k, v: y.v, flip: y.flip, lit: sun > 0.24 ? 0 : sun > -0.26 ? 1 : 2 });
+    out.push({ X, sd, Z, hx, hz, k: y.k * (0.4 + 0.6 * g.grown), v: y.v, flip: y.flip, lit: sun > 0.24 ? 0 : sun > -0.26 ? 1 : 2 });
   }
   return (T.sprays = out);
 }
@@ -144,24 +145,25 @@ const burst = (g, im, T, sx, sy, u, T0) => {
 };
 const foot = (g, im, T, sx, sy, u, name) => { const { b, K } = T.B, s = seenAt(b.x0, b.y0, b.z0 || 0), c = CELL[name], k = K.foot * s[2] * u; g.drawImage(im, c[0], c[1], c[2], c[3], sx(s[0]) + c[4] * k, sy(s[1]) + (c[5] + 0.45) * k, c[2] / DOTS * k, c[3] / DOTS * k); };
 export function drawDrift(g, sheet, T, sx, sy, u) { if (!sheet) return; foot(g, sheet.im, T, sx, sy, u, 'd2'); if (T.e != null) drift(g, sheet.im, T, sx, sy, u, 'd1', ss(T.e / 0.05)); }
-const FINE = 3.2, IN_SHADE = '#829cda', SKYLIT = '#7b7cb0', DEEPEST = '#717198', PAPERS = {}, SOFT = [[0, 0], [1.2, 0.3], [-1.2, -0.3], [0.3, -1.2], [-0.3, 1.2]];
+const EDGE = 3.2, IN_SHADE = '#829cda', SKYLIT = '#7b7cb0', DEEPEST = '#717198', PAPERS = {}, SOFT = [[0, 0], [1.2, 0.3], [-1.2, -0.3], [0.3, -1.2], [-0.3, 1.2]];
 const paper = (name, w, h) => { const c = PAPERS[name] ||= document.createElement('canvas'); if (c.width < w) c.width = w + 40; if (c.height < h) c.height = h + 40; const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, c.width, c.height); return [c, q]; };
 export function drawShade(g, dark, T, sx, sy, u, color, lay = null) {
-  if (typeof document === 'undefined') return; const { B } = T, still = T.e == null && !T.shake ? 'bowed' : T.q > LONG - 0.1 ? 'stands' : null; let c = still && B.cast && B.cast.of === still && B.cast.dark === dark ? B.cast : null;
+  if (typeof document === 'undefined') return; const { B } = T, still = T.e == null && !T.shake ? 'bowed' : T.q > LONG - 0.1 ? 'stands' : null; let c = still && B.cast && B.cast.of === still && B.cast.dark === dark ? B.cast : null; const rough = B.b.rough, FINE = rough ? 2.3 : EDGE;
+  if (!c && rough && B.last && B.last.dark === dark && T.q > 0.8 && T.e >= B.last.e && T.e - B.last.e < (T.q > 2.5 ? 0.06 : 0.03)) c = B.last;
   if (!c) {
     const y0 = B.b.z0 || 0, all = []; for (const p of T.P) { const [x, y, z] = spot(T, p[0], 0, p[1]), h = Math.max(0, z - T.base(p[0])); all.push([x + SUN[0] * h, y - y0 + SUN[1] * h]); }
-    for (const p of spraysOf(T)) { const [x, y, z] = spot(T, p.X, p.sd, p.Z), h = Math.max(0, z - T.base(p.X)), l = 4.5 * p.k; for (const f of [0, l]) all.push([x + SUN[0] * Math.max(0, h - f) + (f ? B.w[0] * p.hx * l : 0), y - y0 + SUN[1] * Math.max(0, h - f)]); }
+    for (const p of spraysOf(T)) { const [x, y, z] = spot(T, p.X, p.sd, p.Z), h = Math.max(0, z - T.base(p.X)), l = 7.1 * p.k; all.push([x + SUN[0] * h, y - y0 + SUN[1] * h], [x + SUN[0] * (h + p.hz * l) + B.w[0] * p.hx * l, y - y0 + SUN[1] * (h + p.hz * l) + B.w[1] * p.hx * l]); }
     const m = 2.5 * B.K.size + 1.5, x0 = Math.min(...all.map(p => p[0])) - m, y1 = Math.min(...all.map(p => p[1])) - m, w = Math.max(...all.map(p => p[0])) + m - x0, h = Math.max(...all.map(p => p[1])) + m - y1, W = Math.ceil(w * FINE), H = Math.ceil(h * FINE);
     const [hard, q] = paper('hard', W, H), [soft, r] = paper('soft', W, H); cast(q, dark, T, x => (x - x0) * FINE, y => (y - y1) * FINE, FINE, color); q.setTransform(1, 0, 0, 1, 0, 0);
-    r.globalCompositeOperation = 'lighter'; r.globalAlpha = 1 / SOFT.length; for (const [x, y] of SOFT) r.drawImage(hard, 0, 0, W, H, x, y, W, H);
-    let im = soft, there = true; if (lay || still) {
-      let p; if (still) { im = document.createElement('canvas'); im.width = W; im.height = H; p = im.getContext('2d'); } else [im, p] = paper('laid', W, H);
+    { const L = rough ? SOFT.slice(2) : SOFT; r.globalCompositeOperation = 'lighter'; r.globalAlpha = 1 / L.length; for (const [x, y] of L) r.drawImage(hard, 0, 0, W, H, x, y, W, H); }
+    let im = soft, there = true; if (lay || still || rough) {
+      let p; if (still || rough) { im = (!still && B.last && B.last.im) || document.createElement('canvas'); im.width = W; im.height = H; p = im.getContext('2d'); } else [im, p] = paper('laid', W, H);
       there = !!lay && lay(p, x0, y1, FINE, W, H); if (there) { p.globalCompositeOperation = 'multiply'; p.fillStyle = IN_SHADE; p.fillRect(0, 0, W, H); p.globalCompositeOperation = 'source-over'; p.globalAlpha = 0.5; p.fillStyle = SKYLIT; p.fillRect(0, 0, W, H); p.globalAlpha = 1; p.globalCompositeOperation = 'lighten'; p.fillStyle = DEEPEST; p.fillRect(0, 0, W, H); } else { p.clearRect(0, 0, W, H); p.fillStyle = color; p.fillRect(0, 0, W, H); }
       p.globalCompositeOperation = 'destination-in'; p.drawImage(soft, 0, 0, W, H, 0, 0, W, H);
     }
-    c = { of: still, dark, im, x: x0, y: y1, w: W, h: H }; if (still && (there || !lay)) B.cast = c;
+    c = { of: still, dark, im, x: x0, y: y1, w: W, h: H, fine: FINE }; if (still && (there || !lay)) B.cast = c; else if (rough) B.last = { ...c, e: T.e ?? 0, fine: FINE };
   }
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c.im, 0, 0, c.w, c.h, sx(c.x), sy(c.y), c.w / FINE * u, c.h / FINE * u);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c.im, 0, 0, c.w, c.h, sx(c.x), sy(c.y), c.w / c.fine * u, c.h / c.fine * u);
 }
 function cast(g, dark, T, sx, sy, u, color) {
   const { B, P } = T, { K, b } = B, T0 = g.getTransform(), y0 = b.z0 || 0, on = (X, sd, Z) => { const [x, y, z] = spot(T, X, sd, Z), h = Math.max(0, z - T.base(X)); return [sx(x + SUN[0] * h), sy(y - y0 + SUN[1] * h)]; };
