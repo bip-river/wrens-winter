@@ -287,7 +287,7 @@ function home(w, H, S, c, dt) {
     const [x, y] = w.leg === 0 ? [lerp(w.x, q.fx, 0.5), max(w.y + 24, q.fy)] : w.leg === 1 ? [q.fx, q.fy] : [q.x, q.y], d = hypot(x - w.x, (y - w.y) / FLAT);
     let vw = w.leg === 0 ? (w.y < G.fin ? 60 : w.seat === BELOW ? clamp(0.7 * (q.fy - w.y), 20, 44) : 20) : w.leg === 1 ? clamp(0.9 * d, 9, 20) : min(9, sqrt(2 * 7 * max(0, d - 0.6))) + 0.6;
     const go = clearest(w, H, c, x, y), off = spin(go - w.a); vw *= lerp(1, 0.45, ss((abs(off) - 0.5) / 1.4)); w.v += clamp(vw - w.v, -46 * dt, 30 * dt); const m = min(2.4, 60 / max(w.v, 10)); w.turn += (clamp(off * 3.4, -m, m) - w.turn) * min(1, dt * 8); w.a += w.turn * dt;
-    if ((w.leg === 0 ? w.y > G.fin && (stops && !w.foal ? q.y - w.y < 2 + w.v * w.v / 168 : w.v < 25) : w.leg === 1 ? d < 5 : d < 1.2) || c.t - w.since > 7) { w.by = sign(q.x - c.x) || 1; w.leg++; w.since = c.t; }
+    if ((w.leg === 0 ? w.y > G.fin && (stops && !w.foal ? q.y - w.y < 2 + w.v * w.v / 168 : w.v < 25) : w.leg === 1 ? d < 5 : d < 1.2) || c.t - w.since > 7) { w.by = sign((w.seat === 2 ? w.x : q.x) - c.x) || 1; w.leg++; w.since = c.t; }
   } else {
     const off = spin(q.a - w.a); w.v += clamp(-w.v, -20 * dt, 0); w.turn += (clamp(off * 1.6, -0.8, 0.8) - w.turn) * min(1, dt * 5); w.a += w.turn * dt; const s = c.t - w.since;
     w.graze = s > 0.7 && hash(Math.floor(s / 3.4) + w.i * 5) < 0.8 ? 1 : 0; w.ears = 0.6; w.alert = 0;
