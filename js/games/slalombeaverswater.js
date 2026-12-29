@@ -168,7 +168,8 @@ void main(){
   if (e < .08) { float sh = .46 * side * smoothstep(-.34, -.02, e) * (1. - a); o += vec4(vec3(.36, .44, .62) * sh, sh); }
 }`];
 
-function program(gl, [v, f], names) {
+export const MADE_OF = { HEAD, PUT, NOISE, SUN };
+export function program(gl, [v, f], names) {
   const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
   const U = { p }; for (const n of ['box', 't', ...names]) U[n] = gl.getUniformLocation(p, n); return U;
@@ -202,7 +203,7 @@ export function openWater() {
   const V = new Float32Array(NX * NR * 11), pics = new Map(); let box = [0, 1, 0, 1], time = 0, turn = 0;
   const use = U => { gl.useProgram(U.p); gl.uniform4f(U.box, ...box); gl.uniform1f(U.t, time); };
   const strips = (U, data) => { gl.bindVertexArray(strip.a); gl.bindBuffer(gl.ARRAY_BUFFER, strip.b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, data.length / 6); };
-  const it = { canvas, gl, fine: 1, lost: () => gl.isContextLost(),
+  const it = { canvas, gl, fine: 1, lost: () => gl.isContextLost(), use, tex,
     begin(top, tall, dots, t) {
       const p = max(1.5, dots * it.fine), w = Math.round(ACROSS[1] * p), h = Math.ceil(tall * p); if (canvas.width !== w || canvas.height < h || canvas.height > h + 64) { canvas.width = w; canvas.height = h + 16; }
       box = [ACROSS[0], ACROSS[1], top, canvas.height / p]; const gone = t - (it.at ?? t); it.at = t; it.dt = gone > 0 && gone < 0.3 ? min(gone, 0.05) : 0; time = t % 1000;

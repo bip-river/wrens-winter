@@ -235,6 +235,7 @@ export function drawRibbonScreen(g, u, S, SX, SY) {
       C.shower = { at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, x: SX(S.x), y: SY(S.y) - 3 * u, n: Math.min(32, 8 + Math.round(C.held * 1.4)) };
     }
     const sh = C.shower;
+    if (sh && C.goesOn) { sh.x = SX(S.x); sh.y = SY(S.y) - 3 * u; }
     if (sh) {
       const a = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 - sh.at;
       if (a < 2.6) for (let i = 0; i < sh.n; i++) {

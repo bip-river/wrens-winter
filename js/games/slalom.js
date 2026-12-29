@@ -24,7 +24,7 @@ import * as CARD from './slalomcards.js';
 import { say as tell } from './slalomwords.js';
 import { CUE_RUNS, LEAD, TEACH, cueOf, makeHud, readSecs } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
+import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
@@ -1331,8 +1331,8 @@ export default class Slalom {
         actions,
       });
     };
-    const wait = S.world && !this.calm ? worldWait(S) : fin ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.1)) * 1000)
-      : hill ? stop.hill.mist * 1000 : Math.max(900, stopCard(stop) * 1000);
+    const wait = S.world && worldWait(S, this.calm) || (fin ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.1)) * 1000)
+      : hill ? stop.hill.mist * 1000 : Math.max(900, stopCard(stop) * 1000));
     if (fin && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0.5, side: 1, v0: 0, vx0: 0, none: true, hit: S.speed || 30 });
     if (fin && this.stopRun) this.stopRun.mist = wait / 1000;
     if (S.world && this.stopRun) this.stopRun.until = wait / 1000 + 1.4;
@@ -1504,6 +1504,7 @@ export default class Slalom {
       const far = sr.none ? 0 : stopAt(sr, sr.T).y, v = this.eyeAt, on = v.y - y + coast(now - v.at, sr.v0 || 0, y + (glide ? far + CLOSE.past : far * 0.35) - v.y);
       stop = { ...p, t, T: sr.T, stand: sr.stand, side: sr.side, v0: sr.v0, vx0: sr.vx0, hit: sr.hit, dx: p.x * 0.65, dy: p.y - on };
       x += p.x * 0.35; y += on;
+      const own = S.world ? after(S, t, this.calm) : null; if (own) { if (S.collect) S.collect.goesOn = true; stop.own = own; stop.dx = own.x - x; stop.dy = own.y - y; }
       if (sr.hill && !this.calm) stop.near = closing(real - sr.hill.up * 0.6);
     }
     if (S.ended && !stop) y = this.eyeAt.y + Math.min(3, (S.speed || 0) * Math.max(0, now - this.eyeAt.at));

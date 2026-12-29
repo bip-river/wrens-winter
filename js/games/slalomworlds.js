@@ -72,7 +72,7 @@ const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor
 export const layWorld = (S, P, L) => WORLDS[P.world].lay(S, P, L);
 export const worldStep = (S, dt, ev, down) => { tapStep(S); of(S).step(S, dt, ev, down); };
 export const worldPath = S => (of(S).path ? of(S).path(S) : null);
-export const worldWait = S => { const w = of(S).WAIT; return (typeof w === 'function' ? w(S) : w) || 2600; };
+export const worldWait = (S, calm) => { const W = of(S), w = calm ? W.WAIT_CALM || 0 : W.WAIT || 2600; return typeof w === 'function' ? w(S) : w; };
 export const worldWords = (S, g) => (of(S).words ? of(S).words(S, g) : null);
 export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
 export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
@@ -159,6 +159,7 @@ export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = S => (S.world && of(S).carried ? of(S).carried(S) : 0) || feltUp(S), stance = part('stance', null), sheer = part('sheer'), nearer = S => { const f = S.world && of(S).nearer; return f ? f(S) : feltUp(S) > 0 ? 0.6 * feltUp(S) : null; }, wall = part('wall', null), knees = S => (S.world && of(S).knees ? of(S).knees(S) : feltKnees(S));
 export const lost = (S, x, y) => !!(S.world && of(S).lost) && of(S).lost(S, x, y);
+export const after = (S, e, calm) => (S.world && of(S).after ? of(S).after(S, e, calm) : null), taken = (S, y, e) => (S.world && of(S).taken ? of(S).taken(S, y, e) : 0), sweeps = (g, S, ...a) => { if (S.world && of(S).sweeps) of(S).sweeps(g, S, ...a); };
 export const ends = part('ends', false);
 export const cut = part('cut', null);
 export const deep = part('deep');

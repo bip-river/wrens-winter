@@ -185,10 +185,10 @@ export function ropeLine(g, u, pts, n) {
 
 export function drawFinish(g, u, sx, y, t, font, colors, part = 'all') {
   const { red, ink } = colors, L = sx(10), R = sx(90), W = R - L;
-  if (part !== 'cloth') finishBase(g, u, L, R, W, y);
-  if (part !== 'base') finishCloth(g, u, sx, L, R, W, y, t, font, red, ink);
+  if (part !== 'cloth') finishBase(g, u, L, R, W, y, part !== 'line');
+  if (part === 'all' || part === 'cloth') finishCloth(g, u, sx, L, R, W, y, t, font, red, ink);
 }
-function finishBase(g, u, L, R, W, y) {
+function finishBase(g, u, L, R, W, y, posts) {
   g.fillStyle = SHADE + '.3)'; g.fillRect(L, y + 0.3 * u, W, 1.1 * u);
   g.fillStyle = 'rgba(200,50,42,.32)'; g.beginPath(); g.moveTo(L, y + 0.15 * u);
   for (let i = 0; i <= 24; i++) g.lineTo(L + W * i / 24, y + (0.05 + 0.12 * hash(i * 1.3)) * u);
@@ -196,15 +196,16 @@ function finishBase(g, u, L, R, W, y) {
   g.closePath(); g.fill();
   g.fillStyle = 'rgba(200,50,42,.22)';
   for (let i = 0; i < 18; i++) { g.beginPath(); g.arc(L + W * hash(i * 3.7), y + (0.35 + (hash(i * 5.1) - 0.5) * 2) * u, (0.06 + 0.1 * hash(i)) * u, 0, 7); g.fill(); }
-  for (const x of [L, R]) {
-    g.save(); g.translate(x, y); g.scale(u, u);
-    seat(g, 1.2, x, 2);
-    post(g, 0, 0.2, -7.6, 1.1, [70, 96, 130], [22, 38, 58]);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-0.55, -2.2, 1.1, 0.3);
-    g.fillStyle = '#c9a55b'; g.beginPath(); g.ellipse(0, -7.6, 0.6, 0.22, 0, 0, 7); g.fill();
-    snowEdge(g, -0.55, 0.55, -7.6, 0.3, x);
-    g.restore();
-  }
+  if (posts) for (const x of [L, R]) finishPost(g, u, x, y);
+}
+export function finishPost(g, u, x, y, stands = true) {
+  g.save(); g.translate(x, y); g.scale(u, u);
+  if (stands) seat(g, 1.2, x, 2);
+  post(g, 0, 0.2, -7.6, 1.1, [70, 96, 130], [22, 38, 58]);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-0.55, -2.2, 1.1, 0.3);
+  g.fillStyle = '#c9a55b'; g.beginPath(); g.ellipse(0, -7.6, 0.6, 0.22, 0, 0, 7); g.fill();
+  if (stands) snowEdge(g, -0.55, 0.55, -7.6, 0.3, x);
+  g.restore();
 }
 function finishCloth(g, u, sx, L, R, W, y, t, font, red, ink) {
   const top = y - 6.8 * u, bot = y - 2.9 * u, sagT = 0.55 * u, sagB = 0.95 * u, k = 16;

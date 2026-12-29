@@ -60,8 +60,9 @@ export function tracks(g, u, trail, o, down, sx, sy, surf = null, from = null) {
   }
   const runs = [[]], ends = [[]];
   for (const p of trail) { const i = runs.length - 1; if (!p.gap) runs[i].push(p); else { if (runs[i].length) { ends[i][1] = !!p.fall; runs.push([]); ends.push([]); } if (p.fall) ends[runs.length - 1][0] = true; } }
-  const st = o.stop && !o.stop.stand && !down ? o.stop : null, last = runs[runs.length - 1];
+  const own = o.stop && o.stop.own, st = o.stop && !o.stop.stand && !down && !own ? o.stop : null, last = runs[runs.length - 1];
   if (st && last.length) { const at = stopAt(st, st.t), X = o.x + st.dx - at.x, Y = o.y + st.dy - at.y; for (let i = 0; i < 26 && st.T * i / 26 < st.t - 0.01; i++) { const p = stopAt(st, st.T * i / 26); if (Y + p.y > last[last.length - 1].y + 0.4) last.push({ x: X + p.x, y: Y + p.y, scrape: p.k }); } last.push({ x: X + at.x, y: Y + at.y, scrape: at.k }); }
+  else if (own && last.length) { if (own.way) for (const p of own.way) if (p.y > last[last.length - 1].y + 0.4) last.push(p); }
   else if (!down && last.length) { while (last.length && last[last.length - 1].y > o.y - 0.4) last.pop(); last.push({ x: o.x, y: o.y }); }
   const total = trail.length, T = TRACK, cut = Math.min(1.4, T.depth * DLOOK.tracks); let seen = 0;
   g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';

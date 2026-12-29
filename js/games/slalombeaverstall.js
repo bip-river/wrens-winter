@@ -9,7 +9,7 @@ export const TALL = {
   back: 1.6,
   soft: 0.022, clear: 12,
   sharp: 9,
-  bends: 8,
+  bends: 14,
   any: false,
 };
 const COLS = 4, BORDER = 1, TOP = 64, W = PICS.x1 - PICS.x0, H = PICS.strip, HEM = 0.6, SHEER = 2.6;
@@ -94,6 +94,9 @@ export function stirs(R, [x, y], up, vx, vy, dt) {
     for (let j = 0; j < n; j++) { m.u += ((ax - m.x) * k - m.u * c) * e; m.v += ((ay - m.y) * k - m.v * c) * e; m.x += m.u * e; m.y += m.v * e; }
     if (!near && Math.hypot(m.x, m.y) + Math.hypot(m.u, m.v) * 0.1 < 0.05) L.delete(i);
   }
+}
+export function flattens(R, front, high, from, dt) {
+  if (!(dt > 0)) return; const L = R.leans ||= new Map(); for (let i = 0; i < SOFT.length; i++) { const q = SOFT[i], d = front - q[1]; if (q[1] < from) continue; if (d < 0) break; const k = high * Math.max(0, 1 - Math.max(0, d - 40) / 80); if (k < 0.05) continue; let m = L.get(i); if (!m) L.set(i, m = { x: 0, y: 0, u: 0, v: 0 }); const to = q[3] * k * (1.5 + 0.25 * Math.sin(front * 0.4 + i * 2)), e = Math.min(dt, 0.03); m.v += ((to - m.y) * 260 - m.v * 20) * e; m.u += ((q[0] < 50 ? -0.35 : 0.35) * to - m.x) * 160 * e - m.u * 14 * e; }
 }
 const seenFrom = (R, top, bottom) => (R.eye == null ? [50, bottom, 1e6, 1e6] : [R.eye, bottom, TALL.across * R.high, TALL.down * R.high]);
 

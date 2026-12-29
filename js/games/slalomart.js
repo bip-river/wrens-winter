@@ -1160,7 +1160,8 @@ export function drawScene(g, view, S, o) {
     const y = sy(S.finish), F = o.fin, live = (S.time || 0) + (F && o.stop ? o.stop.t : 0);
     if (S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, REAL.crowd.level, F ? F.joy : 0);
     finFont = `700 ${2.6 * u}px "Libre Caslon Text", Georgia, serif`;
-    WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F ? 'base' : 'all'), sx, sy, u);
+    const gone = S.ended && o.stop ? WD.taken(S, S.finish, o.stop.t) : 0;
+    if (gone < 1) { g.save(); g.globalAlpha *= 1 - gone; WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, !F ? 'all' : gone > 0 ? 'line' : 'base'), sx, sy, u); g.restore(); }
   }
 
   for (const c of S.cornices || []) {
@@ -1374,6 +1375,7 @@ export function drawScene(g, view, S, o) {
       if (pipe) { motion.skid = 0; if (!(S.air > 0)) motion.ln += (-Math.sign(S.x - pipeMid(pipe, S.y)) * pipeUp(S) - motion.ln * pipeUp(S)); }
       if (held) { motion.skid = 0; if (held.ln != null) motion.ln = held.ln; }
       const wall = S.world ? WD.wall(S) : null; if (wall) { motion.skid = 0; motion.ln += (wall.dir - motion.ln) * wall.q; }
+      const past = (o.stop && o.stop.own) || null;
       const f = S.fall, e = f ? S.time - f.at : 0, k = 1.4 * SKIER.size * (LIFE.look.size || 1), sunk = S.world ? WD.sunk(S, (x, y) => [(x - mx) * u, (y - my) * u]) : null;
       g.save(); if (sunk && !sunk.hide) { sunk.clip(g); g.scale(sunk.k, sunk.k); }
       const up = pipeUp(S), piped = S.flight && S.flight.pipe; if (up || piped) { const q = 1 + 0.1 * (piped ? 1 : up); g.scale(q, q); }
@@ -1388,15 +1390,15 @@ export function drawScene(g, view, S, o) {
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop),
         below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),
-        vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
+        vx: pipe ? S.vx * 0.8 : past ? past.vx : S.vx, speed: past ? past.v : S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
         fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, poling: f ? pushShare(f, e) : null, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,
         go: f && S.rise != null ? (S.rise - (f.from ?? S.x)) / k : 0, on: under(S), float: S.powders && powderAt(S) ? Math.min(1, 0.25 + (S.float || 0) * 0.75) : 1,
         pipe: S.air > 0 && S.flight && S.flight.pipe ? { side: S.flight.pipe.side || 1, q: 1 - S.air / (S.flight.air || 1) } : null,
         shade: WD.sunOn(S, S.x, S.y) || (S.world && WD.falls(S) ? { k: 1, alpha: 1, ...(S.light ? skierShade(S, o) : {}), ...wayOf(WD.falls(S)) } : S.light ? skierShade(S, o) : pipe ? { a: 0.833, k: 0.99, alpha: 1 - 0.9 * pipeShade(pipe, S.x + (S.air > 0 ? 16 * air : 0), S.y) } : undefined),
         idle: !S.started && o.idle != null ? o.idle : null, wait: o.wait || null, push: S.started && S.time < 1 && !(S.world && WD.bar(S)) ? S.time : null,
-        stop: o.stop && !o.stop.stand ? { ...o.stop, kk: k } : null,
-        trick: S.down > 0 ? null : held ? trickOver(S, held.trick) : railPose(S) || trickPose(S) || (S.world ? WD.knees(S) : null), wall,
+        stop: o.stop && !o.stop.stand ? (past ? (past.stop > 0 ? { ...o.stop, t: past.stop, T: past.T, side: past.side, v0: past.v0, vx0: 0, kk: k } : null) : { ...o.stop, kk: k }) : null,
+        trick: S.down > 0 ? null : held ? trickOver(S, held.trick) : railPose(S) || trickPose(S) || past && past.trick || (S.world ? WD.knees(S) : null), wall,
       }), motion);
       if (!sunk || !sunk.hide) { seen(g); if (flat) { const m = flat.inverse().multiply(g.getTransform()); her.push(gg => { gg.transform(m.a, m.b, m.c, m.d, m.e, m.f); seen(gg); }); } }
       g.restore();
@@ -1470,10 +1472,12 @@ export function drawScene(g, view, S, o) {
   }
   if (o.fin && finFont) {
     const live = (S.time || 0) + (o.stop ? o.stop.t : 0), her = { x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0) };
-    const cut = WD.cut(S);
+    const cut = WD.cut(S), gone = S.ended && o.stop ? WD.taken(S, S.finish, o.stop.t) : 0;
+    g.save(); g.globalAlpha *= clamp01(1.3 - gone * 1.3); if (gone) g.translate(0, (9 * gone * gone - 3 * gone) * u);
     if (cut) drawTape(g, u, sx, sy, S, cut, live, cut.e, cut.v, cut.vx, dark);
-    else drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
-    WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
+    else if (gone < 1) drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
+    if (gone > 0) { g.restore(); g.save(); WD.sweeps(g, S, o.stop.t, sx, sy, u, (q, k, X, y) => K.drawFinish(q, k, X, y, live, `700 ${2.6 * k}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }, 'cloth'), K.finishPost); }
+    else WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u); g.restore();
   }
   if (WD.front(g, S, o, u, sx, sy, top, bottom)) for (const it of things) if (it.part === 'flag') hang(it);
   for (const it of visits) if (it.kind === 'birds' && it.state === 'up') VA.drawFlying(g, u, S, it, sx, sy, !!o.calm);

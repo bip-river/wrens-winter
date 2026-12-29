@@ -5,12 +5,16 @@ import { bell } from './slalomsong.js';
 import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalombeaverslay.js';
 import { under } from './slalombeaversunder.js';
-import { before, eyeOf, plate, stirs, tall } from './slalombeaverstall.js';
+import { before, eyeOf, flattens, plate, stirs, tall } from './slalombeaverstall.js';
 import { LAND } from './slalombeavershills.js';
 import { FACE, TURN, frontAt, goes, green, lies, share, spotOf, spring, waveX, waveZ, waveHigh } from './slalombeavers.js';
 import { ACROSS, pace, theWater } from './slalombeaverswater.js';
+import { deepAt, ending, feels, lead, lifts, raft, sweeps as swept, pond as lastPond, rest, sheet, spray, surge, taken } from './slalombeaversend.js';
+import { SURGE, endOf, herAt, surgeAt } from './slalombeaversfill.js';
 import { cracks, frozen, happens, pondOfGap, pondPic, poured, running as leaking, scores, shards, skates, swirls } from './slalombeaversice.js';
 import { resting, restPics } from './slalomrest.js';
+import { along as race, among, below as grooves } from './slalomotterrun.js';
+export { meets } from './slalomotterrun.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -56,7 +60,7 @@ function heard(S, R, k, a, b, c) {
 function running(S, R) {
   const W = S.world, V = W.wave, on = S.started, near = (y, far) => clamp(1 - Math.abs(y - R.y - 14) / far, 0, 1);
   let k = 0; if (on) { for (const q of LED) if (W.open[q.gap] > 0) k = Math.max(k, 0.8 * (R.y - LAG < q.to + 30 ? 1 : near(q.to, 110))); else if (!W.open[q.gap]) k = Math.max(k, 0.18 * near(q.from - 30, 120)); G.leaks.forEach((q, i) => { k = Math.max(k, (q.w > 1.4 ? 1 : 0.62) * R.jets[i] * near(q.y, 90)); }); if (V) k = Math.max(k * (V.on ? 0 : 1), V.on ? 0 : V.left ? 0.75 * near(Math.min(front(R, V), G.home.y), 170) : 0); }
-  const high = V && V.f != null ? clamp(waveHigh(V, V.f) / 10.5, 0, 1) : 0, roar = V ? (V.on || W.hop ? 0.35 + 0.65 * high : 0.5 * high * near(V.f, 60)) : 0;
+  const high = V && V.f != null ? clamp(waveHigh(V, V.f) / 10.5, 0, 1) : 0, roar = R.end && R.end.E.rides ? (R.end.slam == null ? 0.55 + 0.45 * ss(R.end.e / 0.9) : 0.12 + 0.88 * Math.exp(-(R.clock - R.end.slam) / 1.1)) : V ? (V.on || W.hop ? 0.35 + 0.65 * high : 0.5 * high * near(V.f, 60)) : 0;
   if (k > 0.004 || R.runs) { loopAt('brook', k, 1500 + 4800 * k, 0.3); R.runs = k > 0.004; }
   if (roar > 0.004 || R.roars) { loopAt('waves', roar, 1100 + 4200 * roar * (0.6 + 0.4 * W.foam), 0.25); R.roars = roar > 0.004; }
   const h = G.dams.findIndex(q => q.home); if (V && !R.filled && R.fill[h] > 0.1 && R.fill[h] >= fills(S) - 0.005) { R.filled = 1; const n = Math.round(5 * share(W)); if (n) ring([0, 4, 7, 9, 14].slice(0, n), 0.42, 0.1, 0.12); }
@@ -119,6 +123,7 @@ const torn = c => (c.J ||= c.P.flatMap((a, i) => { const b = c.P[(i + 1) % c.P.l
 const lets = (B, c) => 0.02 + Math.max(0, Math.abs(c.x - B.x) - 3.5) / (B.last ? 100 : 48) + 0.05 * c.h + (c.r ? 0.04 : 0);
 function see(S, R) {
   if (R.did === R.n) return R; R.did = R.n; R.clock += R.dt; const W = S.world, dt = R.dt, E = W.ev, lag = R.lag = lagOf(R); if (S.ended && W.wave) R.past = (R.past || 0) + dt * Math.max(46, W.wave.v * 0.8); if (R.seen > E.length) R.seen = 0;
+  ending(S, R, dt, { puffs, burst, snd, front, bed, swimmers, flattens, water: theWater() });
   { const L = R.way.at(-1); if (!L || Math.hypot(R.x - L[0], R.y - L[1]) > 1.6) R.way.push([R.x, R.y]); }
   for (; R.seen < E.length; R.seen++) {
     const [at, k, a, b, c] = E[R.seen]; if (at > R.t) break; if (R.t - at > 1.5) continue; if (R.live) snd(() => heard(S, R, k, a, b, c));
@@ -137,14 +142,14 @@ function see(S, R) {
   G.leaks.forEach((q, i) => { const v = W.leaks[i] > 0 ? leaking(R, i) : 1; R.jets[i] = W.leaks[i] > 0 && R.dry[i] >= 1 ? 0 : v; R.rills[i] = clamp(R.rills[i] + (S.y > q.y - 190 ? dt / 1.3 : 0), 0, 1); if (v < 0.6) R.dry[i] = Math.min(1, R.dry[i] + dt / 0.9); });
   for (const q of R.spills) if (!q.out && R.clock - q.at >= Math.max(0, (q.y - q.from) / 50)) { q.out = 1; R.bank = R.bank.filter(b => Math.hypot(b.x - q.x - q.side * 3, b.y - q.y) > 6.5); puffs(R, 56, (h, h2) => ({ x: q.x + q.side * 2, y: q.y + (h - 0.5) * 7, z: 0.6, vx: q.side * (16 + 40 * h2), vy: 6 + 26 * h, vz: 5 + 17 * Math.random(), r: 0.45 + 1.2 * h, life: 0.5 + 0.4 * h2, g: 34, w: h2 > 0.35 ? 1 : 0 })); }
   for (const q of BREAKS) if (gone(S, R, q.k)) { const B = R.broke[q.k], e = B ? R.clock - B.at : 9; R.fill[q.dam] = Math.min(R.fill[q.dam], 1 - 0.55 * ss(e / 2.6) - 0.1 * ss(e / 6)); }
-  G.dams.forEach((q, i) => { if (q.full > 0.9) return; const V = W.wave, L = LED.find(l => l.pond === i); let to = q.full; if (q.home) { if (R.came == null && V && V.f != null && front(R, V) > G.home.y - 22) { R.came = R.clock; R.stir = 0.9; } if (R.came == null) return; R.stir += ((R.clock - R.came < FILLS ? 0.75 : 0.12) - R.stir) * (1 - Math.exp(-dt / 1.6)); R.fill[i] = fills(S) * ss((R.clock - R.came + 0.4) / (FILLS + 0.6)); return; } else if (L && R.y - lag > L.to + 34) to = q.full + (0.97 - q.full) * L.turns.filter(k => W.turns[k] > 0).length / L.turns.length; R.fill[i] += clamp(to - R.fill[i], 0, dt * (q.home ? 0.24 : 0.26)); });
+  G.dams.forEach((q, i) => { if (q.full > 0.9) return; const V = W.wave, L = LED.find(l => l.pond === i); let to = q.full; if (q.home) { if (R.end && R.end.Q) return; const it = theWater(); if (R.came == null && !(it && it.gl) && V && V.f != null && front(R, V) > G.home.y - 22) { R.came = R.clock; R.stir = 0.9; } if (R.came == null) return; R.stir += ((R.clock - R.came < FILLS ? 0.75 : 0.12) - R.stir) * (1 - Math.exp(-dt / 1.6)); R.fill[i] = fills(S) * ss((R.clock - R.came + 0.4) / (FILLS + 0.6)); return; } else if (L && R.y - lag > L.to + 34) to = q.full + (0.97 - q.full) * L.turns.filter(k => W.turns[k] > 0).length / L.turns.length; R.fill[i] += clamp(to - R.fill[i], 0, dt * (q.home ? 0.24 : 0.26)); });
   const V = W.wave; if (V && waveHigh(V, V.f) > 0.5 && dt > 0) {
     const n = Math.random() < dt * 60 ? 3 : 1; for (let j = 0; j < n * 2; j++) { const x = 8 + 84 * Math.random(), q = frontAt(V, x); if (q.on < 0.2) continue; const F = q.high * FACE.long + 1.5, wh = q.white, e = wh > 0.5 ? Math.random() : 0.96 + 0.1 * Math.random(); if (wh < 0.5 && Math.random() < 0.4) continue;
       const y = V.f + q.back - F * Math.sin(Math.min(1, e) * Math.PI / 2), z = q.high * (wh > 0.5 ? e : 1); bit(R, { x, y, z, vx: (Math.random() - 0.5) * 12, vy: -4 + 14 * Math.random() * wh, vz: 6 + 12 * Math.random(), r: 0.35 + (wh > 0.5 ? 1.2 : 0.7) * Math.random(), life: 0.45 + 0.35 * Math.random(), g: 30, drag: 1, go: S.world.wave.v * 0.96, w: 1, behind: 1 }); }
     if (V.on) { R.wake.push([R.x, V.f - R.y, R.clock]); while (R.wake.length && R.clock - R.wake[0][2] > 0.8) R.wake.shift(); if (Math.random() < dt * 90) bit(R, { x: R.x - Math.sign(S.vx || 1) * 1.2, y: R.y - 0.6, z: W.up, vx: -S.vx * 0.35 + (Math.random() - 0.5) * 8, vy: -6 - 8 * Math.random(), vz: 5 + 10 * Math.random(), r: 0.3 + 0.7 * Math.random(), life: 0.4, g: 26, go: S.speed, w: 1, behind: 1 }); } else R.wake.length = 0;
   }
   if (R.live) snd(() => running(S, R));
-  pals(S, R, dt); if (R.spills.length) R.spills = R.spills.filter(q => q.y > R.y - 150); if (R.sticks.length) R.sticks = R.sticks.filter(q => q.y > R.y - 130 && R.clock - q.at < 7); if (R.bank.length && R.bank[0].y < R.y - 110) R.bank.shift();
+  pals(S, R, dt); race(S, R, dt, puffs, snd); if (R.spills.length) R.spills = R.spills.filter(q => q.y > R.y - 150); if (R.sticks.length) R.sticks = R.sticks.filter(q => q.y > R.y - 130 && R.clock - q.at < 7); if (R.bank.length && R.bank[0].y < R.y - 110) R.bank.shift();
   if (R.bits.length) R.bits = R.bits.filter(b => R.clock - b.at < b.life);
   return R;
 }
@@ -215,15 +220,16 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   G.leaks.forEach((q, i) => { const k = R.rills[i], P = curve(q), n = Math.max(2, Math.round(k * P.length)), from = Math.round(R.dry[i] * (P.length + 10)), thin = R.dry[i] > 0 ? 0.55 : 0.35 + 0.65 * Math.min(1, R.jets[i]); if (k <= 0.01 || from > n - 3 || q.run.at(-1)[1] < top - 10 || q.run[0][1] > bottom + 10) return;
     it.run(P.slice(from, n).map(([x, y, s], j) => { const c = j + from, tail = from ? ss((j + 1) / 9) : 0.35 + 0.65 * ss((j + 0.5) / 5); return [x, y, (1.3 + 1.0 * q.w) * thin * tail * (n - c < 14 ? 1 + 0.9 * (1 - (n - c) / 14) : 1), n - c < 14 ? -ss((14 - n + c) / 14) : Math.max(0.2, 0.95 - c / 9), s]; }), 20); });
   for (const q of R.spills) spill(it, R, q);
-  if (W.wave && W.wave.f != null) flood(it, S, R, W.wave, top, bottom);
+  if (W.wave && W.wave.f != null) flood(it, S, R, W.wave, top, bottom); sheet(it, R, top);
   it.settle(); for (const k of [...G.gaps.keys(), G.gaps.length]) poured(it, R, pondOfGap(k), top, bottom);
   G.leaks.forEach((q, i) => { const v = R.jets[i], shut = W.leaks[i] > 0 ? ss((0.75 - v) / 0.75) : 0, k = shut > 0 && R.dry[i] < 1 ? Math.max(v, 0.5) : v; if (k <= 0.01 || shut >= 1 || q.y < top - 20 || q.y > bottom + 20) return; const [x, y] = spring(q), [x1, y1] = q.run[0], fall = 0.5; it.jet(x, y, q.z, (x1 - x) / fall, (y1 - y) / fall, 0, fall, [1.1 * q.w * (0.4 + 0.6 * k), 3.6 * q.w * (0.4 + 0.6 * k)], k, shut); });
   if (W.wave && W.wave.f != null) { if (waveHigh(W.wave, front(R, W.wave)) > 0.05) wave(it, S, R, W.wave); }
-  G.dams.forEach((q, i) => { if (q.home) { const B = it.gl && bed(), P = pondPic(i); if (!B) pool(q, i); else if (R.came != null && P && P.y < bottom && P.y + P.h > top) it.pond(B.im, [P.x, P.y, P.w, P.h], DEEP * (1 - R.fill[i]), DEEP, R.stir, come(S, R)); } });
+  G.dams.forEach((q, i) => { if (q.home) { const B = it.gl && bed(), P = pondPic(i); if (B && P && P.y < bottom && lastPond(it, R, B)) return; if (!B) pool(q, i); else if (R.came != null && P && P.y < bottom && P.y + P.h > top) it.pond(B.im, [P.x, P.y, P.w, P.h], DEEP * (1 - R.fill[i]), DEEP, R.stir, come(S, R)); } });
+  surge(it, R); spray(it, R);
   g.save(); g.imageSmoothingEnabled = true; g.drawImage(it.canvas, sx(ACROSS[0]), sy(top), ACROSS[1] * u, it.canvas.height / it.canvas.width * ACROSS[1] * u); g.restore();
-  under(g, S, R, top, bottom, sx, sy, u); flotsam(g, R, sx, sy, u);
+  under(g, S, R, top, bottom, sx, sy, u); flotsam(g, R, sx, sy, u); floats(g, R, sx, sy, u);
   if (W.wave && W.wave.on) wake(g, S, R, sx, sy, u);
-  swirls(g, S, R, top, bottom, sx, sy, u); cracks(g, R, top, bottom, sx, sy, u); scores(g, R, top, bottom, sx, sy, u); bank(g, R, sx, sy, u, top, bottom); tears(g, R, sx, sy, u); springs(g, S, R, sx, sy, u, top, bottom); shards(g, R, sx, sy, u, (h, f) => { g.save(); toward(g, R, h, sx, sy); f(); g.restore(); }); beavers(g, S, R, sx, sy, u, top, bottom, !o.calm); planks(g, R, sx, sy, u); tall(g, R, top, bottom, sx, sy, u); smoke(g, S, R, sx, sy, u, top, bottom);
+  swirls(g, S, R, top, bottom, sx, sy, u); cracks(g, R, top, bottom, sx, sy, u); scores(g, R, top, bottom, sx, sy, u); bank(g, R, sx, sy, u, top, bottom); tears(g, R, sx, sy, u); springs(g, S, R, sx, sy, u, top, bottom); shards(g, R, sx, sy, u, (h, f) => { g.save(); toward(g, R, h, sx, sy); f(); g.restore(); }); beavers(g, S, R, sx, sy, u, top, bottom, !o.calm); grooves(g, R, top, bottom, sx, sy, u); planks(g, R, sx, sy, u); tall(g, R, top, bottom, sx, sy, u); smoke(g, S, R, sx, sy, u, top, bottom);
   drawBits(g, R, true, sx, sy, u, top, bottom);
 }
 const CURVES = new Map(); function curve(q) { let P = CURVES.get(q); if (P) return P; P = []; const R = q.run, at = i => R[clamp(i, 0, R.length - 1)]; let s = 0; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < 6; j++) { const t = j / 6, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = n => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3), p = [m(0), m(1)]; if (P.length) s += Math.hypot(p[0] - P.at(-1)[0], p[1] - P.at(-1)[1]); P.push([...p, s]); } CURVES.set(q, P); return P; }
@@ -248,7 +254,7 @@ function flood(it, S, R, V, top, bottom) {
 const FLOTSAM = Array.from({ length: 20 }, (_, j) => ({ at: 380 * (j + hash(j + 5)) / 20, k: hash(j * 3 + 1) - 0.5, v: 0.86 + 0.14 * hash(j + 71), l: lerp(2.2, 11, hash(j + 13) ** 2.2), a: TAU * hash(j + 29), w: (hash(j + 31) - 0.5) * 1.6, bow: (hash(j + 37) - 0.5) * 0.2, c: [0, 1, 2, 4, 6, 1][Math.floor(6 * hash(j + 43))] })).map(q => ({ ...q, r: 0.12 + 0.034 * q.l }));
 function flotsam(g, R, sx, sy, u) {
   const P = R.flood; if (!P || !P.length) return; const lip = G.last.lip, y0 = P[0][4], y1 = P.at(-1)[4], a0 = g.globalAlpha; g.save();
-  for (const q of FLOTSAM) for (let y = lip + ((q.at + R.drift) % 380 + 380) % 380; y < y1; y += 380) { if (y < y0 + 4) continue; let i = 1; while (i < P.length - 1 && P[i][4] < y) i++; const A = P[i - 1], B = P[i], e = clamp((y - A[4]) / (B[4] - A[4] || 1), 0, 1), x = lerp(A[0], B[0], e), v = lerp(A[1], B[1], e), w = lerp(A[2], B[2], e), t = R.clock, al = ss((y - lip - 10) / 12) * ss((y1 - y - 2) / 9) * ss((w - 2) / 4); if (al <= 0) continue;
+  for (const q of FLOTSAM) for (let y = lip + ((q.at + R.drift) % 380 + 380) % 380; y < y1; y += 380) { if (y < y0 + 4) continue; let i = 1; while (i < P.length - 1 && P[i][4] < y) i++; const A = P[i - 1], B = P[i], e = clamp((y - A[4]) / (B[4] - A[4] || 1), 0, 1), x = lerp(A[0], B[0], e), v = lerp(A[1], B[1], e), w = lerp(A[2], B[2], e), t = R.clock, al = ss((y - lip - 10) / 12) * (1 - ss((y - 2254) / 12)) * ss((y1 - y - 2) / 9) * ss((w - 2) / 4); if (al <= 0) continue;
     log(g, q, x + 1.5 * q.k * w + Math.sin(t * 0.9 + q.a) * 1.2, v + 0.3 * Math.sin(t * 3 + q.a), 0, q.a + q.w * t + 0.4 * Math.sin(t * 1.3 + q.at), 0.1 * Math.sin(t * 4 + q.a), 0, sx, sy, u, a0 * al, 1); }
   g.restore(); g.globalAlpha = a0;
 }
@@ -289,6 +295,8 @@ function knock(q, R, x, y, a) {
   for (let k = -1; k <= 1; k += 0.25) { const ax = x + c * k - R.x, ay = y + s * k - R.y; if (ay < -6 || ay > 10) continue; const in_ = 4.2 - side * ax; if (in_ > most) { most = in_; end = k; } }
   if (most <= 0) return; const by = side * Math.min(most, 6) * Math.min(1, dt * 20); q.off = (q.off || 0) + by; q.spun = (q.spun || 0) - by * end * Math.sin(a) * 1.2 / Math.max(2, q.l / 2);
 }
+const swimmers = R => HOMES.map(q => palOf(R, q)).filter(p => p.up && p.x != null).map(p => [p.x + (p.ox || 0), p.y + (p.oy || 0) - rest(p.y + (p.oy || 0))]);
+const floats = (g, R, sx, sy, u) => { const a0 = g.globalAlpha; g.save(); raft(R, (q, x, y, z, a, al) => log(g, q, x, y, z + 0.1, a, 0.05 * Math.sin(R.clock * 2.6 + q.s * 9), z, sx, sy, u, a0 * al, 1)); g.restore(); };
 function planks(g, R, sx, sy, u) {
   if (!R.sticks.length) return; const a0 = g.globalAlpha, L = [];
   for (const q of R.sticks) { const e = R.clock - q.at, down = (q.vz + Math.sqrt(q.vz * q.vz + 88 * q.z)) / 44; if (e < 0 || (q.wet && e > down + 3.8)) continue; const t = Math.min(e, down), slide = e > down ? (1 - Math.exp(-(e - down) * 5)) / 5 * 0.4 : 0, swum = q.wet && e > down ? e - down : 0, x = q.x + q.vx * (t + slide) + (q.off || 0), y = q.y + q.vy * (t + slide) + 44 * (1 - Math.exp(-0.9 * swum)) / 0.9, z = Math.max(0, q.z + q.vz * t - 22 * t * t), f = lies(x, y), rest = Math.min(1, Math.max(0, (down - t) / 0.16)), p = (q.p + q.pw * t) * rest + (swum ? 0.10 * Math.sin(R.clock * 9 + q.a * 3) : 0), a = q.a + q.w * (t + slide) + (swum ? 0.5 * Math.sin(swum * 2 + q.a) : 0) + (q.spun || 0); if (z < 3 && !R.up) knock(q, R, x, y, a); L.push([q, x, y, f + z + q.r + Math.abs(Math.sin(p)) * q.l * 0.5 * (1 - rest * 0.6), a, p, f, a0 * (1 - ss((swum - 2.4) / 1.3)), swum]); }
@@ -296,29 +304,42 @@ function planks(g, R, sx, sy, u) {
 }
 
 const cell = (g, n, i, x, y, k, u, sx, sy, other = null) => { const s = openPictures(PICS).s, im = s && s[n], C = G.cells[n]; if (!im || !im.im || !C) return; g.imageSmoothingQuality = 'high'; g.drawImage(other || im.im, i % C.cols * C.w, Math.floor(i / C.cols) * C.h, C.w, C.h, sx(x) + C.x * k * u, sy(y) + C.y * k * u, C.w / C.p * k * u, C.h / C.p * k * u); };
-const onMud = () => { const s = openPictures(PICS).s, P = s && s.sit; if (!P || !P.im) return null; return once('mudsit', () => { const c = canvas(P.im.width, P.im.height), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(P.im, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), d = I.data; for (let i = 0; i < d.length; i += 4) { const k = ss((d[i + 2] - d[i] - 8) / 26) * ss((235 - d[i + 3]) / 60); if (k > 0) { d[i] = lerp(d[i], 20, k); d[i + 1] = lerp(d[i + 1], 15, k); d[i + 2] = lerp(d[i + 2], 12, k); } } q.putImageData(I, 0, 0); return c; }); };
+const HOMES = G.beavers.filter(q => q.dam === HOME);
+const onMud = (name = 'sit') => { const s = openPictures(PICS).s, P = s && s[name]; if (!P || !P.im) return null; return once('mud' + name, () => { const c = canvas(P.im.width, P.im.height), q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(P.im, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), d = I.data; for (let i = 0; i < d.length; i += 4) { const k = ss((d[i + 2] - d[i] - 8) / 26) * ss((235 - d[i + 3]) / 60); if (k > 0) { d[i] = lerp(d[i], 20, k); d[i + 1] = lerp(d[i + 1], 15, k); d[i + 2] = lerp(d[i + 2], 12, k); } } q.putImageData(I, 0, 0); return c; }); };
 const palOf = (R, q) => { let p = R.pals.get(q.id); if (!p) R.pals.set(q.id, p = { s: 200 * (R.luck || 0) * hash(q.id.charCodeAt(0) * 1.7 + q.id.length) + 40 * hash(q.x0 || q.id.length * 3 + q.id.charCodeAt(0)), up: 0 }); return p; };
 const LOOPS = new Map(), loop = q => { let L = LOOPS.get(q); if (L) return L; const P = q.swim, n = P.length, A = []; let s = 0; for (let i = 0; i < n; i++) for (let j = 0; j < 10; j++) { const t = j / 10, [a, b, c, d] = [P[(i + n - 1) % n], P[i], P[(i + 1) % n], P[(i + 2) % n]], m = k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3), p = [m(0), m(1)]; if (A.length) s += Math.hypot(p[0] - A.at(-1)[0], p[1] - A.at(-1)[1]); A.push([...p, s]); } A.long = s + Math.hypot(A[0][0] - A.at(-1)[0], A[0][1] - A.at(-1)[1]); LOOPS.set(q, A); return A; };
 const along = (A, s) => { s = ((s % A.long) + A.long) % A.long; let i = 0; while (i < A.length - 1 && A[i + 1][2] <= s) i++; const a = A[i], b = i < A.length - 1 ? A[i + 1] : [...A[0].slice(0, 2), A.long], t = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; };
 const level = (R, i, y) => { const D = G.dams[i]; return 0.115 * (y - D.y0) - 0.35 - (D.full > 0.9 && R.fill[i] > 0.999 ? 0 : DEEP * (1 - R.fill[i])); };
+const h01 = s => hash(s.charCodeAt(0) + s.length), homeAt = (R, x, y) => level(R, HOME, y) + lifts(R, x, y - rest(y));
 const bedUnder = (q, y) => Math.max(0.115 * (y - G.dams[q.dam].y0) - DEEP, 0.115 * (y - G.dams[q.dam].y0) - 5.4);
 const SWUM = (() => { const Y = G.beavers.filter(q => q.dam === HOME && q.swim).flatMap(q => q.swim.map(p => p[1])); return [Math.min(...Y), Math.max(...Y)]; })();
 const shoreAt = (S, R) => { if (R.came == null || !bed()) return null; if (R.shoreAt && R.clock - R.shoreAt[0] < 0.2 && R.clock >= R.shoreAt[0]) return R.shoreAt[1]; let y = SWUM[1] + 14; while (y > SWUM[0] && !(wetAt(S, R, 52, y - level(R, HOME, y)) && wetAt(S, R, 68, y - level(R, HOME, y)))) y -= 1.5; R.shoreAt = [R.clock, y]; return y; };
+const FLEE = { pa: { door: [34, 2334.5], mind: 0.42, out: 1.35 }, ma: { door: [35, 2337.5], mind: 0.20, out: 1.75 }, kit: { door: [33.5, 2337], mind: 0.60, out: 2.2 }, kit2: { door: [34, 2335.5], mind: 0.12, out: 2.75 } }, FLIES = 27, OUT = [43.5, 2338];
+function flees(R, q, p, dt) {
+  const Z = lead(R), F = FLEE[q.id]; if (!Z || !F || p.up || !(dt > 0)) return p.fled != null && !p.up && !!Z; p.alert = Z.e > -0.45; const [x0, y0] = q.sit, long = Math.hypot(F.door[0] - x0, F.door[1] - y0);
+  if (p.fled == null) { if (Z.e < F.mind) return true; p.fled = 0; p.goes = R.clock; p.hop = -1; }
+  if (!p.hid) { const e = R.clock - p.goes, was = p.fled; p.fled = FLIES * (e - 0.12 * (1 - Math.exp(-e / 0.12))); const k = Math.min(1, p.fled / long); p.x = lerp(x0, F.door[0], k); p.y = lerp(y0, F.door[1], k); const z = bedUnder(q, p.y), hop = Math.floor(p.fled / 5.2);
+    if (hop !== p.hop) { p.hop = hop; if (was > 0) puffs(R, 6, (h, h2) => ({ x: p.x + 1.6 * (q.k || 1) + (h - 0.5) * 2, y: p.y + 0.4, z: z + 0.3, vx: 4 + 11 * h, vy: (h2 - 0.5) * 10, vz: 4 + 8 * h2, r: 0.14 + 0.28 * h * h2, life: 0.3 + 0.2 * h, g: 44, w: 1, behind: 1 })); }
+    if (k >= 1) p.hid = 1; else if (deepAt(R, p.x, p.y - z) > 0.35) { p.hid = 1; puffs(R, 10, (h, h2) => ({ x: p.x + (h - 0.5) * 4, y: p.y, z: z + 1, vx: (h - 0.5) * 14, vy: 8 * h2, vz: 4 + 7 * h2, r: 0.25 + 0.4 * h, life: 0.4, g: 30, w: 1, behind: 1 })); } }
+  if (p.hid && Z.slam != null && R.clock > Z.slam + F.out + (Z.Q ? 0 : 1) && (!Z.Q || deepAt(R, OUT[0], OUT[1] - rest(OUT[1])) > 1.2)) { p.up = R.clock; p.s = 0; p.rose = 1; Z.hello ??= R.clock; const [x, y] = OUT, z = homeAt(R, x, y); puffs(R, 14, (h, h2) => ({ x: x + (h - 0.5) * 3, y, z, vx: (h - 0.5) * 18, vy: (h2 - 0.5) * 12, vz: 5 + 9 * h2, r: 0.25 + 0.45 * h, life: 0.5, g: 34, w: 1, behind: 1 })); if (R.live) snd(() => play('splash1', { gain: 0.35, rate: 1.4 + 0.3 * h01(q.id), pan: panAt(x) })); }
+  return !p.up;
+}
 function pals(S, R, dt) {
   R.luck ??= (r => (r ? r() : 0))(draws(S, 'beavers'));
   const afloat = []; for (const q of G.beavers) {
     const p = palOf(R, q); if (q.swim && (!q.at || p.up)) {
-      p.s += q.v * dt * (q.at ? ss((R.clock - p.up) / 1.1) : 1) * (p.slow ?? 1); const a = along(loop(q), p.s), b = along(loop(q), p.s + 0.8), k0 = p.near ?? 1, up = dt > 0 && q.dam === HOME ? shoreAt(S, R) : null; if (up != null) p.near = k0 + clamp(clamp((up - 7 - SWUM[0]) / (SWUM[1] - SWUM[0]), 0.12, 1) - k0, -dt * 0.22, dt * 0.22); const at = y => q.dam === HOME ? SWUM[0] + (y - SWUM[0]) * (p.near ?? 1) : y, by = dt > 0 ? (at(a[1]) - (SWUM[0] + (a[1] - SWUM[0]) * (q.dam === HOME ? k0 : 1))) / dt * 0.8 / q.v : 0; p.x = a[0]; p.y = at(a[1]); p.h = Math.atan2(at(b[1]) - p.y + (q.dam === HOME && p.near !== k0 ? by : 0), b[0] - a[0]); afloat.push(p); p.r = 3.6 * (q.k || 1); p.dam = q.dam; }
+      p.s += q.v * dt * (q.at ? ss((R.clock - p.up) / 1.1) : 1) * (p.rose ? 1.35 : 1) * (p.slow ?? 1); const a = along(loop(q), p.s), b = along(loop(q), p.s + 0.8), k0 = p.near ?? 1, up = dt > 0 && q.dam === HOME ? shoreAt(S, R) : null; if (up != null) p.near = k0 + clamp(clamp((up - 7 - SWUM[0]) / (SWUM[1] - SWUM[0]), 0.12, 1) - k0, -dt * 0.22, dt * 0.22); const at = y => q.dam === HOME ? SWUM[0] + (y - SWUM[0]) * (p.near ?? 1) : y, by = dt > 0 ? (at(a[1]) - (SWUM[0] + (a[1] - SWUM[0]) * (q.dam === HOME ? k0 : 1))) / dt * 0.8 / q.v : 0; { const m = p.rose ? ss((R.clock - p.up) / 2.1) : 1, x1 = p.x, y1 = p.y; p.x = lerp(OUT[0], a[0], m); p.y = lerp(OUT[1], at(a[1]), m); const h = Math.atan2(at(b[1]) - at(a[1]) + (q.dam === HOME && p.near !== k0 ? by : 0), b[0] - a[0]); if (m < 1 && dt > 0 && x1 != null && R.clock - p.up > 0.05) { const dx = p.x - x1, dy = p.y - y1, w = Math.hypot(dx, dy) > 0.01 ? Math.atan2(dy, dx) : 0.5, d = Math.atan2(Math.sin(w - p.h), Math.cos(w - p.h)); p.h += d * (1 - Math.exp(-dt * 7)); } else p.h = m < 1 ? 0.5 : p.rose ? p.h + Math.atan2(Math.sin(h - p.h), Math.cos(h - p.h)) * (dt > 0 ? 1 - Math.exp(-dt * 7) : 0) : h; } afloat.push(p); p.r = 3.6 * (q.k || 1); p.dam = q.dam; }
+    if (q.at && flees(R, q, p, dt)) continue;
     if (q.at && !p.up && wetAt(S, R, q.sit[0], q.sit[1] - bedUnder(q, q.sit[1]) + 1)) { p.up = R.clock; p.s = 0; puffs(R, 10, (h, h2) => ({ at: R.clock + 0.25 + 0.2 * h2, x: q.sit[0] + (h - 0.5) * 5, y: q.sit[1] + 1, z: 0.3 + bedUnder(q, q.sit[1]), vx: (h - 0.5) * 12, vy: (h2 - 0.5) * 8, vz: 3 + 6 * h2, r: 0.25 + 0.4 * h, life: 0.45, g: 30, w: 1, behind: 1 })); }
   }
-  if (R.came != null && !R.slap && share(S.world) >= 1 && R.clock - R.came > 4.6 && afloat.length > 2) { R.slap = 1; const p = afloat[Math.floor((R.luck || 0) * afloat.length)], x = p.x + (p.ox || 0) - 3.4 * Math.cos(p.h), y = p.y + (p.oy || 0) - 3.4 * Math.sin(p.h), z = level(R, p.dam, y); if (R.live) snd(() => play('splash1', { gain: 0.8, rate: 1.2, pan: panAt(x) })); puffs(R, 46, (h, h2) => ({ x: x + (h - 0.5) * 2, y, z, vx: (h - 0.5) * 34, vy: (Math.random() - 0.5) * 24, vz: 8 + 18 * h2, r: 0.3 + 0.7 * h * h2, life: 0.5 + 0.35 * h2, g: 40, w: 1, behind: 1 })); }
+  if (R.came != null && !R.slap && share(S.world) >= 1 && (R.end && R.end.Q && R.end.E.rides ? HOMES.every(q => { const p = palOf(R, q); return p.up && R.clock > p.up + 1; }) : R.clock - R.came > 4.6) && afloat.length > 2) { R.slap = 1; const p = afloat[Math.floor((R.luck || 0) * afloat.length)], x = p.x + (p.ox || 0) - 3.4 * Math.cos(p.h), y = p.y + (p.oy || 0) - 3.4 * Math.sin(p.h), z = p.dam === HOME ? homeAt(R, x, y) : level(R, p.dam, y); if (R.live) snd(() => play('splash1', { gain: 0.8, rate: 1.2, pan: panAt(x) })); puffs(R, 46, (h, h2) => ({ x: x + (h - 0.5) * 2, y, z, vx: (h - 0.5) * 34, vy: (Math.random() - 0.5) * 24, vz: 8 + 18 * h2, r: 0.3 + 0.7 * h * h2, life: 0.5 + 0.35 * h2, g: 40, w: 1, behind: 1 })); }
   afloat.forEach((p, i) => { let ox = 0, oy = 0, slow = 1; afloat.forEach((o, j) => { if (i === j || o.dam !== p.dam) return; const dx = p.x + (p.ox || 0) - o.x - (o.ox || 0), dy = p.y + (p.oy || 0) - o.y - (o.oy || 0), d = Math.hypot(dx, dy) || 0.1, m = (p.r + o.r) * 1.25; if (d < m * 1.6 && -(dx * Math.cos(p.h) + dy * Math.sin(p.h)) > 0.3 * d && j < i) slow = Math.min(slow, 0.35 + 0.65 * ss((d - m) / (0.6 * m))); if (d < m) { ox += dx / d * (m - d) * 0.7; oy += dy / d * (m - d) * 0.7; } }); const k = Math.min(1, dt * 3.5); p.ox = (p.ox || 0) + (ox + (p.ox || 0) * 0.55 - (p.ox || 0)) * k; p.oy = (p.oy || 0) + (oy + (p.oy || 0) * 0.55 - (p.oy || 0)) * k; p.slow = (p.slow ?? 1) + (slow - (p.slow ?? 1)) * k; });
 }
 function vee(g, x, y, a, k, u, sx, sy, t) {
   g.save(); g.lineCap = 'round'; const c = Math.cos(a), d = Math.sin(a), a0 = g.globalAlpha; for (const q of [-1, 1]) for (let j = 0; j < 22; j++) { const e = (j + 0.4) / 22, L = 17 * k * e, w = q * (0.8 + L * 0.27 + 0.22 * Math.sin(L * 1.1 - t * 5)) * k ** 0.3, X = x + c * (3.0 * k - L) - d * w, Y = y + d * (3.0 * k - L) + c * w, M = 0.75 * k; for (const [col, o, al] of [['#0d1214', 0.30, 0.42], ['#dfe3e2', 0, 0.55]]) { g.globalAlpha = a0 * al * (1 - e) ** 1.3 * (0.6 + 0.4 * Math.sin(L * 2.3 - t * 7)); g.strokeStyle = col; g.lineWidth = (0.30 - 0.14 * e) * u; g.beginPath(); g.moveTo(sx(X) + o * u, sy(Y) + o * u); g.lineTo(sx(X - c * M - d * q * 0.3 * M) + o * u, sy(Y - d * M + c * q * 0.3 * M) + o * u); g.stroke(); } } g.restore();
 }
 const sits = (g, R, q, k, salt, [x, y], z, sx, sy, u, mud = null) => {
-  const p = palOf(R, q), t = R.clock, near = Math.abs(R.y - y) < 26, c = (t * 0.23 + salt) % 1, up = near || c > 0.8, f = up ? 6 + Math.floor((t * 0.9 + salt * 4) % 4) : Math.floor((t * 7 + salt * 6) % 6), a0 = g.globalAlpha, put = (i, al) => { g.globalAlpha = a0 * al; cell(g, 'sit', q.face * 10 + i, x, y - z, k, u, sx, sy, mud); };
+  const p = palOf(R, q), t = R.clock, near = Math.abs(R.y - y) < 26 || p.alert, c = (t * 0.23 + salt) % 1, up = near || c > 0.8, f = up ? 6 + Math.floor((t * 0.9 + salt * 4) % 4) : Math.floor((t * 7 + salt * 6) % 6), a0 = g.globalAlpha, put = (i, al) => { g.globalAlpha = a0 * al; cell(g, 'sit', q.face * 10 + i, x, y - z, k, u, sx, sy, mud); };
   if (p.f !== f) { p.f0 = p.f ?? f; p.f = f; p.fAt = t; p.fT = up || p.f0 > 5 ? 0.22 : 0.12; } const e = ss((t - p.fAt) / p.fT); put(p.f0, e < 1 ? 1 : 0); if (e > 0) put(p.f, e); g.globalAlpha = a0;
 };
 function ashore(g, S, R, q, P, sx, sy, u) {
@@ -331,8 +352,9 @@ function beavers(g, S, R, sx, sy, u, top, bottom, live) {
   for (const q of G.beavers) {
     const y0 = (q.sit || q.haul || q.swim[0])[1]; if (y0 < top - 50 || y0 > bottom + 60) continue; const p = palOf(R, q), k = q.k || 1, t = R.clock, salt = hash(q.id.charCodeAt(0) + q.id.length);
     if (q.dam == null) continue;
-    const e = p.up ? R.clock - p.up : q.sit ? 0 : 9, a0 = g.globalAlpha, dry = q.sit ? 1 - ss((e - 0.12) / 0.34) : 0; if (dry > 0) { g.globalAlpha = a0 * dry; sits(g, R, q, k, salt, [q.sit[0], q.sit[1] + 1.6 * ss(e / 0.4)], bedUnder(q, y0) - 0.8 * ss(e / 0.4), sx, sy, u, onMud()); g.globalAlpha = a0; } if (!p.up && q.sit) continue;
-    const swims = q.sit ? ss((e - 0.08) / 0.34) : 1, x = p.x + (p.ox || 0), Y = p.y + (p.oy || 0), h = p.h, z = lerp(q.sit ? bedUnder(q, Y) : level(R, q.dam, Y), level(R, q.dam, Y), ss(e / 1.4)), y = Y - z; if (p.x == null) continue; g.globalAlpha = a0 * swims * ss((e - 0.3) / 0.8);
+    if (p.fled != null && !p.up) { if (!p.hid) { const y = p.y - bedUnder(q, p.y), a = Math.atan2(FLEE[q.id].door[1] - q.sit[1], q.sit[0] - FLEE[q.id].door[0]), t = -0.75 * (a - 0.28); g.save(); g.translate(sx(p.x), sy(y)); g.rotate(t); g.translate(-sx(p.x), -sy(y)); cell(g, 'run', Math.floor(p.fled / 5.2 * 8 / k ** 0.5 + 8 * salt) % 8, p.x, y, k, u, sx, sy, onMud('run')); g.restore(); } continue; }
+    const e = p.up ? R.clock - p.up : q.sit ? 0 : 9, a0 = g.globalAlpha, dry = !q.sit || p.rose ? 0 : 1 - ss((e - 0.12) / 0.34); if (dry > 0) { g.globalAlpha = a0 * dry; sits(g, R, q, k, salt, [q.sit[0], q.sit[1] + 1.6 * ss(e / 0.4)], bedUnder(q, y0) - 0.8 * ss(e / 0.4), sx, sy, u, onMud()); g.globalAlpha = a0; } if (!p.up && q.sit) continue;
+    const swims = q.sit ? ss((e - 0.08) / 0.34) : 1, x = p.x + (p.ox || 0), Y = p.y + (p.oy || 0), h = p.h, deep = q.dam === HOME ? homeAt(R, x, Y) : level(R, q.dam, Y), to = q.sit && !p.rose ? lerp(bedUnder(q, Y), deep, ss(e / 1.4)) : deep, z = p.z = p.z == null || e < 0.05 ? to : p.z + (to - p.z) * (1 - Math.exp(-R.dt * 7)), y = Y - z; if (p.x == null) continue; g.globalAlpha = a0 * swims * ss((e - 0.3) / 0.8);
     vee(g, x, y, h, k, u, sx, sy, t); g.globalAlpha = a0 * swims; const way = h / TAU * 16, i = Math.round(way), foot = Math.floor((t * 3.4 * (k < 1 ? 1.4 : 1) + salt * 3) % 3); g.save(); g.translate(sx(x), sy(y)); g.rotate((way - i) / 16 * TAU); g.translate(-sx(x), -sy(y)); cell(g, 'swim', ((i % 16) + 16) % 16 * 3 + foot, x, y, k, u, sx, sy); g.restore(); g.globalAlpha = a0;
   }
 }
@@ -345,23 +367,28 @@ function wake(g, S, R, sx, sy, u) {
 export function things(S, o, u, sx, sy, top, bottom) {
   const out = [], R = RUNS.get(S); if (!R) return out; const lying = S.down > 0 && S.fall && S.fall.o, front = (x, y, past, low) => out.push({ y: y + 0.02, real: g => before(g, R, [x, y], 0, top, bottom, sx, sy, u, past, low) });
   for (const q of G.beavers) { if (q.dam != null) continue; const P = spotOf(S, S.world, q); if (P.gone || P.y < top - 8 || P.y > bottom + 12) continue; out.push({ y: P.y, real: g => ashore(g, S, R, q, P, sx, sy, u) }); if (P.as === 'run') front(P.x, P.y, P.y + 0.6, 1.5); }
-  front(o.x, o.y, Math.max(o.y + 0.6, lying ? lying.y + 1.6 : 0)); return out;
+  for (const P of among(R)) { out.push({ y: P.y, real: g => P.draw(g, sx, sy, u) }); if (P.x > 84) front(P.x, P.y, P.y + 0.6, 1.5); }
+  if (R.end && R.end.her) { if (R.y < 2290) front(R.x, R.y, R.y + 0.6); } else front(o.x, o.y, Math.max(o.y + 0.6, lying ? lying.y + 1.6 : 0)); return out;
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under) { const R = RUNS.get(S); if (R && under) drawBits(g, R, false, sx, sy, u, top, bottom); }
 
 const comes = S => { const H = S.world.hop; return H && H.jump ? 1 - clamp(S.air / H.T, 0, 1) : 0; }, below = S => { const p = comes(S), V = S.world.wave; return p > 0 && V ? 0.4 * waveHigh(V, S.y) * ss((p - 0.35) / 0.6) : 0; };
-export const up = S => (S.air > 0 ? S.world.up : 0), height = S => (S.air > 0 ? S.world.up : 0), carried = S => (S.air > 0 ? 0 : (S.world.up || 0) * (S.ended ? Math.exp(-((RUNS.get(S) || {}).past || 0) / 14) : 1)), stands = S => !(S.air > 0) && !LAND.off({ world: S.world.land }), over = S => (S.y > G.fin - 16 ? -14 : S.world.on === 'wave' || S.world.hop ? 40 : 0), floor = S => (S.air > 0 ? below(S) : lies(S.x, S.y) + (S.world.ease || 0)); export { lies };
+const goesOn = S => { const Z = S.ended && (RUNS.get(S) || {}).end; return (Z && Z.her) || null; };
+export const after = (S, e, calm) => { const E = endOf(S, calm), H = E && herAt(E, e); if (!H) return null; const way = []; for (let i = 0; i <= 14; i++) { const p = herAt(E, e * i / 14); if (p.on !== 'snow') break; way.push({ x: p.x, y: p.y }); } const out = { ...H, v0: E.v1, way, side: H.vx < 0 ? -1 : 1 }; out.trick = feels(RUNS.get(S), e, out); return out; };
+export const lost = (S, x, y) => { const R = RUNS.get(S), Z = R && lead(R); return !!(Z && !(Z.sinks > 0) && y < Z.f); };
+export { taken }; export const sweeps = (g, S, ...a) => swept(g, RUNS.get(S), ...a);
+export const up = S => (S.air > 0 ? S.world.up : 0), height = S => (S.air > 0 ? S.world.up : 0), carried = S => (S.air > 0 ? 0 : goesOn(S) ? goesOn(S).z : (S.world.up || 0) * (S.ended ? Math.exp(-((RUNS.get(S) || {}).past || 0) / 14) : 1)), stands = S => !(S.air > 0) && !LAND.off({ world: S.world.land }), over = S => (S.y > G.fin - 16 ? -14 : S.world.on === 'wave' || S.world.hop ? 40 : 0), floor = S => (S.air > 0 ? below(S) : lies(S.x, S.y) + (S.world.ease || 0)); export { lies };
 export const lifted = (S, x, y) => lies(x, y);
 export const shadow = S => { const k = S.air > 0 ? ss((comes(S) - 0.45) / 0.45) : skims(S) ? 1 : 0; return `rgba(${Math.round(lerp(70, 14, k))},${Math.round(lerp(100, 30, k))},${Math.round(lerp(176, 60, k))},${lerp(0.56, 0.42, k).toFixed(2)})`; };
 export const falls = () => [1.15, 0.8];
 export const lookUp = S => 0.6 * (S.world.eye || 0);
-export const nearer = S => { const W = S.world, H = W.hop; return S.air > 0 ? (W.up || 0) + (H && H.jump ? 1.3 * H.arc * Math.sin(Math.PI * clamp(1 - S.air / H.T, 0, 1)) : 0) : W.up || 0; };
-export const skims = S => S.world.on === 'wave' || S.world.on === 'ice', wet = S => skims(S) || LAND.off({ world: S.world.land }), knees = S => (S.air > 0 || S.down > 0 || skims(S) ? null : LAND.knees({ world: S.world.land }));
-const VIEW = { at: 0.085, far: 0.155 };
+export const nearer = S => { const W = S.world, H = W.hop; return S.air > 0 ? (W.up || 0) + (H && H.jump ? 1.3 * H.arc * Math.sin(Math.PI * clamp(1 - S.air / H.T, 0, 1)) : 0) : goesOn(S) ? goesOn(S).z : W.up || 0; };
+export const skims = S => S.world.on === 'wave' || S.world.on === 'ice' || (goesOn(S) || {}).on === 'wave', wet = S => skims(S) || LAND.off({ world: S.world.land }), knees = S => (S.air > 0 || S.down > 0 || skims(S) ? null : LAND.knees({ world: S.world.land }));
+const VIEW = { at: 0.085, far: 0.155 }, HERS = 0.25, LOW = 2431.5;
 export const camera = (S, o) => {
   if (o && o.calm && !o.live) return { z: 1, at: 0 }; const R = RUNS.get(S), out = { z: 0.93, at: VIEW.at }; if (!S.ended || !R || !o || o.calm || !R.tall) return out;
-  const E = R.stops ||= { at: R.clock, y: o.y, v: Math.max(30, R.quick || 0) }, long = 11 + VIEW.far * R.tall; out.at += (o.at || 0) + (o.y - E.y - long * (1 - Math.exp(-E.v * (R.clock - E.at) / long))) / R.tall; return out;
+  const E = R.stops ||= { at: R.clock, y: o.y, v: Math.max(30, R.quick || 0) }, long = Math.max(11 + VIEW.far * R.tall, R.end && R.end.her ? Math.min(LOW - R.tall, 2304) - (E.y - (HERS + VIEW.at) * R.tall) : 0); out.at += (o.at || 0) + (o.y - E.y - long * (1 - Math.exp(-E.v * (R.clock - E.at) / long))) / R.tall; return out;
 };
-export const bends = (S, q, i) => { const V = S.world.wave; if (!V || V.f == null || q.y <= G.last.lip || !(V.on || q.y < V.left)) return null; const e = (V.f - 1 - q.y) / 13; if (e <= 0) return null; if (e > 2.3) return { gone: 1 }; const a = Math.min(1, e); return { ax: 0.5 * a * (i % 2 ? 1 : -1) * Math.sin(3 * a) + (e > 1 ? 0.9 * (e - 1) * (i % 2 ? 1 : -1) : 0), ay: 1.5 * ss(a * 1.15), go: 11 * Math.max(0, e - 0.7), fade: 1 - ss((e - 1.1) / 1.1), dim: 1 - ss(e / 0.6) }; };
+export const bends = (S, q, i) => { const V = S.world.wave; if (!V || V.f == null || q.y <= G.last.lip) return null; const Z = S.ended && (RUNS.get(S) || {}).end, f = Z && Z.E.rides && !(q.y < V.left) ? Z.f : V.on || q.y < V.left ? V.f : null; if (f == null) return null; const e = (f - 1 - q.y) / 13; if (e <= 0) return null; if (e > 2.3) return { gone: 1 }; const a = Math.min(1, e); return { ax: 0.5 * a * (i % 2 ? 1 : -1) * Math.sin(3 * a) + (e > 1 ? 0.9 * (e - 1) * (i % 2 ? 1 : -1) : 0), ay: 1.5 * ss(a * 1.15), go: 11 * Math.max(0, e - 0.7), fade: 1 - ss((e - 1.1) / 1.1), dim: 1 - ss(e / 0.6) }; };
 export const strip = i => plate(i), ends = () => true;
-export const WAIT = 5600;
+export const WAIT = 7000, WAIT_CALM = 5600;
