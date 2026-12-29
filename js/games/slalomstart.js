@@ -7,14 +7,11 @@ import { Waiting } from './slalomwaits.js';
 import { slopeHidden } from './slalommenu.js';
 import { mapped } from './slalompalette.js';
 import { Flags } from './slalomback.js';
+import { WRITE, penFor } from './slalompen.js';
 
 export const HOUR = 60 * 60 * 1000;
 
-const FAMILY = {
-  bold: '500 {px}px Jost, system-ui, sans-serif',
-  carve: '400 {px}px Jost, system-ui, sans-serif',
-};
-const font = (k, px) => FAMILY[k].replace('{px}', px.toFixed(1));
+const HAND = '"Wren hand", Jost, system-ui, cursive';
 const ink = (night, a = 1) => night ? `rgba(238,243,248,${a})` : `rgba(22,38,58,${a})`;
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const easeOut = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - (1 - k) ** 3);
@@ -22,19 +19,19 @@ const easeIn = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k);
 const rnd = seed => { seed = (Math.abs(Math.floor(seed)) * 48271 + 12345) % 2147483647 || 1; const f = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; f(); f(); return f; };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 
-const WIDTH = { bold: [0.84, 430], carve: [0.7, 360] };
-const LOW = { under: 500, name: 0.6, clear: 30 };
+const WIDTH = [0.68, 330];
+const LEADING = 0.85, NAME_GAP = 0.2;
+const LOW = { under: 500, name: 0.5, clear: 30 };
 const AT = 0.17;
 export const DRAWN_BACK = 0.2;
 const NAME_CLEAR = 34;
-const upOf = Wd => (Wd.sub ? Wd.subPx * 1.3 : 0);
 export const FOCUS = { blur: 2.2, soft: 6 };
 export const COACH = { rest: 1.2 };
 export const BUTTONS = { after: 0.3 };
 const COURSES_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5l6-12 3.5 6 2-3 5.5 9z"/><path d="M9.5 7.5l1.6-3"/></svg>';
 export const START_WIND = { gain: 0.09, lp: 650, tau: 0.6 };
 export const ZOOMS = { slope: 0.08, name: 0.45 };
-export const OPEN = { shade: 0.42, zoom: 0.3, land: 0.6, drop: 0.4 };
+export const OPEN = { shade: 0.42, zoom: 0.3 };
 export const POWDER = { front: 1.3, life: 2.3, grains: 1500, curl: 10 };
 const PACE = 1.25;
 export const FADE_IN = 1.4;
@@ -53,65 +50,42 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const seenToday = () => { try { return store.get('opened', '') === today(); } catch { return false; } };
 const unstyle = game => { if (game && game.canvas) { game.canvas.style.filter = ''; game.canvas.style.transform = ''; } };
 
-function wordOf(W, H, dpr, night, bold = false, painted = false) {
-  const [word, sub] = titleLines(), fk = bold ? 'bold' : 'carve';
-  const [share, most] = WIDTH[fk], room = Math.min(W * share, most, H < LOW.under ? H * LOW.name : most);
+function wordOf(W, H, dpr, night) {
+  const lines = titleLines();
+  const [share, most] = WIDTH, room = Math.min(W * share, most, H < LOW.under ? H * LOW.name : most);
   const probe = canvas(4, 4).getContext('2d');
-  const track = bold ? 0.3 : 0.44;
-  probe.font = font(fk, 100);
-  if ('letterSpacing' in probe) probe.letterSpacing = (100 * track).toFixed(1) + 'px';
-  const wide = t => probe.measureText(t).width - (('letterSpacing' in probe) ? 100 * track : 0) + (('letterSpacing' in probe) ? 0 : 100 * track * (t.length - 1));
-  const px = Math.min(100 * room / Math.max(1, wide(word)), 100 * room / Math.max(1, wide('SLALOM')) * 1.12);
-  const want = Math.min(room, wide(word) * px / 100);
-  const subPx = Math.max(10, px * (painted ? 0.44 : 0.32));
-  const m = Math.ceil(px * 0.5), w = want + m * 2, h = px * 1.5 + m * 2 + px * 1.1 + (sub ? subPx * 2.2 : 0);
-  const c = canvas(w * dpr, h * dpr), g = c.getContext('2d');
-  g.scale(dpr, dpr);
-  const cy = m + px * 0.75;
-  const text = gg => {
-    gg.font = font(fk, px); gg.textAlign = 'center'; gg.textBaseline = 'middle';
-    if ('letterSpacing' in gg) gg.letterSpacing = (px * track).toFixed(1) + 'px';
-    const dx = ('letterSpacing' in gg) ? px * track / 2 : 0;
-    gg.fillText(word, w / 2 + dx, cy);
+  probe.font = `100px ${HAND}`;
+  const m1 = probe.measureText(lines[0]), m2 = probe.measureText(lines[1]);
+  const px = 100 * room / Math.max(1, m1.width, m2.width);
+  const up = (m1.actualBoundingBoxAscent || 80) * px / 100, down = (m2.actualBoundingBoxDescent || 5) * px / 100;
+  const m = Math.ceil(px * 0.5), w = room + m * 2, h = up + px * LEADING + down + m * 2;
+  const feet = [m + up, m + up + px * LEADING];
+  const type = g => (g.scale(dpr, dpr), g.font = `${px.toFixed(1)}px ${HAND}`, g.textAlign = 'center', g.textBaseline = 'alphabetic', g);
+  const line = (t, y) => {
+    const c = canvas(w * dpr, h * dpr), g = type(c.getContext('2d'));
+    g.shadowColor = night ? 'rgba(6,14,26,.55)' : 'rgba(255,255,255,.95)';
+    g.shadowBlur = px * 0.16 * dpr;
+    g.fillStyle = ink(night, 0.94);
+    g.fillText(t, w / 2, y);
+    g.shadowBlur = 0;
+    g.fillText(t, w / 2, y);
+    return c;
   };
-  g.shadowColor = night ? 'rgba(6,14,26,.55)' : 'rgba(255,255,255,.95)';
-  g.shadowBlur = px * 0.16;
-  g.fillStyle = ink(night, 0.92);
-  text(g);
-  g.shadowBlur = 0;
-  text(g);
-  if (sub) {
-    const y = cy + px * 1.05 + px * 0.2 + subPx * 1.45;
-    g.font = font('carve', subPx); g.textAlign = 'center'; g.textBaseline = 'middle';
-    const sp = subPx * (sub.length > 7 ? 0.32 : 0.62);
-    if ('letterSpacing' in g) g.letterSpacing = sp.toFixed(1) + 'px';
-    g.shadowColor = night ? 'rgba(6,14,26,.55)' : 'rgba(255,255,255,.95)'; g.shadowBlur = subPx * 0.4;
-    g.fillStyle = ink(night, 0.8);
-    g.fillText(sub, w / 2 + (('letterSpacing' in g) ? sp / 2 : 0), y);
-    g.shadowBlur = 0; g.fillText(sub, w / 2 + (('letterSpacing' in g) ? sp / 2 : 0), y);
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-  }
+  const one = line(lines[0], feet[0]), two = line(lines[1], feet[1]);
+  const hers = typeof document !== 'undefined' && document.fonts && document.fonts.check('40px "Wren hand"');
+  const way = hers ? penFor(lines, [m1, m2].map(q => w / 2 - q.width * px / 200), feet, px) : null;
+  const ink2 = way ? canvas(one.width, one.height) : null;
+  if (way) { const g = type(ink2.getContext('2d')); g.fillStyle = ink(night, 0.996); lines.forEach((t, i) => g.fillText(t, w / 2, feet[i])); }
   let pts = [];
-  const split = cy + px * 1.05 + px * 0.2 + subPx * 0.62;
   try {
-    const id = g.getImageData(0, 0, c.width, c.height), A = id.data, s = Math.max(2, Math.round(dpr * Math.max(2, px / 30)));
+    const both = canvas(one.width, one.height), g = both.getContext('2d');
+    g.drawImage(one, 0, 0); g.drawImage(two, 0, 0);
+    const A = g.getImageData(0, 0, both.width, both.height).data, s = Math.max(2, Math.round(dpr * Math.max(1.5, px / 56)));
     const R = rnd(7 + Math.round(px));
-    for (let y = 0; y < c.height; y += s) for (let x = 0; x < c.width; x += s) if (A[(y * c.width + x) * 4 + 3] > 120) pts.push([x / dpr, y / dpr, R(), R(), R()]);
+    for (let y = 0; y < both.height; y += s) for (let x = 0; x < both.width; x += s) if (A[(y * both.width + x) * 4 + 3] > 150) pts.push([x / dpr, y / dpr, R(), R(), R()]);
     if (pts.length > POWDER.grains) { const k = pts.length / POWDER.grains; pts = Array.from({ length: POWDER.grains }, (_, i) => pts[Math.floor(i * k)]); }
   } catch { pts = []; }
-  const tr = { x0: m + want * 0.06, x1: m + want * 0.94, y: cy + px * 1.05, a: px * 0.2, gap: px * 0.15, lw: Math.max(1, px * 0.034) };
-  return { c, w, h, px, pts, tr, cy, sub, subPx, split };
-}
-
-function trackPts(tr, k, side) {
-  const out = [], n = 60, end = Math.max(0, Math.min(1, k));
-  for (let i = 0; i <= n * end; i++) {
-    const f = i / n, x = tr.x0 + (tr.x1 - tr.x0) * f;
-    const y = tr.y + tr.a * Math.sin(f * Math.PI * 2 + Math.PI * 0.08);
-    const dy = tr.a * Math.PI * 2 / (tr.x1 - tr.x0) * Math.cos(f * Math.PI * 2 + Math.PI * 0.08), len = Math.hypot(1, dy);
-    out.push([x - side * tr.gap * (-dy / len) / 2, y + side * tr.gap * (1 / len) / 2]);
-  }
-  return out;
+  return { one, two, w, h, px, pts, cy: h / 2, foot: feet[1], ink: ink2, pen: way };
 }
 
 function summitArt(W, H, dpr, night, rising = false) {
@@ -237,7 +211,7 @@ export class StartScreen {
     this.size();
     this.ready = false;
     const asked = performance.now(), fonts = typeof document !== 'undefined' && document.fonts;
-    Promise.all(fonts ? [fonts.load('400 40px Jost'), this.plan.bold ? fonts.load('500 40px Jost') : null].map(p => p && p.catch(() => null)) : []).then(() => (this.summit ? this.summit.loading : null)).then(() => {
+    Promise.all(fonts ? [fonts.load('400 40px "Wren hand"'), fonts.load('400 40px Jost')].map(p => p && p.catch(() => null)) : []).then(() => (this.summit ? this.summit.loading : null)).then(() => {
       if (this.summit && this.summit.failed) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, false); this.word = null; }
       this.ready = true;
     });
@@ -293,11 +267,10 @@ export class StartScreen {
     this.tv += Math.min(0.1, Math.max(0, now - this.tPrev)) * (this.hurry ? 6 : 1); this.tPrev = now;
     if (this.summit && !this.summit.ready && first) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, false); }
     const t = this.tv, P = this.plan;
-    const arrive = P.bold ? 'land' : 'still';
-    const inFor = arrive === 'land' ? 1.4 : 0.6;
+    const writes = !!(P.bold && this.theWord().pen), inFor = writes ? WRITE.secs + 0.2 : 0.6;
     const tn = t - P.nameAt;
     this.settleAt = P.nameAt + inFor;
-    this.readyAt = Math.max(P.len, P.nameAt + (arrive === 'land' ? OPEN.land + 0.25 : inFor * 0.6));
+    this.readyAt = Math.max(P.len, P.nameAt + (writes ? inFor : inFor * 0.6));
     if (this.hurry && t >= this.settleAt) this.hurry = false;
     if (P.painted && !P.short && !this.told && t >= P.nameAt) { this.told = true; store.set('opened', today()); if (this.flags) this.flags.saw(); }
     if (P.painted) {
@@ -377,35 +350,62 @@ export class StartScreen {
       if (cut > 0.01) M.clouds(g, W, H, c0, cl, cut, 'front');
     } else if ((P.swoop || P.sun) && swK < 1 && cut > 0.01) this.mountain(g, swK, sunK, W, H, night, cut);
     else this.mtn = null;
-    const Wd = this.theWord(), up = upOf(Wd), X = W / 2 - Wd.w / 2, Y = H * AT - Wd.cy - up;
-    const arriveK = Math.min(1, tn / (arrive === 'land' ? OPEN.land : inFor));
+    const Wd = this.theWord(), X = W / 2 - Wd.w / 2, Y = H * AT - Wd.cy;
     if (tn >= 0) {
       g.save();
-      const drop = arrive === 'land' ? (P.painted ? 0.13 : OPEN.drop) * (1 - easeOut(arriveK)) : 0, sc = (1 + grow) * (1 + drop);
-      if (sc !== 1) { const cx = W / 2, cy = H * AT; g.translate(cx, cy - drop * Wd.px * 0.5); g.scale(sc, sc); g.translate(-cx, -cy); }
-      this.drawWord(g, Wd, X, Y, arrive, tn, inFor, arriveK, out, L, night);
+      if (grow) { const cx = W / 2, cy = H * AT; g.translate(cx, cy); g.scale(1 + grow, 1 + grow); g.translate(-cx, -cy); }
+      if (writes && out < 0 && tn < inFor) this.write(g, Wd, X, Y, tn, night);
+      else this.drawWord(g, Wd, X, Y, writes ? 1 : ease(tn / inFor), out, L, night);
       g.restore();
     }
     g.restore();
     const since = t - (P.from || 0), fadeIn = P.short ? 0.6 : FADE_IN;
     if (since < fadeIn) this.veilIn(g, 1 - ease(since / fadeIn));
-    if (this.nameEl) this.nameEl.style.cssText = `top:${this.nameAt().toFixed(1)}px;opacity:${(ease((tn - inFor * 0.7) / 0.6) * fade * (out >= 0 && L === 'powder' ? 1 - ease(out / 0.5) : 1)).toFixed(3)}`;
+    if (this.nameEl) this.nameEl.style.cssText = `top:${this.nameAt().toFixed(1)}px;opacity:${(ease((tn - inFor * (writes ? 0.92 : 0.7)) / 0.6) * fade * (out >= 0 && L === 'powder' ? 1 - ease(out / 0.5) : 1)).toFixed(3)}`;
   }
 
-  theWord() { return this.word || (this.word = wordOf(this.W, this.H, this.dpr, this.night, this.plan.bold, this.plan.painted)); }
-  nameAt() { const Wd = this.theWord(), P = this.plan; return this.H * AT + Wd.px * (P.painted ? 1.75 : 1.9) + (Wd.sub ? Wd.subPx * (P.painted ? 2.35 : 1.9) : 0) - upOf(Wd); }
+  theWord() { return this.word || (this.word = wordOf(this.W, this.H, this.dpr, this.night)); }
+  nameAt() { const Wd = this.theWord(); return this.H * AT - Wd.cy + Wd.foot + Wd.px * NAME_GAP; }
   low() { const back = this.o.behind ? this.o.behind * this.W / 100 : this.H < LOW.under ? LOW.clear : 0; return back ? Math.max(DRAWN_BACK, (this.nameAt() + NAME_CLEAR + back) / this.H - 0.25) : DRAWN_BACK; }
 
-  drawWord(g, Wd, X, Y, arrive, t, inFor, k, out, L, night) {
+  write(g, Wd, X, Y, tn, night) {
+    const { steps, at } = Wd.pen, dpr = this.dpr, w = Wd.ink.width, h = Wd.ink.height;
+    let q = this.pen;
+    if (!q || q.of !== Wd) q = this.pen = { of: Wd, n: 0, open: canvas(w, h), glow: canvas(w, h), out: canvas(w, h) };
+    const o = q.open.getContext('2d'), l = q.glow.getContext('2d'), k = tn / WRITE.secs, far = w * 2;
+    o.lineCap = l.lineCap = 'round';
+    l.globalCompositeOperation = 'lighter';
+    l.shadowColor = night ? 'rgba(6,14,26,.55)' : 'rgba(255,255,255,.95)'; l.shadowBlur = Wd.px * 0.16 * dpr; l.shadowOffsetX = far;
+    const from = q.n;
+    while (q.n < steps.length && at[q.n] <= k) {
+      const [x0, y0, r0, x1, y1, r1] = steps[q.n++];
+      o.lineWidth = (r0 + r1 + WRITE.over * 2) * dpr;
+      o.beginPath(); o.moveTo(x0 * dpr, y0 * dpr); o.lineTo(x1 * dpr, y1 * dpr); o.stroke();
+    }
+    for (let i = from; i < q.n;) {
+      const line = steps[i]; let r = 0, n = 0;
+      l.beginPath(); l.moveTo(line[0] * dpr - far, line[1] * dpr);
+      for (; i < q.n && n < 6 && (n === 0 || Math.hypot(steps[i][0] - steps[i - 1][3], steps[i][1] - steps[i - 1][4]) < 0.01); i++, n++) { l.lineTo(steps[i][3] * dpr - far, steps[i][4] * dpr); r += steps[i][2] + steps[i][5]; }
+      l.lineCap = 'butt'; l.lineWidth = r / n * dpr; l.stroke();
+    }
+    const s = q.out.getContext('2d');
+    s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, w, h); s.drawImage(q.open, 0, 0);
+    s.globalCompositeOperation = 'source-in'; s.drawImage(Wd.ink, 0, 0);
+    g.drawImage(q.glow, X, Y, Wd.w, Wd.h);
+    g.drawImage(q.out, X, Y, Wd.w, Wd.h);
+    const over = (tn - WRITE.secs) / 0.2;
+    if (over > 0) { g.save(); g.globalAlpha *= Math.min(1, over); g.drawImage(Wd.one, X, Y, Wd.w, Wd.h); g.drawImage(Wd.two, X, Y, Wd.w, Wd.h); g.restore(); }
+  }
+
+  drawWord(g, Wd, X, Y, alpha, out, L, night) {
+    this.pen = null;
     const blow = out >= 0 && L === 'powder';
     const scratch = this.scratch || (this.scratch = canvas(1, 1));
-    if (scratch.width !== Wd.c.width || scratch.height !== Wd.c.height) { scratch.width = Wd.c.width; scratch.height = Wd.c.height; }
+    if (scratch.width !== Wd.one.width || scratch.height !== Wd.one.height) { scratch.width = Wd.one.width; scratch.height = Wd.one.height; }
     const s = scratch.getContext('2d'), dpr = this.dpr;
     s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1;
     s.clearRect(0, 0, scratch.width, scratch.height);
-    s.drawImage(Wd.c, 0, 0);
-    const alpha = ease(k), down = t - OPEN.land * 0.7;
-    if (this.painted && arrive === 'land' && down > 0 && down < 1.7 && !blow) this.landPuff(g, Wd, X, Y, down / 1.7);
+    s.drawImage(Wd.one, 0, 0); s.drawImage(Wd.two, 0, 0);
     const cx = blow ? this.outX - X : 0, reach = Wd.w * 0.75, rad = blow ? out / (POWDER.front) * reach : 0;
     if (blow) {
       s.globalCompositeOperation = 'destination-out';
@@ -416,43 +416,8 @@ export class StartScreen {
     }
     g.save();
     g.globalAlpha *= alpha;
-    if (this.painted && Wd.sub) {
-      const q = Math.round(Wd.split * dpr), y = q / dpr, on = blow ? 1 : ease((t - OPEN.land * 0.8 - (inFor - OPEN.land * 0.8) * 0.3) / 0.7);
-      g.drawImage(scratch, 0, 0, scratch.width, q, X, Y, Wd.w * scratch.width / (Wd.w * dpr), y);
-      g.globalAlpha *= on;
-      g.drawImage(scratch, 0, q, scratch.width, scratch.height - q, X, Y + y, scratch.width / dpr, (scratch.height - q) / dpr);
-    } else g.drawImage(scratch, X, Y, Wd.w, Wd.h);
+    g.drawImage(scratch, X, Y, Wd.w, Wd.h);
     g.restore();
-    if (Wd.tr) {
-      const tk = arrive === 'land' ? ease((t - OPEN.land * 0.8) / (inFor - OPEN.land * 0.8)) : 1;
-      const ta = (arrive === 'land' ? 1 : ease(k)) * (blow ? Math.max(0, 1 - out / (POWDER.front * 0.9)) : 1);
-      if (ta > 0.01) {
-        g.save();
-        g.translate(X, Y);
-        g.globalAlpha *= ta;
-        g.lineWidth = Wd.tr.lw; g.lineCap = 'round'; g.lineJoin = 'round';
-        const gr = g.createLinearGradient(Wd.tr.x0, 0, Wd.tr.x1, 0);
-        gr.addColorStop(0, ink(night, 0)); gr.addColorStop(0.14, ink(night, 0.42)); gr.addColorStop(0.86, ink(night, 0.42)); gr.addColorStop(1, ink(night, 0));
-        g.strokeStyle = gr;
-        for (const side of [-1, 1]) { const p = trackPts(Wd.tr, tk, side); if (p.length < 2) continue; g.beginPath(); g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); g.stroke(); }
-        if (arrive === 'land' && tk > 0 && tk < 1) {
-          const p = trackPts(Wd.tr, tk, 0).pop(), R = rnd(Math.floor(t * 30) + 1);
-          if (p) for (let i = 0; i < 10; i++) { g.fillStyle = night ? 'rgba(220,232,248,.7)' : 'rgba(255,255,255,.95)'; const a = R() * Math.PI * 2, d = R() * Wd.px * 0.25; g.fillRect(p[0] + Math.cos(a) * d - d * 0.5, p[1] - Math.abs(Math.sin(a)) * d, 1.4, 1.4); }
-        }
-        g.restore();
-      }
-    }
-    const pa = t - OPEN.land * 0.8;
-    if (!this.painted && arrive === 'land' && pa > 0 && pa < 1.2 && !blow) {
-      const base = Wd.cy + Wd.px * 0.36, f = pa / 1.2;
-      for (let i = 0; i < Wd.pts.length; i += 3) {
-        const [x0, , a, b, c] = Wd.pts[i], dir = Math.sign(x0 - Wd.w / 2) || 1;
-        const gx = x0 + dir * (8 + a * 34) * easeOut(f) + (x0 - Wd.w / 2) * 0.08 * f, gy = base - (3 + b * 13) * Math.sin(Math.min(1, f * 1.3) * Math.PI * 0.85);
-        const al = (1 - f) ** 1.5 * 0.7, sz = 0.8 + c * 1.5;
-        g.fillStyle = night ? `rgba(215,228,246,${al.toFixed(3)})` : `rgba(60,80,106,${(al * 0.55).toFixed(3)})`;
-        g.fillRect(X + gx, Y + gy, sz, sz);
-      }
-    }
     if (!blow || !Wd.pts.length) return;
     const L0 = POWDER.life, grain = night ? [215, 228, 246] : this.painted ? [96, 122, 160] : [60, 80, 106];
     if (this.painted) for (let i = 0; i < 16; i++) {
@@ -482,14 +447,6 @@ export class StartScreen {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
     g.globalAlpha = a; g.fillStyle = this.launch;
     g.fillRect(0, 0, this.c.width, this.c.height); g.restore();
-  }
-
-  landPuff(g, Wd, X, Y, f) {
-    const base = Y + Wd.cy + Wd.px * 0.52, a = (this.night ? 0.2 : 0.5) * Math.min(1, f * 7) * (1 - f) ** 1.6, R = rnd(91), n = 26;
-    for (let i = 0; i < n; i++) {
-      const s = i / (n - 1) * 2 - 1, b = R(), x = X + Wd.w / 2 + s * Wd.w * 0.41 * (1 + 0.22 * easeOut(f)) + (b - 0.5) * 10;
-      this.summit.puff(g, x, base - (1 + 9 * b) * Math.sin(Math.PI * Math.min(1, f * 1.1)) + (R() - 0.5) * 4, Wd.px * (1 + 0.7 * b + 1.6 * easeOut(f)), a * (0.55 + 0.45 * b) * (1 - 0.55 * s * s), i);
-    }
   }
 
   dusking(g, k, tn, W, H, cut) {

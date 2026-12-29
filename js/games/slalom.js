@@ -1738,7 +1738,7 @@ export default class Slalom {
     const view = eve ? null : placeOf(S), at = view && c.rungs.map(r => medalTime(S, r.m));
     const line = view && threadOf({ m, at, time: total(S), names: MEDALS, texts: c.rungs.map(r => r.time), fresh: c.fresh, capped: m < 4 && total(S) <= at[m] });
     return finBox({
-      ...both, view, line, sky: eve, kind, medal: medalAt,
+      ...both, view, line, sky: eve, kind, medal: medalAt, run: view ? this.tape : null, fin: S.finish, mirror: !!S.mirror,
       near: next != null ? nearWords(total(S), m, next, MEDALS[m + 1] === 'Diamond' ? 'Diamond' : MEDALS[m + 1].toLowerCase(), m + 1 >= CLEAN.gates && S.missed ? 'every gate' : m + 1 >= 4 && S.falls ? 'no falls' : '') : '',
       wren: view ? null : this.herFace(o, kind, SUN[medalAt]), ladder: view ? null : this.clearMedal(c),
       lines: [...this.scoreLines(o), ...c.have > m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[c.have]}` })] : []],
@@ -1841,7 +1841,7 @@ export default class Slalom {
     document.documentElement.classList.remove('sl-fin-day', 'sl-fin-dark', 'sl-eve');
     if (mist) mistSound(true);
     b.classList.add(mist ? 'parting' : 'gone'); b.setAttribute('aria-hidden', 'true');
-    setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst, .fv-air')) c.width = c.height = 1; }, mist ? 900 : 260);
+    setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst, .fv-air, .fv-tracks, .fv-hill')) c.width = c.height = 1; }, mist ? 900 : 260);
   }
   closeMap() {
     this.closeMapCard();

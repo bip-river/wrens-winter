@@ -49,6 +49,8 @@ function plateOf(s) {
   }
   return p;
 }
+export const windowOf = id => `assets/windows/${id}.webp`;
+export const NIGHT = new Set([9, 12, 22, 23, 27, 28, 31, 34]);
 const signClass = (base, s) => base + (s.open ? s.far ? ' far' : '' : ' locked') + (s.here ? ' here' : '') + (s.medal === 4 ? ' diamond' : '');
 
 const LOCK_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
@@ -66,15 +68,20 @@ function listView(signs, look, pick, runNames, pin = null, order = runNames.map(
     return t;
   };
   const row = s => {
-    const b = el('button', signClass('sm-row', s));
+    const b = el('button', signClass('sm-row', s) + (NIGHT.has(s.id) ? ' night' : ''));
     b.type = 'button';
-    b.append(plateOf(s), tag(s));
+    const win = el('img', 'sm-win');
+    win.alt = ''; win.loading = 'lazy'; win.decoding = 'async';
+    win.addEventListener('error', () => win.remove());
+    win.src = windowOf(s.id);
+    b.append(win, plateOf(s), tag(s));
     if (s.open && s.run !== 'open' && s.run !== 'hill') {
       const m = el('span', 'sm-medal' + (s.medal ? ' m' + s.medal : ' empty'));
       if (s.medal) m.innerHTML = s.medal === 4 ? diamondSvg(26) : medalSvg(s.medal, 22);
       else m.append(el('i'));
       b.append(m);
     }
+    if (!s.open) { const k = el('span', 'sm-lock'); k.innerHTML = LOCK_SVG; b.append(k); }
     b.setAttribute('aria-label', labelOf(s));
     b.addEventListener('click', () => pick(s));
     return b;
@@ -127,6 +134,6 @@ export function trailMap(signs, opts = {}) {
   const list = listView(signs, look, s => opts.onPick && opts.onPick(s), opts.runs || [], pin, opts.order);
   scroll.append(list);
   root.append(bar, ...(pin ? [pin] : []), scroll);
-  requestAnimationFrame(() => { const here = list.querySelector('.here'), far = here && (!opts.pin || here.offsetTop + here.offsetHeight > scroll.clientHeight * 0.86); scroll.scrollTop = far ? Math.max(0, here.offsetTop - scroll.clientHeight * 0.4) : 0; });
+  requestAnimationFrame(() => { const here = list.querySelector('.here'), at = here ? here.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop : 0, far = here && (!opts.pin || at + here.offsetHeight > scroll.clientHeight * 0.86); scroll.scrollTop = far ? Math.max(0, at - Math.max(8, (scroll.clientHeight - here.offsetHeight) * 0.4)) : 0; });
   return root;
 }

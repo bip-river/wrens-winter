@@ -58,6 +58,8 @@ export function inShade(im, color) {
   return q.c;
 }
 
+export const takePicture = async (P, f) => unpack(await get(P, f));
+export const dropPicture = q => close(q);
 async function get(P, f) {
   const url = urlOf(P, f), box = await shelf();
   try { const q = box && await box.match(url); if (q) return await q.blob(); } catch {  }

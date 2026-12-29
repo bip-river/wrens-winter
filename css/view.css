@@ -11,6 +11,17 @@
 .low .fv-stage { -webkit-mask-image: linear-gradient(90deg, #000 64%, transparent); mask-image: linear-gradient(90deg, #000 64%, transparent); -webkit-mask-composite: source-over; mask-composite: add; }
 .fin-sky.view.low::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--mist) 84%, transparent) 58%); }
 .fv-far { top: 0; height: 100%; }
+.fv-stage .fv-tracks { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.up .fv-tracks { animation: fv-under .8s ease 1.9s forwards; }
+@keyframes fv-under { to { opacity: .5; } }
+.fv-hill { position: absolute; z-index: 1; opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; filter: drop-shadow(0 6px 10px #0b1d3355); transition: opacity .3s ease, transform .35s ease, visibility 0s .35s; }
+.vw.open .fv-hill.up { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.fv-stage, .fv-air { transition: opacity .4s ease; }
+.vw.open .fv-stage, .vw.open .fv-air { opacity: .28; }
+.vw .sl-sc-title, .vw .fin-sub, .vw .fin-date, .vw .fin-big { transition: opacity .3s ease, transform .3s ease; }
+.fin-big { transform-origin: 50% 0; }
+.vw.open.hill-tall .sl-sc-title, .vw.open.hill-tall .fin-sub, .vw.open.hill-tall .fin-date { visibility: hidden; }
+.vw.open.hill-tall .fin-big { animation: none; transform: translateY(var(--lift, 0)) scale(.55); }
 .fv-near { bottom: 0; }
 .fv-stage .fv-near { transform-origin: 50% 0; }
 .fv-sun, .fv-top, .fv-low { position: absolute; inset: 0; pointer-events: none; }

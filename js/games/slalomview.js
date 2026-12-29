@@ -1,18 +1,28 @@
 import { el } from '../core/util.js';
 import { Coin } from './slalomcoin.js';
+import { across, downhill, drawTracks } from './slalomrun.js';
+import { LAY as larchHill, PICS as larchPics } from './slalomlarchlay.js';
+import { PICS as dunePics } from './slalomduneslay.js';
+import { LAY as moonHill, PICS as moonPics } from './slalommoonlesslay.js';
+import { PICS as meltPics } from './slalommeltlay.js';
+import { RAFTS, half } from './slalommelt.js';
+import { LAY as flowerHill, PICS as flowerPics } from './slalomflowerslay.js';
+import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
 
 export const VIEWS = {
-  7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles' },
-  18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand' },
-  22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few' },
-  24: { at: '24-the-ice-sheet', near: 0.4653, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow' },
-  29: { at: '29-first-flowers', near: 0.4896, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals' },
-  31: { at: '31-down-to-the-sea', near: 0.4833, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow' },
+  7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles', ski: [0.49, 0.625], pics: larchPics, trees: larchHill.trees },
+  18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
+  22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
+  24: { at: '24-the-ice-sheet', near: 0.4653, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow', ski: [0.49, 0.608], pics: meltPics, under: '#2f7196', isles: path => rafts(path) },
+  29: { at: '29-first-flowers', near: 0.4896, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
+  31: { at: '31-down-to-the-sea', near: 0.4833, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
 };
 export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
 const FEET = 0.655;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const file = (v, n) => `courses/ends/${v.at}/${n}.webp`;
+const floes = () => (seaHill.floes || []).map(([x, y, a, b]) => Array.from({ length: 18 }, (_, i) => [x + a * Math.cos(i / 9 * Math.PI), y + b * Math.sin(i / 9 * Math.PI)]));
+const rafts = path => RAFTS.map(r => { const mid = across(path, (r.y0 + r.y1) / 2), ys = Array.from({ length: 13 }, (_, i) => r.y0 + (r.y1 - r.y0) * i / 12); return [...ys.map(y => [mid - half(r, y)[0], y]), ...ys.reverse().map(y => [mid + half(r, y)[1], y])]; });
 let kept = null;
 const picture = src => { const i = new Image(); i.decoding = 'async'; i.src = src; i.ready = i.decode ? i.decode().then(() => i, () => null) : new Promise(ok => { i.onload = () => ok(i); i.onerror = () => ok(null); }); return i; };
 export function warmView(v) {
@@ -48,11 +58,12 @@ class Air {
 }
 
 export class View {
-  constructor(v, { calm = false, sun = 1 } = {}) {
+  constructor(v, { calm = false, sun = 1, run = null, fin = 0, mirror = false } = {}) {
     const K = warmView(v); this.v = v; this.kind = v.ink === 'dark' ? 'day' : 'moon'; this.calm = calm; this.off = false; this.x = this.y = this.tx = this.ty = 0;
     const img = (i, c) => { const n = i.cloneNode(); n.className = c; n.alt = ''; n.draggable = false; return n; };
     this.far = img(K.far, 'fv-far'); this.near = img(K.near, 'fv-near'); this.wait = Promise.all([K.far.ready, K.near.ready]);
     this.stage = el('div', { class: 'fv-stage' }, this.far, this.near); this.near.style.top = v.near * 100 + '%';
+    this.path = downhill(run, fin); this.fin = fin; this.mirror = mirror; this.tracks = el('canvas', { class: 'fv-near fv-tracks' }); if (drawTracks(this.tracks, v, this.path, mirror)) { this.tracks.style.top = v.near * 100 + '%'; this.stage.append(this.tracks); } else this.tracks = null;
     this.air = calm ? null : new Air(v.air);
     this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${(0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1)).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? 0.5 : 0.28}` },
       img(K.soft, 'fv-wide'), this.stage, el('i', { class: 'fv-sun' }), el('i', { class: 'fv-top' }), el('i', { class: 'fv-low' }), ...(this.air ? [this.air.c] : []));
@@ -69,7 +80,7 @@ export class View {
         if (this.off || !this.c.isConnected) return; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - was) / 1000); was = now;
         this.x += (this.tx - this.x) * Math.min(1, dt * 5); this.y += (this.ty - this.y) * Math.min(1, dt * 5); if (!this.held) { this.tx *= 1 - dt * 1.2; this.ty *= 1 - dt * 1.2; }
         const e = Math.exp(-t / 2.4), M = (n, z, d) => { n.style.transform = `translate3d(${(this.x * d).toFixed(2)}px, ${(this.y * d * 0.4 + e * z * 60).toFixed(2)}px, 0) scale(${(1 + e * z).toFixed(4)})`; };
-        M(this.far, 0.03, 5); M(this.near, 0.13, 13);
+        M(this.far, 0.03, 5); M(this.near, 0.13, 13); if (this.tracks) M(this.tracks, 0.13, 13);
         this.air.draw(this.W, this.H, t, dt); requestAnimationFrame(frame);
       };
       if (!this.calm) requestAnimationFrame(frame);

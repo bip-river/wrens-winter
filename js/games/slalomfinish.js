@@ -4,6 +4,7 @@ import { RIBBON } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
 import { byLamps, dusky } from './slalomworlds.js';
 import { View, viewFor, warmView } from './slalomview.js';
+import { drawHill, hillSize } from './slalomrun.js';
 
 export const FIN = { slow: 0.5, tape: 1, stay: 3.4 };
 export const finOn = S => !!S && !S.practice && (S.mode === 'course' || S.mode === 'daily') && S.finish != null;
@@ -181,6 +182,23 @@ function fitView(box) {
   const turn = box.querySelector('.fv-turn'), more = rest && turn ? Math.min(56, Math.max(0, rest.offsetHeight - turn.offsetHeight)) : 0;
   n.style.setProperty('--low', low.offsetHeight + more + 'px');
   V.place(low.getBoundingClientRect().top - box.getBoundingClientRect().top - more - (H > 740 ? 12 : 4));
+  if (box.classList.contains('open')) placeHill(box);
+}
+function placeHill(box) {
+  const c = box.querySelector('.fv-hill'), V = box.fin.sky; if (!c) return;
+  const B = box.getBoundingClientRect(), top = box.querySelector('.fv-top-part').getBoundingClientRect(), turn = box.querySelector('.fv-turn').getBoundingClientRect(), rest = box.querySelector('.fin-rest');
+  const side = B.height < 480 && B.width > B.height, col = box.querySelector('.sl-sc-in').getBoundingClientRect(), end = turn.bottom - B.top - rest.offsetHeight - 12;
+  let y = top.bottom - B.top + 14, tall = false; if (!side && end - y < 300) { const t = box.querySelector('.fv-top-part'), big = box.querySelector('.fin-big'); box.style.setProperty('--lift', t.offsetTop - big.offsetTop + 'px'); y = t.offsetTop + big.offsetHeight * 0.55 + 8; tall = true; }
+  const at = side ? { x: 12, y: 12, w: col.left - B.left - 24, h: box.querySelector('.fin-acts').getBoundingClientRect().top - B.top - 18 } : { x: 12, y, w: B.width - 24, h: end - y };
+  box.classList.toggle('hill-tall', tall);
+  const size = hillSize(at.w, at.h, V.fin), key = size.cw + 'x' + size.ch;
+  c.hidden = at.h < 130; if (c.hidden) { box.classList.remove('hill-tall'); return; }
+  c.style.left = at.x + (at.w - size.w) / 2 + 'px'; c.style.top = at.y + (at.h - size.h) / 2 + 'px';
+  if (c.dataset.size === key) return;
+  c.dataset.size = key;
+  const still = () => !V.off && c.dataset.size === key;
+  drawHill(c, V.v, V.path, V.fin, size, { mirror: V.mirror, still }).then(whole => { if (!whole && still()) delete c.dataset.size; });
+  c.classList.add('up');
 }
 export function fitWords(b) {
   const t = el('span', { style: 'position:absolute;visibility:hidden;white-space:nowrap', text: b.textContent }), pad = parseFloat(getComputedStyle(b).paddingLeft) || 12, full = parseFloat(getComputedStyle(b).fontSize) || 16.5;
@@ -312,21 +330,22 @@ export function finBox(o) {
 }
 
 function viewBox(o) {
-  const v = o.view, sky = new View(v, { calm: o.calm, sun: SUN[o.medal] ?? 1 });
+  const v = o.view, sky = new View(v, { calm: o.calm, sun: SUN[o.medal] ?? 1, run: o.run, fin: o.fin, mirror: o.mirror });
+  const hill = sky.path.length > 8 ? el('canvas', { class: 'fv-hill', role: 'img', 'aria-label': 'Your line down the whole hill', width: '0', height: '0' }) : null;
   const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet')), time = el('span', { class: 'fin-time', text: o.time });
   let at = BEAT.rung, landed = null;
   for (const n of o.line.querySelectorAll('.sl-sc-rung')) if (n.matches('.under, .won')) { n.style.setProperty('--at', at.toFixed(2) + 's'); if (n.matches('.won')) landed = at + 0.24; at += BEAT.gap; }
   const rest = (landed || BEAT.rung) + BEAT.rest - 0.1, stats = o.stats.length ? [el('dl', { class: 'fin-stats' + (o.week && o.stats.length === 1 ? ' one' : '') }, ...o.stats.map(([l, x, best]) => el('div', {}, el('dt', { text: l }), el('dd', { text: x }, ...(best ? [el('small', { text: best })] : [])))))] : [];
   const more = el('div', { class: 'fin-rest' }, ...o.lines, ...stats, ...(o.week ? [o.week] : []), ...(!o.ask && o.next ? [el('p', { class: 'sl-sc-next', text: o.next })] : []));
-  const flip = more.childElementCount ? el('button', { type: 'button', class: 'fv-more sl-sc-act', 'aria-expanded': 'false', text: 'More' }) : null;
+  const flip = more.childElementCount || hill ? el('button', { type: 'button', class: 'fv-more sl-sc-act', 'aria-expanded': 'false', text: 'More' }) : null;
   const top = [el('h2', { class: 'sl-sc-title', text: o.title }), ...(o.date ? [el('p', { class: 'fin-date', text: o.date })] : []), el('p', { class: 'fin-big' }, time), ...(o.sub ? [el('p', { class: 'fin-sub', text: o.sub })] : [])];
   const low = el('div', { class: 'fv-low-part' }, el('div', { class: 'fv-turn' }, el('div', { class: 'fv-won' }, o.line, el('p', { class: 'fin-near', text: o.near || '' }), ...(o.ask ? [askLine(o.ask, o.next)] : [])), more), ...(flip ? [flip] : []));
   const ink = v.sky === 'dark' ? '#16263a' : '#ffffff';
   const box = el('div', { class: `sl-score fin stay vw kind-${sky.kind}${o.calm ? ' calm' : ''}`, role: 'dialog', 'aria-label': o.title, style: `--rest:${rest.toFixed(2)}s;--mist:${v.snow};--sky-ink:${ink};--rib:${own(MID)};--rib-lo:${own(LOW)};--rib-hi:${own(HIGHL)}` },
     el('div', { class: 'fin-fog', 'aria-hidden': 'true' }, el('div', { class: 'fin-puffs' }, el('i'), el('i'))), sky.c,
     el('div', { class: 'sl-sc-in' }, el('div', { class: 'fv-top-part' }, ...top), low),
-    el('div', { class: 'fin-acts sl-sc-acts' }, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
-  if (flip) flip.addEventListener('click', () => { const open = box.classList.toggle('open'); flip.textContent = open ? 'Medals' : 'More'; flip.setAttribute('aria-expanded', String(open)); });
+    el('div', { class: 'fin-acts sl-sc-acts' }, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)), ...(hill ? [hill] : []));
+  if (flip) flip.addEventListener('click', () => { const open = box.classList.toggle('open'); flip.textContent = open ? 'Medals' : 'More'; flip.setAttribute('aria-expanded', String(open)); if (open) placeHill(box); });
   sky.look(box); box.fin = { sky, time, landed, pool: v.snow, hill: null, ink };
   return box;
 }
