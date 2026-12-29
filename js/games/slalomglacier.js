@@ -97,6 +97,7 @@ const wrong = (W, k = 1) => { W.cap = Math.min(W.cap, lerp(1, WRONG, k)); W.capN
 export function step(S, dt, ev, down) {
   const W = S.world; if (!S.started || S.ended) return;
   const flying = S.air > 0, lying = S.down > 0, ice = S.y > Y.ice[0] && S.y < Y.ice[1] + 60;
+  if (ev && W.thrown) for (const e of ev) if (e.land) { e.deep = true; W.thrown = 0; }
   if (!lying) {
     const v = Math.abs(S.vx) / PACE.side;
     W.mo += (flying ? PACE.gain * 0.5 : PACE.gain * (1 - v * v) * (ice ? 2 : 1)) * dt;
@@ -107,7 +108,7 @@ export function step(S, dt, ev, down) {
   const f = S.fall;
   if (lying && f && f.what === 'crack') { const p = depths(f, S.time - f.at); S.x = p.x; S.y = p.y; if (p.in !== W.under) { W.under = p.in; W.ev.push([S.time, 'u', f.i, p.in]); } }
   else if (W.under) {
-    const g = S.gates.find(q => q.y > S.y + 12), [up, v] = LEAP.out; W.under = 0; S.speed = v; W.mo = Math.min(W.cap, 0.15); S.air = up; S.flight = { air: up, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1;
+    const g = S.gates.find(q => q.y > S.y + 12), [up, v] = LEAP.out; W.under = 0; W.thrown = 1; S.speed = v; W.mo = Math.min(W.cap, 0.15); S.air = up; S.flight = { air: up, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1;
     S.vx = g ? clamp((g.x - S.x) / (g.y - S.y) * v, -26, 26) : 0; S.risen = false; if (ev) ev.push({ jump: { x: S.x, y: S.y, roll: true, leap: true } });
   }
   if (ev) for (const e of ev) if (e.jump && e.jump.hole != null) {
@@ -131,7 +132,7 @@ export function step(S, dt, ev, down) {
   if (W.pool >= 0) { const skim = S.speed > SKIM; if (W.wet !== W.pool) W.ev.push([S.time, 'w', W.pool, skim ? 1 : 0]); W.top *= skim ? 1.06 : 0.6; }
   W.wet = W.pool;
   if (!flying && !lying) rock(S, W, dt, ev, down);
-  if (!flying && S.down <= 0) for (const [x, y] of Y.exits) if (Math.abs(S.x - x) < 6.5 && S.y > y - 4 && S.y < y + 6) { S.air = 0.42; S.flight = { air: S.air, zone: null, jump: true }; S.risen = false; if (!(W.trip > S.time - 1)) { W.trip = S.time; S.speed *= 0.88; S.stumble = { at: S.time, side: Math.sign(S.x - x) || 1 }; if (ev) ev.push({ wobble: true, scrape: true }); } break; }
+  if (!flying && S.down <= 0) for (const [x, y] of Y.exits) if (Math.abs(S.x - x) < 6.5 && S.y > y - 4 && S.y < y + 6) { S.air = 0.42; S.flight = { air: S.air, zone: null, jump: true }; S.risen = false; W.thrown = 1; if (!(W.trip > S.time - 1)) { W.trip = S.time; S.speed *= 0.88; S.stumble = { at: S.time, side: Math.sign(S.x - x) || 1 }; if (ev) ev.push({ wobble: true, scrape: true }); } break; }
   const i = W.ci, c = Y.cracks[i], b = W.br[i];
   if (c && !lying) {
     const e = inside(c, S.x, S.y), tipIn = (c.tip - S.x) * c.sd;
