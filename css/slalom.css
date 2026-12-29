@@ -770,6 +770,11 @@ html.sl-night .sl-sc-new { color: #f2d27a; }
 .sl-score.fin .sl-sc-sub { margin-top: clamp(9px, 1.7vh, 22px); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12px; color: color-mix(in srgb, var(--sc-ink) 72%, transparent); }
 .fin .sl-sc-sub .sl-sc-dot { display: none; }
 .sl-score.fin .sl-sc-held, .sl-score.fin .sl-sc-next { margin-top: 8px; color: color-mix(in srgb, var(--sc-ink) 66%, transparent); animation: none; }
+.fin-ask { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 9px; min-height: 44px; margin-top: 10px; font-size: 15px; color: color-mix(in srgb, var(--sc-ink, #16263a) 86%, transparent); }
+.fin-ask > .sl-sc-next, .sl-score.fin .fin-ask > .sl-sc-next { flex: 0 0 100%; margin: 0; } .fin .sl-sc-next { text-wrap: balance; }
+.fin-ask .fin-answer, .sl-score.fin .fin-ask .fin-answer { display: grid; place-items: center; width: auto; min-width: 48px; min-height: 44px; padding: 0; background: none; box-shadow: none; font-size: 15px; font-weight: 600; color: inherit; }
+.fin-answer i { display: grid; place-items: center; box-sizing: border-box; min-width: 48px; height: 32px; padding: 0 14px; border-radius: 16px; font-style: normal; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-ink, #16263a) 24%, transparent); }
+.dialog .fin-ask { margin: 10px 0 2px; }
 .fin-stats { display: flex; justify-content: center; margin: clamp(9px, 1.8vh, 24px) -10px 0; }
 .fin-stats > div { flex: 0 1 132px; padding: 1px 10px; text-align: center; white-space: nowrap; }
 .fin-stats > [hidden], .fin-stats.plain small { display: none; }
@@ -829,7 +834,7 @@ html.sl-fin-dark.sl-bare .sl-pause svg { filter: drop-shadow(0 0 2px #0b1524) dr
   .fin .sl-sc-in, .sl-score.fin .fin-acts { width: min(600px, 100%); }
   .fin .sl-sc-ladder { gap: 26px; margin-top: 40px; }
   .fin .sl-sc-rung b { font-size: 13.5px; } .fin .sl-sc-rung.won b { font-size: 15.5px; } .fin .sl-sc-rung small { font-size: 14px; } .fin-ghost { bottom: 36px; }
-  .fin-sub, .fin-near { font-size: 17px; margin-top: 14px; } .sl-score.fin .sl-sc-sub { font-size: 14px; margin-top: 30px; }
+  .fin-ask, .sl-score.fin .fin-ask .fin-answer { font-size: 17px; } .fin-sub, .fin-near { font-size: 17px; margin-top: 14px; } .sl-score.fin .sl-sc-sub { font-size: 14px; margin-top: 30px; }
   .fin-stats { margin-top: 32px; } .fin-stats > div { flex-basis: 170px; } .fin-stats dt { font-size: 14.5px; } .fin-stats dd { font-size: 22px; } .fin-stats.line dd { font-size: 19px; }
   .sl-score.fin .fin-acts .fin-main .sl-sc-act { min-height: 58px; font-size: 18px; }
 }

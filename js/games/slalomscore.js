@@ -398,13 +398,13 @@ const marginOf = (S, m) => {
   if (S.mode === 'course' && S.course <= 2 && !S.remix) return GENTLE[m];
   if (S.mode === 'daily' && DLEN.grow) return dailyMargin(S, m) * Math.max(1, 1 + DLEN.grow * (par(S) / DLEN.ref - 1));
   if (m === 3 && S.mode === 'daily' && S.gold != null) return S.gold;
-  if (own(S)) return own(S)[m];
+  if (own(S)?.[m] != null) return own(S)[m];
   return m === 3 && S.mode === 'course' && specOf(S.course).gold != null ? specOf(S.course).gold : MARGIN[m];
 };
 const dailyMargin = (S, m) => (m === 3 && S.gold != null ? S.gold : MARGIN[m]);
 export const topMedal = () => 4;
 const diamondAt = S => {
-  if (own(S)) return par(S) + own(S)[4];
+  if (own(S)?.[4] != null) return par(S) + own(S)[4];
   const gold = par(S) + marginOf(S, 3), f = fastest(S), half = gold - SETTER.dpos * (gold - f);
   return Math.max(f + SETTER.dfloor, Math.min(half, f * (1 + SETTER.dshare), gold - SETTER.dunder));
 };
@@ -577,8 +577,9 @@ export function remixWords(n) {
   return t ? t[0].toUpperCase() + t.slice(1) + '.' : 'The same course.';
 }
 export const goalsMet = s => [!!(s.allGates || s.clean), !!(s.noFalls || s.clean), (s.medal || 0) >= 3, !!s.challenge];
+const NEED = [5, 5, 4];
 export const before = r => (r >= RUNS.length ? 1 : r - 1);
-export const needFor = r => coursesOf(before(r)).length - (r === 1 ? 1 : 0);
+export const needFor = r => NEED[before(r)];
 const doneBy = (s, w) => (s.medal || 0) >= 1 || (w.won || 0) > 0;
 const wasOf = n => (courseKey(n) === 'slalom-c' + n ? {} : stats.get('slalom-c' + n));
 const seasonKeeps = r => { const k = store.get('season:runs', []); return Array.isArray(k) && k.includes(r); };
@@ -597,7 +598,8 @@ export const runWord = r => (r < RUNS.length ? 'the ' + RUNS[r] + ' run' : allRu
 export function nextCourse(n) {
   if (!(n >= 1)) return null;
   const r = runOf(n), list = coursesOf(r), i = list.indexOf(n);
-  let after = n < 24 ? n + 1 : i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+  if (r === 2 && i >= 0 && runOpen(3) && coursesOf(3).every(c => !(statsOf('course', c).played > 0))) return coursesOf(3)[0];
+  let after = i < 0 ? null : i < list.length - 1 ? list[i + 1] : r < RUNS.length - 1 ? coursesOf(r + 1)[0] : null;
   if (after == null && r >= RUNS.length - 1) {
     for (let q = r + 1; q < allRuns().length && after == null; q++) if (coursesOf(q).length && runOpen(q)) after = coursesOf(q)[0];
   }
@@ -661,6 +663,17 @@ export const TRIES = { count: 3, alpha: 0.3 };
 export const ASSIST = { speeds: [1, 0.9, 0.8, 0.7] };
 export const assistSpeed = () => { const v = +store.get('opt:slalom:speed', 1); return ASSIST.speeds.includes(v) ? v : 1; };
 export const slowed = S => (S.assist || 1) < 1;
+export const SLOWER = { after: 3, speed: 0.8, part: 1 / 3 };
+const saidNo = () => { const k = store.get('opt:slalom:slower', []); return Array.isArray(k) ? k : []; };
+export const slowerOn = n => { const s = stats.get(courseKey(n)); return assistSpeed() === 1 && !(s.medal > 0) && s.slower > 0 && s.slower < 1 ? s.slower : 0; };
+export function setSlower(n, v) {
+  const { slower, ...s } = stats.get(courseKey(n)), no = saidNo().filter(c => c !== n);
+  if (v > 0 || slower != null) stats.put(courseKey(n), v > 0 ? { ...s, slower: v } : s);
+  store.set('opt:slalom:slower', v === 0 ? [...no, n] : no);
+}
+export const asksSlower = (S, s) => S.mode === 'course' && !S.remix && !S.practice && !slowed(S) && !(s.medal > 0) && (s.tries || 0) >= SLOWER.after && !saidNo().includes(S.course);
+export const triedAt = (S, s) => (S.ended || S.made >= S.gates.length * SLOWER.part ? (s.tries ?? s.won ?? 0) + 1 : s.tries ?? s.won ?? 0);
+export const speedOn = (mode, n, remix = false) => (mode === 'course' && !remix && slowerOn(n)) || assistSpeed();
 export const HINTS = { line: 'slip', button: 'hold', card: true, diamond: false };
 export const setHints = o => Object.assign(HINTS, o);
 export const HINT_LINES = ['off', 'slip', 'always'];
@@ -1067,6 +1080,12 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c13' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c13');
+  },
+  st => {
+    for (const [n, bronze, silver] of [[13, 66.05, 47.55], [17, 50, 38.3], [18, 64.95, 53.95], [21, 52.05, 47.85], [22, 61, 51.3], [23, 56.05, 46.05], [24, 50.13, 43.43]]) {
+      const k = 'slalom:stats:' + courseKey(n), s = JSON.parse(st.getItem(k) || 'null'), m = !s || s.bestTime == null ? 0 : s.bestTime <= silver ? 2 : s.bestTime <= bronze ? 1 : 0;
+      if (m > ((s && s.medal) || 0)) st.setItem(k, JSON.stringify({ ...s, medal: m }));
+    }
   },
 ];
 export const SAVES_V = UPGRADES.length;

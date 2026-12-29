@@ -253,6 +253,14 @@ export function nearWords(time, m, next, name, asks = '') {
   return `${d < 10 ? d.toFixed(2) : Math.round(d)} s from ${name}`;
 }
 
+export function askLine(q, then = '') {
+  const n = el('div', { class: 'fin-ask' }, ...(q.also ? [el('p', { class: 'sl-sc-next', text: q.also })] : []), el('span', { text: q.text }), ...q.acts.map(a => {
+    const b = el('button', { type: 'button', class: 'sl-sc-act fin-answer', 'aria-label': a.label }, el('i', { text: a.label }));
+    b.addEventListener('click', e => { e.stopPropagation(); a.onTap(); if (a.done) { n.style.minHeight = n.offsetHeight + 'px'; n.replaceChildren(el('p', { class: 'sl-sc-next', text: then || q.also || '' })); } });
+    return b;
+  }));
+  return n;
+}
 export function finBox(o) {
   const sky = o.sky || new Sky(o.kind, o.medal, o.calm, o.sun);
   const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet'));
@@ -280,7 +288,7 @@ export function finBox(o) {
         ...(o.stats.length ? [el('dl', { class: 'fin-stats' + (o.week && o.stats.length === 1 ? ' one' : '') }, ...o.stats.map(([l, v, best]) => el('div', {}, el('dt', { text: l }), el('dd', { text: v }, ...(best ? [el('small', { text: best })] : [])))))] : []),
         ...(o.goals && o.goals.length ? [el('ul', { class: 'fin-goals' }, ...o.goals.map(q => el('li', { class: (q.done ? 'done' : '') + (q.now ? ' now' : ''), 'aria-label': q.text + (q.done ? ': done' : ''), style: `--part:${(q.part || 0).toFixed(3)}` }, el('i'), q.text)))] : []),
         ...(o.week ? [o.week] : []),
-        ...(o.next ? [el('p', { class: 'sl-sc-next', text: o.next })] : []))),
+        ...(o.ask ? [askLine(o.ask, o.next)] : o.next ? [el('p', { class: 'sl-sc-next', text: o.next })] : []))),
     el('div', { class: 'fin-acts sl-sc-acts' },
       el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
   box.fin = { sky, time, landed, hill: o.hill || null };

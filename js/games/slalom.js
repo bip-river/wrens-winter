@@ -41,7 +41,7 @@ import { LINE_IN, MIST_WAIT, SETOFF, SET, ghostIn, lineShare, nextReady, phaseOf
 import { CLEAR, runMarkSvg } from './slalomclear.js';
 import { START, StartScreen, HOUR, START_WIND } from './slalomstart.js';
 import { backOn, pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
-import { FIN, BEAT, CLOSE, Clock, closing, coast, finBox, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish } from './slalomfinish.js';
+import { FIN, BEAT, CLOSE, Clock, askLine, closing, coast, finBox, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish } from './slalomfinish.js';
 import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
 import { HillLine, OPENS, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, opensOn, standBy, turnWords } from './slalomopen.js';
 import { weekRow } from './slalomweek.js';
@@ -51,7 +51,7 @@ import { BADGES, badgeLine, badgeParts, badgesOf, smoothOf, measureOn, measureSt
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
 import {
-  BANKS, BANKS_MORE, CHANCES, DAILY, FEATURES, PENALTY, POND, RUNS, SIGS, SKIM, STEER, WIDE, allRuns, coursesOf,
+  BANKS, BANKS_MORE, CHANCES, DAILY, FEATURES, PENALTY, POND, RUNS, SIGS, SKIM, STEER, WIDE, allRuns, courseLine, coursesOf,
   dayOf, freeOn, freeKey, freePace, FREE, FREE_RIDE, REMIX, lastCourse, likeOf, newCourse, newDaily, newRun, onFlat, onSlush, onWall,
   openScore, openStarts, passed, runOf, sigOf, timed, weekdayName
 } from './slalomhill.js';
@@ -64,11 +64,11 @@ import { sharpness, frame as sharpFrame, pause as sharpPause, settle as sharpSet
 import { wildLoad, wildSound } from './slalomwildsound.js';
 import {
   CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, HINTS, HOME_TIP, MAP, MEDALS, PACE_MODES, QUICK, TRIES,
-  VIBE, VIEW, assistSpeed, atOf, challengeDone, challengeOf, medalTime, countPace, courseKey, courseName, dailyLine,
+  SLOWER, VIBE, VIEW, asksSlower, assistSpeed, atOf, challengeDone, challengeOf, medalTime, countPace, courseKey, courseName, dailyLine,
   dailyStats, dateOf, feelsOf, flowOf, fmtRun, gapShows, ghostKeyOf, ghostPlace,
   ghostShown, ghostTimeAt, goalChips, goalsMet, keyOf, ladderOf, lastOfLine, listOf, lockWhy,
   mapSigns, medal, nameOf, nextCourse, nextGoal, openGoalAt, openGoalMet, openGoals, paceGhost, paceMode,
-  practiceRun, runKey, runOpen, runWord, sameDaily, speedShare, spotsOf, statsOf,
+  practiceRun, runKey, runOpen, runWord, sameDaily, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt, speedShare, spotsOf, statsOf,
   hintLine, stripOf, thingY, upgradeSaves, topItems, topMedal, valid, warmMedals,
   BANK_COUNT, challengeSlips, laidTimes, ticksOn, remixOpen, remixWords, remixName, weekKept
 } from './slalomscore.js';
@@ -458,7 +458,7 @@ export default class Slalom {
     countJumps(this.S);
     this.takeKey = null;
     if (this.S.mode === 'open' && freeOn()) this.S.free = true;
-    this.S.assist = assistSpeed();
+    this.S.assist = speedOn(this.S.mode, this.S.course, this.S.remix);
     if (this.mode === 'course' && this.course === 1 && !this.S.remix && !this.S.practice && (this.hillAsked || hillDue(this.finishes(), statsOf('course', 1).played))) fromTheTop(this.S);
     if (this.S.mode === 'open' || (this.S.herds && this.S.herds.length)) wildLoad();
     const firstHere = !COUNT_IN.ran;
@@ -1539,7 +1539,6 @@ export default class Slalom {
     this.banner.hide();
     store.del('save:slalom');
     whereIs({ ended: true });
-    if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
     const nextRun = S.mode === 'course' && S.course <= 24 ? runOf(S.course) + 1 : 0;
     const shut = nextRun > 0 && nextRun < RUNS.length && !runOpen(nextRun);
     const before = timed(S) ? statsOf(S.mode, S.course, S.remix).bestTime : null;
@@ -1550,6 +1549,7 @@ export default class Slalom {
     const remixWas = S.mode === 'course' && !S.remix && !S.practice ? remixOpen(S.course) : true;
     const doneWas = this.finishedCourses();
     const rec = this.record(S);
+    if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
     const ending = this.ending = S.mode === 'course' && finOn(S) && FLOW.details === 'score' ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft() }) : null, year = seasonNow(localStorage).n;
     const remixNew = !remixWas && remixOpen(S.course) ? `Its remix is open: ${remixWords(S.course).replace(/^./, c => c.toLowerCase())}` : '';
     const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Backcountry and Spring' : RUNS[nextRun] + ' run') : null;
@@ -1561,7 +1561,7 @@ export default class Slalom {
     if (S.mode === 'course' && !S.practice) {
       const view = { w: this.w, h: this.h, dpr: this.dpr, unit: this.unit }, scr = this.h / this.unit;
       const plan = n => {
-        const make = () => { const T = newCourse(n); T.assist = assistSpeed(); return T; };
+        const make = () => { const T = newCourse(n); T.assist = speedOn('course', n); return T; };
         CARD.planAhead(make, sigOf(n), (statsOf('course', n).won || 0) > 0);
         const T = make(), at = thingY(T);
         warmCourse(T, view, [[0, scr * 1.5], ...(at != null ? [[at - scr, at + scr]] : [])]);
@@ -1688,7 +1688,8 @@ export default class Slalom {
                 ...((sum => sum && sum.all && !(grown && !grown.stats) ? [{ label: 'Ribbons', cls: 'take', text: `${sum.got} of ${sum.all}` }] : [])(collectSum(S))),
                 ...((q => q && !(grown && !grown.stats) ? [{ ...q, cls: 'take', sub: q.best }] : [])(rec.tally)),
               ],
-              next: [finale && HEART.finale.line ? finaleLine(year) : '', opened && FIRST.look === 'led' && FIRST.way !== 'once' ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : '', stillShut, ending || (grown && !grown.next) ? '' : nextLine].filter(Boolean).join(' '),
+              ask: ending ? null : this.slowerAsk(S, rec, stillShut),
+              next: rec.quick ? [`Won at a slower speed. ${mNow === 3 && clean && tNow <= medalTime(S, 4) ? 'Diamond needs full speed, which is back from here.' : 'Full speed again from here.'}`, stillShut].filter(Boolean).join(' ') : [finale && HEART.finale.line ? finaleLine(year) : '', opened && FIRST.look === 'led' && FIRST.way !== 'once' ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : '', stillShut, ending || (grown && !grown.next) ? '' : nextLine].filter(Boolean).join(' '),
               ending, date: ending ? endWords(ending, year).join(' ') : '',
             };
           };
@@ -1795,13 +1796,14 @@ export default class Slalom {
     this.retryHide(); if (this.lead) this.lead.drop();
     skiedAdd(S, true); ribbonsKeep(S); haptics.dragging(false);
     this.loop.hold('ended'); this.banner.hide(); store.del('save:slalom');
-    this.record(S); this.refresh(); this.draw(0);
+    const rec = this.record(S); this.refresh(); this.draw(0);
     const wait = this.calm ? 1200 : 4300, again = { label: 'Again', primary: true, onTap: () => this.newRun() };
     this.stopLoop({ S, at: performance.now() / 1000, T: 0, side: 1, v0: 0, vx0: 0, none: true, stand: true, until: wait / 1000 + 6 });
     const card = () => {
       if (this.dead || this.S !== S) return;
       this.cardNow = null; const w = worldEnding(S);
-      this.shell.dialog({ title: w.title, text: w.text, center: true, rows: [['Flags made', `${S.made} of ${S.gates.length}`]], dismissable: false, stick: true,
+      const ask = this.slowerAsk(S, rec);
+      this.shell.dialog({ title: w.title, text: w.text, node: el('div', {}, el('dl', {}, el('dt', { text: 'Flags made' }), el('dd', { text: `${S.made} of ${S.gates.length}` })), ...(ask ? [askLine(ask)] : [])), center: true, dismissable: false, stick: true,
         actions: S.practice ? [{ label: 'Full run', onTap: () => { this.practiceAt = 0; this.newRun(); } }, again] : [again] });
     };
     this.endTimer = setTimeout(card, wait);
@@ -1841,14 +1843,22 @@ export default class Slalom {
     requestAnimationFrame(frame);
   }
 
+  slowerAsk(S, rec, also = '') {
+    if (S.mode !== 'course' || S.remix || S.practice || rec.medal > 0) return null;
+    const n = S.course, go = v => { setSlower(n, v); for (const s of document.querySelectorAll('.scrim')) s.remove(); this.newRun(); };
+    if (asksSlower(S, rec.stats)) return { text: 'Try it slower?', also, acts: [{ label: 'Yes', onTap: () => go(SLOWER.speed) }, { label: 'No', done: true, onTap: () => setSlower(n, 0) }] };
+    return slowerOn(n) ? { text: 'Slower until you win a medal.', also, acts: [{ label: 'Back to full speed', onTap: () => go(0) }] } : null;
+  }
+
   record(S) {
     const key = keyOf(S.mode, S.course, S.remix);
     const s = S.mode === 'daily' ? dailyStats(S.day) : stats.get(key);
     if (S.recorded || S.practice || S.free) { S.recorded = true; return { best: false, medal: 0, stats: s }; }
     S.recorded = true;
+    if (S.mode === 'course' && !S.remix && !s.medal) s.tries = triedAt(S, s);
     s.played++;
     s.gates = (s.gates || 0) + S.made;
-    let best = false, earned = 0, challenge = false, goals = null, level = 0, was = null, tally = null;
+    let best = false, earned = 0, quick = false, challenge = false, goals = null, level = 0, was = null, tally = null;
     if (timed(S) && S.ended && !worldEnding(S)) {
       s.won++;
       if (challengeDone(S) && !s.challenge) { s.challenge = true; challenge = true; }
@@ -1867,6 +1877,7 @@ export default class Slalom {
       if (m > (s.medal || 0)) {
         if (S.mode === 'daily' && !s.medal && !s.medaled) s.medals = (s.medals || 0) + 1;
         s.medal = m; earned = m;
+        if (s.slower != null) { quick = slowedRun(S) && assistSpeed() === 1; delete s.slower; }
       }
       if (this.tape && this.tape.x.length) {
         const kept = store.get(ghostKeyOf(S));
@@ -1885,7 +1896,7 @@ export default class Slalom {
       if (goals.every(g => g.done)) { s.goalLevel = L + 1; s.goalDone = []; level = L + 1; } else s.goalDone = [...done];
     }
     stats.put(key, s);
-    return { best, medal: earned, stats: s, challenge, goals, level, was, tally };
+    return { best, medal: earned, stats: s, challenge, goals, level, was, tally, quick };
   }
 
 
@@ -2278,6 +2289,7 @@ export default class Slalom {
       wren, ladder: c.rungs && CLEAR.fin === 'ladder' ? this.clearMedal(c)[0] : null,
       lines: [...subLines(o), ...(CLEAR.best === 'on' && c.have > m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[c.have]}` })] : [])],
       stats: [...(o.totals || []).filter(t => t.label !== 'Time'), ...(o.rows || [])].map(r => [r.label, r.text != null ? r.text : fmtNum(r.value), r.best]),
+      ask: o.ask,
       next: day ? [OPENS.week === 'line' ? dailyLine(kept, day) : '', (kept.days || 0) <= 3 || OPENS.week !== 'row' ? 'A new course every day.' : ''].filter(Boolean).join(' ') : o.next, acts, calm: this.calm,
       date: day ? `${weekdayName(day)}, ${dateOf(day)}` : o.date || '', week: day && OPENS.week === 'row' ? weekRow(kept.week || {}, day, BEAT.rung + 0.5) : null,
     });
@@ -2522,7 +2534,7 @@ export default class Slalom {
       facts: [[`${s.goals || 0}`, 'Goals met'], [fmtNum(s.open || 0), 'Open hill gates'], [`${courses.filter(c => c.done).length}`, 'Courses finished']], more: [], foot: b });
     this.shell.dialog({ title: seasonName(s), node, nodeFirst: true, actions: [{ label: 'Close' }], back: Object.assign(() => {}, { label: 'Statistics' }) });
   }
-  courseNums() { return Array.from({ length: lastCourse() }, (_, i) => i + 1).filter(n => n <= 24 || runOf(n) >= RUNS.length); }
+  courseNums() { return courseLine(); }
 
   courseList() {
     return this.courseNums().map(n => { const s = stats.get(courseKey(n)) || {}; return { n, name: courseName(n), medal: s.medal || 0, time: s.bestTime == null ? '' : fmtRun(s.bestTime), done: s.won > 0 }; });
@@ -2530,8 +2542,7 @@ export default class Slalom {
   coursesLeft() { return this.courseList().filter(c => !c.done).length; }
 
   finishedCourses() {
-    return Array.from({ length: lastCourse() }, (_, i) => stats.get(courseKey(i + 1)))
-      .filter((s, i) => s && s.won > 0 && (i < 24 || runOf(i + 1) >= RUNS.length)).length;
+    return courseLine().filter(n => stats.get(courseKey(n)).won > 0).length;
   }
 
   showStats() {
@@ -2541,9 +2552,9 @@ export default class Slalom {
       onOpen: s => this.seasonOpen(s),
       onStart: () => this.askSeason(),
     });
-    const courses = Array.from({ length: lastCourse() }, (_, i) => stats.get(courseKey(i + 1))).filter((s, i) => i < 24 || runOf(i + 1) >= RUNS.length);
+    const nums = courseLine(), courses = nums.map(n => stats.get(courseKey(n)));
     const count = m => courses.filter(s => (s.medal || 0) >= m).length;
-    const remixes = courses.map((s, i) => i + 1).filter(n => remixOpen(n));
+    const remixes = nums.filter(n => remixOpen(n));
     const now = pastSeasons(localStorage).length ? ' this season' : '';
     this.shell.dialog({
       title: 'Statistics',
@@ -2551,13 +2562,13 @@ export default class Slalom {
       groups: [
         ...(WREN_SHOW.card === 'stats' ? [{ name: 'Wren', node: wrenBoard(this.finishedCourses()), rows: [] }]
           : WREN_SHOW.card === 'postcards' ? [{ name: 'Postcards', node: wrenBoard(this.finishedCourses(), { her: false }), rows: [] }] : []),
-        { name: 'Best times' + now, rows: courses.map((s, i) => [courseName(i + 1), fmtRun(s.bestTime) + (s.medal ? ' · ' + MEDALS[s.medal] : '')]) },
+        { name: 'Best times' + now, rows: courses.map((s, i) => [courseName(nums[i]), fmtRun(s.bestTime) + (s.medal ? ' · ' + MEDALS[s.medal] : '')]) },
         { name: 'Courses' + now, rows: [
           ['Gold medals', `${count(3)} of ${courses.length}`],
           ['Goals met', `${courses.reduce((n, s) => n + goalsMet(s).filter(Boolean).length, 0)} of ${courses.reduce((n, s) => n + goalsMet(s).length, 0)}`],
           ['Any medal', `${count(1)} of ${courses.length}`],
           ...(quickFound(courses.length) > 0 ? [['Quick lines found', `${quickFound(courses.length)} of ${quickTotal(courses.length)}`]] : []),
-          ...(count(4) > 0 ? [[LINE.name + 's beaten', `${courses.filter((s, i) => lineBeaten({ mode: 'course', course: i + 1 })).length} of ${courses.length}`]] : []),
+          ...(count(4) > 0 ? [[LINE.name + 's beaten', `${nums.filter(n => lineBeaten({ mode: 'course', course: n })).length} of ${courses.length}`]] : []),
           ['Finishes', fmtNum(courses.reduce((n, s) => n + s.won, 0))],
           ['Clean runs', fmtNum(courses.reduce((n, s) => n + (s.clean || 0), 0))],
           ['Smooth runs', fmtNum(courses.reduce((n, s) => n + (s.smooth || 0), 0))],
@@ -2580,8 +2591,7 @@ export default class Slalom {
   }
 
   showWinter() {
-    const st = localStorage, open = stats.get('slalom-open'), daily = stats.get('slalom-daily'), nums = [];
-    for (let n = 1; n <= lastCourse(); n++) if (n <= 24 || runOf(n) >= RUNS.length) nums.push(n);
+    const st = localStorage, open = stats.get('slalom-open'), daily = stats.get('slalom-daily'), nums = courseLine();
     const all = nums.map(n => stats.get(courseKey(n))), sum = f => all.reduce((n, s) => n + f(s), 0), count = m => all.filter(s => (s.medal || 0) >= m).length;
     const runs = allRuns(), won = this.finishedCourses(), quick = quickFound(all.length), lines = count(4) > 0 ? nums.filter(n => lineBeaten({ mode: 'course', course: n })).length : 0;
     const row = (name, s) => ({ name, medal: s.medal || 0, time: s.bestTime == null ? '' : fmtRun(s.bestTime), done: s.won > 0 });

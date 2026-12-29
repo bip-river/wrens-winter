@@ -1,7 +1,7 @@
 
 import { el } from '../core/util.js';
 import { courseKey, goalsMet, runOpen, MEDALS, fmtRun, courseName, listOf } from './slalomscore.js';
-import { lastCourse, allRuns, RUNS, runOf } from './slalomhill.js';
+import { allRuns, courseLine } from './slalomhill.js';
 
 export const SEASON_READ = { runs: 'lock', open: 'season', daily: 'career', ghost: 'last', look: 'ticket', where: 'stats', lifetime: true, name: 'number', back: 'keep' };
 export const SEASON_PICK = { ...SEASON_READ, back: 'switch' };
@@ -14,7 +14,7 @@ const write = (st, k, v) => st.setItem(NS + k, JSON.stringify(v));
 const keys = st => { const out = []; try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(NS)) out.push(k.slice(NS.length)); } } catch {  } return out; };
 const obj = v => (v && typeof v === 'object' ? v : {});
 const dayIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const shown = () => Array.from({ length: lastCourse() }, (_, i) => i + 1).filter(n => n <= 24 || runOf(n) >= RUNS.length);
+const shown = () => courseLine();
 
 export const current = st => { const c = obj(read(st, 'season')); return { n: Math.max(1, c.n | 0 || 1), from: typeof c.from === 'string' ? c.from : null, ghostFrom: c.ghostFrom | 0 || null }; };
 export const past = st => { const p = read(st, 'seasons', []); return Array.isArray(p) ? p.filter(s => s && typeof s === 'object') : []; };

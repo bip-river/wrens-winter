@@ -117,16 +117,16 @@ SETTLED[5] = GIANT;
 export const FUNNEL = { world: 'funnel', level: 'green', over: [0, 9, 5, 2.5, 0.15] };
 SETTLED[6] = FUNNEL;
 
-export const BIG_AIR = { world: 'train', level: 'double' };
+export const BIG_AIR = { world: 'train', level: 'double', over: [0, 11.7, 7.5] };
 SETTLED[21] = BIG_AIR;
 
-export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 8, 3.5, 0.9, 0.3] };
+export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 15.2, 5.2, 0.9, 0.3] };
 SETTLED[23] = THE_RIDGE;
 
-export const THE_FORKS = { world: 'forks', level: 'black', over: [0, 13, 6, 0.85, 0.25] };
+export const THE_FORKS = { world: 'forks', level: 'black', over: [0, 17.7, 6, 0.85, 0.25] };
 SETTLED[17] = THE_FORKS;
 
-export const THE_DUNES = { world: 'dunes', fast: 30, level: 'black', over: [0, 8, 3.5, 1.8, 0.15] };
+export const THE_DUNES = { world: 'dunes', fast: 30, level: 'black', over: [0, 29, 18, 1.8, 0.15] };
 SETTLED[18] = THE_DUNES;
 
 export const THE_AVALANCHE = { world: 'avalanche', fast: 12, level: 'double', over: [0, 9.3, 4.5, 0.5, 0.15] };
@@ -135,7 +135,7 @@ SETTLED[20] = THE_AVALANCHE;
 export const THE_BURN = { world: 'burn', level: 'back', fast: 14, over: [0, 8, 3.5, 0.9, 0.3] };
 SETTLED[27] = THE_BURN;
 
-export const MOONLESS = { world: 'moonless', level: 'double', over: [0, 12.5, 5.6, 2, 0.5] };
+export const MOONLESS = { world: 'moonless', level: 'double', over: [0, 15.3, 5.6, 2, 0.5] };
 SETTLED[22] = MOONLESS;
 
 export const FIRST_FLOWERS = { world: 'flowers', level: 'blue', over: [0, 8.5, 4.5, 1.6, -0.3] };
@@ -147,7 +147,7 @@ SETTLED[9] = GLASS_LAKE;
 export const BEAVER_PONDS = { world: 'beavers', level: 'blue', fast: -1, over: [0, 8.5, 4.2, 1.7, 0.05] };
 SETTLED[10] = BEAVER_PONDS;
 
-export const ICE_SHEET = { world: 'melt', level: 'double', fast: 12, over: [0, 9, 4.5, 1.3, 0.15] };
+export const ICE_SHEET = { world: 'melt', level: 'double', fast: 12, over: [0, 11.2, 4.5, 1.3, 0.15] };
 SETTLED[24] = ICE_SHEET;
 
 export const CREEK_CROSSING = { world: 'braids', level: 'back', fast: 12, over: [0, 9, 4.5, 1.7, 0.25] };
@@ -159,7 +159,7 @@ SETTLED[16] = THE_PILLOWS;
 export const THE_WALL = { world: 'cliff', fast: 54, level: 'back', over: [0, 7, 3, 0.7, 0.2] };
 SETTLED[28] = THE_WALL;
 
-export const DRIFT_ICE = { world: 'floe', level: 'black', over: [0, 8, 3.5, 0.9, 0.2] };
+export const DRIFT_ICE = { world: 'floe', level: 'black', over: [0, 27, 8.5, 0.9, 0.2] };
 SETTLED[13] = DRIFT_ICE;
 
 export function layPlan(S, P) {

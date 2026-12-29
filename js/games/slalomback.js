@@ -1,7 +1,7 @@
 import { store, stats } from '../core/store.js';
 import { play as sfx } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
-import { runOf, RUNS, dayOf, lastCourse, likeOf } from './slalomhill.js';
+import { courseLine, coursesOf, runOf, dayOf, likeOf } from './slalomhill.js';
 import { courseKey, nextCourse, runOpen, dailyStats } from './slalomscore.js';
 import { places, METAL } from './slalomwinter.js';
 
@@ -19,15 +19,16 @@ const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 const wonIt = n => (stats.get(courseKey(n)).medal || 0) >= 1;
 export function climb() {
-  for (let n = 1; n <= lastCourse(); n++) if ((n <= 24 || runOf(n) >= RUNS.length) && runOpen(runOf(n)) && !wonIt(n)) return n;
-  return null;
+  const n = courseLine().find(c => runOpen(runOf(c)) && !wonIt(c));
+  return n == null ? null : n;
 }
 export function pickUp({ mode = 'course', course = 1, remix = false } = {}, day = dayOf()) {
   const same = { mode, course, remix };
   if (!backOn('title') || mode === 'open') return same;
   if (mode === 'daily') { const d = dailyStats(day), n = climb(); return !(d.played > 0 || d.won > 0) || n == null ? same : { mode: 'course', course: n, remix: false }; }
   if (!wonIt(course) || store.get('back:stay', 0) === course) return same;
-  const after = nextCourse(course), n = after != null && !wonIt(after) ? after : climb();
+  const run = coursesOf(runOf(course)), over = run.slice(0, run.indexOf(course)), unmet = over.length > 1 && over.every(c => !(stats.get(courseKey(c)).played > 0));
+  const after = unmet ? run[0] : nextCourse(course), n = after != null && !wonIt(after) ? after : climb();
   return n == null ? same : { mode, course: n, remix: false };
 }
 export function goingBack(mode, course) {

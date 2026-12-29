@@ -8,7 +8,7 @@ import { store } from './store.js';
 import { meter } from './framemeter.js';
 import { music } from './music.js';
 import { FALLING, setFalling } from '../games/slalomlife.js';
-import { hintLine } from '../games/slalomscore.js';
+import { courseName, hintLine, setSlower, slowerOn } from '../games/slalomscore.js';
 import { SEASON, current as seasonNow } from '../games/slalomseason.js';
 import { MENUS, menusOn, leave, knob, say as hearIt } from '../games/slalommenu.js';
 import { settingsShow } from '../games/slalomshow.js';
@@ -83,13 +83,14 @@ export function openSettings(ctx, page = 'home') {
     const seg = el('span', { class: 'set-speed' + (cls ? ' ' + cls : ''), role: 'radiogroup', 'aria-label': label }, opts.map(([v, text]) => {
       const b = el('button', { type: 'button', role: 'radio', text });
       marks.push(() => b.setAttribute('aria-checked', String(now() === v)));
-      b.addEventListener('click', () => { const was = now(); store.set(KEY, v); redraw(); if (was !== v) hearIt('knob', opts.findIndex(o => o[0] === v)); });
+      b.addEventListener('click', () => { const was = now(); if (KEY === 'opt:slalom:speed' && slow()) setSlower(here(), 0); store.set(KEY, v); redraw(); if (was !== v) hearIt('knob', opts.findIndex(o => o[0] === v)); });
       return b;
     }));
     marks.push(() => knob(seg, opts.findIndex(([v]) => now() === v), opts.length));
     return el('div', { class: 'set-row sl-col' }, el('span', { class: 'set-what' }, label, el('small', { text: note })), seg);
   };
-  const speedRow = () => segRow('Game speed', menusOn() ? 'From your next run. Diamond needs 100%.' : say('speedNote'), 'opt:slalom:speed', () => { const v = +store.get('opt:slalom:speed', 1); return [1, 0.9, 0.8, 0.7].includes(v) ? v : 1; }, [1, 0.9, 0.8, 0.7].map(v => [v, Math.round(v * 100) + '%']));
+  const here = () => (store.get('opt:slalom:mode', 'course') === 'course' ? store.get('opt:slalom:course', 1) | 0 : 0), slow = () => (here() ? slowerOn(here()) : 0);
+  const speedRow = () => segRow('Game speed', slow() ? `${courseName(here())} alone is slower, until you win a medal there.` : menusOn() ? 'From your next run. Diamond needs 100%.' : say('speedNote'), 'opt:slalom:speed', () => { if (slow()) return slow(); const v = +store.get('opt:slalom:speed', 1); return [1, 0.9, 0.8, 0.7].includes(v) ? v : 1; }, [1, 0.9, 0.8, 0.7].map(v => [v, Math.round(v * 100) + '%']));
   const hintRow = (note = say('hintNote')) => segRow('Hint line', note, 'opt:slalom:hint', () => hintLine(), [['off', 'Off'], ['slip', 'After a slip'], ['always', 'Always']], 'set-hint');
   const pages = {
     home() {
