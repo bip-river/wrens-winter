@@ -24,7 +24,7 @@ const once = (k, f) => made[k] || (made[k] = f());
 const soft = (k, rgb, a) => blind() ? null : once(k, () => { const c = canvas(64, 64), g = c.getContext('2d'); keep(() => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(0.45, `rgba(${rgb},${a * 0.5})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, null, []); return c; });
 const shade = () => soft('shade', '72,104,196', 0.8), glow = () => soft('glow', '255,196,84', 0.9), white = () => soft('white', '255,253,247', 1);
 
-export const LOOK8 = { tall: 1, ribbon: 1, back: 1, last: 1, glint: 1 };
+export const LOOK8 = { tall: 1, ribbon: 1, back: 1, last: 1, glint: 1, clear: 1 };
 
 export const RISE = { cols: 4, lo: -22, hi: 20, eye: 230, down: 75 };
 const BACK = [1330, 1812], TOP = 4.5, DEEP = 19.5;
@@ -40,13 +40,8 @@ const seen = (x, y, z = 0) => { const h = highAt(x, y); return seenAt(x, y + h, 
 const near = (x, y, sx, sy, u) => { const [X, Yy, k] = seen(x, y); return [v => sx(X + (v - x) * k), v => sy(Yy + (v - y) * k), u * k]; };
 export const FEEL = { high: SNOWS, gain: 3.3, hop: 3.5, thump: 10, fall: 140, level: S => S.y > Y.pillows[0] - 40 && S.y < Y.pillows.at(-1) + 30 };
 
-const VIEWS = [[0, 1, 0.25], [Y.lip - 125, 1, 0.25], [Y.lip + 5, 0.93, 0.33], [Y.lip + 95, 0.93, 0.33], [Y.lip + 235, 1, 0.25], [9999, 1, 0.25]];
-export function camera(S, o) {
-  if (o.calm) return { z: 1, at: 0.085 * ss((o.y - Y.lip + 330) / 300) * (1 - ss((o.y - Y.lip - 110) / 330)) };
-  let i = 0; while (i < VIEWS.length - 2 && o.y > VIEWS[i + 1][0]) i++;
-  const a = VIEWS[i], b = VIEWS[i + 1], q = ss((o.y - a[0]) / (b[0] - a[0]));
-  return { z: 1 - (1 - lerp(a[1], b[1], q)) * LOOK8.back, at: (lerp(a[2], b[2], q) - 0.25) * LOOK8.back };
-}
+const FAR = 0.81, LOW = [-0.02, 0.15, 230];
+export const camera = (S, o) => ({ z: 1 - (1 - FAR) * LOOK8.back, at: lerp(LOW[0], LOW[1], ss(o.y / LOW[2])) * LOOK8.back });
 
 const KEYS = [[50, 0], ...Y.run, ...Y.first, ...Y.trees8, [Y.at, Y.lip + 2], ...Y.turns, Y.exit, ...Y.soft, ...Y.out, [50, Y.fin]];
 export function pathX(y) {
@@ -197,10 +192,14 @@ function puffAt(q, R, B) {
   return { x: q.x + q.out * (0.9 + far * s * go) + 1.6 * e, y: q.y + (q.h3 - 0.5) * 2.2 + q.v * 0.10 * m * go + 1.2 * e, z: Math.max(0, z), r, a: Math.min(1, e / 0.05) * (1 - ss((e / life - 0.35) / 0.65)) * (0.5 + 0.5 * m), e, wisp: q.h2 > 0.86 };
 }
 const BIN = 9;
+const clearing = (S, R, top, bottom) => {
+  const L = []; for (const i in S.world.gold) { const e = R.t - S.world.gold[i], [x, y, H] = Y.ghosts[i]; if (e > 0.2 && y > top - 6 && y - H < bottom) L.push([x, y - 0.5 * H, H, 0.86 * LOOK8.clear * ss((e - 0.2) / 0.4)]); }
+  return v => { let k = 1; for (const [x, y, H, on] of L) { const d = Math.hypot((v.x - x) / (0.42 * H + 0.5 * v.r), (v.y - v.z - y) / (0.66 * H + 0.5 * v.r)); if (d < 1) k = Math.min(k, 1 - on * ss((1 - d) / 0.45)); } return k; };
+};
 function plumeThings(S, o, R, B, A, out, sx, sy, u, top, bottom) {
-  const bins = new Map();
+  const bins = new Map(), left = clearing(S, R, top, bottom);
   for (const q of B.puffs) {
-    const v = puffAt(q, R, B); if (!v || v.a < 0.02) continue; if (v.y - v.z < top - v.r * 2 && v.y < top - 6) continue; if (v.y - v.z > bottom + v.r) continue;
+    const v = puffAt(q, R, B); if (!v || (v.a *= left(v)) < 0.02) continue; if (v.y - v.z < top - v.r * 2 && v.y < top - 6) continue; if (v.y - v.z > bottom + v.r) continue;
     const k = v.y > o.y - 1.5 ? 1e9 : Math.floor(v.y / BIN); if (!bins.has(k)) bins.set(k, []); bins.get(k).push([q, v]);
   }
   for (const [k, L] of bins) out.push({ y: k === 1e9 ? o.y + 0.02 : (k + 1) * BIN - 0.5, real: g => {

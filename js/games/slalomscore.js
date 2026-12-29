@@ -98,7 +98,7 @@ const CLEAR_OF_ROCK = {
   text: 'Slip through the gap without touching the rock', ok: S => !!S.world && !rubbed(S) && !!S.world.sun && !S.world.past,
   limits: { said: S => (S.world && S.world.past ? 'The boulder got there before you.' : rubbed(S) ? `You touched the rock ${times(rubbed(S), 'once', '# times')}.` : ''), slips: S => (S.world ? S.world.ev.filter(e => e[1] === 'rub').map(e => ({ k: 'rock', x: e[3], y: e[4] })) : []) },
 };
-export const LARCHES = { free: 30 };
+export const LARCHES = { free: 36 };
 const FREE_LARCHES = {
   text: `Set ${LARCHES.free} larches free`, ok: S => !!S.world && freed(S) >= LARCHES.free,
   limits: { said: S => (S.world && freed(S) ? `You set ${freed(S)} free.` : 'Swing wide beside them.'), slips: () => [] },

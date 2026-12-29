@@ -10,7 +10,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const BOWL = {
   grow: 0.105, wide: [20, 42], even: [0.5, 0.78], spoil: 0.62, still: 0.85, sink: 0.5, low: 1.24, high: 1.5,
-  air: [0.4, 0.92], reach: [10, 28], load: 0.035, float: 0.5, wade: 0.28, foot: 38, mud: [30, 1.3], loose: 210, puff: 7, great: 0.6, out: [52, 74, 90],
+  air: [0.4, 0.92], reach: [10, 28], round: [16, 30], least: 0.3, brush: 7, load: 0.035, float: 0.5, wade: 0.28, foot: 38, mud: [30, 1.3], loose: 210, puff: 7, great: 0.6, out: [52, 74, 90],
 };
 
 const Y = LAYOUT;
@@ -95,11 +95,15 @@ export function step(S, dt, ev) {
     if (W.still > BOWL.still && !quiet) W.p = Math.max(0, W.p - BOWL.sink * dt);
     const r = reachOf(W.p), out = S.x > 50 ? 1 : -1;
     Y.ghosts.forEach(([x, y, , where], i) => {
-      if (W.gold[i] || where === 'in' || y < S.y - 16 || y > S.y + 26 || (where !== 'old' && (x - S.x) * out < 0)) return;
+      if (where === 'in') {
+        if (!W.gold[i] && Math.abs(y - S.y - 3) < 5 && W.p >= BOWL.least && Math.abs(x - S.x) > BOWL.brush && Math.abs(x - S.x) <= BOWL.round[0] + (BOWL.round[1] - BOWL.round[0]) * W.p) { W.gold[i] = S.time + 0.1; say('shed', i, r1(S.x), r1(S.y)); }
+        return;
+      }
+      if (W.gold[i] || y < S.y - 16 || y > S.y + 26 || (where !== 'old' && (x - S.x) * out < 0)) return;
       const d = Math.abs(x - S.x);
       if (where === 'old') {
         if (y < S.y + 20 && W.p >= BOWL.great && Y.ghosts.filter(([, , , k], j) => k === 'great' && W.gold[j]).length >= 4) { W.gold[i] = S.time + 0.3; say('old', i, r1(S.x), r1(S.y)); }
-      } else if (d <= r) { W.gold[i] = S.time + d / 95; W.p = Math.min(1, W.p + BOWL.load); say('shed', i, r1(S.x), r1(S.y)); }
+      } else if (d <= r) { W.gold[i] = S.time + d / 150; W.p = Math.min(1, W.p + BOWL.load); say('shed', i, r1(S.x), r1(S.y)); }
     });
   }
   W.h += (W.p - W.h) * Math.min(1, dt * 3);
