@@ -4,6 +4,7 @@ import { keep } from './slalompalette.js';
 export const HEAD = { paint: 1, sun: 1, rim: 1, lens: 1, freckle: 1, blush: 1, lash: 1, size: 1, wind: 1, snow: 1, any: false };
 const looks = () => ({ paint: HEAD.paint, stroke: Math.min(1.4, HEAD.paint), sun: HEAD.sun, rim: HEAD.rim, lens: HEAD.lens, freckle: HEAD.freckle, blush: HEAD.blush, lash: HEAD.lash, helmet: 'brass', braids: 'one' });
 const HER = { head: null, canvas: null, loading: null, failed: false, node: null };
+export const herHead = HER;
 
 const VIEW = [1.6, 0.36, 0];
 const can = () => typeof document !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof WebGL2RenderingContext !== 'undefined';
