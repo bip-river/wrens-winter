@@ -1029,7 +1029,7 @@ const WEEK = [
   { t: 0.7 },  { t: 0.85, any: true },  { t: 1.08, ...BLACK },
 ];
 const EASY = ['single', 'deep', 'ice', 'tight', 'jump'];
-export const DAILY = { v: 3 };
+export const DAILY = { v: 3, on: false };
 const DECK = [...EASY, 'delay'];
 export const DLEN_READ = { secs: [60, 35, 38, 41, 44, 48, 53], things: [4, 2, 2, 3, 3, 3, 4], legs: true, fit: 0.06, grow: 1, ref: 27 };
 export const DLEN = structuredClone(DLEN_READ);

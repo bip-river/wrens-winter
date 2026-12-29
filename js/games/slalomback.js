@@ -1,7 +1,7 @@
 import { store, stats } from '../core/store.js';
 import { play as sfx } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
-import { courseLine, coursesOf, runOf, dayOf, likeOf } from './slalomhill.js';
+import { DAILY, courseLine, coursesOf, runOf, dayOf, likeOf } from './slalomhill.js';
 import { courseKey, nextCourse, runOpen, dailyStats } from './slalomscore.js';
 import { places, METAL } from './slalomwinter.js';
 
@@ -16,6 +16,7 @@ export function climb() {
   return n == null ? null : n;
 }
 export function pickUp({ mode = 'course', course = 1, remix = false } = {}, day = dayOf()) {
+  if (mode === 'daily' && !DAILY.on) mode = 'course';
   const same = { mode, course, remix };
   if (mode === 'open') return same;
   if (mode === 'daily') { const d = dailyStats(day), n = climb(); return !(d.played > 0 || d.won > 0) || n == null ? same : { mode: 'course', course: n, remix: false }; }
@@ -34,7 +35,7 @@ export const onFrom = mode => mode === 'daily' ? climb() : null;
 
 export const todayNew = (day = dayOf()) => { const d = dailyStats(day); return !(d.played > 0 || d.won > 0); };
 export function offerToday(finishes, day = dayOf()) {
-  if (finishes < 3 || !dayBegins(finishes, day) || store.get('back:day', 0) === day) return false;
+  if (finishes < 3 || !dayBegins(finishes, day) || !DAILY.on || store.get('back:day', 0) === day) return false;
   if (!runOpen(likeOf(day))) return false;
   store.set('back:day', day);
   return todayNew(day);

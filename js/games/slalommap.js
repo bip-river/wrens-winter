@@ -130,7 +130,7 @@ export function trailMap(signs, opts = {}) {
   bar.append(title, close);
   root._back = opts.onBack || opts.onClose || null;
   const scroll = el('div', 'sm-scroll');
-  const pin = opts.pin ? el('div', 'sm-pin') : null;
+  const pin = opts.pin && signs.some(s => s.run === 'daily') ? el('div', 'sm-pin') : null;
   const list = listView(signs, look, s => opts.onPick && opts.onPick(s), opts.runs || [], pin, opts.order);
   scroll.append(list);
   root.append(bar, ...(pin ? [pin] : []), scroll);

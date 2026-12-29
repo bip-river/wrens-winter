@@ -167,7 +167,7 @@ export default class Slalom {
     this.dead = false;
     setFalling(store.get('opt:slalom:snowfall', true) !== false);
     const mode = store.get('opt:slalom:mode', 'course');
-    this.mode = mode === 'open' || mode === 'daily' ? mode : 'course';
+    this.mode = mode === 'open' || (mode === 'daily' && DAILY.on) ? mode : 'course';
     const kept = store.get('opt:slalom:course', 1) | 0; this.course = inGame(kept) ? kept : climb() ?? 1;
     this.remix = store.get('opt:slalom:remix', false) === true;
     this.ghostMode = paceMode();
@@ -261,7 +261,7 @@ export default class Slalom {
     const was = this.startOn() && !this.titled ? whereWas() : null;
     if (was) { this.backAt(was); return; }
     const saved = store.get('save:slalom');
-    if (valid(saved) && !saved.ended && (saved.mode !== 'daily' || saved.day === dayOf())) {
+    if (valid(saved) && !saved.ended && (saved.mode !== 'daily' || (DAILY.on && saved.day === dayOf()))) {
       this.S = saved; countAhead(saved);
       this.mode = saved.mode;
       if (saved.mode === 'course') { this.course = saved.course; this.remix = !!saved.remix; }
@@ -274,6 +274,7 @@ export default class Slalom {
   }
   backAt(was) {
     this.titled = true; COUNT_IN.ran = !was.left;
+    if (was.mode === 'daily' && !DAILY.on) was = { ...was, mode: 'course', ended: false };
     if (was.mode === 'course' && !inGame(was.course)) was.course = this.course;
     this.mode = was.mode; this.course = was.course; this.remix = was.remix; this.hillAsked = was.hill;
     if (was.ended) {
@@ -1935,6 +1936,7 @@ export default class Slalom {
   showWinter(framed = false) {
     const st = localStorage, whole = wholeOf(st), open = stats.get('slalom-open'), daily = stats.get('slalom-daily'), nums = courseLine();
     const all = nums.map(n => stats.get(courseKey(n))), sum = f => all.reduce((n, s) => n + f(s), 0), count = m => all.filter(s => (s.medal || 0) >= m).length;
+    const finishes = [fmtNum(sum(s => s.won)), 'Finishes'];
     const runs = allRuns(), won = this.finishedCourses(), lines = count(4) > 0 ? nums.filter(n => lineBeaten({ mode: 'course', course: n })).length : 0;
     const row = (name, s) => ({ name, medal: s.medal || 0, time: s.bestTime == null ? '' : fmtRun(s.bestTime), done: s.won > 0 });
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
@@ -1949,17 +1951,17 @@ export default class Slalom {
         [fmtNum(sum(s => s.clean || 0)), 'Clean runs'],
         [fmtNum(sum(s => s.smooth || 0)), 'Smooth runs'],
         [open.bestScore == null ? '0' : fmtNum(open.bestScore), 'Open hill gates'],
-        [`${fmtNum(daily.days || 0)} ${(daily.days || 0) === 1 ? 'day' : 'days'}`, 'Today’s course'],
+        DAILY.on ? [`${fmtNum(daily.days || 0)} ${(daily.days || 0) === 1 ? 'day' : 'days'}`, 'Today’s course'] : finishes,
       ],
       more: [
         ['Goals met', `${sum(s => goalsMet(s).filter(Boolean).length)} of ${sum(s => goalsMet(s).length)}`],
         ['Medals won', `${count(1)} of ${all.length}`],
         ['Gold or better', `${count(3)} of ${all.length}`],
         ...(count(4) > 0 ? [[LINE.name + 's beaten', `${lines} of ${all.length}`]] : []),
-        ['Finishes', fmtNum(sum(s => s.won))],
+        ...(DAILY.on ? [[finishes[1], finishes[0]]] : []),
         ['Open hill, times skied', fmtNum(open.played)],
         ['Open hill, most in a row', fmtNum(open.bestStreak || 0)],
-        ['Today’s course, days with a medal', fmtNum(daily.medals || 0)],
+        ...(DAILY.on ? [['Today’s course, days with a medal', fmtNum(daily.medals || 0)]] : []),
       ],
     });
     this.shell.dialog({ title: 'Statistics', node, nodeFirst: true, actions: [{ label: 'Close', primary: true }] });
