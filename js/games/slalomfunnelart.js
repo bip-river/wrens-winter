@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play, loopAt } from '../core/sfx.js';
@@ -5,7 +6,7 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomfunnellay.js';
 import { PUSH, ROCK, footL, footR, midAt, heapAt, narrow, rockAt } from './slalomfunnel.js';
-import { RAMS, FLOCK, ramPose } from './slalomrams.js';
+import { RAMS, flockFor, ramPose } from './slalomrams.js';
 import { seenAt, standUp } from './slalomrise.js';
 import { realBoulder, pace, ROOM, STONE } from './slalomboulder.js';
 
@@ -172,8 +173,8 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   return out;
 }
 function flock(out, S, R, A, sx, sy, u, top, bottom) {
-  const s = A.s.rams, W = S.world, F = R.flock || (R.flock = FLOCK.map(() => ({ at: null, k: null, hold: 0 }))); if (!s) return;
-  FLOCK.forEach((q, i) => {
+  const s = A.s.rams, W = S.world, D = R.sheep ||= flockFor(draws(S, 'sheep')), F = R.flock || (R.flock = D.map(() => ({ at: null, k: null, hold: 0 }))); if (!s) return;
+  D.forEach((q, i) => {
     const m = F[i], [, y0, z0] = q.way[0]; if (y0 < top - 130 || y0 - z0 - 12 > bottom) return;
     if (m.at == null && W.wake && S.y > y0 - z0 - 100) m.at = R.t;
     const p = ramPose(q, m.at, m.at == null ? R.t : Math.max(m.at, R.d)), [a, b, w, h, cx, cy] = RAMS.f[p.i], k = u / RAMS.dots, foot = q.way[p.hold];

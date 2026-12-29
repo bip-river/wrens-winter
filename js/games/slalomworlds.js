@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import * as larches from './slalomlarches.js';
 import * as bowl from './slalombowl.js';
 import * as bowlArt from './slalombowlart.js';
@@ -95,7 +96,8 @@ export function worldAfresh(S, was) { if (S.world.ev) S.world.ev = []; if (of(S)
 export const worldTakes = S => (S && S.world && of(S).takes ? of(S).takes(S) : null);
 export const worldMoved = (S, d) => { if (S.world && of(S).moved) of(S).moved(S, d); feltMoved(S, d); };
 export const worldTally = (S, most) => (S.world && of(S).tally ? of(S).tally(S, most) : null);
-export const worldMeets = (S, s, own) => { if (S.world && of(S).meets) of(S).meets(S, s, own); };
+export const worldMeets = (S, s, own) => { if (!S.world) return; if (of(S).meets) of(S).meets(S, s, own); S.world.luck ??= 1 + Math.floor(Math.random() * 99990); mixed(S); };
+export const mixed = S => { const r = S.remix && of(S).mixes && draws(S, 'remix'); if (r) of(S).mixes(S, r); };
 export const worldLate = (S, own) => !!(S && S.world && of(S).late && of(S).late(S, own));
 export const worldKeeps = (S, s) => { if (S.world && of(S).keeps) of(S).keeps(S, s); };
 export const REINS = { most: 21, rest: 7, settle: 700 }, twoWay = S => !!(S && S.world && of(S).twoWay);

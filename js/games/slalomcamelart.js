@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { LAY as G } from './slalomduneslay.js';
 import { BOLTS, FLAT, HURRIES, K, ON, SHIES, STOPS, WHO } from './slalomcamels.js';
@@ -26,6 +27,8 @@ export function herdSeen(S, R, o, bits) {
     if (k === 'bump') { w.bump = { at: R.d, how, where, side }; w.groan = R.d + (how ? 0.05 : 0.2); snd(() => { play('grunt', { gain: how === 2 ? 1 : 0.6, rate: how === 2 ? 0.58 : 0.7, pan, delay: 0.06 }); if (how === 2) play('grunt', { gain: 0.6, rate: 0.5, pan, delay: 0.75 }); }); }
     else if (k === 'camel' && how === SHIES) { w.groan = R.d + 0.1; snd(() => play('grunt', { gain: 0.45, rate: 0.66 + 0.1 * hash(i), pan, delay: 0.1 })); }
   }
+  R.says ||= (r => WHO.map(q => (r && q.halter && !q.home ? r.near(52, 14) : null)))(draws(S, 'camels'));
+  R.says.forEach((far, i) => { const w = R.herd[i], off = H[i][1] - R.y; if (far == null || w.said || !(off < far && off > 0) || dt <= 0) return; w.said = 1; if (w.groan != null && R.d - w.groan < 2) return; w.groan = R.d + 0.05; snd(() => play('grunt', { gain: 0.42, rate: 0.62 + 0.08 * hash(i), pan: clamp((H[i][0] - 50) / 60, -0.6, 0.6), delay: 0.06 })); });
   for (const w of R.herd) if (abs(H[w.i][1] - R.y) < 420) one(S, R, w, H[w.i], dt, t, bits);
   if (R.prints.length > 900) R.prints.splice(0, R.prints.length - 900);
 }

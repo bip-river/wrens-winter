@@ -1,5 +1,5 @@
 import { PICS, GATES, LAY as G } from './slalomduneslay.js';
-import { herdStep, meets, newHerd, placed } from './slalomcamels.js';
+import { HERDS, herdStep, meets, newHerd, placed } from './slalomcamels.js';
 import { makeLand } from './slalomweight.js';
 export { G as LAYOUT, PICS, GATES };
 
@@ -102,6 +102,7 @@ export function step(S, dt, ev = [], down = null) {
 }
 export const wet = LAND.off, carried = LAND.up, nearer = S => 0.6 * LAND.up(S), knees = LAND.knees;
 
+export const mixes = (S, r) => { const W = S.world; [W.back, W.herd] = r.of(HERDS); W.camels = newHerd(W.herd, W.back); };
 export function afresh(S) { Object.assign(S.world, { up: 0, gz: null, vz: null, load: 1, press: 0, grip: 1, py: S.y, crack: 0, sheet: -1, on: null }); G.drifts.forEach((d, k) => { if (S.y > d.y + d.f) S.world.woke[k] = -60; }); placed(S); }
 export const muffled = S => S.world.on === 'ripple';
 export function words(S, g) {

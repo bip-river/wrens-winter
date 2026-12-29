@@ -1,6 +1,6 @@
 import { PICS, GATES, LAY as G } from './slalombasinslay.js';
 import { M_PER_UNIT, distText } from './slalommeasure.js';
-import { CHARGE, FLAT, RUSH, herdStep, near, newHerd, partsOf, struck } from './slalombison.js';
+import { CHARGE, FLAT, RUSH, herdStep, moodsOf, near, newHerd, partsOf, struck } from './slalombison.js';
 import { hitAnimal } from './slalomimpact.js';
 import { Solids, gapTo, passes } from './slalomsolid.js';
 import { makeLand, sheet } from './slalomweight.js';
@@ -75,7 +75,7 @@ export function words(S) {
 }
 export function afresh(S) {
   const W = S.world, y = S.y;
-  W.bison = newHerd(G.herd || []); Object.assign(W, { mode: y > BIG.y1 ? 'home' : y > POOLS_END ? 'swell' : 'water', wet: 0, vz: 0, sink: 0, hold: 0, held: 0, dive: null, toss: null, wheel: null, shave: 0, run: 0, pace: 1, grip: 1 }); VENTS.forEach((v, i) => { W.v[i] = y > v.y ? -1 : 0; }); ALLSW.forEach((q, i) => { const past = y > q.y; W.b[i] = past ? 0.01 : 0; W.u[i] = past ? 0 : rises(q, y); }); land.fresh(W.land); W.up = groundAt(W, S.x, y); W.eye = W.up + riseAt(S.x, y); W.eyeV = 0;
+  W.bison = newHerd(G.herd || [], W.moods); Object.assign(W, { mode: y > BIG.y1 ? 'home' : y > POOLS_END ? 'swell' : 'water', wet: 0, vz: 0, sink: 0, hold: 0, held: 0, dive: null, toss: null, wheel: null, shave: 0, run: 0, pace: 1, grip: 1 }); VENTS.forEach((v, i) => { W.v[i] = y > v.y ? -1 : 0; }); ALLSW.forEach((q, i) => { const past = y > q.y; W.b[i] = past ? 0.01 : 0; W.u[i] = past ? 0 : rises(q, y); }); land.fresh(W.land); W.up = groundAt(W, S.x, y); W.eye = W.up + riseAt(S.x, y); W.eyeV = 0;
 }
 export const FULL = 12;
 export const quiet = S => { const W = S.world, went = new Set(W.ev.filter(e => e[1] === 'deep').map(e => e[2])), at = (x, y) => ({ k: 'pool', x: r1(x), y: r1(y) });
@@ -123,6 +123,7 @@ function loft(S, W, h, dt, ev) {
   W.vz -= WATER.fall * (j < 0 ? 1 : SWELL.meet) * dt; W.up += W.vz * dt; W.top = 1; if (W.up > h) { S.air = max(S.air, 0.1); return; }
   heavy(W, -W.vz * ROLL.thud, ev); W.up = h; W.vz = 0; S.air = min(S.air, 1e-6); W.cast = null; W.landed = S.time; say(W, S, 'down', r1(S.x), r1(S.y), r1(h), poolAt(S.x, S.y) ? 1 : 0);
 }
+export function mixes(S, r) { const W = S.world; W.moods = moodsOf(G.herd, r); W.bison = newHerd(G.herd, W.moods); }
 const POST = 0.7, CUPS = G.cups || [], LAND = { solids: new Solids([...G.trees.map(t => [t[0], t[1], t[4]]), ...G.gates.flatMap(q => [[q.x - q.w / 2, q.y, POST], [q.x + q.w / 2, q.y, POST]]), ...CUPS.map(([x, y, a, b]) => [x, y, max(a, b / 0.72)]), ...(G.springs || []).map(([x, y, a]) => [x, y, a])]), wet: (x, y) => (y > BIG.y - 8 ? inAt(clamp(x, -39, 139), y) > -2 : shoreAt(x, y) > -1.6) };
 export const bisonLand = LAND;
 export const RUN = { floor: 7, least: 26, clear: 1.6 };

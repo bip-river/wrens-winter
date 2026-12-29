@@ -8,6 +8,7 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { trickPose } from './slalomtricks.js';
 import { PICS, LAY as G } from './slalomorchardlay.js';
+import { draws } from './slalomluck.js';
 import { ALL, APPLES, DOOR, FLIGHT, deepAt, groundAt, over, over_, rollAt } from './slalomorchard.js';
 import { pipeFloor, pipeHalf, pipeMid } from './slalompipe.js';
 import { pipeShade } from './slalompipeart.js';
@@ -86,11 +87,12 @@ const SMALL = 0.58, REST = (() => {
 const GREAT = TREES.find(t => t[3] === 'z') || [5, G.flags[8][1] + 39, 0, 'z', 8, 1], FLOCK = 54;
 const BOUGH = (t, i, n) => { const big = t[3] === 'z', a = 6.283 * hash(i * 3.1 + 0.3), r = Math.sqrt(hash(i * 5.7 + 1)) * (big ? 19 : 9), q = hash(i * 7.9 + 2); return [t[0] + r * Math.cos(a) * t[5], t[1] + 0.35 * r * Math.sin(a), t[2] + (big ? 13 + 27 * q * (1 - 0.35 * (r / 19) ** 2) : 10 + 13 * q) * t[5]]; };
 const atApple = (b, i, side) => { const h = HANG[i], r = h.r; return Object.assign(b, { x: h.x - side * (BIRD.bill + r * 0.75), y: h.y, z: h.z - 0.5, front: h.front + 0.02, at: i, a: side * Math.PI / 2 }); };
+const some = (r, n) => { const L = [], many = r.odds([[1, 0], [3, 1], [4, 2], [2, 3]]); for (const j of r.mix([...Array(n).keys()])) if (L.length < many && L.every(q => Math.abs(q - j) > 1)) L.push(j); return L.sort((a, b) => a - b); };
 const HUNGRY = [[2, [0, 3]], [3, [1, 3]], [4, [0, 2, 5]], [5, [1, 4]], [6, [2, 5]], [7, [0, 3, 6]]];
-function birdsOf() {
-  const B = [], row = k => APPLES.flatMap((a, i) => (a.k === k ? [i] : [])), great = row(8);
-  for (let i = 0; i < FLOCK; i++) { const b = Object.assign(bird(i, BOUGH(GREAT, i, FLOCK)), { great: true, y0: GREAT[1], front: GREAT[1] + 0.02 }); B.push(great[i] != null && i % 4 < 3 ? atApple(b, great[i], i % 2 ? 1 : -1) : b); }
-  for (const [k, L] of HUNGRY) { const at = row(k); L.forEach((j, n) => { if (at[j] != null) B.push(Object.assign(atApple(bird(100 + k * 9 + n, [0, 0, 0]), at[j], n % 2 ? -1 : 1), { y0: HANG[at[j]].y - HANG[at[j]].z })); }); }
+function birdsOf(r) {
+  const luck = r ? 1 + Math.floor(9e4 * r()) : 0, off = r ? 60 * Math.floor(40 * r()) : 0, B = [], row = k => APPLES.flatMap((a, i) => (a.k === k ? [i] : [])), great = row(8);
+  for (let i = 0; i < FLOCK; i++) { const b = Object.assign(bird(i, BOUGH(GREAT, i + off, FLOCK), true, luck), { great: true, y0: GREAT[1], front: GREAT[1] + 0.02 }); B.push(great[i] != null && i % 4 < 3 ? atApple(b, great[i], (i + off / 60) % 2 ? 1 : -1) : b); }
+  for (const [k, L] of r ? HUNGRY.map(([k]) => [k, some(r, row(k).length)]) : HUNGRY) { const at = row(k), s = r && r() < 0.5 ? 1 : 0; L.forEach((j, n) => { if (at[j] != null) B.push(Object.assign(atApple(bird(100 + k * 9 + n, [0, 0, 0], true, luck), at[j], (n + s) % 2 ? -1 : 1), { y0: HANG[at[j]].y - HANG[at[j]].z })); }); }
   return B;
 }
 
@@ -98,7 +100,7 @@ const RUNS = new WeakMap();
 export const runOf = S => RUNS.get(S);
 function now(S, o) {
   const t = (S.time || 0) + (o.stop ? o.stop.t : 0); let R = RUNS.get(S);
-  if (!R || t < R.t - 0.05 || t > R.t + 1) { RUNS.set(S, R = { t, d: t, dt: 0, n: 0, shown: -1, seen: S.world.ev.length, bits: [], specks: [], rolls: [], left: [], swing: new Map(), posts: new Map(), shook: new Map(), birds: birdsOf(), note: 0, home: null }); fresh(S, R); }
+  if (!R || t < R.t - 0.05 || t > R.t + 1) { RUNS.set(S, R = { t, d: t, dt: 0, n: 0, shown: -1, seen: S.world.ev.length, bits: [], specks: [], rolls: [], left: [], swing: new Map(), posts: new Map(), shook: new Map(), birds: birdsOf(draws(S, 'waxwings')), note: 0, home: null }); fresh(S, R); }
   if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; }
   R.d = t - (o.back || 0); R.back = S.ended ? 0 : o.back || 0; R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
   if (S.started && !R.asked) { R.asked = 1; snd(() => turn(2).then(() => want(WAXWINGS))); }
@@ -265,7 +267,7 @@ function fly(S, R, dt, o) {
     }
     if (!b.great) { flying(b, dt, B, [b.x < 50 ? -40 : 140, b.y + 60, 40], { v: 44, along: 20, her }); if (b.x < -14 || b.x > 114) b.gone = true; continue; }
     if (b.seat) { const p = b.seat; if (Math.hypot(b.x - p.x, b.y - p.y) < 17) takes(T, b, p); else flying(b, dt, B, [p.x, p.y, 9], { v: 40, quick: 3.2, her }); continue; }
-    if (T && T.places.length && done > 0.5 + 1.8 * b.h && here < guests(T.n)) { const p = seat(T, b, Math.hypot(b.x - RX, b.y - RY) + 16 * (hash(b.i * 6.7) - 0.5)); if (p) { b.seat = p; here++; continue; } }
+    if (T && T.places.length && done > 0.5 + 1.8 * (b.luck ? 0.5 - 2.7 * b.eats : b.h) && here < guests(T.n)) { const p = seat(T, b, Math.hypot(b.x - RX, b.y - RY) + 16 * (hash(b.i * 6.7) - 0.5)); if (p) { b.seat = p; here++; continue; } }
     const e = t - (R.burst || t), side = b.h2 < 0.5 ? -1 : 1, wheel = e * 0.9 + b.h * 1.4;
     const base = S.ended ? [RX + 44 * Math.sin(wheel + b.h2 * 5), RY - 14 + 38 * Math.cos(wheel + b.h2 * 5), 24 + 9 * b.h] : [50 + side * (31 + 13 * b.h) + 6 * Math.sin(wheel) + 7 * Math.sin(e * (0.9 + b.h) + 9 * b.h2), y + 18 + 74 * hash(b.i * 4.9) + 12 * Math.cos(wheel * 0.8) + 9 * Math.sin(e * (0.7 + 0.9 * b.h2) + 9 * b.h), 20 + 12 * b.h + 3 * Math.sin(e * 1.3 + 7 * b.h)];
     flying(b, dt, B, base, { v: 52, along: S.ended ? 0 : S.speed, quick: e < 0.8 ? 1.6 : 2.8, her });

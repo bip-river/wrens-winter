@@ -1,5 +1,6 @@
 import { LAY as G } from './slalomlakelay.js';
 import { POLES, gapAt, wayAt } from './slalomlake.js';
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { allAt, isUp, seenAt } from './slalomrise.js';
 import { resting } from './slalomrest.js';
@@ -50,9 +51,10 @@ const CHAR = ['#20383c', '#5d7a68', '#f08a4c'];
 export const SHOALS = [[7, 226, 16, 10]];
 const SHOAL = SHOALS.map(([o, y, n, w], k) => { const x = clamp(wayAt(y) + o, 14, 86); return { x, y, dir: 1.2 * (k % 2 ? 1 : -1) + 0.4 * k, f: Array.from({ length: n }, (_, i) => { const r = j => hash(k * 91.7 + i * 7.3 + j * 13.9), a = TAU * r(1), d = Math.sqrt(r(2)) * w; return { dx: Math.cos(a) * d * 1.25, dy: Math.sin(a) * d, r1: r(3), r2: r(4), r3: r(5), L: 3.4 + 1.6 * r(6) }; }) }; });
 const DEEP = 10;
-function shoals(g, R, top, bottom, sx, sy, u) {
+function shoals(g, S, R, top, bottom, sx, sy, u) {
   const cast = isUp() ? 3.4 : 2.1;
-  SHOAL.forEach((s, k) => {
+  const D = R.shoals ||= (r => SHOAL.map(s => (r ? { ...s, x: clamp(s.x + r.of([-15, -7, 0, 5]), 14, 86), y: r.near(s.y, 26), dir: TAU * r() } : s)))(draws(S, 'shoal'));
+  D.forEach((s, k) => {
     if (s.y < top - 60 || s.y > bottom + 24) return; if (R.shoal[k] == null && R.y > s.y - 58) R.shoal[k] = R.d; const e = R.shoal[k] != null ? R.d - R.shoal[k] : -1, cx = lerp(s.x, R.x, 0.35), t = R.wind;
     for (const f of s.f) {
       let x = s.x + f.dx + 1.6 * Math.sin(t * 0.5 + f.r1 * 9), y = s.y + f.dy + 1.2 * Math.cos(t * 0.43 + f.r2 * 9), dir = s.dir + 0.35 * Math.sin(t * 0.6 + f.r3 * 7), sw = 0.5, p = t * 6 + f.r1 * 9, a = 1; const w = e - 0.16 * f.r2;
@@ -63,7 +65,7 @@ function shoals(g, R, top, bottom, sx, sy, u) {
     }
   });
 }
-export function under(g, R, top, bottom, sx, sy, u) { g.save(); allAt(g, -DEEP, sx, sy); g.lineCap = g.lineJoin = 'round'; shoals(g, R, top, bottom, sx, sy, u); g.restore(); }
+export function under(g, S, R, top, bottom, sx, sy, u) { g.save(); allAt(g, -DEEP, sx, sy); g.lineCap = g.lineJoin = 'round'; shoals(g, S, R, top, bottom, sx, sy, u); g.restore(); }
 
 function line(x, y, dir, n, step, seed, w, D) { const P = [[x, y, 0]]; let d = dir, off = 0; for (let i = 1; i <= n; i++) { off = off * 0.8 + (hash(seed + i * 3.7) - 0.5) * 0.62; const s = step * (0.5 + hash(seed + i * 9.1)); if (hash(seed * 1.3 + i * 5.1) < 0.08) d += (hash(seed + i) - 0.5) * 0.7; x += Math.sin(d + off) * s; y += Math.cos(d + off) * s; P.push([x, y, P[i - 1][2] + s]); } return { P, w, D }; }
 export function crack(R, x, y, dir, long, w = 0.34) {
@@ -78,34 +80,46 @@ export function cracks(g, R, top, bottom, sx, sy, u) {
     g.strokeStyle = '#bfeaff'; for (const [m, h] of [[6, 0.035], [3.6, 0.06]]) { g.globalAlpha = h * (1 + 2.2 * hot) * a; g.lineWidth = w * m * u; path(0.25, 0.45); } g.globalAlpha = (0.7 + 0.3 * hot) * a; g.strokeStyle = '#f4fcff'; g.lineWidth = w * u; path(0, 0); } } g.restore();
 }
 
-export const SWANS = { home: [[15, 701, 0.5], [25, 712, -0.4], [33, 697, 0.2], [73, 703, -0.6], [85, 713, 0.3]], slot: [[-41, 4, 3], [-31, 24, 7], [-46, 30, 0], [33, 10, 4], [43, 28, 8]], off: 572, leave: 930, back: 2412, beat: 3.5 };
+export const SWANS = { home: [[15, 701, 0.5], [25, 712, -0.4], [33, 697, 0.2], [73, 703, -0.6], [85, 713, 0.3]], slot: [[-46, 30, 0], [-41, 4, 3], [-29, 24, 7], [31, 6, 4], [43, 28, 8]], wide: 17, off: 572, leave: 930, back: 2412, beat: 3.5 };
+export function swansFor(r) {
+  if (!r) return SWANS.home.map((home, i) => ({ home, slot: SWANS.slot[i], late: -14 * i }));
+  const m = r() < 0.5 ? -1 : 1, late = [-22, -14, -44, -6, 62];
+  return SWANS.home.map(([x, y, a], i) => { const [ox, oy, oz] = SWANS.slot[i]; return { home: [50 + m * (r.near(x, 2.2) - 50), r.near(y, 2.5), r.near(0, 0.7)], slot: [m * ox, r.near(oy, 3), oz], late: r.near(late[i], 5) }; });
+}
 const newSwan = (i, x, y, z, st) => ({ i, x, y, z, vx: 0, vy: 0, vz: 0, p: hash(i * 3.3), st, a: 0 });
 export function moveSwans(S, R, splash, flap) {
-  const W = S.world, dt = R.dt, v = S.ended ? 0 : S.speed; let F = R.swans; if (!F) F = R.swans = R.y < SWANS.leave ? SWANS.home.map(([x, y, a], i) => Object.assign(newSwan(i, x, y, 0, 'rest'), { a })) : [];
-  if (R.y > SWANS.back && !R.again && R.y < SWANS.back + 90) { R.again = 1; SWANS.slot.forEach(([dx, dy, dz], i) => F.push(Object.assign(newSwan(i, clamp(50 + dx * 1.05, 4, 96), R.y - 78 - 9 * i, 20 + dz, 'join'), { vy: v + 34 }))); flap(1); }
-  if (!(dt > 0)) return; for (const s of F) {
-    const [ox, oy, oz] = SWANS.slot[s.i], e = Math.sign(ox); s.p += dt * SWANS.beat * (s.st === 'run' ? 1.25 : 1) * (0.94 + 0.12 * hash(s.i * 9.1));
-    if (s.st === 'rest') { s.x += 0.35 * Math.sin(R.d * 0.5 + s.i * 2) * dt; if (R.y > SWANS.off - 14 * s.i) { s.st = 'run'; s.t = R.d; flap(0.8); } continue; }
-    if (s.st === 'run') { s.a = lerp(s.a, 0, Math.min(1, 6 * dt)); const q = R.d - s.t; if (q < 0.25) { s.up = 1; continue; } s.vy += (74 - s.vy) * Math.min(1, 1.15 * dt * (0.6 + q)); s.vx += (e * 5 - s.vx) * 2 * dt; if (s.vy > 38) s.vz = lerp(s.vz, 11, 2.5 * dt); if (s.z < 1.5) splash(s, clamp(s.vy / 40, 0.2, 1)); if (s.z > 5) s.st = 'fly'; }
+  const W = S.world, dt = R.dt, v = S.ended ? 0 : S.speed, H = R.flock ||= swansFor(draws(S, 'swans')); let F = R.swans; if (!F) F = R.swans = R.y < SWANS.leave ? H.map(({ home: [x, y, a] }, i) => Object.assign(newSwan(i, x, y, 0, 'rest'), { a })) : [];
+  if (R.y > SWANS.back && !R.again && R.y < SWANS.back + 90) { R.again = 1; H.forEach(({ slot: [dx, , dz] }, i) => F.push(Object.assign(newSwan(i, clamp(50 + dx * 1.05, 4, 96), R.y - 78 - 9 * i, 20 + dz, 'join'), { vy: v + 34 }))); flap(1); }
+  if (!(dt > 0)) return;
+  for (const s of F) { s.px = 0; if (s.st === 'rest') continue; for (const q of F) { const dx = s.x - q.x, dy = (s.y - s.z) - (q.y - q.z), d = Math.hypot(dx, dy * 0.9); if (q !== s && d < SWANS.wide) s.px += (Math.sign(dx) || (s.i < q.i ? -1 : 1)) * (1 - d / SWANS.wide); } }
+  for (const s of F) {
+    const [ox, oy, oz] = H[s.i].slot, e = Math.sign(ox); s.p += dt * SWANS.beat * (s.st === 'run' ? 1.25 : 1) * (0.94 + 0.12 * hash(s.i * 9.1));
+    if (s.st === 'rest') { s.x += 0.35 * Math.sin(R.d * 0.5 + s.i * 2) * dt; if (R.y > SWANS.off + H[s.i].late) { s.st = 'run'; s.t = R.d; flap(0.8); } continue; }
+    if (s.st === 'run') { s.a = lerp(s.a, 0, Math.min(1, 6 * dt)); const q = R.d - s.t; if (q < 0.25) { s.up = 1; s.p = 0.02; continue; } s.vy += (74 - s.vy) * Math.min(1, 1.15 * dt * (0.6 + q)); s.vx += (e * 5 - s.vx) * 2 * dt; if (s.vy > 38) s.vz = lerp(s.vz, 11, 2.5 * dt); if (s.z < 1.5) splash(s, clamp(s.vy / 40, q < 0.5 ? 0.8 : 0.2, 1)); if (s.z > 5) s.st = 'fly'; }
     else {
       const go = s.st === 'fly' && R.y > SWANS.leave, on = s.st === 'join' && (W.st === 'home' && !W.fly || S.ended), tx = go ? 50 + e * 175 : clamp(lerp(50, R.x, 0.45) + ox, 5, 95), ty = on ? s.y + 60 : R.y + oy + (go ? 30 : 0), tz = (go ? 26 : on ? 34 : clamp(R.up, 0, 60) * 0.85 + 7) + oz, k = go || on ? 1.1 : 3.4;
       s.vx += ((tx - s.x) * k * 0.8 - 2.6 * s.vx) * dt; s.vy += (on ? (78 - s.vy) * 1.5 : clamp((ty - s.y) * k, -70, 70) + 2.7 * (v - s.vy)) * dt; s.vz += ((tz - s.z) * 3 - 3 * s.vz) * dt; s.a = lerp(s.a, clamp(Math.atan2(s.vx, Math.max(20, s.vy)), -1.05, 1.05), Math.min(1, 7 * dt));
     }
-    s.vx = clamp(s.vx, -70, 70); s.x += s.vx * dt; s.y += s.vy * dt; s.z = Math.max(0, s.z + s.vz * dt);
+    s.vx = clamp(s.vx + 260 * s.px * dt, -70, 70); s.x += s.vx * dt; s.y += s.vy * dt; s.z = Math.max(0, s.z + s.vz * dt);
   }
   R.swans = F.filter(s => s.st === 'rest' || (Math.abs(s.x - 50) < 110 && s.y > R.y - 190 && s.y < R.y + 330));
 }
 const CUTS = new Map();
 resting(() => { CUTS.clear(); });
 const cut = (im, i) => { let c = CUTS.get(i); if (!c) { const [x, y, w, h] = G.swans.s[i]; c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h); CUTS.set(i, c); } return c; };
-function swan(g, im, s, X, Y, u) {
-  const M = G.swans, n = M.n, row = s.st === 'rest' ? 21 + (Math.floor(s.p * 0.4 + s.i) % 3) : s.up && s.st === 'run' && s.vy < 1 ? 23 : s.st === 'run' ? 12 + Math.floor((s.p % 1) * 8) : Math.floor((s.p % 1) * 12), i = row * n + clamp(Math.round(s.a * 180 / Math.PI / 15) + 4, 0, n - 1), [, , w, h, ox, oy] = M.s[i], k = u / M.p; g.drawImage(cut(im, i), X + ox * u, Y + oy * u, w * k, h * k);
+const DARK = new Map(), dark = (im, i) => { let c = DARK.get(i); if (!c) { const p = cut(im, i), g = (c = document.createElement('canvas')).getContext('2d'); c.width = p.width; c.height = p.height; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#141a48'; g.fillRect(0, 0, c.width, c.height); DARK.set(i, c); } return c; };
+function swan(g, im, s, X, Y, u, of = cut) {
+  const M = G.swans, n = M.n, sits = s.st === 'rest' || (s.up && s.st === 'run' && s.vy < 1), row = s.st === 'rest' ? 21 + (Math.floor(s.p * 0.4 + s.i) % 3) : sits ? 23 : s.st === 'run' ? 12 + Math.floor((s.p % 1) * 8) : Math.floor((s.p % 1) * 12);
+  const a = clamp(s.a * 180 / Math.PI / 15 + 4, 0, n - 1), j = Math.round(a), k = u / M.p, one = row => { const i = row * n + j, [, , w, h, ox, oy] = M.s[i]; g.drawImage(of(im, i), ox * u, oy * u, w * k, h * k); };
+  g.save(); g.translate(X, Y); if (!sits) g.rotate((j - a) * 15 * Math.PI / 180);
+  const opens = s.st === 'run' && !sits ? clamp(1 - (s.vy - 1) / 9, 0, 1) : 0; if (opens > 0) { const al = g.globalAlpha; one(row); g.globalAlpha = al * opens; one(23); } else one(row);
+  g.restore();
 }
 export const low = s => s.z < 2;
 export function drawSwans(g, R, im, soft, which, sx, sy, u) {
   const q = R.q || 1, X0 = sx(R.x), Y0 = sy(R.y) - R.up * q * u;
   if (!R.swans || !R.swans.length || !im || !G.swans) return; g.save();
-  for (const s of R.swans) { if (which === 'shade') { if (s.z > 45) continue; g.globalAlpha = 0.30 * (1 - s.z / 45); g.fillStyle = '#141a48'; const X = sx(s.x + s.z), Y = sy(s.y + 0.62 * s.z); g.beginPath(); if (s.st === 'rest') g.ellipse(X + u, Y + 0.6 * u, 1.3 * u, 2.6 * u, -s.a, 0, TAU); else { g.ellipse(X, Y, 0.8 * u, 3.6 * u, -s.a, 0, TAU); g.ellipse(X, Y - 0.4 * u, 5.4 * u * (0.65 + 0.35 * Math.abs(Math.sin(s.p * Math.PI))), 1.1 * u, -s.a, 0, TAU); } g.fill('nonzero'); } else if (low(s) === (which === 'low')) { const m = ss(s.z / 14); swan(g, im, s, lerp(sx(s.x), X0 + (s.x - R.x) * q * u, m), lerp(sy(s.y - s.z), Y0 + (s.y - R.y - s.z + R.up) * q * u, m), u * lerp(1, q, m)); } }
+  for (const s of R.swans) { if (which === 'shade') { if (s.z > 45) continue; g.globalAlpha = 0.34 * (1 - s.z / 45); g.fillStyle = '#141a48'; const X = sx(s.x + s.z), Y = sy(s.y + 0.62 * s.z); if (s.st === 'rest') { g.beginPath(); g.ellipse(X + u, Y + 0.6 * u, 1.3 * u, 2.6 * u, -s.a, 0, TAU); g.fill(); } else swan(g, im, s, X + 0.4 * u, Y + 0.4 * u, u, dark); } else if (low(s) === (which === 'low')) { const m = ss(s.z / 14); swan(g, im, s, lerp(sx(s.x), X0 + (s.x - R.x) * q * u, m), lerp(sy(s.y - s.z), Y0 + (s.y - R.y - s.z + R.up) * q * u, m), u * lerp(1, q, m)); } }
   g.restore();
 }
 

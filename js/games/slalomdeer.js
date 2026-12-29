@@ -21,6 +21,40 @@ export const HERD = [
   { x: 13, y: 1316, k: 0.92, up: 1202, late: 0.16 },
   { x: 26, y: 1325, k: 0.95, up: 1194, late: 0.12 },
 ];
+const LIKE = [
+  { up: 1176, late: 0.05, every: 5.2, long: 1.7 },
+  { up: 1194, late: 0.07, every: 4.6, long: 0.5 },
+  { up: 1190, late: 0, every: 7.5, long: 1.1 },
+  { up: 1200, late: 0.42, every: 5.5, long: 0.9 },
+  { up: 1212, late: 0.2, every: 19, long: 0.6 },
+];
+const WATCH = 0, YOUNG = 1, MOTHER = 2, GREEDY = 4;
+const STANDS = [
+  HERD.map(d => [d.x, d.y]),
+  [[10, 1309], [21, 1303], [32, 1308], [23, 1320], [37, 1322]],
+  [[14, 1301], [26, 1298], [19, 1313], [31, 1311], [13, 1330]],
+  [[22, 1297], [11, 1306], [33, 1305], [23, 1318], [36, 1328]],
+  [[10, 1297], [22, 1294], [31, 1316], [19, 1323], [40, 1321]],
+  [[38, 1316], [28, 1310], [16, 1305], [27, 1324], [14, 1322]],
+];
+export function herdFor(r) {
+  if (!r) return HERD;
+  const mood = r.odds([[3, 'even'], [4, 'jumpy'], [5, 'bold']]);
+  for (let tries = 0; tries < 40; tries++) {
+    const at = r.of(STANDS).map(([x, y]) => [mood === 'bold' ? 2.5 + 0.69 * r.near(x, 1) : r.near(x, 1.6), r.near(y, 1.8)]), left = [0, 1, 2, 3, 4], take = f => left.splice(left.reduce((a, q, i) => (f(at[q]) < f(at[left[a]]) ? i : a), 0), 1)[0], spot = [];
+    spot[WATCH] = take(p => p[1] + 9 * r()); spot[MOTHER] = take(() => r()); const m = at[spot[MOTHER]]; spot[YOUNG] = take(p => Math.hypot(p[0] - m[0], p[1] - m[1])); spot[GREEDY] = take(p => -p[1] + 9 * r()); spot[3] = left[0];
+    const D = HERD.map((d, n) => ({ x: at[spot[n]][0], y: at[spot[n]][1], k: d.k, up: r.near(LIKE[n].up, 4), late: Math.max(0, r.near(LIKE[n].late, 0.05)) , stays: mood === 'bold', early: mood === 'jumpy' ? 1218 + 40 * LIKE[n].late : undefined, every: LIKE[n].every * r.near(1, 0.25), long: LIKE[n].long, ph: 20 * r() }));
+    if (apart(D)) return D;
+  }
+  return HERD;
+}
+function apart(D) {
+  for (let t = 0; t < 1.6; t += 0.05) {
+    const P = D.map((d, n) => { const p = deerPose(d, { up: 0, e: Math.max(0, t - d.late) / Math.sqrt(d.k) }, 9, n); return [d.x + p.x, d.y + p.y, d.k]; });
+    for (let a = 1; a < 5; a++) for (let b = 0; b < a; b++) if (Math.abs(P[a][0] - P[b][0]) < 4.6 * (P[a][2] + P[b][2]) && Math.abs(P[a][1] - P[b][1]) < 5) return false;
+  }
+  return true;
+}
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const [UP, GO, RUN] = DEER.n, BOUND = RUN / DEER.fps, OUT = -40;
@@ -40,14 +74,16 @@ export function cameDown(S) {
   return e ? e[0] : S.y >= HEAP.y - 8 && !(S.world.up > 1) ? S.time : null;
 }
 export function herdSees(H, t, me, down) {
-  if (!H.length) { for (const d of HERD) H.push(me.y > d.y - 40 ? { up: -99, e: 99 } : { up: null, e: -1 }); H.t = t; }
+  const D = H.D || HERD; if (!H.length) { for (const d of D) H.push(me.y > d.y - 40 ? { up: -99, e: 99 } : { up: null, e: -1 }); H.t = t; }
   const dt = clamp(t - H.t, 0, 0.25); H.t = t;
-  HERD.forEach((d, n) => {
-    const h = H[n], P = deerPose(d, h, t, n), gap = Math.hypot(me.x - d.x - P.x, me.y - d.y - P.y);
-    if (h.up == null && (me.y >= d.up || down != null)) h.up = t;
-    if (h.e >= 0) h.e += dt * (1 + 0.45 * Math.max(1 - ss((gap - 12) / 14), me.y < d.y + P.y ? ss((-me.vx - 4) / 14) : 0)) / Math.sqrt(d.k);
-    else if (h.up != null && t >= h.up + 0.4 && ((down != null && t >= down + d.late) || (Math.abs(me.x - d.x) < 16 && d.y - me.y < 0.95 * me.speed) || (me.vx < -14 && d.y - me.y < 1.4 * me.speed))) h.e = 0;
-  });
+  H.line ||= D.map((d, n) => n).sort((a, b) => D[a].x - D[b].x).map(n => [n, D.flatMap((o, m) => (D !== HERD && o.x < D[n].x && Math.abs(o.y - D[n].y - SIN / COS * (D[n].x - o.x)) < 4.6 ? [m] : []))]);
+  for (const [n, ahead] of H.line) {
+    const d = D[n], h = H[n], P = deerPose(d, h, t, n, me.now ?? t), gap = Math.hypot(me.x - d.x - P.x, me.y - d.y - P.y);
+    if (h.up == null && (me.y >= d.up || down != null)) h.up = t - 2 * P.i / DEER.fps;
+    if (d.stays && h.calm == null && h.e < 0 && me.y > d.y + 26 + 40 * d.late) h.calm = t;
+    if (h.e >= 0) { h.pace = Math.min(Math.sqrt(d.k) * (1 + 0.45 * Math.max(1 - ss((gap - 12) / 14), me.y < d.y + P.y ? ss((-me.vx - 4) / 14) : 0)), ...ahead.filter(m => H[m].pace).map(m => H[m].pace)); h.e += dt * h.pace / d.k; }
+    else if (h.up != null && t >= h.up + 0.4 && !(d.stays && H.off == null && me.y > d.y + 8) && ((down != null && !d.stays && t >= down + d.late) || (d.stays && (gap < 17 || t >= H.off + d.late)) || me.y >= d.early || (Math.abs(me.x - d.x) < (d.stays ? 6 : 16) && d.y - me.y < 0.95 * me.speed) || (me.vx < -14 && d.y - me.y < 1.4 * me.speed))) { h.e = 0; H.off ??= t; for (const m of ahead) if (H[m].e < 0) H[m].e = 0; }
+  }
   return H;
 }
 export function deerPose(d, h, t, n = 0, now = t) {
@@ -56,8 +92,10 @@ export function deerPose(d, h, t, n = 0, now = t) {
     const k = Math.floor(e * DEER.fps + 1e-4), way = d.k * (k <= GO ? DEER.way[k] : DEER.way[GO] + DEER.v * (k - GO) / DEER.fps);
     return { i: UP + (k < GO ? k : GO + (k - GO) % RUN), x: -way * COS, y: way * SIN, e };
   }
-  if (h.up != null) return { i: clamp(Math.floor((t - h.up) * DEER.fps / 2 + 1e-4), 0, UP - 1), x: 0, y: 0, e };
-  return { i: Math.round(1.6 + 1.6 * Math.sin(now * 2.3 + n * 2) * Math.sin(now * 0.7 + n)), x: 0, y: 0, e };
+  if (h.up != null && h.calm == null) return { i: clamp(Math.floor((t - h.up) * DEER.fps / 2 + 1e-4), 0, UP - 1), x: 0, y: 0, e };
+  if (h.calm != null) return { i: clamp(UP - 1 - Math.floor((t - h.calm) * DEER.fps / 3), 1, UP - 1), x: 0, y: 0, e };
+  const about = d.every ? (now + d.ph) % d.every : 99, q = about < d.long + 1.6 ? ss(about / 0.8) * (1 - ss((about - 0.8 - d.long) / 0.8)) : 0;
+  return { i: Math.round(Math.max(1.6 + 1.6 * Math.sin(now * 2.3 + n * 2) * Math.sin(now * 0.7 + n), q * (UP - 1))), x: 0, y: 0, e };
 }
 export function hooves(d, e) {
   const out = [], F = DEER.feet, last = F.slice(-4);
@@ -68,7 +106,7 @@ export function hooves(d, e) {
 const gone = (d, P) => d.x + P.x < OUT;
 
 export function deerGround(g, sheet, H, t, now, sx, sy, u) {
-  HERD.forEach((d, n) => {
+  (H.D || HERD).forEach((d, n) => {
     const h = H[n], P = deerPose(d, h, t, n, now), q = SHADE[P.i];
     for (const [at, x, y, hind] of hooves(d, P.e)) {
       if (at < 0 && P.e < (hind ? 0.27 : 0.13)) continue;
@@ -82,7 +120,7 @@ export function deerGround(g, sheet, H, t, now, sx, sy, u) {
   });
 }
 export function deerThings(sheet, puff, H, t, now, sx, sy, u) {
-  return HERD.flatMap((d, n) => {
+  return (H.D || HERD).flatMap((d, n) => {
     const P = deerPose(d, H[n], t, n, now), q = BODY[P.i], out = [];
     if (P.e > 0 && P.e < 6) for (const [at, x, y, hind, j] of [...hooves(d, P.e).filter(f => f[0] >= 0), ...(P.e > DEER.leave[0] ? hooves(d, 0).filter(f => f[3]).map(f => [DEER.leave[0], ...f.slice(1)]) : [])]) {
       const a = P.e - at - (at > 0.3 && hind ? 0.05 : 0); if (a < 0 || a > 0.8) continue;

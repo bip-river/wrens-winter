@@ -1,7 +1,8 @@
 import { LAYOUT as G } from './slalomwideopen.js';
+import { dice } from './slalomluck.js';
 
 const { sin, cos, abs, min, max, hypot, floor, PI } = Math;
-export const dice = seed => { let a = (seed * 2654435761) >>> 0 || 1; const f = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (let i = 0; i < 4; i++) f(); return f; };
+export { dice };
 
 export const LIKE = [
   { places: [5, 5, -10], hears: 0, eye: 0.25, arc: 0.96, side: 1, does: { heels: 0, dash: 0.6, toss: 0.7, lag: 0.1 }, rises: 0.1, lies: 0.3 },

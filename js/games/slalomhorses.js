@@ -83,20 +83,22 @@ function goal(w, H, S, c) {
   if (H.loose === w.i && H.bolt) return H.bolt;
   if (w.foal) return byHer(w, H, c);
   if (w.mode === 'with' && H.loose != null && H.out && !wallBy(w.y + 20)) { const o = -H.out, near = !H.some(q => q.i < w.i && q !== w && q.i !== H.loose && q.mode === 'with'); return [clamp(c.x + o * (near ? 15 : 30), 8, 92), c.y + (near ? 24 : 8)]; }
-  if (w.mode === 'with') { const p = spot(w.slot, S, c, H.ways && LIKE[w.i]); if (c.t < w.dash && !wallBy(w.y + 20)) { p[1] = max(p[1], c.y + 30) + 30; if (w.slot < 2) p[0] = clamp(lerp(p[0], wayAt(p[1]), 0.25), 8, 92); } else if (c.t < w.lag && !wallBy(c.y)) p[1] -= 30; return p; }
+  if (w.mode === 'with') { const p = spot(w.slot, S, c, H.ways && LIKE[w.i]); if (c.t < w.dash && !wallBy(w.y + 20)) { p[1] = max(p[1], c.y + 30) + 30; if (w.slot < 2) p[0] = clamp(lerp(p[0], wayAt(p[1]), 0.25), 8, 92); } else if (c.t < w.lag && !wallBy(c.y)) p[1] -= 30;
+    const dx = w.x - c.x, dy = w.y - c.y; if (w.slot < 2 && dy > 3 && dy < 40 && abs(dx) < 28 && ((c.vx || 0) * dx > 0 || (p[0] - c.x) * dx < 0) && !wallBy(w.y + 20)) { p[0] = clamp(w.x + 3 * sign(dx), 8, 92); p[1] = max(p[1], c.y + 40); } return p; }
   if (w.mode === 'fence') { const far = H.ways && w.x > 50, x0 = [13.5, 10.5, 15][w.i], x = far ? 99.5 - x0 : x0, tight = 1 - ss((abs(c.x - x) - 11) / 8); return [x, c.y + lerp([20, 14, 34][w.i], [40, 24, 58][w.i], tight)]; }
   if (w.mode === 'leaves') return [clamp(lerp(w.x, GONE.over[w.out < 0 ? 1 : 0][w.i], ss((w.y - 430) / 90)), 12, 88), c.y + GONE.ahead[w.i]];
   const know = H.knows[w.i], most = lerp(200, farOf(w.i, H.runs) + 8, ss((c.y - 1290) / 60)), y = c.y + min(most, w.again ? AGAIN.ahead[w.i] : know < RUNS && !(c.t - w.shy < 3) ? ALONG.ahead[know === KEEPS || waitsFor(w, H, S) ? 0 : 1] - ALONG.less[w.i] + (know === KEEPS && w.y > WALLS[1].y ? ALONG.more : 0) : [34, 12, 23][w.i]), x = 50 + (w.out || -1) * (know < RUNS ? ALONG.wide : RUNS_AS.wide);
+  if ((x - w.x) * (c.x - w.x) > 0 && abs(x - w.x) > 22 && abs(c.x - w.x) < 30 && w.y - c.y > -14 && w.y - c.y < 44) return [clamp(w.x + (w.x < c.x ? -9 : 9), 8, 92), y];
   if ((x - w.x) * (w.out || -1) > 22 && H.some(q => q !== w && q.y > 0 && (q.x - w.x) * (x - w.x) > 0 && abs(q.y - w.y) < 26)) return [w.x, y];
   return [y > WALLS[2].y - 60 && y < G.house[0][1] + 34 ? clamp(x, 37, 67) : x, y];
 }
 function hits(O, x0, y0, x, y, wide) {
   let b = 0; for (const o of O) { if (o.length < 4 && (abs(o[0] - x) > o[2] + 22 || abs(o[1] - y) > o[2] + 24)) continue; const d = passes(o, x0, y0, x, y) - wide; if (d < 0) b += 90 - 20 * d; else if (d < 2.2) b += (2.2 - d) * 1.6; } return b;
 }
-const TURNS = [0, 0.25, -0.25, 0.55, -0.55, 1, -1];
+const TURNS = [0, 0.25, -0.25, 0.55, -0.55, 1, -1], PACES = [1, 0.7, 1.2, 0.45, 1.6];
 function choose(w, H, S, c, to, vw) {
   const O = OVER.near(w.y - 14, w.y + 1.6 * w.v + 30), wide = 0.42 * w.wide + 1.2, low = tooHigh(w), near = w.foal ? [7, 12] : RUNS_AS.apart, A = RUNS_AS, most = min(A.turn[0], A.turn[1] / max(w.v, 14)), down = S.down > 0 || S.ended ? 0 : c.v, wall = WALLS[w.wall]; let best = 0, bad = 1e9, pace = 1;
-  for (const f of [1, 0.7, 1.2, 0.45]) for (const k of TURNS) {
+  for (const f of w.mode === 'with' && w.y > c.y && w.y < c.y + 40 && abs(w.x - c.x) < 45 ? PACES : PACES.slice(0, 4)) for (const k of TURNS) {
     let x = w.x, y = w.y, a = w.a, om = w.turn, v = w.v, b = abs(k * most - w.turn) * 1.1 + (f === 1 ? 0 : f < 0.5 ? 4 : 1.6); const h = 0.125;
     for (let i = 1; i <= 8; i++) {
       om += (k * most - om) * 0.6; a = clamp(a + om * h * (i > 5 ? 0.35 : 1), -1.3, 1.3); v += clamp(vw * f - v, -A.down * h, A.up * h); const x0 = x, y0 = y; x += sin(a) * v * h; y += cos(a) * v * h; const soon = 1.2 - i * 0.09;
@@ -135,6 +137,8 @@ function rejoins(w, H, c, up) {
 
 const aside = (w, S, c) => { const d = abs(w.x - c.x), out = S.down > 0 ? (d < 17 && w.y < c.y + 8 ? 8 : 0) : S.air > 0 && d < 14 && abs(w.y - c.y) < 16 ? 7 : 0; return out * (sign(w.x - c.x) || 1); };
 
+const lets = (w, c) => w.v < 1 && c.t - w.sets < 3 && c.end == null && abs(w.a) > 0.6 && abs(w.a) < 2.5 && sin(w.a) * (c.x - w.x) > 0 && abs(c.x - w.x) < 46 && w.y > c.y - 6 && w.y < c.y + 42;
+
 const HAY_AT = G.hay.map(([x, y], i) => [x, y, HAY[i]]), BELOW = 4;
 const seats = H => H.map((w, i) => (H.knows[i] < RUNS ? BELOW : i === YOUNG.dam ? 2 : hypot(HAY_AT[0][0] - w.x, HAY_AT[0][1] - w.y) < hypot(HAY_AT[1][0] - w.x, HAY_AT[1][1] - w.y) ? 0 : 1));
 const ROUND = [-0.34, 0.1, 0.42];
@@ -163,10 +167,10 @@ export function herdStep(H, S, c) {
   if (!(t < H.turnAt)) { H.turnAt = t + 0.7; share(H, S, c); }
   for (const w of H) {
     const was = w.mode, i = w.i; w.mode = w.gone ? 'gone' : was === 'leaves' ? was : c.end != null ? (was === 'graze' ? was : 'home') : !W.met ? 'graze' : W.by[i] ? (H.loose === i ? 'away' : 'with') : H.knows[i] <= LOOKS && !w.again ? 'leaves' : H.knows[i] === RUNS && S.y < MEET.last && !W.since[i] ? 'fence' : 'away';
-    if (w.mode !== was) { if (was === 'graze') { w.off = H.ways ? max(t + LIKE[i].hears * 0.7 * H.ways.mood[i], w.busy || 0) : t + [0, 0.22, 0.1][i]; if (!(w.off > t + 0.4)) c.on.start(w); } if (w.mode === 'away') { w.shy = was === 'with' ? t : -9; w.out = was === 'with' ? sign(w.x - c.x) || 1 : w.x < 50 ? -1 : 1; if (H.loose === i) w.out = H.out; } if (w.mode === 'leaves') w.out = H.reduce((a, q) => a + q.x, 0) < 150 ? 1 : -1; if (w.mode === 'away' && was === 'graze' && i === 0) w.out = H[2].x < 50 ? 1 : -1; if (w.mode === 'home') { w.leg = 0; w.pick = 0; w.there = 0; w.since = t; H.seats ||= seats(H); w.seat = H.seats[i]; } w.at = t; share(H, S, c); }
+    if (w.mode !== was) { if (was === 'graze') { w.sets = t; w.off = H.ways ? max(t + LIKE[i].hears * 0.7 * H.ways.mood[i], w.busy || 0) : t + [0, 0.22, 0.1][i]; if (!(w.off > t + 0.4)) c.on.start(w); } if (w.mode === 'away') { w.shy = was === 'with' ? t : -9; w.out = was === 'with' ? sign(w.x - c.x) || 1 : w.x < 50 ? -1 : 1; if (H.loose === i) w.out = H.out; } if (w.mode === 'leaves') w.out = H.reduce((a, q) => a + q.x, 0) < 150 ? 1 : -1; if (w.mode === 'away' && was === 'graze' && i === 0) w.out = H[2].x < 50 ? 1 : -1; if (w.mode === 'home') { w.leg = 0; w.pick = 0; w.there = 0; w.since = t; H.seats ||= seats(H); w.seat = H.seats[i]; } w.at = t; share(H, S, c); }
     if (w.mode === 'gone') { if (c.y < AGAIN.from || c.end != null) continue; again(w, H, c); }
     if (!w.fly && w.mode !== 'graze' && w.mode !== 'leaves' && w.y < c.y - 115 && !(S.down > 0)) rejoins(w, H, c, 78);
-    if (w.fly) flight(w, H, S, c, dt); else if (w.mode === 'graze' || t < w.off) waits(w, H, S, c, dt); else if (w.mode === 'leaves') leaves(w, H, S, c, dt); else if ((w.mode === 'away' || w.mode === 'with') && lingers(w, H, S, c, dt)) {  } else if (w.mode === 'home') home(w, H, S, c, dt); else if (H.halt && H.halt.i === i) balks(w, H, S, c, dt); else runs(w, H, S, c, dt);
+    if (w.fly) flight(w, H, S, c, dt); else if (w.mode === 'graze' || t < w.off || lets(w, c)) waits(w, H, S, c, dt); else if (w.mode === 'leaves') leaves(w, H, S, c, dt); else if ((w.mode === 'away' || w.mode === 'with') && lingers(w, H, S, c, dt)) {  } else if (w.mode === 'home') home(w, H, S, c, dt); else if (H.halt && H.halt.i === i) balks(w, H, S, c, dt); else runs(w, H, S, c, dt);
     body(w, S, c, dt);
   }
   if (H.ways && c.end == null && !(S.down > 0)) for (const q of H.ways.plan) if (!q.did && c.y > q.y) { q.did = 1; if (c.y < q.y + 14) fun(H[q.i], q, H, c); }
@@ -176,7 +180,7 @@ export const GONE = { y: 610, apart: 9, over: [[24, 36, 48], [62, 50, 38]], ahea
 export const AGAIN = { from: 900, at: [[72, 1082], [79, 1064]], lets: 88, ahead: [108, 0, 92] };
 export const ALONG = { ahead: [98, 66], more: 18, less: [-4, 4, 10], wide: 40, stops: [[[848], [915]], null, [[848], [776, 1046]]], waits: [766], lets: [54, 44] };
 function stands(w, H, S, c, dt, side, walks = 0, x = c.x, y = c.y) {
-  const to = atan2(x - w.x, y - w.y) + 0.5 * side, round = spin(to - w.a); w.about = walks && abs(round) > 1.9 ? w.about || (cos(w.a) * (w.x - c.x) < sin(w.a) * (w.y - c.y) ? -1 : 1) : 0;
+  const to = atan2(x - w.x, y - w.y) + 0.5 * side, round = spin(to - w.a); w.about = walks && abs(round) > 1.9 ? w.about || (abs(w.x - c.x) < 8 && w.y > c.y ? sign(x - w.x) || 1 : cos(w.a) * (w.x - c.x) < sin(w.a) * (w.y - c.y) ? -1 : 1) : 0;
   const off = (w.about ? abs(round) * w.about : round) * (1 - ss((w.v - 11) / 14)); w.v += clamp((abs(off) > 0.5 ? 8 : walks) - w.v, -84 * dt, 30 * dt); w.turn += (clamp(off * 3, -2.7, 2.7) - w.turn) * min(1, dt * 7); w.a = spin(w.a + w.turn * dt); moves(w, H, S, c, dt);
   Object.assign(w, { graze: 0, alert: 1, ears: 1, seen: 1, gather: 0, hurry: 1, shake: 0, sway: 0, lie: 0, tip: 0, rear: 0, leaps: false, edge: 0, step: 0, want: 0 });
 }
@@ -189,7 +193,7 @@ function lingers(w, H, S, c, dt) {
   if (w.again === 1) { if (w.y - c.y < AGAIN.lets) { w.again = 2; w.at = c.t; c.on.start(w); return turned(); } stands(w, H, S, c, dt, s); if (w.y - c.y > AGAIN.lets + (w.i ? 26 : 46)) Object.assign(w, { graze: 1, alert: 0, ears: 0.2, seen: 0 }); return true; }
   if (w.again || w.mode === 'with' || !(waits || (H.knows[w.i] === KEEPS && !H.dog))) { w.stop = null; return turned(); } const L = waits ? ALONG.waits : ALONG.stops[w.i][s < 0 ? 0 : 1], y = L[w.stops || 0];
   if (w.stop == null) { if (y == null) return turned(); if (c.y > y - 40) { w.stops = (w.stops || 0) + 1; return turned(); } if (w.y < y || w.y - c.y < 74 || (w.x - 50) * s < 30) return turned(); w.stop = c.t; w.stops = (w.stops || 0) + 1; }
-  if (waits ? c.t - w.stop > 5 : w.y - c.y < lerp(...ALONG.lets, clamp((58 - farOf(w.i, H.runs)) / 20, 0, 1)) || c.t - w.stop > 5) { w.stop = null; w.at = c.t; c.on.start(w); return turned(); }
+  if (waits ? w.y - c.y < 54 || c.t - w.stop > 5 : w.y - c.y < lerp(...ALONG.lets, clamp((58 - farOf(w.i, H.runs)) / 20, 0, 1)) || c.t - w.stop > 5) { w.stop = null; w.at = c.t; c.on.start(w); return turned(); }
   stands(w, H, S, c, dt, s); return true;
   function turned() { if (abs(w.a) <= 1.3) return false; rounds(w, H, S, c, dt, w.mode === 'with' ? 0 : 0.3 * s); return true; }
 }
@@ -227,7 +231,7 @@ function waits(w, H, S, c, dt) {
   const W = S.world, Y = H.ways, { t } = c, own = Y && LIKE[w.i], does = w.does || 'eats'; if (W.heard && w.woke == null) w.woke = t;
   const heard = !W.heard ? -1 : Y ? t - w.woke - (own ? own.hears * Y.mood[w.i] : 0.4) : t - W.heard - 0.12 * w.i, up = heard > 0, now = hash(Math.floor(t / 3.1 + w.i * 0.37) + w.i * 7 + (Y ? Y.luck % 97 : 0)); w.v = 0; w.rear = 0; w.sway = 0;
   w.alert = up ? 1 : does === 'looks' && now < 0.7 ? 0.7 : 0; w.ears = up ? 1 : does === 'dozes' || w.lie ? -0.25 : 0.2; w.seen = up ? 1 : 0; w.graze = up ? 0 : w.lie ? (now < 0.6 ? 0.34 : 0.05) : does === 'dozes' ? 0.3 : does === 'looks' ? 0 : now < 0.78 ? 1 : 0;
-  if (does === 'walks' && !up && c.y > w.y - 300 && (w.walked || 0) < 15) { w.graze = 0; w.v = 5; w.turn = lerp(w.turn, 0.12 * sin(t * 0.7 + w.i), min(1, dt * 2)); w.a = clamp(w.a + w.turn * dt, -1.3, 1.3); const x = w.x, y = w.y; moves(w, H, S, c, dt); w.walked = (w.walked || 0) + hypot(w.x - x, w.y - y); if (hypot(w.x - x, w.y - y) < 2 * dt) w.walked = 99; w.x = clamp(w.x, 8, 92); }
+  if (does === 'walks' && !up && c.y > w.y - 300 && (w.walked || 0) < 15 && (w.x < 18 || w.x > 82)) { w.graze = 0; w.v = 5; w.turn = lerp(w.turn, 0.12 * sin(t * 0.7 + w.i), min(1, dt * 2)); w.a = clamp(w.a + w.turn * dt, -1.3, 1.3); const x = w.x, y = w.y; moves(w, H, S, c, dt); w.walked = (w.walked || 0) + hypot(w.x - x, w.y - y); if (hypot(w.x - x, w.y - y) < 2 * dt) w.walked = 99; w.x = clamp(w.x, 8, 92); }
   if (w.lie && heard > 0.15) {
     const k = (heard - 0.15) / UP, i = min(5, Math.floor(k * 6)), e = k * 6 - i; w.lie = k >= 1 ? 0 : lerp(RISE[i], RISE[i + 1], e); w.tip = k >= 1 ? 0 : 0.34 * sin(PI * clamp(k * 1.05, 0, 1)) ** 1.4; w.busy = t + (1 - k) * UP + 0.35; w.wobble = k >= 0.98 ? t : w.wobble; if (k >= 0.98) { w.lie = 0; w.tip = 0; w.up0 = t; if (c.on.shakes) c.on.shakes(w); }
   }
@@ -245,8 +249,8 @@ function runs(w, H, S, c, dt) {
   if (H.ways && c.t - w.at < 1.4 && w.mode !== 'away') vw *= lerp(1, 0.28, ss((abs(w.a) - 0.25) / 0.6));
   vw = clamp(vw, 0, 94) / max(0.62, cos(w.a)); if (!(c.t < w.look)) { w.look = c.t + 0.07; choose(w, H, S, c, shy && H.loose !== w.i ? [w.x + (w.x < c.x ? -22 : 22), to[1]] : to, vw); } vw *= w.pace || 1;
   w.v += clamp(vw - w.v, -A.down * dt, A.up * dt); w.turn += (w.want * ss(w.v / 9) - w.turn) * min(1, dt * 7); w.a = clamp(w.a + w.turn * dt, -1.35, 1.35);
-  if (!down) { let e = 9, gx = 0; for (const t of [0, 0.2, 0.4]) { const dx = w.x + sin(w.a) * w.v * t - c.x - (c.vx || 0) * t, dy = w.y + cos(w.a) * w.v * t - c.y - c.v * t, q = hypot(dx / 10.5, dy / 15) + t * 0.5; if (q < e) { e = q; gx = dx; } } const push = clamp((1 - e) * 60, 0, 34) * (abs(w.x - c.x) > 1.5 ? sign(w.x - c.x) : sign(gx) || 1); let off = 0; for (const t of [0.1, 0.24]) for (const o of ALL.near(w.y - 8, w.y + 40)) { if (STONES.includes(o)) continue; const [g, nx] = gapTo(o, w.x + sin(w.a) * w.v * t, w.y + cos(w.a) * w.v * t), m = 0.42 * w.wide + 0.8 - g; if (m > 0 && abs(m * nx) > abs(off)) off = m * nx; }
-    w.step = lerp(w.step || 0, clamp(push + off * 5, -34, 34), min(1, dt * 9)); if (e < 0.8 && w.y < c.y + 8) w.v -= (0.8 - e) * 90 * dt; }
+  if (!down) { let e = 9, gx = 0; for (const t of [0, 0.2, 0.4, 0.6]) { const dx = w.x + sin(w.a) * w.v * t - c.x - (c.vx || 0) * t, dy = w.y + cos(w.a) * w.v * t - c.y - c.v * t, q = hypot(dx / 10.5, dy / 15) + t * 0.5; if (q < e) { e = q; gx = dx; } } const push = clamp((1 - e) * 60, 0, 34) * (abs(w.x - c.x) > 1.5 ? sign(w.x - c.x) : sign(gx) || 1); let off = 0; for (const t of [0.1, 0.24]) for (const o of ALL.near(w.y - 8, w.y + 40)) { if (STONES.includes(o)) continue; const [g, nx] = gapTo(o, w.x + sin(w.a) * w.v * t, w.y + cos(w.a) * w.v * t), m = 0.42 * w.wide + 0.8 - g; if (m > 0 && abs(m * nx) > abs(off)) off = m * nx; }
+    w.step = lerp(w.step || 0, clamp(push + off * 5, -34, 34), min(1, dt * 9)); if (e < 1.3 && w.y > c.y + 3 && !w.fly && abs(w.a) < 0.9) w.v = min(94, w.v + (1.3 - e) * 190 * dt); else if (e < 0.8 && w.y < c.y + 8) w.v -= (0.8 - e) * 90 * dt; }
   else w.step = 0;
   if (c.t - w.held > 0.25 && w.v < 20) { let gx = 0; for (const o of ALL.near(w.y - 12, w.y + 16)) for (const [x, y, r] of partsOf(w)) { const [g, nx] = gapTo(o, x, y); if (g < r + 0.8 && abs(nx) > abs(gx)) gx = nx; } if (abs(gx) > 0.2) w.step = lerp(w.step, 15 * sign(gx), min(1, dt * 9)); }
   w.edge = lerp(w.edge || 0, clamp((w.aside || 0) * 5, -26, 26), min(1, dt * 7)); moves(w, H, S, c, dt, w.step + w.edge); w.a = clamp(w.a, -1.35, 1.35);

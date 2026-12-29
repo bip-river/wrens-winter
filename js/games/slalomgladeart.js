@@ -5,8 +5,9 @@ import { lean, LOOK as VIEW } from './slalomdepth.js';
 import { allAt, seenAt, standUp } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
+import { draws } from './slalomluck.js';
 import { PICS, LAY as G } from './slalomgladelay.js';
-import { DEER, HERD, cameDown, herdSees, deerPose, hooves, deerGround, deerThings } from './slalomdeer.js';
+import { DEER, cameDown, herdFor, herdSees, deerPose, hooves, deerGround, deerThings } from './slalomdeer.js';
 import { BIRCHES, OF, TRUNK, HEAP, axisAt, thick, midAt, backAt, heapAt, bankAt } from './slalomglade.js';
 import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
@@ -18,7 +19,7 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const drawSpr = (g, s, u, k) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
 const snd = f => { try { f(); } catch {  } };
-const DEEP = Math.max(...HERD.map(d => d.y));
+const LEAVES = [1292, 1334];
 const GOLD = ['#c98a1c', '#eab02a', '#fbd24a', '#ffe88c'], SHADE = '#8d8fc2', SUN = G.sun || [2.1, 0.55];
 
 const MADE = new Map(), once = (key, f) => { let v = MADE.get(key); if (!v) MADE.set(key, v = f()); return v; };
@@ -85,7 +86,7 @@ function drawLeaves(g, L, sx, sy, u) {
 const RUNS = new WeakMap();
 function runOf(S, o) {
   const t = (S.time || 0) + (o.stop ? o.stop.t : 0); let R = RUNS.get(S);
-  if (!R || t < R.t - 0.05) RUNS.set(S, R = { t, dt: 0, n: 0, path: [], seen: S.world.ev.length, bits: [], thrown: [], shown: -1, gold: 0, deer: [], down: null });
+  if (!R || t < R.t - 0.05) RUNS.set(S, R = { t, dt: 0, n: 0, path: [], seen: S.world.ev.length, bits: [], thrown: [], shown: -1, gold: 0, deer: Object.assign([], { D: herdFor(draws(S, 'deer')) }), down: null });
   if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; }
   R.x = o.x; R.y = o.y; R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
   return see(S, R);
@@ -148,8 +149,8 @@ function see(S, R) {
       }
       snd(() => { play('land', { gain: 0.9, rate: 0.85 }); play('snowfall', { gain: 0.9, delay: 0.1, rate: 0.9 }); }); }
   }
-  R.down ??= cameDown(S); herdSees(R.deer, t, { x: R.x, y: R.y, vx: S.vx, speed: S.speed }, R.down);
-  if (R.dt > 0) HERD.forEach((d, n) => {
+  R.down ??= cameDown(S); herdSees(R.deer, t, { now: R.now, x: R.x, y: R.y, vx: S.vx, speed: S.speed }, R.down);
+  if (R.dt > 0) R.deer.D.forEach((d, n) => {
     const h = R.deer[n], e = deerPose(d, h, t, n).e; if (e < DEER.leave[0] || e > 4) return;
     const off = [[DEER.leave[0], 0, 0, 1, -1], ...hooves(d, e).filter(q => q[0] > 0 && q[3])], was = h.trod || 0; h.trod = off.length;
     for (const [, x, y, , j] of off.slice(was)) for (let i = 0; i < (j < 0 ? 26 : 9); i++) { const a = Math.random(), b = Math.random(), c = Math.random(); R.thrown.push(leaf({ at: t, x: d.x + x + 3 * a, y: d.y + y + 2 * (b - 0.5), z: 0.3, vx: (4 + 34 * a) * d.k, vy: 26 * (b - 0.5), up: 8 + 34 * c, vf: 7 + 6 * b, drag: 1.7, wind: 1.6 + 2 * b, w: 6.28 * c, r: 0.42 + 0.34 * b, c: Math.floor(4 * a) })); }
@@ -201,7 +202,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
     const Rd = G.ride, s = A.s.strunk; if (s && Rd.y1 + 20 > top && Rd.y0 - 10 < bottom) { const im = shade(s), bent = bentNow(S, R); slices(s, (v0, v1) => { const f = v => { const t = clamp((v - 2) / (Rd.y1 - Rd.y0 + 4), 0, 1); return bent * t * t; }, a = f(v0), b = f(v1); g.drawImage(im, 0, (v0 - s.y) / s.h * im.height, im.width, (v1 - v0) / s.h * im.height, sx(50 + s.x - SUN[0] * a), sy(Rd.y0 + v0 - SUN[1] * a), s.w * u, (v1 - v0 - SUN[1] * (b - a)) * u + 0.6); }); }
     g.restore();
   }, null, []);
-  if (top < DEEP + 24 && bottom > HERD[0].y - 6) keep(() => { g.save(); allAt(g, 0, sx, sy); deerGround(g, shade(A.s.deershade), R.deer, R.t, R.now, sx, sy, u); g.restore(); }, null, []);
+  if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 6) keep(() => { g.save(); allAt(g, 0, sx, sy); deerGround(g, shade(A.s.deershade), R.deer, R.t, R.now, sx, sy, u); g.restore(); }, null, []);
   keep(() => level(g, 0, sx, sy, () => herShadow(g, S, R, sx, sy, u)), null, []);
   for (const b of BIRCHES) { const at = W.sp[b.i]; if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; for (const q of falling(b, W)) if (e - q.late >= q.T) { const [x, y, , a] = leafAt(q, e - q.late); const [X, Y, k] = seenAt(x, y, b.z0); if (Y > top - 2 && Y < bottom + 2) lying.push([X, Y, a, q.r * k, q.c, 1]); } }
   if (HEAP.y > top - 30 && HEAP.y < bottom + 30) keep(() => { g.save(); allAt(g, 0, sx, sy); g.translate(sx(HEAP.x), sy(HEAP.y)); for (const [name, much] of heapNow(R.t, W)) { g.globalAlpha = much; drawSpr(g, A.s[name], u, 1); } g.restore(); }, null, []);
@@ -237,7 +238,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
       for (const [i, turn, much] of pose(b, e)) { if (much < 0.02) continue; g.save(); g.globalAlpha = much; if (turn || quiver) g.rotate(turn + quiver); const s = A.s[l.name + PIC(i)]; if (up && s) { g.translate(-X, -Y); standUp(g, sized(s, l.k), b.x0, b.y0, u, sx, sy, b.z0, TALL, much < 1 ? 1 : 5); } else drawSpr(g, s, u, l.k); g.restore(); }
     } });
   }
-  if (top < DEEP + 24 && bottom > HERD[0].y - 16) out.push(...deerThings(A.s.deer && A.s.deer.im, soft('snow'), R.deer, R.t, R.now, sx, sy, u).map(q => ({ ...q, real: g => { allAt(g, 0, sx, sy); q.real(g); } })));
+  if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 16) out.push(...deerThings(A.s.deer && A.s.deer.im, soft('snow'), R.deer, R.t, R.now, sx, sy, u).map(q => ({ ...q, real: g => { allAt(g, 0, sx, sy); q.real(g); } })));
   out.push({ y: R.y + over(S) - 0.03, real: g => behind(g, S, R, sx, sy, u, top, bottom) });
   const Rd = G.ride, s = A.s.trunk;
   if (s && Rd.y1 + 8 > top && Rd.y0 - 12 < bottom) { const bent = bentNow(S, R); out.push({ y: Math.min(R.y, Rd.y1) - 0.5, real: g => { slices(s, (v0, v1) => {

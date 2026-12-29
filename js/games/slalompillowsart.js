@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
@@ -110,9 +111,10 @@ function see(S, R) {
     for (; R.owe >= 1; R.owe--) puffs(R, 1, (h, h2) => ({ behind: true, x: R.x + R.out * (0.8 + h), y: R.y - 0.5 - 1.5 * h2, z: 0.4 + W.up, z0: W.up, vx: R.out * (4 + 20 * h * hard), vy: S.speed * 0.2 * h2, vz: 4 + 20 * h2 * hard, r: 0.7 + 1.7 * h * (0.4 + hard), life: 0.45 + 0.6 * h2, g: 30 }));
   }
   R.vx = S.vx;
+  const about = R.about ||= aboutToday(draws(S, 'martens'));
   MARTENS.forEach((q, i) => {
-    let M = R.marten[i]; if (!M && S.started && S.y > q.from && R.had < q.from + 30 && S.y < q.from + 60) { M = R.marten[i] = { t0: t, go: q.k > 1 ? 0 : 2.6, hops: 0 }; snd(() => play('mist', { gain: 0.25, rate: 2 })); }
-    if (M && q.k < 2 && !q.stay && q.y - S.y < 58) M.go = Math.min(M.go, t - M.t0);
+    const a = about[i]; let M = R.marten[i]; if (!M && a && S.started && S.y > a.from && R.had < a.from + 30 && S.y < a.from + 60) { M = R.marten[i] = { t0: t, go: q.k > 1 ? 0 : 2.6, hops: 0 }; snd(() => play('mist', { gain: 0.25, rate: 2 })); }
+    if (M && q.k < 2 && !q.stay && q.y - S.y < about[i].near) M.go = Math.min(M.go, t - M.t0);
     if (M && q.stay) M.go = 99;
     if (M && i === LEADS) for (; M.hops < HOPS.length && t >= M.t0 + HOPS[M.hops].at; M.hops++) {
       const { p, at } = HOPS[M.hops], n = M.hops; if (t - M.t0 - at > 0.3) continue;
@@ -270,6 +272,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   }, null, []);
 }
 
+const aboutToday = r => MARTENS.map(q => (!r || q.k > 1 || q.stay ? { from: q.from, near: 58 } : r() < 0.38 ? null : { from: q.from + r.near(8, 14), near: r.odds([[2, 58], [1, 92], [2, 26]]) }));
 const MARTENS = Y.martens || [], LEADS = MARTENS.findIndex(q => q.k === 2);
 const HOPS = LEADS < 0 ? [] : TINY.map(p => ({ p, at: martenBy(2, p.x - MARTENS[LEADS].x, p.y - MARTENS[LEADS].y) }));
 const FAR = q => (q.k > 1 ? MARTEN.dive[q.k - 2][2] : 0) + 12;

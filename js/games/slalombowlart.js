@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { bell, singing } from './slalomsong.js';
@@ -296,7 +297,7 @@ function ghostThing(S, o, R, B, A, i, G, sx, sy, u, live) {
   } };
 }
 
-const SIT = [[44, 322, -1, 98, 1], [56, 328, 1, 92, 1], [54, 850, 1, 92], [58, 1408, 1, 104, 1], [42, 1428, -1, 96], [38, 1272, 0, 0], [20, 1700, -1, 80], [40, 1996, -1, 94]];
+export const SIT = [[44, 322, -1, 98, 1], [56, 328, 1, 92, 1], [54, 850, 1, 92], [58, 1408, 1, 104, 1], [42, 1428, -1, 96], [38, 1272, 0, 0], [20, 1700, -1, 80], [40, 1996, -1, 94]];
 const WOOD = [
   ['00000000000000024999549962000', '00000010000000000000000000000'],
   ['00000001000129999999741258999', '00000000001000000000000000000'],
@@ -308,19 +309,23 @@ const WOOD = [
   ['00000000000000000000000000000', '00002999999999999999999999999'],
 ];
 const inShade = (h, i, e) => { const w = WOOD[i][h.side], q = Math.max(0, Math.min(w.length - 1, e * 10)), k = Math.floor(q); return (+w[k] + (+w[Math.min(w.length - 1, k + 1)] - w[k]) * (q - k)) / 9; };
+const BOLD = [4, 6], JUMPY = [1, 7];
+const outToday = r => { if (!r) return SIT.map(() => null); const away = r.mix([0, 1, 2, 3, 4, 6, 7]).slice(0, 2 + Math.floor(2 * r())); return SIT.map((q, i) => ({ away: away.includes(i), bold: BOLD.includes(i), near: r.near(BOLD.includes(i) ? -22 : JUMPY.includes(i) ? 26 : 0, 6) })); };
 const PRICK = 40;
-function hareSee(S, R, B) {
-  if (!S.started) return; const landed = S.world.landed;
-  for (const [i, [x, y, dir, near, only]] of SIT.entries()) {
-    const h = B.hares[i]; if (h.go != null || y < R.y - 30 || y > R.y + 200) continue;
-    if (!dir) { if (landed) { if (S.world.leap === 'sink') { h.tall = R.t + 0.2; h.go = R.t + 2.2; } else { h.up = R.t; h.go = R.t + 0.12; } } }
-    else if (y - R.y < near + PRICK && h.up == null) { h.up = R.t; if (!only && Math.abs(R.x - x) < 30 && (R.x - x) * dir > 0) h.side = 1 - h.side; }
-    else if (y - R.y < near && R.y < y + 20) h.go = R.t;
+const comesBy = (S, R, y) => { const L = S.gates, on = v => { const k = L.findIndex(q => q.y > v), a = L[k - 1] || { x: 50, y: 0 }, b = L[k < 0 ? L.length - 1 : k]; return b.y > a.y ? a.x + (b.x - a.x) * Math.min(1, (v - a.y) / (b.y - a.y)) : b.x; }; return on(y) + 0.5 * (R.x - on(R.y)); };
+export function hareSee(S, R, B) {
+  const out = B.out ||= outToday(draws(S, 'hares')); if (!S.started) return; const landed = S.world.landed, falls = y => S.air > 0 && S.air < 0.6 && y - R.y < 60;
+  for (const [i, [x, y, dir, at, only]] of SIT.entries()) {
+    const h = B.hares[i], q = out[i], near = at + (q ? q.near : 0); if (h.go != null || (q && q.away) || y < R.y - 30 || y > R.y + 200) continue;
+    if (!dir) { if (landed || (falls(y) && Math.abs(R.x - x) < 16)) {
+        if (S.world.leap === 'sink') { h.tall = R.t + 0.2; h.go = R.t + 2.2; } else { h.up = R.t; h.go = R.t + 0.12; h.side = R.x > x ? 1 : 0; } } }
+    else if (y - R.y < near + PRICK && h.up == null) { h.up = R.t; const by = comesBy(S, R, y) - x; h.shy = Math.abs(by) < 26; if (!only && h.shy && by * dir > 0) h.side = 1 - h.side; if (q && q.bold && h.side && !h.shy) h.tall = R.t; }
+    else if (y - R.y < (h.shy ? Math.max(near, at) : near) && R.y < y + 20) h.go = R.t + (h.tall != null ? 0.32 : 0);
     if (h.go != null) snd(() => play('mist', { gain: 0.35, rate: 2.2, delay: h.go - R.t }));
   }
 }
 const runsAt = (h, t, at, i, sx, sy, u) => { const P = harePose(h, t, i); return near(at[0] + P.x, at[1] + P.y, sx, sy, u); };
-const hares = (B, t, top, bottom, f) => { for (const [i, [x, y]] of SIT.entries()) if (y > top - 40 && y < bottom + 40) f(B.hares[i], [x, y], i); };
+const hares = (B, t, top, bottom, f) => { for (const [i, [x, y]] of SIT.entries()) if (y > top - 40 && y < bottom + 40 && !(B.out && B.out[i] && B.out[i].away)) f(B.hares[i], [x, y], i); };
 
 export function things(S, o, u, sx, sy, top, bottom) {
   const R = runOf(S, o), A = openPictures(PICS), out = [], B = see(S, R), live = !o.calm, t = R.now;

@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { PARTS, openBird } from './slalomeagle3.js';
@@ -21,6 +22,7 @@ const LATE = { k: 'head', x: 61, back: 7.5, at: 1.9 };
 const SHEET = { slip: { row: 12, lift: 9, last: 35, fps: 30, body: [-2.9, -6] }, rest: { row: 5, lift: 9 }, head: { row: 10, lift: 9, look: [10, 21], last: 29 } };
 export const BOATS = [{ n: 'boat0', x: 25, y: 2669 }, { n: 'boat1', x: 78, y: 2692 }];
 
+const mornings = r => (!r ? SEALS : SEALS.map((q, i) => ({ ...q, up: r.near([48, 160, 105, 112, 128][i], 8), ...(i === 3 && { go: r.odds([[3, r.near(62, 8)], [3, 92], [3, undefined]]) }), ...(i === 4 && { go: r.odds([[1, 62], [1, 22]]) }) })));
 const lifeOf = R => (R.life ||= { seals: SEALS.map(() => ({})), late: {}, bird: null });
 function sealStep(R, q, s, off, here) {
   const t = R.t; if (s.up == null && off < q.up) s.up = t; if (s.up == null) { s.f = -1; if (q.k !== 'head') s.f = 0; return; }
@@ -34,7 +36,7 @@ function splash(R, x, y, here) {
   if (R.live) snd(() => play('plunge2', { gain: 0.26, rate: 1.15, lp: 2600, pan: clamp((x - 50) / 60, -0.7, 0.7) }));
 }
 export function lifeStep(S, R, surf) {
-  const L = lifeOf(R); SEALS.forEach((q, i) => { if (q.y < R.y - 90 || q.y > R.y + 260) return; const b = SHEET[q.k].body || [0, 0]; sealStep(R, q, L.seals[i], q.y - R.y, { x: q.x, y: q.y, z: surf(q.x + b[0], q.y + b[1]) }); });
+  const L = lifeOf(R); (L.all ||= mornings(draws(S, 'seals'))).forEach((q, i) => { if (q.y < R.y - 90 || q.y > R.y + 260) return; const b = SHEET[q.k].body || [0, 0]; sealStep(R, q, L.seals[i], q.y - R.y, { x: q.x, y: q.y, z: surf(q.x + b[0], q.y + b[1]) }); });
   if (S.ended && R.gone > 0) { const e = R.past - LATE.at; L.late.f = e < 0 ? -1 : e < 0.75 ? e / 0.75 * 9 : 10 + ((e - 0.75) * 5) % 12; }
   birdStep(S, R, L);
 }
@@ -68,7 +70,7 @@ export function lifeThings(S, R, A, out, sx, sy, u, top, bottom) {
 export function lifeCasts(R, cast, top, bottom) {
   const L = lifeOf(R); SEALS.forEach((q, i) => { const s = L.seals[i], b = SHEET[q.k].body || [0, 0]; if (q.k === 'head' || q.y < top - 30 || q.y > bottom + 40 || !(s.f >= 0)) return; const z = R.surf(q.x + b[0], q.y + b[1]);
     const t = q.k === 'slip' && s.f > 10 ? (s.f - 10) / 25 : 0, d = 1.2 * ss(t / 0.22) + 14.5 * ss((t - 0.16) / 0.84) ** 1.25, a = q.k === 'slip' ? 1.12 : 2.72, c = q.k === 'slip' ? -6.6 : 0, at = v => [q.x + (c + v) * cos(a), q.y + (c + v) * sin(a)], end = min(3.8, 6.2 - d), up = s.f > 0 && s.f <= 12 ? 1.5 * ss(s.f / 9) : 0; if (end < -3.6) return;
-    const [x0, y0] = at(-3.4 + d), [x1, y1] = at(max(-3.2, min(end, 2.2)) + d); for (const [h, r] of [[0.3, 1.5], [0.9, 1.7], [1.5, 1.7], [2.1, 1.5], [2.7, 1.15], [3.2, 0.7]]) cast(x0, y0, z + h * 0.8, x1, y1, z + h, r, z); if (end > 3) { const [x2, y2] = at(4.4 + d); cast(x1, y1, z + 1.2, x2, y2, z + 1.2 + up, 0.85, z); } });
+    const mid = (min(end, 2.4) - 3.2) / 2, half = max(0.3, (min(end, 2.4) + 3.2) / 2), [x1, y1] = at(max(-3.2, min(end, 2.2)) + d); for (let i = 0; i < 9; i++) { const h = 0.2 + 0.3 * i, w = Math.sqrt(max(0.06, 1 - ((h - 1.1) / 1.6) ** 2)), [xa, ya] = at(mid - half * w + 1.2 + d), [xb, yb] = at(mid + half * w - 0.8 + d); cast(xa, ya, z + h * 0.85, xb, yb, z + h, 1.55 * w, z); } if (end > 3) { const [x2, y2] = at(4.4 + d); cast(x1, y1, z + 1.2, x2, y2, z + 1.2 + up, 0.85, z); } });
   const B = L.bird && L.bird.B; if (B && B.y > top - 60 && B.y < bottom + 60) { const k = B.k, o = (p, r, q) => cast(B.x + p[0], B.y + p[1], B.h + p[2], B.x + q[0], B.y + q[1], B.h + q[2], r, 0); for (const s of [-1, 1]) { const P = B.wing[s].P; o(P[1], 8.5 * k, P[6]); o(P[6], 7.5 * k, P[10]); o(P[10], 5 * k, P[14]); } o(B.to(0, 20, 0), 4.5 * k, B.to(0, -8, 0)); o(B.to(0, -8, 0), 7 * k, B.to(0, -18, 0)); }
 }
 export function lifeAir(g, S, R, A, sx, sy, u) {

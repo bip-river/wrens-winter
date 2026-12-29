@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { loopAt, play } from '../core/sfx.js';
 import { bell } from './slalomsong.js';
@@ -46,7 +47,7 @@ function see(S, R) {
   const W = S.world, E = W.ev, t = R.t, run = R.dt > 0 && S.started && !S.ended;
   if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length; R.seen++) { const e = E[R.seen]; if (e[0] > t) break; if (t - e[0] < 1.5) tell(S, R, e); }
-  if (S.started && R.fly == null && S.y >= FLOCK.at && S.y < FLOCK.at + 30) { R.fly = t; R.flyY = S.y + 26; if (R.live) snd(() => play('gulls', { gain: 0.35, rate: 1.1, pan: -0.5 })); }
+  if (S.started && R.fly == null && S.y >= FLOCK.at + (R.gulls ||= comeOver(draws(S, 'gulls'))).late && S.y < FLOCK.at + R.gulls.late + 30) { R.fly = t; R.flyY = S.y + 26; if (R.live) snd(() => play('gulls', { gain: 0.35, rate: 1.1, pan: -0.5 })); }
   if (R.live && S.started) hear(S, R);
   if (run && !(S.down > 0)) {
     if (W.wet) { const v = clamp(S.speed / 60, 0.3, 1); for (const lump of [0, 1]) every(R, 'wade' + lump, (lump ? 60 : 110) * v, (h, h2) => { const side = Math.random() < 0.5 ? -1 : 1; return { behind: lump || h2 > 0.6, lump: lump && 1.1, x: R.x + side * (0.9 + 1.3 * h), y: R.y + 0.2 + 1.8 * h2, z: 0.1 - WALL, vx: side * (3 + 13 * h) + (S.vx || 0) * 0.4, vy: S.speed * (0.45 + 0.5 * h2), vz: (4 + 11 * h2 * h) * (0.6 + 0.6 * v), g: 40, r: lump ? 0.7 + 0.7 * h2 : 0.07 + 0.13 * h, life: 0.35 + 0.3 * h2, a: 0.96 }; }); }
@@ -197,6 +198,7 @@ function mist(g, R, sx, sy, u) {
   g.restore();
 }
 const FLOCK = { at: G.gulls ? G.gulls.from : 1e9, v: 82, way: Math.PI * 24 / 180, birds: [[0, 0, 13], [-9, -11, 15], [-7, 12, 12], [-19, -4, 16], [-17, -22, 14], [-20, 17, 13]] };
+const comeOver = r => { if (!r) return { late: 0, birds: FLOCK.birds }; const m = r() < 0.5 ? -1 : 1; return { late: r.near(20, 60), birds: FLOCK.birds.map(([a, b, z], i) => [r.near(a, 2) - (i === 5 ? 24 : 0), m * r.near(b, 2.5), r.near(z, 1.5)]) }; };
 const SHADE = G.sun || [1.45, 0.80];
 function picture(g, A, i, shade, q, sx, sy, u0, a = 1) {
   const B = G.gulls, s = A.s.gulls; if (!B || !s) return; const [px, py, w, h, dx, dy] = (shade ? B.shade : B.birds)[i], x = sx(q.x), y = sy(q.y), u = u0 * q.k; g.globalAlpha = a; g.drawImage(s.im, px, py, w, h, x + dx * u, y + dy * u, w / B.p * u, h / B.p * u); g.globalAlpha = 1;
@@ -208,7 +210,7 @@ function flock(g, S, R, shade, sx, sy, u, top, bottom) {
     picture(g, A, 13 + 5 * way + k, shade, see.at(x, y), sx, sy, u, shade ? 0.42 : 1);
   }
   if (R.fly == null) return; const e = R.d - R.fly; if (e < 0 || e > 6) return;
-  for (const [i, [a, b, z0]] of FLOCK.birds.entries()) {
+  for (const [i, [a, b, z0]] of R.gulls.birds.entries()) {
     const d = FLOCK.v * e, x = -22 + a + d * Math.sin(FLOCK.way) * 1.02 + 1.6 * Math.sin(e * 1.3 + i * 2), y = R.flyY + b + d * Math.cos(FLOCK.way) + 1.8 * Math.sin(e * 1.1 + i * 1.7), z = z0 + 1.2 * Math.sin(e * 1.6 + i * 2.6);
     const c = mod(e * 0.42 + hash(i * 3.3), 1), k = c > 0.62 ? 12 : Math.floor(mod(e * 3.3 * (0.94 + 0.12 * hash(i)) + hash(i * 6.1), 1) * 12);
     if (shade) picture(g, A, k, true, see.at(x + SHADE[0] * z, y + SHADE[1] * z), sx, sy, u, 0.34); else picture(g, A, k, false, see.at(x, y, z - (R.see ? heightAt(x, y) : 0)), sx, sy, u);

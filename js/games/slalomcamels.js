@@ -24,7 +24,9 @@ const POST = 0.7, STANDS = new Solids(G.gates.filter(g => g.y > VALLEY - 60 && g
 const size = i => (WHO[i].calf ? 0.62 : 1), long = i => K * size(i);
 
 const from = w => (w.home ? G.fin + w.home : VALLEY + w.y);
-export const newHerd = () => WHO.map(w => [w.x - sin(w.a) * w.v * K * 2.15, from(w) - cos(w.a) * w.v * K * 2.15 * FLAT, w.a, w.v, ON, -9, 0, 0]);
+const heads = (w, back) => (back && !w.home ? -w.a : w.a);
+export const newHerd = (on = null, back = false) => WHO.map((w, i) => { const a = heads(w, back), x = (back && !w.home ? 100 - w.x : w.x) + (on ? on[i] || 0 : 0) * (back ? -1 : 1); return [x - sin(a) * w.v * K * 2.15, from(w) - cos(a) * w.v * K * 2.15 * FLAT, a, w.v, ON, -9, 0, 0]; });
+export const HERDS = [[0, [-24, -19, -8, -1, 0, -18, -11, -14]], [0, [10, -14, -13, 10, -9, -6, -21, -19]], [1, [3, 3, 1, -25, -6, -20, -9, -21]], [1, [-13, 7, 10, -18, 3, -17, -12, -6]], [1, [23, 42, 42, 24, 21, 28, 33, 15]]];
 const PARTS = [[-0.79, 0.34], [-0.26, 0.34], [0.26, 0.34], [0.79, 0.28], [1.4, 0.17, 1], [1.92, 0.15, 1]];
 export const partsOf = (e, i) => { const s = sin(e[2]), c = cos(e[2]) * FLAT, z = long(i); return PARTS.map(([m, r, head]) => [e[0] + s * m * z, e[1] + c * m * z, r * z, head]); };
 const lies = (e, i, dt) => { const s = sin(e[2]), c = cos(e[2]) * FLAT, z = long(i), r = [e[0] - 0.75 * s * z, e[1] - 0.75 * c * z, e[0] + 1.7 * s * z, e[1] + 1.7 * c * z, 0.32 * z]; r.dx = s * e[3] * K * dt; r.dy = c * e[3] * K * dt; return r; };
@@ -43,7 +45,7 @@ export function herdStep(S, dt, say, front = 0) {
   const H = S.world.camels, low = S.y > G.fin - 420; if (S.y < DOWN || (S.y > VALLEY + 420 && !low)) return;
   for (let i = 0; i < H.length; i++) {
     const e = H[i], w = WHO[i], t = S.time - e[5], was = e[4]; if (!!w.home !== low) continue; if (!w.home) minds(S, e, i); else if (e[4] === ON && front > e[1] - 62) { e[4] = HURRIES; e[5] = S.time + 0.15 * (i % 2); } if (e[4] !== was && e[4] > ON) say('camel', i, e[4]);
-    let v = w.v, a = w.a;
+    let v = w.v, a = heads(w, S.world.back);
     if (e[4] === STOPS) { v = t < 0 ? w.v : 0; if (!w.home && t > 3.2 + 0.5 * (i % 3) && S.y > e[1] + 20) { e[4] = ON; } }
     else if (e[4] === HURRIES) { v = t < 0 ? w.v : CAMEL.pace; if (w.home) { if (t > CAMEL.startled) e[4] = STOPS; } else if (t > 2 + 0.3 * (i % 4)) e[4] = ON; }
     else if (e[4] === SHIES) { const away = sign(e[0] - S.x - S.vx * 0.15) || 1; v = CAMEL.pace * 1.15; a = away * (0.5 * PI + 0.12); if (abs(spin(a - e[2])) > 1.9) { a = e[2]; v = 0; } if (t > 1.4) { e[4] = STOPS; e[5] = S.time; } }
@@ -97,4 +99,4 @@ export function meets(S, dt, ev, down, say, way) {
     if (k.fall && down) { thrown(S, H, i, at, px, py, down, k, way); W.shaky = S.time + (S.down > 0 ? S.down : 0) + 2.2; ev.push({ fall: { kind: 'camel', x: px, y: py }, hit: k.hit }); } return;
   }
 }
-export const placed = S => { S.world.camels = newHerd(); if (S.y > VALLEY + 150) S.world.camels.forEach((e, i) => { e[0] += WHO[i].v * K * 6; }); };
+export const placed = S => { S.world.camels = newHerd(S.world.herd, S.world.back); if (S.y > VALLEY + 150) S.world.camels.forEach((e, i) => { e[0] += WHO[i].v * K * 6 * (S.world.back && !WHO[i].home ? -1 : 1); }); };

@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { allAt, seenAt } from './slalomrise.js';
 import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
@@ -40,18 +41,22 @@ const WAY = (() => {
   const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   return { P, L, end: L[L.length - 1] };
 })();
-const wayAt = s => { const { P, L } = WAY; let a = 0, b = L.length - 1; s = clamp(s, 0, WAY.end); while (b - a > 1) { const m = (a + b) >> 1; if (L[m] <= s) a = m; else b = m; } const q = clamp((s - L[a]) / (L[b] - L[a] || 1), 0, 1); return [lerp(P[a][0], P[b][0], q), lerp(P[a][1], P[b][1], q)]; };
+export const wayAt = s => { const { P, L } = WAY; let a = 0, b = L.length - 1; s = clamp(s, 0, WAY.end); while (b - a > 1) { const m = (a + b) >> 1; if (L[m] <= s) a = m; else b = m; } const q = clamp((s - L[a]) / (L[b] - L[a] || 1), 0, 1); return [lerp(P[a][0], P[b][0], q), lerp(P[a][1], P[b][1], q)]; };
 const headAt = s => { const [x0, y0] = wayAt(s - 2.5), [x1, y1] = wayAt(s + 2.5); return Math.atan2(x1 - x0, y1 - y0); };
 const meant = y => { const a = y - (WOLF.from - WOLF.wake); if (a <= 0) return 0; const m = a < 36 ? a * a / 72 : 18 + (a - 36) * 1.035, i = Math.min(m, WOLF.turn - WOLF.from); return WAY.L[Math.floor(i)] + (i % 1) * (WAY.L[Math.min(Math.floor(i) + 1, WAY.L.length - 1)] - WAY.L[Math.floor(i)]) + Math.max(0, m - i) * 1.12; };
-function wolfStep(S, R) {
+const DRAWS = 230, waits = (r, gates) => { for (let i = 0; r && i < 30; i++) { const a = r.near(1325, 65), far = r.near(96, 8), y = wayAt(meant(a + DRAWS + far))[1]; if (!gates.some(q => y > q.y - 17 && y < q.y + 7)) return [[a, far]]; } return []; };
+const ahead = (y, L) => { for (const [a, far] of L) { const e = y - a, back = DRAWS + far + 6; if (e > 0 && e < back + 40) return e < DRAWS ? far * ss(e / DRAWS) : e < back ? far + DRAWS - e : -6 * (1 - ss((e - back) / 40)); } return 0; };
+export function wolfStep(S, R) {
   const w = R.wolf || (R.wolf = { s: meant(R.y), v: 0, look: 0, was: R.y }), dt = R.dt; if (!(dt > 0)) return;
-  const to = meant(R.y), go = (to - meant(w.was)) / dt; w.was = R.y; if (w.s >= WAY.end || (to <= 0 && w.s <= 0)) { w.look = R.y > WOLF.from - 150 ? w.look + dt : 0; return; }
-  const v = clamp(go + (to - w.s) * 2.2, 0, 140); w.v += clamp(v - w.v, -190 * dt, 230 * dt); if (w.v < 5 && v < 5) w.v = 0; w.s = Math.min(WAY.end, w.s + w.v * dt); w.look = w.v > 0 ? 0 : w.look + dt;
+  const L = R.waits ||= waits(draws(S, 'wolverine'), S.gates), to = meant(R.y + ahead(R.y, L)), go = (to - meant(w.was + ahead(w.was, L))) / dt; w.was = R.y; if (w.s >= WAY.end || (to <= 0 && w.s <= 0)) { w.look = R.y > WOLF.from - 150 ? w.look + dt : 0; return; }
+  w.side = clamp((w.side ?? 1) + (w.v < 26 && (go < 26 || w.v === 0) ? 5 : -4.5) * dt, 0, 1);
+  const v = clamp(go + (to - w.s) * 2.2, 0, 140); w.v += clamp(v - w.v, -(L.length ? 340 : 190) * dt, 230 * dt); if (w.v < 5 && v < 5) w.v = 0; w.s = Math.min(WAY.end, w.s + w.v * dt); w.look = w.v > 0 ? 0 : w.look + dt;
 }
 function drawWolf(g, R, s, sx, sy, u) {
   const w = R.wolf, [x, y] = wayAt(w.s), W = s.im.width / WOLF.n, H = s.im.height / (WOLF.ways + 1); let i, j, turn = 0;
-  if (w.v > 0) { const a = headAt(w.s) * 180 / Math.PI, q = clamp(a / WOLF.step + 5, 0, 10); j = Math.round(q); turn = (j - q) * WOLF.step * Math.PI / 180 * 0.8; i = Math.floor(w.s / WOLF.stride * WOLF.n) % WOLF.n; }
-  else { j = WOLF.ways; const e = w.look; i = [4, 3, 2, 1, 0][clamp(Math.floor((e - 0.15) / 0.09), 0, 4)]; if (e < 0.15) i = 4; }
+  const side = w.side ?? 1;
+  if (w.v > 0 || side < 1) { const a = lerp(headAt(w.s) * 180 / Math.PI, 72, ss(side)), q = clamp(a / WOLF.step + 5, 0, 10); j = Math.round(q); turn = (j - q) * WOLF.step * Math.PI / 180 * 0.8; i = Math.floor(w.s / WOLF.stride * WOLF.n) % WOLF.n; }
+  else { j = WOLF.ways; const e = w.look; i = e < 0.6 ? clamp(Math.floor(e / 0.07), 0, 5) : e < 0.7 ? 6 : [7, 8][Math.floor((e - 0.7) / 0.6) % 2]; }
   g.save(); g.translate(sx(x), sy(y)); if (turn) g.rotate(turn); g.drawImage(s.im, i * W, j * H, W, H, s.x * u, s.y * u, s.w * u, s.h * u); g.restore();
 }
 

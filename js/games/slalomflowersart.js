@@ -1,3 +1,4 @@
+import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play, loopAt } from '../core/sfx.js';
@@ -74,8 +75,10 @@ function drawMarmot(g, A, i, u, cast = false) {
 }
 const WHISTLE = 0.42;
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
+const SHY = [1, 3], lookouts = r => G.watch.map((_, j) => (r ? { from: r.near(j === 0 ? 125 : 112, 16), to: SHY.includes(j) ? r.near(62, 12) : -75, shy: SHY.includes(j) } : { from: 125, to: -75 }));
 function lookout(S, R, j, dt) {
-  const [x, y, side] = G.watch[j], m = R.watch[j], d = y - R.y, up = S.started && d < 125 && d > -75 ? 1 : 0; m.up = toward(m.up, up, dt * (up ? 3.2 : 1.6));
+  const q = (R.lookouts ||= lookouts(draws(S, 'marmots')))[j];
+  const [x, y, side] = G.watch[j], m = R.watch[j], d = y - R.y, up = S.started && d < q.from && (d > q.to || (m.cry != null && R.t - m.cry < (q.shy ? WHISTLE : 0.7)) || (q.shy && d < -7)) && d > -75 ? 1 : 0; m.up = toward(m.up, up, dt * (up ? 2.8 : q.shy ? 2.6 : 1.6));
   const to = m.up < 0.95 ? 0 : clamp(Math.atan2(-d, Math.abs(R.x - x) + 4) / 1.1, -1, 1); m.look = toward(m.look, to, dt * 4);
   const n = side > 0 ? 'r' : 'l', e = m.cry == null ? 9 : R.t - m.cry; if (e < WHISTLE) return AT[n + 'w'] + (e < 0.06 || e > WHISTLE - 0.06 ? 0 : 1);
   return m.up < 0.98 ? AT[n + 'u'] + Math.round(9 * ss(m.up)) : AT[n + 'k'] + clamp(Math.round(3 + 3 * m.look * (side > 0 ? 1 : 1)), 0, 6);
@@ -92,7 +95,7 @@ function rider(S, R, dt) {
   if (m.off) {
     const q = R.t - m.off, hop = q < 0.3; scamper(m, q, dt); m.z = hop ? 6 * (q / 0.3) * (1 - q / 0.3) : 0; m.i = AT[m.side > 0 ? 'rs' : 'ls'] + Math.floor(q * 15) % 8; return m;
   }
-  const l = lying(S, R), out = Math.max(1.2, h * PATCH.long * 0.62), c = m.at = toward(m.at, clamp(-P.vx / 40, -1, 1) * h * 0.16, dt * 3); m.dx = c * Math.cos(l.turn) - out * Math.sin(l.turn); m.dy = out * Math.cos(l.turn) + c * Math.sin(l.turn); m.z = topOf(R.f) * 0.85 + (P.st === 'ride' && W.hop ? W.up : 0);
+  const l = lying(S, R), out = Math.max(1.2, h * PATCH.long * (m.fore = toward(m.fore ?? 0.62, P.st === 'ride' ? 0.79 : 0.62, dt * 0.6))), c = m.at = toward(m.at, clamp(-P.vx / 40, -1, 1) * h * 0.16, dt * 3); m.dx = c * Math.cos(l.turn) - out * Math.sin(l.turn); m.dy = out * Math.cos(l.turn) + c * Math.sin(l.turn); m.z = topOf(R.f) * 0.85 + (P.st === 'ride' && W.hop ? W.up : 0);
   const moving = P.st === 'ride' || P.st === 'off' || P.st === 'lost', near = S.started && P.y - R.y < 60; m.up = toward(m.up, moving ? 1 : near ? 0.35 : 0, dt * (moving ? 5 : 1.5));
   m.tilt = toward(m.tilt, clamp(P.vx / 34, -1, 1), dt * 4);
   m.i = e < WHISTLE ? AT.fw + (e < 0.06 || e > WHISTLE - 0.06 ? 0 : 1) : m.up < 0.98 ? AT.fu + Math.round(9 * ss(m.up)) : m.scared != null && R.t - m.scared < 1.7 ? AT.fk + [0, 1, 2, 3, 2, 1][Math.floor((R.t - m.scared) * 7) % 6] : AT.fl + clamp(Math.round(3 + 3 * m.tilt), 0, 6);

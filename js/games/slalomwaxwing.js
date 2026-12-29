@@ -14,9 +14,10 @@ export const BIRD = {
   bill: 1.35,
 };
 
-export const bird = (i, [x, y, z], sit = true) => ({ i, h: hash(i * 7.3), h2: hash(i * 3.9 + 5), x, y, z, vx: 0, vy: 0, vz: 0, sit, a: Math.floor(8 * hash(i * 2.2)) * Math.PI / 4, pic: SIT.stand, ph: hash(i * 9.1), lean: 0, up: 0, landed: 0, todo: [], left: 0 });
+const EVEN = { eats: 0, cross: 1 }, like = i => ({ eats: 0.36 * (hash(i * 11.3) - 0.5), cross: hash(i * 4.1) < 0.11 ? 3.5 : hash(i * 4.1) < 0.5 ? 0.3 : 1 });
+export const bird = (i, [x, y, z], sit = true, luck = 0) => ({ i, luck: luck % 977, ...(luck ? like(i) : EVEN), h: hash(i * 7.3), h2: hash(i * 3.9 + 5 + (luck % 977) * 1.7), x, y, z, vx: 0, vy: 0, vz: 0, sit, a: Math.floor(8 * hash(i * 2.2 + (luck % 977) * 0.9)) * Math.PI / 4, pic: SIT.stand, ph: hash(i * 9.1), lean: 0, up: 0, landed: 0, todo: [], left: 0 });
 
-const lot = b => hash(b.i * 5.37 + (b.lots = (b.lots || 0) + 1) * 3.71);
+const lot = b => hash(b.i * 5.37 + (b.lots = (b.lots || 0) + 1) * 3.71 + (b.luck || 0) * 2.3);
 const { stand, look, crouch, puff, jab, twist, gulp } = SIT, glance = b => look + Math.floor(4 * lot(b));
 const WAYS = Array.from({ length: 8 }, (_, w) => [Math.sin(w * Math.PI / 4), Math.cos(w * Math.PI / 4)]);
 export const wayTo = (x, y) => ((Math.round(Math.atan2(x, y) / (Math.PI / 4)) % 8) + 8) % 8;
@@ -31,7 +32,7 @@ function eats(b) {
 }
 export function sitting(b, dt, t, food, happens) {
   if (b.landed > 0) { b.todo = [[crouch[1], 0.07], [crouch[0], 0.08], [puff, 0.1 + 0.2 * lot(b)]]; b.landed = 0; b.left = 0; }
-  if (!b.todo.length) { const r = lot(b); if (food && r < 0.6) eats(b); else if (r < 0.9) looks(b); else if (r < 0.95) b.todo.push([puff, 0.4 + 1.2 * lot(b)]); else if (!food) { face(b, Math.round(b.a / (Math.PI / 4)) + (lot(b) < 0.5 ? 1 : 7)); b.todo.push([crouch[0], 0.06], [stand, 0.3]); } else looks(b, 1); }
+  if (!b.todo.length) { const r = lot(b); if (food && r < 0.6 + (b.eats || 0)) eats(b); else if (r < 0.9) looks(b); else if (r < 0.95) b.todo.push([puff, 0.4 + 1.2 * lot(b)]); else if (!food) { face(b, Math.round(b.a / (Math.PI / 4)) + (lot(b) < 0.5 ? 1 : 7)); b.todo.push([crouch[0], 0.06], [stand, 0.3]); } else looks(b, 1); }
   b.left = (b.left || 0) - dt;
   while (b.left <= 0 && b.todo.length) { const [pic, long, what] = b.todo.shift(); b.pic = pic; b.left += long; if (what && happens) happens(b, what); }
 }
@@ -66,8 +67,8 @@ function moving(b, dt, T) {
   Object.assign(b, { sit: true, move: null, x: to.x, y: to.y, z: to.z || 0, vx: 0, vy: 0, vz: 0 }); face(b, to.w ?? Math.round(was / (Math.PI / 4)));
   b.todo = m.fly ? [[crouch[1], 0.06], [crouch[0], 0.07], [stand, 0.05 + 0.2 * lot(b)]] : [[stand, 0.03 + 0.1 * lot(b)]]; b.left = 0;
   if (to.away) return;
-  const o = T.birds.find(q => q !== b && q.sit && !q.move && q.home && Math.hypot(q.x - b.x, q.y - b.y) < 2.9); if (!o || lot(b) > (m.fly ? 0.4 : 0.2)) return;
-  const [stays, goes] = lot(b) < 0.7 ? [o, b] : [b, o], back = wayTo(goes.x - stays.x, goes.y - stays.y); stays.was = Math.round(stays.a / (Math.PI / 4)); face(stays, back);
+  const o = T.birds.find(q => q !== b && q.sit && !q.move && q.home && Math.hypot(q.x - b.x, q.y - b.y) < 2.9); if (!o || lot(b) > (m.fly ? 0.4 : 0.2) * Math.max(b.cross ?? 1, o.cross ?? 1)) return;
+  const [stays, goes] = lot(b) < 0.7 + 0.12 * ((o.cross ?? 1) - (b.cross ?? 1)) ? [o, b] : [b, o], back = wayTo(goes.x - stays.x, goes.y - stays.y); stays.was = Math.round(stays.a / (Math.PI / 4)); face(stays, back);
   stays.todo = [[puff, 0.09], [jab[1], 0.04], [jab[2], 0.08, 'cry'], [jab[0], 0.07], [jab[2], 0.07], [puff, 0.25, 'turn']]; stays.left = 0; goes.todo = [[crouch[0], 0.12], [crouch[1], 0.05, 'flee']]; goes.left = 0;
 }
 const seated = (T, b, p) => ({ ...p, z: T.ground(p.x, p.y), ground: T.ground });
@@ -77,7 +78,7 @@ export function feeding(b, dt, t, T) {
   if (b.away) { b.away -= dt; sitting(b, dt, t, false); if (b.away <= 0) { b.away = 0; const p = seat(T, b, 0); if (p) takes(T, b, p); else b.away = 0.5 + lot(b); } return; }
   if (!b.todo.length) {
     const r = lot(b);
-    if (r < 0.62) { eats(b); if (lot(b) < 0.6) looks(b, 1); }
+    if (r < 0.62 + (b.eats || 0) * 0.7) { eats(b); if (lot(b) < 0.6) looks(b, 1); }
     else if (r < 0.75) looks(b);
     else if (r < 0.8) b.todo.push([puff, 0.4 + 0.9 * lot(b)]);
     else if (r < 0.93) { const p = seat(T, b, 1.5 + 2 * lot(b)); if (p && Math.hypot(p.x - b.x, p.y - b.y) < 5.5 && clear(T, b, p)) { b.seat = p; moves(b, seated(T, b, p), false); return; } looks(b, 1); }

@@ -9,6 +9,8 @@ export const FLOCK = [
   { ewe: 1, wait: 0.4, way: [[94.0, 675.5, 23.1], [98.0, 672.5, 28.8], [102.0, 668.5, 33.9]] },
   { ewe: 0, wait: 0.55, way: [[87.0, 760.0, 9.5], [90.0, 757.0, 12.5], [92.0, 750.0, 18.7], [95.0, 745.0, 22.0], [97.5, 739.5, 27.2], [103.0, 733.0, 33.3], [108.0, 726.5, 41.5]] },
 ];
+const OLD = 2, WAITS = [0.15, 0.45, 1.6, 0.35, 0.6];
+export const flockFor = r => (!r ? FLOCK : FLOCK.map((q, i) => ({ ...q, wait: Math.max(0.1, r.near(WAITS[i], i === OLD ? 0.2 : 0.1)), way: q.way.slice(i !== OLD && q.way.length > 5 && r() < 0.5 ? 1 + Math.floor(1.6 * r()) : 0) })));
 const N = RAMS.idle + RAMS.up + RAMS.dip + RAMS.hop, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export function ramPose(q, at, t) {
@@ -17,7 +19,8 @@ export function ramPose(q, at, t) {
   const a = Math.floor((t - at) * RAMS.fps), e = Math.floor((t - at - q.wait) * RAMS.fps), up = RAMS.idle, dip = up + RAMS.up, hop = dip + RAMS.dip;
   if (e < 0) return on(up + Math.min(RAMS.up - 1, a), 0);
   if (e < RAMS.dip) return on(dip + e, 0);
-  const n = e - RAMS.dip, h = Math.floor(n / RAMS.hop), j = n % RAMS.hop, last = W.length - 1;
+  const n = e - RAMS.dip;
+  const h = Math.floor(n / RAMS.hop), j = n % RAMS.hop, last = W.length - 1;
   if (h >= last) { const r = n - last * RAMS.hop; return on(r < RAMS.dip ? dip + RAMS.dip - 1 - r : up + clamp(r - RAMS.dip, 0, RAMS.up - 1), last); }
   const s = q.ewe ? RAMS.small : 1, k = ss((j / RAMS.hop - 0.36) / 0.38); return on(hop + j, h, j / RAMS.hop, [0, 1, 2].map(m => k * (W[h + 1][m] - W[h][m] - RAMS.far[m] * s)));
 }

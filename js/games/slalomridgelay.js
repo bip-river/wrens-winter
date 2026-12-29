@@ -8,7 +8,7 @@ export const PICS = {
   g: ["g00-4dba0e.webp","g01-d54c8c.webp","g02-fabd1f.webp","g03-3dbadb.webp","g04-b572cd.webp","g05-c75a20.webp","g06-3efe33.webp","g07-e5d49e.webp","g08-79860a.webp","g09-f57043.webp","g10-706628.webp","g11-300c0e.webp","g12-44bf70.webp","g13-0b5c5b.webp","g14-95711b.webp","g15-6df3b7.webp","g16-81078e.webp","g17-bb2684.webp","g18-41650f.webp","g19-84c146.webp","g20-99d030.webp","g21-f16952.webp","g22-9da5ce.webp","g23-0270b3.webp","g24-2753c4.webp","g25-76844f.webp","g26-f39539.webp","g27-7bb424.webp","g28-c03640.webp","g29-609f71.webp","g30-eab84e.webp","g31-6baf43.webp","g32-dc814c.webp","g33-a197b0.webp","g34-1098bd.webp","g35-7928cc.webp"],
   spr: [
     ["cloud","cloud-746d13.webp",0,0,0,0],
-    ["wolf","wolf-985695.webp",-4.17,-6.75,8.333,10.75],
+    ["wolf","wolf-81a1c4.webp",-5.17,-7.83,10.417,11.833],
     ["high","high-d88d01.webp",0,0,0,0],
     ["gates","gates-5dcca4.webp",0,0,0,0],
   ],

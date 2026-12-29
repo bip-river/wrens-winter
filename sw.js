@@ -1,5 +1,5 @@
 
-const VERSION = '0.132.0';
+const VERSION = '0.133.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -403,6 +403,7 @@ const FILES = [
   'js/games/slalomlongwaypack.js',
   'js/games/slalomlongwaysnow.js',
   'js/games/slalomloose.js',
+  'js/games/slalomluck.js',
   'js/games/slalommap.js',
   'js/games/slalommarten.js',
   'js/games/slalommartenlay.js',

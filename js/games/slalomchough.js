@@ -13,9 +13,11 @@ export const BIRD = {
   stride: 0.97, walk: 2.2,
   off: 0.12,
   apart: 9,
+  clear: 17,
 };
 
-export function flockOf(y0) {
+export function flockOf(y0, r = null) {
+  if (r) { const at = r.mix([...Array(BIRD.flock).keys()]), n = Math.floor(400 * r()); return flockOf(y0).map((b, i, L) => ({ ...b, x: r.near(L[at[i]].x, 1.5), y: L[at[i]].y, a: Math.floor(8 * r()) * Math.PI / 4, n, stays: 0.9 * b.h, bold: !i })); }
   return [...Array(BIRD.flock)].map((_, i) => ({ i, h: hash(i * 7.3), x: 13 + ((i * 11.3) % 29), y: y0 + i * 9.4 + 4 * hash(i * 5.9 + 1), z: 0, vx: 0, vy: 0, sit: true, a: Math.floor(8 * hash(i * 2.2)) * Math.PI / 4, ph: hash(i * 9.1), n: 0, at: -99, pic: 0, up: 0, lean: 0, hop: 0 }));
 }
 
@@ -38,7 +40,7 @@ export function pottering(b, dt, t, eye, down) {
   else b.pic = b.does === 'look' ? SIT.look + b.k : b.does === 'peck' ? SIT.peck[Math.min(7, Math.floor(e / 0.075))] : SIT.stand;
 }
 
-export function flying(b, dt, flock, { to: [tx, ty, tz], v, along = 0, quick = 3.4, land = null }) {
+export function flying(b, dt, flock, { to: [tx, ty, tz], v, along = 0, quick = 3.4, land = null, her = null }) {
   if (b.up < BIRD.off) { b.up += dt; b.pic = b.up < BIRD.off / 2 ? -1 - SIT.crouch[0] : -1 - SIT.crouch[1]; return; }
   b.up += dt;
   const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * quick * clamp((b.up - BIRD.off) / 0.5, 0.25, 1)), slow = Math.min(1, d / 16);
@@ -46,7 +48,9 @@ export function flying(b, dt, flock, { to: [tx, ty, tz], v, along = 0, quick = 3
   for (const o of flock) if (o !== b && !o.sit && !o.far) {
     const x = b.x - o.x, y = b.y - b.z - o.y + o.z, q = Math.hypot(x, y); if (q < BIRD.apart) { const f = 170 * (1 - q / BIRD.apart) / (q || 1); ax += (x || b.h - 0.5) * f; ay += y * f; }
   }
-  b.vx += (ax - b.vx) * k; b.vy += (ay - b.vy) * k; b.x += b.vx * dt; b.y += b.vy * dt;
+  b.vx += (ax - b.vx) * k; b.vy += (ay - b.vy) * k;
+  if (her) { const x = b.x - her[0], y = b.y - b.z - her[1] - 1.5, q = Math.hypot(x, y); if (q < BIRD.clear) { const f = 1500 * dt * (1 - q / BIRD.clear) / (q || 1); b.vx += (x || b.h - 0.5) * f; b.vy += y * f; } }
+  b.x += b.vx * dt; b.y += b.vy * dt;
   const rise = tz - b.z; b.z = Math.max(0, b.z + rise * Math.min(1, dt * (land == null ? 3 : 8)));
   const was = b.a, sp = Math.hypot(b.vx, b.vy); if (sp > 6) b.a = b.a + clamp(near(Math.atan2(b.vx, b.vy) - b.a), -9 * dt, 9 * dt);
   b.lean += (near(b.a - was) / Math.max(dt, 1e-3) - b.lean) * Math.min(1, dt * 8);

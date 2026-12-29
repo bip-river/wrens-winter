@@ -7,6 +7,7 @@ import { openPictures } from './slalompictures.js';
 import { lies, swells } from './slalomswell.js';
 import { SNOW } from './slalomglacierland.js';
 import { allAt, asPainted, layerUp, seenAt, upright } from './slalomrise.js';
+import { draws } from './slalomluck.js';
 import { flockOf, pottering, flying, takeOff, alight, drawChough } from './slalomchough.js';
 import { resting } from './slalomrest.js';
 
@@ -469,9 +470,9 @@ function wand(g, u, w, t, bend) {
 }
 function wandShade(g, u, w) { g.lineCap = 'round'; const h = w.cross ? 8.4 : w.h, line = (a, b) => stick(g, u, a, 0, b + SUN[0] * h, SUN[1] * h, 0.55, 'rgba(66,98,184,.42)'); if (w.cross) { line(2.5, -2.5); line(-2.5, 2.5); } else line(0, 0.5); }
 
-function birdsStep(S, R, gone) {
+export function birdsStep(S, R, gone) {
   const W = S.world, far = Y.cracks[3], fin = Y.fin, dt = S.started ? gone : clamp(R.now - (R.sat ?? R.now), 0, 0.05), clock = S.started ? R.t : R.now; R.sat = R.now;
-  if (!R.birds) R.birds = flockOf(S.y > 60 ? S.y - 90 : 52);
+  if (!R.birds) R.birds = flockOf(S.y > 60 ? S.y - 90 : 52, draws(S, 'choughs'));
   const f = S.fall, inIt = S.down > 0 && f && f.what === 'crack', e = inIt ? S.time - f.at : 0, over = R.y > far.y - far.w - 90 && R.y < far.y + far.w - 40;
   for (const b of R.birds) {
     let to = null, perch = null, v = 74 + 16 * b.h, eye = null;
@@ -480,7 +481,7 @@ function birdsStep(S, R, gone) {
       perch = l ? [x, low ? l[1] + 1.6 + b.i % 2 : l[0] - 1.6] : null; eye = l ? [x, low ? l[0] - 9 : l[1]] : null;
       if (b.far && l) { b.far = false; const from = x > 50 ? 1 : -1; b.x = 50 + from * (62 + 7 * b.i); b.y = perch[1] + 8 - 9 * b.i; b.z = 11; b.vx = -90 * from; b.vy = 0; b.a = -1.57 * from; b.sit = false; b.up = 1; }
     }
-    else if (!S.started || R.y < 26 + 40 * b.h) { if (b.sit) { pottering(b, dt, clock, S.started ? [R.x, R.y] : null); continue; } }
+    else if (!S.started || (b.bold ? R.y < b.y + 12 && Math.hypot(b.x - R.x, b.y - R.y) > 27 && b.sit : R.y < 26 + 40 * (b.stays ?? b.h) && Math.hypot(b.x - R.x, b.y - R.y) > 36)) { if (b.sit) { pottering(b, dt, clock, S.started ? [R.x, R.y] : null); continue; } }
     else if (R.y < 640) { const a = R.t * (1.25 + 0.3 * b.h) + b.ph * 6.28; to = [(R.x > 50 ? 20 : 80) + Math.cos(a) * (9 + 8 * b.h), R.y + 40 + Math.sin(a) * (22 + 14 * b.h), 13 + 5 * b.h]; }
     else if (over) { const a = R.t * (1.9 + 0.4 * b.h) + b.ph * 6.28; to = [84 + Math.cos(a) * (8 + 5 * b.h), R.y + 62 + Math.sin(a) * (16 + 10 * b.h), 8 + 12 * b.h]; if (b.far) { b.far = false; b.x = 112; b.y = to[1]; b.z = to[2]; b.sit = false; b.up = 1; } }
     else if (R.y > fin - 210) { perch = [[60, 66, 72, 63, 70, 57, 75][b.i], fin - [31, 24, 29, 15, 12, 20, 18][b.i]]; eye = [R.x, R.y]; if (b.far) { b.far = false; alight(b, ...perch); b.landed = 0; } }
@@ -493,7 +494,7 @@ function birdsStep(S, R, gone) {
     }
     if (!to || gone <= 0) continue;
     if (b.sit) { takeOff(b); if (R.t - (R.flew || -9) > 0.5) { R.flew = R.t; snd(() => { play('wing2', { gain: 0.6, rate: 1.7 }); play('wing1', { delay: 0.09, gain: 0.5, rate: 2 }); }); } }
-    flying(b, gone, R.birds, { to, v, quick: perch ? 9 : 3.4, land, along: perch || S.down > 0 || !(R.y < 640 || over) ? 0 : S.speed * 0.9 });
+    flying(b, gone, R.birds, { to, v, her: perch ? null : [R.x, R.y - (R.up || 0)], quick: perch ? 9 : 3.4, land, along: perch || S.down > 0 || !(R.y < 640 || over) ? 0 : S.speed * 0.9 });
   }
 }
 
