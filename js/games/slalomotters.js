@@ -1,7 +1,7 @@
-const { sin, cos, tan, abs, min, max, hypot, atan2, exp, sqrt, floor, PI } = Math, TAU = PI * 2;
+const { sin, cos, abs, min, max, hypot, atan2, exp, sqrt, floor, PI } = Math, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, turn = a => atan2(sin(a), cos(a));
 
-export const N = 10, HEAD = 0, NECK = 1, CHEST = 2, HIPS = 5, TAIL = 6;
+export const N = 10, HEAD = 0, CHEST = 2, HIPS = 5, TAIL = 6;
 const GAP = [1.1, 1.15, 1.25, 1.25, 1.25, 1.15, 1.1, 1.1, 1.0];
 export const THICK = [0.66, 0.62, 0.84, 0.92, 0.94, 0.95, 0.60, 0.42, 0.28, 0.14];
 export const AT = { start: 757, hole: [91.8, 747.5], sees: 600, off: 694, dam: [60, 660], dig: [85.8, 837], outs: [[83.2, 886], [87.4, 888.5]], crest: 900, foot: 911, soft: 968, heap: [86, 984] };
@@ -67,7 +67,7 @@ const set = (o, m) => { if (o.mode !== m) { o.mode = m; o.t = 0; } };
 export const HERS = 4.6;
 
 export function go(O, dt, her, tell = () => {}) {
-  if (!(dt > 0)) { return; } O.t += dt; const t = O.t, rnd = O.rnd;
+  if (!(dt > 0)) { return; } O.t += dt; const t = O.t;
   O.v = O.v == null ? her.v : O.v + (her.v - O.v) * (1 - exp(-dt * 3));
   if (her.broke && O.burst == null) O.burst = O.off == null ? t : -9;
   if (O.off == null && her.y > AT.off) { O.off = t; tell('go', 84, AT.start, 0, 1); }
@@ -75,7 +75,7 @@ export function go(O, dt, her, tell = () => {}) {
   const delta = lerp(30, -8, ss(((O.pace ?? 50) - 46) / 17)) + 17 * (1 - swift(O)) * ss((O.all[0].y - 745) / 60), slow = her.down || O.v < 13;
   if (!O.won && (lead.done || lead.mode === 'heap' || her.y > AT.heap[1] - 4)) O.won = her.y > lead.y ? 'her' : 'dash';
   for (const o of O.all) {
-    o.dt = dt; o.t += dt; o.wind += dt * (0.8 + 0.4 * o.r); const q = o.q, e = O.off == null ? -1 : t - O.off - q.out, by = r => 1 - exp(-dt * r);
+    o.dt = dt; o.t += dt; o.wind += dt * (0.8 + 0.4 * o.r); const q = o.q, e = O.off == null ? -1 : t - O.off - q.out;
     if (o.mode !== 'heap' && o.mode !== 'under' && o.mode !== 'dive' && !o.hid && her.y > o.y - 60 && her.y < o.y + 14 && meets(o, her, o.mode === 'wait' ? 0.5 : 0.42, HERS + 0.4)) dive(O, o, tell);
     if (o.mode === 'heap' && !o.hid && her.y > o.y - 60 && her.y < o.y + 14 && meets({ ...o, v: 0 }, her, 0.5, HERS + 1)) { o.soft = 0; o.v = 24; dive(O, o, tell); }
     if (o.mode === 'wait') { waits(O, o, her, e, tell); }
@@ -230,7 +230,6 @@ function burrow(O, o, her, dt, tell) {
 }
 
 function heaped(O, o, her, dt, tell) { const by = r => 1 - exp(-dt * r); o.soft = o.t < 0.55 ? 1 : max(0.35, o.soft - dt * 2.2); o.sink = 0; o.hump *= 1 - by(5); o.pit *= 1 - by(5); o.lift = 0; o.kick = 0; o.air = 0; o.trick = 'none'; o.roll += turn((o.id === 'roly' ? PI : 0) - o.roll) * by(o.id === 'roly' ? 2.5 : 5); o.wag = 0.25 * sin(o.wind * 9) * exp(-o.t * 0.6); o.yaw = 0; o.spin = 0; eyes(O, o, her, dt); }
-const near2 = [];
 function settle(O, dt, tell) {
   const L = O.all.filter(o => o.mode === 'heap'), n = 3, h = dt / n, rest = O.all.filter(o => !o.hid && o.mode !== 'heap'), hit = {};
   for (let s = 0; s < n; s++) {

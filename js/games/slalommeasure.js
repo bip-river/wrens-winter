@@ -5,7 +5,7 @@ import { TUNE, grade } from './slalomhill.js';
 export const M_PER_UNIT = 0.25;
 export const CHAIN = { gap: 2.5, show: 1.6 };
 export const TIGHT = { m: 0.75, room: 2 };
-const LINK_WORDS = { tight: 'Tight gate', air: 'Clean landing', bank: 'Bank', skim: 'Pond skim', quick: 'Quick line', water: 'Water saved', wave: 'Wave caught', eagle: 'Past the eagle', narrow: 'Narrow way', zone: 'Landing zone' };
+const LINK_WORDS = { tight: 'Tight gate', air: 'Clean landing', bank: 'Bank', skim: 'Pond skim', water: 'Water saved', wave: 'Wave caught', eagle: 'Past the eagle', narrow: 'Narrow way', zone: 'Landing zone' };
 
 const MILES = ['US', 'LR', 'MM'];
 export function regionOf(lang) {
@@ -64,7 +64,7 @@ export function measureStep(S, ev) {
     }
     if (e.pivot >= SMOOTH.skid) m.bigSkids++;
     if (e.pole && !e.fall && (e.square ?? 1) >= SMOOTH.knock) m.knocks++;
-    const k = e.bank ? 'bank' : e.quick ? 'quick' : e.tick === 'pond' ? 'skim' : e.tick === 'water' ? 'water' : e.tick === 'wave' ? 'wave' : e.tick === 'eagle' ? 'eagle' : (e.tick === 'fork' || e.tick === 'bridge') ? 'narrow' : e.tick === 'zone' ? 'zone' : e.land && !e.hard && !e.zone && !e.soft && !e.deep && !(S.world && S.world.hops != null) ? 'air' : null;
+    const k = e.bank ? 'bank' : e.tick === 'pond' ? 'skim' : e.tick === 'water' ? 'water' : e.tick === 'wave' ? 'wave' : e.tick === 'eagle' ? 'eagle' : (e.tick === 'fork' || e.tick === 'bridge') ? 'narrow' : e.tick === 'zone' ? 'zone' : e.land && !e.hard && !e.zone && !e.soft && !e.deep && !(S.world && S.world.hops != null) ? 'air' : null;
     if (k) link(k);
   }
   if (m.chain && S.time - m.chain.t > CHAIN.gap) end(m, false, S.time);

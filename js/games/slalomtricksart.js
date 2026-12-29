@@ -2,7 +2,7 @@ import { clamp } from '../core/util.js';
 import { ghostOn } from './slalomtricks.js';
 
 export function drawGhost(g, u, S, ask = 0) {
-  if (!ask) { const q = ghostOn(S); if (q) flick(g, u, q.t, S.x > 82); return !!q; }
+  if (!ask) { const q = ghostOn(S); if (q) flick(g, u, q.t, S.x > 82 || !!(S.world && S.world.leap && S.world.leap.beside)); return !!q; }
   const now = typeof performance !== 'undefined' ? performance.now() : 0;
   const [rx, ry] = (S.world && S.world.tap && S.world.tap.ring) || [10, 5], X = rx * u, Y = ry * u, z = 1.7, a = 0.75 * ask, cyc = (now / 700) % 1;
   g.save();

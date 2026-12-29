@@ -1,4 +1,3 @@
-import { noChip } from './slalomheadshow.js';
 import { BONES, NB, restAs } from './slalommonkeybody.js';
 import { resting } from './slalomrest.js';
 

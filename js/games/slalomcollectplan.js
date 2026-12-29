@@ -43,7 +43,7 @@ export function clear(S, x, y, pad = 2.2) {
 
 function bare(S) {
   const T = structuredClone(S);
-  delete T.collect; delete T.quick;
+  delete T.collect;
   T.started = true;
   return T;
 }

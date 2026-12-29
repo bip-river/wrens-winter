@@ -1,16 +1,14 @@
 export const BONES = 'pelvis belly ribs neck head jaw lidl lidr eyel eyer arml forel handl fingl tipl armr forer handr fingr tipr thighl shankl footl toel thighr shankr footr toer tail'.split(' '), NB = BONES.length;
 const I = Object.fromEntries(BONES.map((b, i) => [b, i]));
-const { sin, cos, abs, min, max, sqrt, hypot, exp, PI, random, atan2 } = Math, TAU = 2 * PI;
+const { sin, cos, abs, min, max, sqrt, hypot, PI, random, atan2 } = Math, TAU = 2 * PI;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, some = (a, b) => a + (b - a) * random();
 export const AT = { spine: 0, back: 12, head: 15, yaw: 18, pitch: 19, roll: 20, twist: 21, hands: 22, elbow: 28, palm: 34, back_of: 40, curl: 46, feet: 48, knee: 54, toes: 60, mouth: 66, lids: 67, gaze: 69, brow: 71, shrug: 72, tail: 75, fat: 76, size: 77, puff: 78, wet: 79 }, NP = 80;
-const LONG = { spine: 12, back: 3, head: 3, hands: 6, elbow: 6, palm: 6, back_of: 6, curl: 2, feet: 6, knee: 6, toes: 6, lids: 2, gaze: 2, shrug: 3 };
 const STILL = { back: [-1, 0, 0.2], elbow: [[-0.6, 0.5, -0.4], [-0.6, -0.5, -0.4]], palm: [[1, 0, -0.1], [1, 0, -0.1]], back_of: [[0, 0, 1], [0, 0, 1]], curl: [0.5, 0.5], knee: [[1, 0.5, 0.6], [1, -0.5, 0.6]], toes: [[1, 0.25, -0.05], [1, -0.25, -0.05]], lids: [0.12, 0.12], fat: 1, size: 1 };
 export function pose(o, like) {
   const p = new Float32Array(NP); if (like) p.set(like); else for (const k in STILL) put(p, k, STILL[k]);
   for (const k in o) if (k in AT) put(p, k, o[k]); return p;
 }
 function put(p, k, v) { if (k === 'lids' && typeof v === 'number') v = [v, v]; if (typeof v === 'number') { p[AT[k]] = v; return; } let i = AT[k]; for (const q of v) if (typeof q === 'number') p[i++] = q; else for (const e of q) p[i++] = e; }
-export const between = (a, b, t, o = new Float32Array(NP)) => { for (let i = 0; i < NP; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
 
 let REST = null, REL = null;
 const PAR = { belly: 'pelvis', ribs: 'belly', neck: 'ribs', arml: 'ribs', armr: 'ribs', forel: 'arml', forer: 'armr', thighl: 'pelvis', thighr: 'pelvis', shankl: 'thighl', shankr: 'thighr', handl: 'forel', handr: 'forer' };
@@ -19,7 +17,7 @@ export function restAs(list) {
   REL = {}; for (const b in PAR) { const A = REST[I[PAR[b]]], B = REST[I[b]], R = new Float32Array(9); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) R[c * 3 + r] = A[r * 3] * B[c * 3] + A[r * 3 + 1] * B[c * 3 + 1] + A[r * 3 + 2] * B[c * 3 + 2]; REL[b] = R; }
 }
 const L1 = 0.150, L2 = 0.158, K1 = 0.170, K2 = 0.172;
-const v3 = () => [0, 0, 0], norm = v => { const l = hypot(v[0], v[1], v[2]) || 1e-9; v[0] /= l; v[1] /= l; v[2] /= l; return v; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const norm = v => { const l = hypot(v[0], v[1], v[2]) || 1e-9; v[0] /= l; v[1] /= l; v[2] /= l; return v; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const frame = (x, z) => { x = norm(x.slice()); z = norm(add(z, x, -dot(z, x))); return [x, cross(z, x), z]; };
 const col = (F, v) => [0, 1, 2].map(r => F[0][r] * v[0] + F[1][r] * v[1] + F[2][r] * v[2]);
 function swung(P, R, to) {

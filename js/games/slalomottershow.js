@@ -1,6 +1,6 @@
 import { noChip } from './slalomheadshow.js';
 import { resting } from './slalomrest.js';
-import { CHEST, HIPS, N, THICK } from './slalomotters.js';
+import { CHEST, HIPS, N } from './slalomotters.js';
 
 const { sin, cos, min, max, hypot, sqrt, ceil, floor, PI, round, abs } = Math, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k;
 const SUN = [1.15, 0.8], TALL = 0.82, AROUND = 14, AIR = 3;

@@ -1,5 +1,5 @@
 import { LAYOUT as G } from './slalommonkeys.js';
-import { AT, Actor, TAU, about, clamp, glance, hand, lean, lidsTo, mix, one, pick, pose, scratch, some, ss, yawn } from './slalommonkeyacts.js';
+import { AT, Actor, TAU, about, clamp, hand, lean, lidsTo, mix, one, pick, pose, scratch, some, ss, yawn } from './slalommonkeyacts.js';
 
 const { sin, cos, abs, min, max, hypot, exp, PI, random } = Math, EL = [0.6428, 0.7660], DEG = PI / 180;
 export const HERE = G.pool ? [G.pool[0], G.pool[1]] : [0, 0];
@@ -41,7 +41,6 @@ const WHO = {
   swims: { base: THIEF, at: [10.2, -10.2, -100, 0, 0.9], wet: [-0.02, 0.15, 0.08, 0.92], coat: { tint: [0.98, 0.95, 0.92] } },
   shaker: { base: STAND, at: [14.6, 14.4, -142, 1.1, 0.86], dry: 1, wet: [0, 0, 0.85, 0], coat: { tint: [0.97, 0.95, 0.93] } },
 };
-const US = { to: 'us' }, own = (m, k = 1) => ({ to: 'us', much: k });
 export const poolOf = R => R.pool || (R.pool = { splash: null, stopped: null, rings: [], who: null, ball: null, t: 0 });
 
 const idle = { *any(m, P, a = 0.8, b = 3.2) { m.look = one([{ to: 'us', much: m.half || 0.8 }, { to: 'us', much: m.half || 0.8 }, { to: at(some(-12, 14), some(-16, 14), some(0, 2)), much: 0.8 }, { to: P.eye(), much: 0.9 }]); yield about(a, b); } };
@@ -73,7 +72,7 @@ const WAYS = {
   },
   *soak(m, P) {
     const nods = function* () {
-      m.look = { to: 'us', much: 0.5 }; m.be({ ...SOAK, lids: 0.55 }); yield some(0.8, 2); m.look = null; m.quick = 0.8; let d = 0; const n = 2 + Math.floor(2 * random()), low = (k, l) => ({ ...SOAK, yaw: -0.12, roll: 0.10 * k, lids: l, pitch: 0.12 + 0.52 * k, spine: SOAK.spine.map((p, i) => (i > 1 ? [p[0] + 0.022 * k, p[1], p[2] - 0.016 * k] : p)), head: [0.085 + 0.034 * k, 0, 0.175 - 0.052 * k] });
+      m.look = { to: 'us', much: 0.5 }; m.be({ ...SOAK, lids: 0.55 }); yield some(0.8, 2); m.look = null; m.quick = 0.8; const n = 2 + Math.floor(2 * random()), low = (k, l) => ({ ...SOAK, yaw: -0.12, roll: 0.10 * k, lids: l, pitch: 0.12 + 0.52 * k, spine: SOAK.spine.map((p, i) => (i > 1 ? [p[0] + 0.022 * k, p[1], p[2] - 0.016 * k] : p)), head: [0.085 + 0.034 * k, 0, 0.175 - 0.052 * k] });
       m.deep = 1.6; m.rate = 1.2; for (let i = 0; i < n; i++) { const k = 0.35 + 0.65 * (i + 1) / n; m.quick = 0.32; m.be(low(k, 1)); yield some(1.3, 2.1); if (i < n - 1) { m.quick = 1.2; m.be(low(k * 0.35, 0.7)); yield some(0.35, 0.6); } }
       const h = m.where('head'), c = cos(m.h), s = sin(m.h); P.ring(h[0] + 0.11 * m.k * c, h[1] + 0.11 * m.k * s, 0.5); yield some(0.25, 0.9); m.quick = 1.9; m.deep = 1; m.rate = 1.8; m.look = { to: 'us', much: 0.6 }; m.be({ ...SOAK, lids: 0, pitch: -0.05, head: [0.070, 0, 0.192] }); P.ring(h[0] + 1.5 * c, h[1] + 1.5 * s, 0.4); yield 0.35; m.wink(2); yield 0.5; m.look = { to: at(some(-4, 8), some(-14, -4), 1), much: 0.8 }; yield 0.7; m.quick = 1; m.look = { to: 'us', much: 0.6 }; m.be({ ...SOAK, lids: 0.45 }); yield 0.9; };
     m.told ??= function* () { m.quick = 1.4; m.deep = 1; m.be({ ...SOAK, lids: 0 }); m.look = { to: P.eye() }; yield some(2, 2.8); m.wink(); m.quick = 1; yield* nods(); };

@@ -1,6 +1,6 @@
 import { ACT, FLAT, METER as K, overAt, placeAt } from './slalommoose.js';
 
-const { sin, cos, abs, min, max, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+const { sin, cos, abs, max, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const bump = (t, a, b, c) => ss((t - a) / (b - a)) * (1 - ss((t - b) / (c - b)));
 export const jolt = t => (t < 0 || t > 0.6 ? 0 : t < 0.035 ? t / 0.035 : exp(-7 * (t - 0.035)) * cos(14 * (t - 0.035)));
 export const hop = t => (t < 0 || t > 0.32 ? 0 : sin(PI * t / 0.32));

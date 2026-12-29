@@ -5,9 +5,9 @@ import { FLAT, HorseBody } from './slalomhorsebody.js';
 import { drawPlain } from './slalomhorseplain.js';
 import { offEachOther, offHer, offStanding } from './slalomloose.js';
 import { ACT, FROM, METER as K, overAt, partsAt, placeAt, planFor } from './slalommoose.js';
-import { HICS, ROUND, carry, hop, jolt } from './slalommooseway.js';
+import { HICS, ROUND, carry, jolt } from './slalommooseway.js';
 import { BASKET, Bough, LOAD, MOOSE, TALL, WAYS } from './slalommoosebody.js';
-import { SHOW, SUN, pace, theMoose } from './slalommooseshow.js';
+import { SUN, pace, theMoose } from './slalommooseshow.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const spin = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, snd = f => { try { f(); } catch {  } }, NOISES = ['snort1', 'snort2', 'hoof1', 'hoof2', 'hoof3'];
@@ -38,7 +38,6 @@ export function mooseSee(S, R, o, how) {
   if (M.lain != null) { const e = M.lain; lifts = ss((e - RISE[0]) / (RISE[1] - RISE[0])) * (1 - ss((e - RISE[1] - 0.25) / (RISE[2] - RISE[1] - 0.25)) ** 2); thump = e > RISE[2] ? exp(-7 * (e - RISE[2])) * cos(16 * (e - RISE[2])) : 0; if (e > RISE[2] && e - dt <= RISE[2]) { const [x, y] = nose(M); bursts(R, how, x, y, 9, 0.5); if (live) snd(() => play('thud1', { gain: 0.6, rate: 0.7, pan: pan(p.x, R), lp: 900 })); } if (HICCUPS.some(h => e >= h && e - dt < h)) hiccup(M, R, live); }
   else if (eats) { const at = HICS, e = c + (P.first || 0) - at; if (dt > 0 && Math.floor(e / ROUND) > Math.floor((e - dt) / ROUND)) hiccup(M, R, o.live && S.started); }
   else if (P.hics && [...P.hics, P.reel + 0.7 * ACT.reel].some(h => q >= h && was < h)) hiccup(M, R, live);
-  const hic = (calm ? 0.5 : 1) * (M.hic == null ? 0 : jolt(c - M.hic));
   if (M.lain != null) { const [x, y] = nose(M), ahead = 0.1 * (S.speed || 0), d = hypot(R.x - x, (R.y + ahead - y) / FLAT), near = 1 - ss((d - 12) / 3); if (near > 0.5 && !M.hits && !M.licked && (R.x - x) * Math.sign(sin(M.a)) > 3) { M.licked = c; M.due.push([c + 0.16, 0, () => how.puffs(R, R.t, 9, (h, h2) => ({ dot: 1, c: h < 0.5 ? '#bcd2ff' : '#eef4ff', x: (x + R.x) / 2 + 2 * (h - 0.5), y: (y + R.y) / 2 + 2 * h2, z: 4 + 2 * h, vx: Math.sign(R.x - x) * (14 + 20 * h2), vy: 30 + 18 * h, vz: 8 * h2, r: 0.16 + 0.18 * h, life: 0.35 + 0.2 * h2, g: 40, drag: 0.8 }))]); if (live) snd(() => { play('plop2', { gain: 0.4, rate: 1.7, pan: pan(p.x, R) }); play('snort2', { gain: 0.4, rate: 1.2, delay: 0.1, pan: pan(p.x, R) }); }); } lick = M.licked ? ss((c - M.licked) / 0.1) * (1 - ss((c - M.licked - 0.45) / 0.3)) : 0; }
   const heaves = M.jolts == null ? 0 : ss((c - M.jolts) / 0.18) * (1 - ss((c - M.jolts - 0.5) / 0.6)), jolted = M.jolts == null ? 0 : exp(-4.5 * (c - M.jolts)) * cos(13 * (c - M.jolts)), to = carry(M, P, q, M.v, calm);
   to.z -= 0.16 * jolted; to.hook = [max(to.hook[0], 0.5 * max(0, jolted)), to.hook[1]];
@@ -49,7 +48,7 @@ export function mooseSee(S, R, o, how) {
   if (eats && (M.crumb -= dt) < 0 && dt > 0) { M.crumb = 0.25 + 0.5 * Math.random(); const [x, y, z] = nose(M); how.puffs(R, R.t, 3, (a, b) => ({ dot: 1, c: a < 0.4 ? '#c2452f' : '#f3e0ae', x: x + 1.4 * (a - 0.5), y: y + 0.6 * b, z: max(0.4, z), vx: 9 * (a - 0.5), vy: 5 * b, vz: 3 + 5 * a, r: 0.22 + 0.2 * b, life: 0.4 + 0.2 * a, g: 46, drag: 0.6 })); }
   if (dt > 0) loose(S, R, M, dt, how, o); return M;
 }
-function hiccup(M, R, live) { M.hic = M.clock; if (live) snd(() => { play('snort2', { gain: 0.55, rate: 1.75, pan: pan(M.x, R) }); play('grunt', { gain: 0.42, rate: 1.5, pan: pan(M.x, R) }); }); }
+function hiccup(M, R, live) { if (live) snd(() => { play('snort2', { gain: 0.55, rate: 1.75, pan: pan(M.x, R) }); play('grunt', { gain: 0.42, rate: 1.5, pan: pan(M.x, R) }); }); }
 
 const bursts = (R, { puffs }, x, y, n, k, z = 0.4) => { puffs(R, R.t, n, (h, h2) => ({ x: x + 4 * k * (h - 0.5), y: y + 1.5 * (h2 - 0.5), z, vx: 60 * k * (h - 0.5), vy: 26 * k * (h2 - 0.35), vz: (4 + 10 * h2) * k, r: (0.8 + 1.2 * h2) * k, life: 0.32 + 0.3 * h, drag: 2.2, g: 32 }), 0.02); puffs(R, R.t, 2 * n, (h, h2) => ({ dot: 1, c: h2 < 0.35 ? '#d5def5' : '#ffffff', x, y, z, vx: 80 * k * (h - 0.5), vy: 40 * k * (h2 - 0.4), vz: (8 + 22 * Math.random()) * k, r: 0.14 + 0.6 * h2 ** 3, life: 0.45 + 0.35 * h, drag: 0.7, g: 74 }), 0.02); };
 function meets(R, M, h, how, o, live) {

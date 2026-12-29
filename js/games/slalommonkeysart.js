@@ -8,7 +8,7 @@ import { drawGate } from './slalomgates.js';
 import { reliefOf, raised, keepUp } from './slalomrelief.js';
 import { PICS, GATES, LAYOUT as G, BEDS, FORKS, ROLL, THIEF, BALL, DASH, dashAt, ran, sizeAt, laneX, gapTo } from './slalommonkeys.js';
 import { along, carAt, deal, FIGHT, flung, gagOf, landsAt, restOf, roadOf, runAlong, spotOf, SURF, SKI, toteAt, TOTE, TRAIN } from './slalommonkeysgags.js';
-import { AT, BONE, some } from './slalommonkeyacts.js';
+import { BONE } from './slalommonkeyacts.js';
 import { boned, openMonkeys, ROUND, SHOW } from './slalommonkeyshow.js';
 import { EL, HABIT, METER, STRIDE, Troop, at3, faces, onto, plainly } from './slalommonkeyshill.js';
 import { cape, gathered, ribbon, trail, veil } from './slalommonkeyswool.js';
@@ -477,7 +477,7 @@ function pellet(g, x, y, r, v) {
 function brawl(R, S, i, add) {
   const q = S.world.gags[i], big = [1.66, 1.42, 1.58, 1.34], small = 1.32;
   FIGHT.spots.forEach((_, k) => {
-    const { x, y } = spotOf(i, k), p = q && q.who[k], late = p ? Math.max(0, S.time - R.d) : 0, e = p ? Math.max(0, R.d - p.at) : 0, s = p ? p.s : 'sits', key = 'f' + k, o = p && p.s === 'aims' ? { x: R.x, y: R.y + 14 } : p && p.to != null ? (p.to < 4 ? spotOf(i, p.to) : { x: R.x, y: R.y + 24 }) : spotOf(i, (k + 2) % 4), a = clamp(Math.atan2(o.y - y, Math.abs(o.x - x)) * 180 / Math.PI, -32, 40), at = { x, y, z: 0, s: big[k], key, a: k < 2 ? a : 180 - a };
+    const { x, y } = spotOf(i, k), p = q && q.who[k], e = p ? Math.max(0, R.d - p.at) : 0, s = p ? p.s : 'sits', key = 'f' + k, o = p && p.s === 'aims' ? { x: R.x, y: R.y + 14 } : p && p.to != null ? (p.to < 4 ? spotOf(i, p.to) : { x: R.x, y: R.y + 24 }) : spotOf(i, (k + 2) % 4), a = clamp(Math.atan2(o.y - y, Math.abs(o.x - x)) * 180 / Math.PI, -32, 40), at = { x, y, z: 0, s: big[k], key, a: k < 2 ? a : 180 - a };
     const w = s === 'sits' ? { name: 'scoop', k: 0.8, a: k < 2 ? 40 : 140 } : s === 'scoop' ? { name: 'scoop', k: clamp(e / FIGHT.scoop, 0, 1) } : s === 'throw' ? { name: 'throw', k: clamp(e / FIGHT.throw, 0, 1), own: k } : s === 'aims' ? { name: 'throw', k: 0.32 * ss(0, 0.22, e), look: 1, own: k } : s === 'duck' ? { name: 'duck' } : s === 'hurt' ? reels(R, e) : legsUp(R, e, k < 2 ? 1 : 0, k + 6);
     add({ ...at, ...w }); const m = R.troop.of.get(key); if (!m) return;
     const [x1, y1] = m.spot('handr'), [x2, y2] = m.spot('handl'); if (s === 'sits' || (s === 'scoop' && w.k > 0.5)) R.balls.push({ y: y + 0.4, x: (x1 + x2) / 2, up: (y1 + y2) / 2, r: small * (s === 'sits' ? 1 : ss(0.45, 0.8, w.k)) }); else if ((s === 'aims' || s === 'throw') && w.k < FIGHT.lets) { const [a, b] = k === 0 ? [x2, y2] : m.spot('tipr'); R.balls.push({ y: y + 0.4, x: (x1 + a) / 2, up: (y1 + b) / 2 - (k === 0 ? 0.5 : 0.2), r: small }); }
@@ -489,11 +489,6 @@ function drifter(S, R) {
   if (!S.world.luck || S.world.luck % DRIFTING.every !== 1 || R.y < DRIFTING.from) return null; const q = R.drifts || (R.drifts = { at: R.d, v: clamp(S.speed + 4, 50, 70), late: R.y > DRIFTING.from + 30 }), t = R.d - q.at, d = q.v * t; if (q.late || d > DRIFTS.long) return null;
   const p = along(DRIFTS, d), n = Math.floor(t / 1.25); if (R.live && n !== q.n) { q.n = n; snd(() => play(MONKEYS[0], { gain: 0.3, rate: 0.42, pan: pan(p.x) })); } if (R.live && R.dt > 0 && Math.random() < 16 * R.dt) bits(R, 1, (h, h2) => ({ behind: true, x: p.x + 2 * (h - 0.5), y: p.y - 1, z: 0.2, vx: 10 * (h - 0.5), vy: 8 * h2, vz: 3 + 5 * h2, g: 40, drag: 1.3, r: 0.2 + 0.4 * h2 * h2, life: 0.35 + 0.3 * h, a: 0.9 }));
   return { x: p.x, y: p.y, z: 0, name: 'asleep', t: t * 0.45, h: faces(((t * 125 + 90) % 360) - 90), s: 1.55, key: 'drifts' };
-}
-function groove(g, s, x0, y0, x1, y1, u, r) {
-  const l = Math.hypot(x1 - x0, y1 - y0) / u; if (!s || l < 0.3) return; const W = s.im.width, H = s.im.height, w = r * 0.62, n = Math.ceil(l / 1.2), d = l / n, a0 = g.globalAlpha, from = Math.min(6, 0.45 * l);
-  g.save(); g.imageSmoothingQuality = 'high'; g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2); if (x1 > x0) g.scale(-1, 1);
-  for (let i = 0; i < n; i++) { const p = ss(0, from, (i + 0.5) * d), h = d * 10; g.globalAlpha = a0 * 0.7 * p; g.drawImage(s.im, 0, (i * h) % (H - h - 1), W, h, -2 * w * u * (0.7 + 0.3 * p), i * d * u, 4 * w * u * (0.7 + 0.3 * p), d * u + 0.3); } g.restore();
 }
 
 const SHAPE = { cols: 4, lo: -4, hi: 20 }, FAR = 1e6, eyeOf = o => [50, o.y];

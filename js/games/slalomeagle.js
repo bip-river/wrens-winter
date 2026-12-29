@@ -88,8 +88,3 @@ export function paintBird(g, B, u, X, Y, show, P, shade = false) {
   }
   g.restore(); g.globalAlpha = K;
 }
-export function backPath(g, B, X, Y) {
-  const pt = (x, y) => { const [a, b, z] = onBird(B, x, y); return [X(a), Y(b - z)]; }, P = []; g.beginPath();
-  for (let x = -34; x <= 34; x += 4) P.push(pt(x, 9)); P.push(pt(34, -13)); for (let x = 30; x >= -30; x -= 5) P.push(pt(x, Math.abs(x) < 6 ? -24 : -14)); P.push(pt(-34, -13));
-  P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); for (const [a, b] of [[-6, 4], [-5, 17], [0, 27], [5, 17], [6, 4]].map(q => pt(...q))) g.lineTo(a, b); g.closePath();
-}

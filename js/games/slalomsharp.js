@@ -23,22 +23,19 @@ export function sharpness(dev = screen()) {
 }
 export const lowered = () => !!state().low && Math.min(SHARP.top, screen()) > SHARP.low;
 
-let gaps = [], draws = [], lastT = 0;
-export function frame(now, draw = 0) {
-  if (lastT && now > lastT) { gaps.push(now - lastT); draws.push(draw); }
+let gaps = [], lastT = 0;
+export function frame(now) {
+  if (lastT && now > lastT) gaps.push(now - lastT);
   lastT = now;
 }
 export const pause = () => { lastT = 0; };
 
-const at = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 export const lateShare = g => (g.length ? g.filter(x => x > SHARP.gap).length / g.length : 0);
 
-export let judged = null;
 
 export function settle(dev = screen()) {
-  const g = gaps, d = draws;
-  gaps = []; draws = []; lastT = 0;
-  if (g.length) judged = { frames: g.length, late: Math.round(lateShare(g) * 100) / 100, quick: Math.round(at(g, 0.1)), usual: Math.round(at(g, 0.5)), draw: d.length ? Math.round(at(d, 0.5)) : 0 };
+  const g = gaps;
+  gaps = []; lastT = 0;
   if (Math.min(SHARP.top, dev) <= SHARP.low || g.length < SHARP.frames) return false;
   const st = state(), late = lateShare(g);
   if (!st.low) {
@@ -54,4 +51,4 @@ export function settle(dev = screen()) {
   return true;
 }
 
-export function resetSharp() { store.del(KEY); mem = null; gaps = []; draws = []; lastT = 0; }
+export function resetSharp() { store.del(KEY); mem = null; gaps = []; lastT = 0; }

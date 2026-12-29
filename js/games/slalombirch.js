@@ -36,7 +36,6 @@ function whip(kind) {
   } };
   return { n, at, lag, till };
 }
-export function rodAt(kind, e) { const W = whipOf(kind, e), P = []; for (let i = 0; i < N; i++) P.push(look(W.at, W.n, e, i)); return P; }
 function look(T, n, e, i) { const f = clamp(e * HZ, 0, n - 1.001), a = Math.floor(f), q = f - a, j = (a * N + i) * 2, k = j + N * 2; return [T[j] + (T[k] - T[j]) * q, T[j + 1] + (T[k + 1] - T[j + 1]) * q]; }
 export { N as PLACES, BOWED };
 
@@ -59,7 +58,7 @@ export function birchOf(b) {
 }
 const PTS = 2 * N - 1;
 export function posed(B, e, t = 0, shake = 0) {
-  const { L, w, b } = B, free = e != null && e >= 0, q = free ? e / B.slow : 0, W = free ? whipOf(B.kind, q) : null, P = [], D = [], z1 = (b.z1 || 0) - (b.z0 || 0), stir = 0.004 * Math.sin(t * 1.5 + b.i * 2.1) + 0.0025 * Math.sin(t * 3.7 + b.i);
+  const { L, b } = B, free = e != null && e >= 0, q = free ? e / B.slow : 0, W = free ? whipOf(B.kind, q) : null, P = [], D = [], z1 = (b.z1 || 0) - (b.z0 || 0), stir = 0.004 * Math.sin(t * 1.5 + b.i * 2.1) + 0.0025 * Math.sin(t * 3.7 + b.i);
   const calm = free ? ss((q - 0.3) / 2) : 0, R0 = free ? null : bowedRun();
   for (let i = 0; i < PTS; i++) {
     const s = i / (PTS - 1), at = free ? place(W.at, W.n, q, s) : placeIn(R0, s), lg = free ? place(W.lag, W.n, q, s) : [0, 0], m = Math.sin(Math.PI * s) * (free ? 0 : 1);
@@ -75,10 +74,9 @@ const place = (T, n, e, s) => { const f = clamp(s, 0, 1) * (N - 1), i = Math.min
 const between = (A, s) => { const f = clamp(s, 0, 1) * (PTS - 1), i = Math.min(PTS - 2, Math.floor(f)), t = f - i; return [lerp(A[i][0], A[i + 1][0], t), lerp(A[i][1], A[i + 1][1], t)]; };
 const spot = (T, X, sd, Z) => { const { B } = T, { b, w, side } = B; return [b.x0 + w[0] * X + side[0] * sd, b.y0 + w[1] * X + side[1] * sd, T.base(X) + Z]; };
 export const bowAt = (b, s) => { const B = birchOf(b), p = placeIn(bowedRun(), s), X = p[0] * B.L; return [b.x0 + B.w[0] * X, b.y0 + B.w[1] * X, Math.max(0, p[1] * B.L)]; };
-export const isUp = T => T.up;
 const swept = d => { const m = Math.hypot(d[0], d[1]), k = 1.5 / (1 + 1.6 * m); return [d[0] * k, d[1] * k]; };
 function boughsOf(T) {
-  if (T.boughs) return T.boughs; const { B, P, D, up, t, q } = T, out = [], droop = lerp(1.28, 0.42, up);
+  if (T.boughs) return T.boughs; const { B, P, D, up, q } = T, out = [], droop = lerp(1.28, 0.42, up);
   for (const o of B.boughs) {
     const s = o.s, grown = T.e == null || s < tipFrom(B) ? 1 : lerp(0.12, 1, ss((q - 0.02) / 0.2)), p = between(P, s), n = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), tx = n[0] - m[0], tz = n[1] - m[1], tl = Math.hypot(tx, tz) || 1, Tx = tx / tl, Tz = tz / tl, c0 = Math.cos(o.a), ca = c0 > 0 ? c0 * lerp(0.15, 1, up) : c0, l = o.l * B.L * grown, back = swept(between(D, s)), ex = 0.8 * ca * Tz + 0.55 * Tx, ez = -0.8 * ca * Tx + 0.55 * Tz * (Tz > 0 ? up : 1), es = 0.8 * o.side, gx = back[0] * 0.8, gz = -droop + back[1] * 0.8;
     const at = v => { const a = v - 0.25 * v * v, c = v ** 1.8; return [p[0] + (ex * a + gx * c) * l, es * a * l, p[1] + (ez * a + gz * c) * l]; };
@@ -104,7 +102,7 @@ function hang(g, T0, im, c, X, Y, dx, dy, k, u, wide = 1, long = 1) { const m = 
 const LIGHT = [[-1, '#9a95c0'], [0.14, '#b8adc6'], [0.38, '#d8c8c9'], [0.62, '#f2e2d2'], [0.84, '#fffaee']];
 const ROLL = 1.42, ROLLED = [[0, '#8e93c9'], [0.30, '#a3a3d2'], [0.38, '#bab4da'], [0.46, '#d3c8e0'], [0.54, '#ecdde0'], [0.62, '#faebe2'], [0.71, '#fff6e8'], [0.82, '#fffcf4']], RIM = [[0.50, '#a9a3cf', 0.40], [0.18, '#8d88b8', 0.66]];
 export function drawBirch(g, sheet, T, sx, sy, u) {
-  if (!sheet) return; const { B, P, up, e, q } = T, { K, L, w, side } = B, T0 = g.getTransform(), seen = (X, sd, Z) => { const [x, y, z] = spot(T, X, sd, Z), s = seenAt(x, y, z); return [sx(s[0]), sy(s[1]), s[2]]; };
+  if (!sheet) return; const { B, P, up, e, q } = T, { K, w } = B, T0 = g.getTransform(), seen = (X, sd, Z) => { const [x, y, z] = spot(T, X, sd, Z), s = seenAt(x, y, z); return [sx(s[0]), sy(s[1]), s[2]]; };
   const sprays = spraysOf(T), boughs = boughsOf(T), im = sheet.im; g.imageSmoothingEnabled = true;
   const C = P.map((p, i) => { const s = i / (PTS - 1), a = P[Math.max(0, i - 1)], c = P[Math.min(PTS - 1, i + 1)], x = c[0] - a[0], z = c[1] - a[1], m = Math.hypot(x, z) || 1, t = [w[0] * x / m, w[1] * x / m, z / m], v = seen(p[0], 0, p[1]), r = (K.r * ((1 - s) ** 0.75 + 0.3 * Math.exp(-s * 40)) + 0.07 * K.size) * u * v[2];
     let A = [t[1] * VIEW[2] - t[2] * VIEW[1], t[2] * VIEW[0] - t[0] * VIEW[2], t[0] * VIEW[1] - t[1] * VIEW[0]]; const am = Math.hypot(...A) || 1; A = A.map(q => q / am); const dt = t[1] * VIEW[1] + t[2] * VIEW[2]; let F = [-t[0] * dt, VIEW[1] - t[1] * dt, VIEW[2] - t[2] * dt]; const fm = Math.hypot(...F) || 1; F = F.map(q => q / fm);
@@ -181,7 +179,7 @@ function cast(g, dark, T, sx, sy, u, color) {
   const S = P.map(p => on(p[0], 0, p[1])); g.fillStyle = color; g.beginPath();
   for (const s of [1, -1]) for (let j = 0; j < PTS; j++) { const i = s > 0 ? j : PTS - 1 - j, a = S[Math.max(0, i - 1)], c = S[Math.min(PTS - 1, i + 1)], m = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, r = (K.r * (1 - i / (PTS - 1)) ** 0.75 + 0.07) * u * s * (T.e == null ? 1.35 : 1); g[s > 0 && !j ? 'moveTo' : 'lineTo'](S[i][0] - (c[1] - a[1]) / m * r, S[i][1] + (c[0] - a[0]) / m * r); }
   g.closePath(); g.fill(); if (!dark) return;
-  for (const y of spraysOf(T)) { const c = CELL['c' + y.v + 0], v = on(y.X, y.sd, y.Z), low = clamp(y.Z / (c[3] / DOTS * y.k), 0.35, 1), k = y.k * u, hz = y.hz * low, hx = y.hx; g.setTransform(T0); g.transform(0.30 * y.flip, 0.95, B.w[0] * hx + SUN[0] * hz, B.w[1] * hx + SUN[1] * hz, v[0], v[1]); cell(g, dark, c, y.k, u); }
+  for (const y of spraysOf(T)) { const c = CELL['c' + y.v + 0], v = on(y.X, y.sd, y.Z), low = clamp(y.Z / (c[3] / DOTS * y.k), 0.35, 1), hz = y.hz * low, hx = y.hx; g.setTransform(T0); g.transform(0.30 * y.flip, 0.95, B.w[0] * hx + SUN[0] * hz, B.w[1] * hx + SUN[1] * hz, v[0], v[1]); cell(g, dark, c, y.k, u); }
   g.setTransform(T0);
 }
 

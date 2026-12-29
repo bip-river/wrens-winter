@@ -7,6 +7,7 @@ import { SPRAY } from './slalomspray.js';
 import { tapClock } from './slalomtap.js';
 import { smoke, streams, streamStep, letGo, mist, motes } from './slalomcliffair.js';
 import { reliefOf, raised, keepUp } from './slalomrelief.js';
+import { leopard, drawLeopard, drawPrints } from './slalomleopardart.js';
 import { PICS, LAYOUT as G, CRACK, LIP, FAR, mid, half, off } from './slalomcliff.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -19,7 +20,7 @@ export const SNOW = '#e9eef8';
 const SOFT = {};
 function soft(name) {
   if (SOFT[name] || typeof document === 'undefined') return SOFT[name];
-  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), q = c.getContext('2d'), k = { snow: '255,251,244', cold: '196,212,250', shade: '40,54,120' }[name];
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), q = c.getContext('2d'), k = { snow: '255,251,244', cold: '196,212,250', shade: '40,54,120', deep: '7,11,40' }[name];
   keep(() => { const f = q.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of [[0, 0.98], [0.45, 0.56], [0.75, 0.15], [1, 0]]) f.addColorStop(a, `rgba(${k},${b})`); q.fillStyle = f; q.fillRect(0, 0, 64, 64); }, null, []);
   return (SOFT[name] = c);
 }
@@ -43,7 +44,7 @@ function see(S, R) {
   const W = S.world, E = W.ev, t = R.t, run = R.dt > 0 && S.started && !S.ended;
   if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length; R.seen++) { const e = E[R.seen]; if (e[0] > t) break; if (t - e[0] < 1.5) tell(S, R, e); }
-  goatStep(S, R); streamStep(S, R);
+  if (!leopard(S, R, openPictures(PICS), (n, f, over) => bits(R, n, f, over))) goatStep(S, R); streamStep(S, R);
   if (run && !(S.down > 0)) {
     const v = S.speed, vx = S.vx || 0, hard = clamp(Math.abs(vx - (R.vx ?? vx)) / R.dt / 300, 0, 1);
     if (W.leap) {
@@ -88,7 +89,7 @@ function tell(S, R, [, k, a, b, c, d, e]) {
 function drawBits(g, R, A, behind, sx, sy, u, top, bottom) {
   const a = soft('snow'), b = soft('cold'), c = A.s.puff; if (!a) return; g.save(); g.imageSmoothingEnabled = true;
   for (const q of R.bits) {
-    if (!!q.behind !== behind || R.d < q.at) continue; const [x, y, z, p] = placeOf(q, R.d); if (p >= 1 || y < top - 12 || y > bottom + 24) continue;
+    if (+(q.behind || 0) !== behind || R.d < q.at) continue; const [x, y, z, p] = placeOf(q, R.d); if (p >= 1 || y < top - 12 || y > bottom + 24) continue;
     const r = q.r * (1 - (q.grow ? 0 : 0.35) * p) + (q.grow || 0) * p, h = hash(q.r * 97), on = clamp(q.a * (q.mist ? Math.min(1, p * 8) * (1 - p) ** 1.3 : 1 - p * p), 0, 1), X = sx(x), Y = sy(y - z);
     if (c && (q.mist || r > 0.9)) { const W = c.im.width / 4, H = c.im.height / 2, n = Math.floor(h * 8), k = r * (q.mist ? 2 : 2.3) * u; g.globalAlpha = on * (q.mist ? 1 : 0.38); g.save(); g.translate(X, Y); g.rotate((hash(h * 31) - 0.5) * (2.4 + p)); if (hash(h * 53) > 0.5) g.scale(1, -1); g.drawImage(c.im, (n % 4) * W, (n >> 2) * H, W, H, -k, -k, 2 * k, 2 * k); g.restore(); }
     if (q.mist) continue; g.globalAlpha = on;
@@ -118,7 +119,7 @@ function drawGoat(g, R, A, i, sx, sy, u) {
 export const inky = S => { const y = S.y - 46; return !!S.started && !S.ended && y > CRACK[0] + 60 && y < FAR + 6; };
 export const haze = S => 0.8 * ss((S.y - CRACK[0]) / 120) * (1 - ss((S.y - LIP - 130) / 90));
 const DROP = 60, SHAPE = { cols: 4, lo: -12, hi: 52 };
-const fallen = S => { const L = S.world.leap; return S.y >= FAR ? 1 : L ? clamp(L.p || 0, 0, 1) ** 2 : 0; };
+const fallen = S => { const L = S.world.leap; return S.y >= FAR || (!L && S.y > FAR - 30) ? 1 : L ? clamp(L.p || 0, 0, 1) ** 2 : 0; };
 const eyeOf = o => [50, o.y];
 function inRelief(g, S, R, A, veil, sx, sy, u, top, bottom) {
   const it = reliefOf(PICS, A.s.high, SHAPE); if (!it) return; const T = g.getTransform(), f = fallen(S), x0 = Math.max(PICS.x0 - 36, (-T.e / T.a - sx(0)) / u), x1 = Math.min(PICS.x1 + 36, ((g.canvas.width - T.e) / T.a - sx(0)) / u), box = [x0, top, x1 - x0, bottom - top];
@@ -129,6 +130,7 @@ export function below(g, S, o, y, sx, sy, draw) {
   const it = y >= FAR && S.world.leap && reliefOf(PICS, openPictures(PICS).s.high, SHAPE); if (it) raised(g, it, eyeOf(o), -DROP * (1 - fallen(S)), sx, sy, draw); else draw();
 }
 function onRock(g, S, o, x, y, sx, sy, draw) { const it = reliefOf(PICS, openPictures(PICS).s.high, SHAPE); if (it) raised(g, it, eyeOf(o), it.high(x, y) + DROP * fallen(S), sx, sy, draw); else draw(); }
+function aloft(g, S, o, z, sx, sy, draw) { const it = reliefOf(PICS, openPictures(PICS).s.high, SHAPE); if (it) raised(g, it, eyeOf(o), z, sx, sy, draw); else draw(); }
 function edge(g, S, sx, sy, u) {
   const q = S.world.tap; if (!q || S.ended) return; const t = tapClock(S, q), k = 0.55 * ss((t + 1.5) / 1.2) + 0.8 * hump(t, -0.04, 0.22); if (k < 0.03) return;
   const x = mid(LIP), r = half(LIP) - 0.6, y0 = sy(LIP - 15), y1 = sy(LIP - 0.4), f = g.createLinearGradient(0, y0, 0, y1), way = () => { g.beginPath(); g.moveTo(sx(x - r), sy(LIP - 1.4)); g.quadraticCurveTo(sx(x), sy(LIP + 0.4), sx(x + r), sy(LIP - 1.4)); };
@@ -146,8 +148,10 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
 
 export function things(S, o, u, sx, sy, top, bottom) {
   const R = runOf(S, o), A = openPictures(PICS), T = [];
-  GOATS.forEach((q, i) => { if (q.y > top - 40 && q.y - 40 < bottom) T.push({ y: q.y, real: g => keep(() => onRock(g, S, o, q.x, q.y, sx, sy, () => drawGoat(g, R, A, i, sx, sy, u)), null, []) }); });
-  if (R.bits.length) T.push({ y: R.y - 0.6, real: g => keep(() => drawBits(g, R, A, true, sx, sy, u, top, bottom), null, []) });
+  if (!R.leo) GOATS.forEach((q, i) => { if (q.y > top - 40 && q.y - 40 < bottom) T.push({ y: q.y, real: g => keep(() => onRock(g, S, o, q.x, q.y, sx, sy, () => drawGoat(g, R, A, i, sx, sy, u)), null, []) }); });
+  if (R.prints) T.push({ y: top - 200, real: g => drawPrints(g, R, sx, sy, u) });
+  const l = R.leopard && R.leopard.at; if (l && l.y > top - 40 && l.y - 60 < bottom && R.leopard.act !== 'gone' && R.leopard.act !== 'done') { const y = Math.min(l.y, R.y - 0.7); T.push({ y: y - 0.02, real: g => keep(() => drawBits(g, R, A, 2, sx, sy, u, top, bottom), null, []) }, { y, over: l.y, real: g => keep(() => aloft(g, S, o, l.z, sx, sy, () => drawLeopard(g, S, R, A, sx, sy, u, [soft('deep'), soft('shade')])), null, []) }); }
+  if (R.bits.length) T.push({ y: R.y - 0.6, real: g => keep(() => drawBits(g, R, A, 1, sx, sy, u, top, bottom), null, []) });
   return T;
 }
 
@@ -155,7 +159,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   if (under) return;
   const R = runOf(S, o), W = S.world; SPRAY.amount = 1;
   keep(() => {
-    drawBits(g, R, openPictures(PICS), false, sx, sy, u, top, bottom);
+    drawBits(g, R, openPictures(PICS), 0, sx, sy, u, top, bottom);
     const q = W.leap ? 0.9 * Math.sin(Math.PI * clamp(W.leap.p || 0, 0, 1)) : W.at === 'crack' ? 0.4 * ss((R.t - (R.in ??= R.t)) / 0.6) * ss((30 - half(S.y)) / 22) : 0; if (W.at !== 'crack') R.in = undefined; if (q < 0.04 || S.down > 0) return;
     g.save(); g.lineCap = 'round'; g.strokeStyle = '#ffffff';
     for (let j = 0; j < 18; j++) { const h = hash(j * 4.3), c = (R.d * (1.9 + h) + h * 7) % 1, x = R.x + (j % 2 ? 1 : -1) * (7 + 26 * hash(j * 2.9)), y = R.y + 46 - 104 * c, l = 7 + 12 * h; g.globalAlpha = 0.34 * q * Math.sin(Math.PI * c); g.lineWidth = (0.16 + 0.22 * h) * u; g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x), sy(y + l)); g.stroke(); }

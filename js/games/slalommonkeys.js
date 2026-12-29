@@ -1,5 +1,5 @@
 import { PICS, GATES, LAY as G } from './slalommonkeyslay.js';
-import { begins, clearOf, deal, GAGS, gags, surfs } from './slalommonkeysgags.js';
+import { begins, clearOf, gags, surfs } from './slalommonkeysgags.js';
 export { G as LAYOUT, PICS, GATES };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), r1 = v => Math.round(v * 10) / 10;
@@ -113,7 +113,6 @@ function thief(S, W, ev) {
 
 export const near = S => S.gates.reduce((n, g) => n + (g.fork != null && g.state === 1 ? 1 : 0), 0);
 
-const total = ROLL.gates.at(-1)[1];
 export const sizeAt = d => BALL.r0 + (BALL.r1 - BALL.r0) * clamp(d / BALL.grow, 0, 1);
 export const turnsAt = r => BALL.side * (1 - BALL.heavy * clamp((r - BALL.r0) / (BALL.r1 - BALL.r0), 0, 1));
 const meets = R => R - 0.6;

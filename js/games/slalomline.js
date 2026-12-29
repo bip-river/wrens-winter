@@ -7,30 +7,28 @@ import { STILLS, GHOST_STEP, stillAim, ghostTimeAt, fastest } from './slalomscor
 import { job, need } from './slalomwork.js';
 import { trying } from './slalomrides.js';
 import { LINES } from './slalomlines.js';
-import { QLINE, rideAim, stripsOf } from './slalomquick.js';
 
 export const LINE = { name: 'Fastest line' };
 export const SPLITS = { count: 4 };
 
 export const LINE_BASES = ['line', 'tight', ...STILLS.map((_, i) => i)];
 const fresh = S => newCourse(S.course);
-export function lineRun(S, p, keep = false, quick = true) {
+export function lineRun(S, p, keep = false) {
   const T = fresh(S), base = LINE_BASES[p.b] ?? 'line', off = p.off || [], xs = [], ys = [];
-  if (quick) { T.quick = stripsOf(S.course); if (!T.quick.length) delete T.quick; }
   if (p.way && T.world) T.world.line = p.way;
   if (base === 'tight') T.tight = true;
   else if (base !== 'line') T.stillHow = STILLS[base];
   for (let i = 0; i < 60 * 300 && !T.ended; i++) {
     if (keep && i % Math.round(GHOST_STEP * 60) === 0) { xs.push(Math.round(T.x * 10) / 10); ys.push(Math.round(T.y * 10) / 10); }
     const tx = base === 'line' || base === 'tight' ? follow(T) : stillAim(T);
-    steer(T, rideAim(T, tx + (off[T.next] || 0)));
+    steer(T, tx + (off[T.next] || 0));
     step(T, 1 / 60);
   }
   if (keep) { xs.push(Math.round(T.x * 10) / 10); ys.push(Math.round(T.y * 10) / 10); }
   return { time: total(T), clean: !!(T.ended && !T.missed && !T.falls), x: xs, y: ys, ...(keep && T.world ? { w: worldTape(T) } : {}) };
 }
 const lines = new Map();
-const lineKey = S => 'line:' + S.course + JSON.stringify(LINES[S.course] || null) + JSON.stringify([QLINE.top, QLINE.half, QLINE.count, 'rut']);
+const lineKey = S => 'line:' + S.course + JSON.stringify(LINES[S.course] || null);
 function* lineSteps(S) {
   const key = lineKey(S);
   if (lines.has(key)) return lines.get(key);
@@ -38,8 +36,7 @@ function* lineSteps(S) {
   const p = LINES[S.course];
   let g = null;
   if (p && S.mode === 'course') {
-    let r = lineRun(S, p, true, false);
-    const q = lineRun(S, p, true, true); if (q.clean && q.time < r.time) r = q;
+    const r = lineRun(S, p, true);
     if (r.clean) g = { time: r.time, x: r.x, y: r.y, ...(r.w ? { w: r.w } : {}), line: true };
   }
   lines.set(key, g);

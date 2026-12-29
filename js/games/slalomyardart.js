@@ -10,7 +10,7 @@ import { THINGS, TREE, driven, near, outOf } from './slalomyardhit.js';
 import { bentAt } from './slalomimpact.js';
 import { landAt } from './slalomyardhills.js';
 import { covered, flumed, round, shades, sunAt, toil, working } from './slalomyardwork.js';
-import { FLUME, LEANS, LEAP, LOGS, RAMP, bareAt, base, boardAt, heapAt, highAt, iceAt, lookUp, midAt, rampAt, roofAt, rutA, rutX, hopOf, offSnow } from './slalomyard.js';
+import { FLUME, LEANS, LEAP, LOGS, RAMP, bareAt, base, boardAt, heapAt, highAt, iceAt, lookUp, midAt, rampAt, roofAt, rutX, hopOf, offSnow } from './slalomyard.js';
 import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;

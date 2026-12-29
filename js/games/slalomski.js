@@ -12,7 +12,6 @@ import { wildStep } from './slalomwild.js';
 import { foxClear, visitStep } from './slalomvisits.js';
 import { pitchTop, scrubOf, skidStep } from './slalomreal.js';
 import { NEAR, SHORT, levelCrash, levelLand, levelPush } from './slalomlevel.js';
-import { quickIce, quickStep, quickTop } from './slalomquick.js';
 import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
@@ -52,7 +51,6 @@ export function under(S) {
     return p.kind;
   }
   if (S.powders && powderAt(S)) return 'powder';
-  if (S.quick && quickIce(S)) return 'ice';
   return null;
 }
 export const dip = S => 1 - heightAt(S, S.x, S.y);
@@ -378,7 +376,7 @@ function stepOn(S, dt) {
     } else if (S.mrow != null) { S.mrow = null; S.flow = 0; }
     const flow = on === 'moguls' && MOGULS.flow ? 1 + MOGULS.flow * Math.min(1, (S.flow || 0) / 5) : 1;
     const steep = onWall(S) ? WALL.steep : 1, scrub = steep > 1 ? WALL.scrub : scrubOf(S, TUNE.scrub) * (on === 'powder' || inPipe ? 0.3 : 1 - 0.7 * (S.run || 0));
-    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (S.quick ? quickTop(S) : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
+    const top = (S.powders ? floatStep(S, dt, ev) : 1) * (S.herds ? herdStep(S, dt, ev) : 1) * pipePump(S) * (onSlush(S) ? SLUSH.drag : 1) * steep * g.speed * (on === 'ice' ? TUNE.iceFast : on === 'berm' && !(BANKS.band && !banked) ? TUNE.bermFast : 1 - scrub * Math.abs(S.vx) / TUNE.maxv) * (on === 'moguls' ? 0.92 * flow : on === 'chop' ? BANKS_MORE.chop : 1) * (1 + (S.sling || 0)) * (S.lifeTop || 1) * (S.world ? S.world.top || 1 : 1) * (steep > 1 ? 1 : pitchTop(S, g.t, onSlush(S)));
     if (onFlat(S)) {
       const K = S.sk || (S.sk = { x: S.tx, t: S.time, px: S.tx, dir: 0, last: -9 });
       const mv = S.tx - K.px; K.px = S.tx;
@@ -566,7 +564,6 @@ function stepOn(S, dt) {
     forget(S);
   }
   if (S.sunup || S.sundown) Object.assign(S, sunupAt(S));
-  quickStep(S, ev);
   collectStep(S, ev, dt);
   return ev;
 }

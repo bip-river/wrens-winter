@@ -1,5 +1,5 @@
 import { AT, BONE, Monkey, clamp, mix, pose, some, ss } from './slalommonkeybody.js';
-const { sin, cos, abs, min, max, hypot, exp, PI, random, atan2, sign } = Math, TAU = 2 * PI;
+const { sin, cos, abs, max, hypot, exp, PI, random, atan2, sign } = Math, TAU = 2 * PI;
 
 const NP = 80, SLOW = new Float32Array(NP).fill(9), SWING = new Float32Array(NP).fill(0.9);
 const pace = (k, n, w, z = 0.9) => { for (let i = 0; i < n; i++) { SLOW[AT[k] + i] = w; SWING[AT[k] + i] = z; } };
@@ -18,7 +18,6 @@ export class Actor extends Monkey {
   run(play) { this.play = play; this.left = 0; this.f = null; }
   be(o) { this.now = o instanceof Float32Array ? o : pose(o, this.base); }
   *act(secs, f) { this.f = f; this.fa = this.age; this.fl = secs; yield secs; this.f = null; }
-  *seq(...L) { for (const q of L) yield* q; }
   wink(n = 1) { this.shut = 0; this.more = n - 1; }
   where(b) { const i = BONE[b] * 3; return [this.J[i], this.J[i + 1], this.J[i + 2]]; }
   mine([X, Y, Z]) { const c = cos(this.h), s = sin(this.h), dx = (X - this.x) / this.k, dy = (Y - this.y) / this.k; return [dx * c + dy * s, dy * c - dx * s, (Z - this.z) / this.k]; }
@@ -51,4 +50,3 @@ export function* yawn(m, big = 1) {
 export function* scratch(m, i = 1, secs = 1.6, at = null) {
   const s = i ? -1 : 1, p = at || [0.035, s * 0.115, 0.215]; const f = some(7, 8.6); yield* m.act(secs, (g, t, e) => { const k = bell(0, 0.18, 0.86, 1, t), a = k * ss(0.16, 0.24, t); hand(g, i, [p[0] + 0.004 * a * sin(TAU * f * e), p[1], p[2] + 0.020 * a * sin(TAU * f * e + 0.6)], k, [-0.5, -s * 0.6, -0.4], [0.3, s, 0.2], 0.95); g[AT.elbow + i * 3] = mix(g[AT.elbow + i * 3], 0.2, k); g[AT.elbow + i * 3 + 1] = mix(g[AT.elbow + i * 3 + 1], s, k); g[AT.elbow + i * 3 + 2] = mix(g[AT.elbow + i * 3 + 2], 0.25, k); g[AT.roll] += s * 0.24 * k; g[AT.pitch] += 0.10 * k; lean(g, 0, -s * 0.012 * k, 0); lidsTo(g, mix(g[AT.lids], 0.62, a)); g[AT.shrug + 1] += 0.002 * a * sin(TAU * f * e); });
 }
-export function* glance(m, L, secs) { const was = m.look; m.look = typeof L === 'object' && 'to' in L ? L : { to: L }; yield secs; m.look = was; }

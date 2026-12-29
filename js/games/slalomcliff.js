@@ -1,6 +1,7 @@
 import { askTap, tapSettled } from './slalomtap.js';
 import { PICS, GATES, LAY as G } from './slalomclifflay.js';
 import { makeLand, sheet } from './slalomweight.js';
+import { draws } from './slalomluck.js';
 export { G as LAYOUT, PICS, GATES };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
@@ -99,10 +100,11 @@ function walled(S, W, dt, ev, down) {
   W.hitAt = S.time;
 }
 
-function runin(S, W) { if (!W.tap && S.y > LIP - 110) W.tap = askTap('wall', LIP, { ...WALL.leap.tap, own: 0.03 }); }
+function runin(S, W) { if (!W.tap && S.y > LIP - 110) W.tap = askTap('wall', LIP, { ...WALL.leap.tap, own: 0.03, ring: [comes(S) ? -10 : 10, 5] }); }
+export function toCome(S) { const q = S.world.tap, e = q && q.t != null ? clamp(1 - Math.max(0, Math.abs(q.t) - 0.12) / 0.5, 0.3, 1) : 0; return { e, v: Math.max(70, S.speed), R: lerp(...WALL.leap.range, e) }; }
 export function offLip(S, W, ev) {
-  const q = W.tap, K = WALL.leap, e = q && q.t != null ? clamp(1 - Math.max(0, Math.abs(q.t) - 0.12) / 0.5, 0.3, 1) : 0, R = lerp(...K.range, e);
-  W.leap = { x0: S.x, y0: S.y, at: S.time, v: Math.max(70, S.speed), R, e, up: lerp(...K.up, e) }; W.at = 'air'; if (q) tapSettled(S); W.tap = null; W.up = 0;
+  const q = W.tap, K = WALL.leap, { e, v, R } = toCome(S);
+  W.leap = { x0: S.x, y0: S.y, at: S.time, v, R, e, up: lerp(...K.up, e), beside: comes(S) ? 1 : 0 }; W.at = 'air'; if (q) tapSettled(S); W.tap = null; W.up = 0;
   S.air = 9; S.flight = { air: 9, zone: null, jump: true }; S.jumps = (S.jumps || 0) + 1; ev.push({ jump: { x: r1(S.x), y: r1(S.y), half: 14, big: true } }); say(W, S, 'leap', r1(S.x), r1(S.y), Math.round(e * 100) / 100, r1(R), r1(S.speed), r1(W.flow));
 }
 function leaping(S, W, dt, ev) {
@@ -140,3 +142,7 @@ export function words(S, g) {
 export const spot = () => LIP - 120;
 export const from = (S, k) => { const q = S.gates[k - 1]; return q && q.y > LIP - 60 && q.y < FAR + 150 ? S.gates.findIndex(g => g.y > LIP - 140) + 1 || k : k; };
 export function afresh(S) { FOLDED.fresh(S.world); Object.assign(S.world, { leap: null, vx: null, lies: 1, tap: null, n: 0, hand: 0, whipAt: -9, sunkAt: -9, landAt: -9, hitAt: -9, fell: -999, side: 0, peak: 0, flow: Math.min(S.world.flow, 0.5), tight: TIGHT.filter(y => y < S.y).length }); }
+export const LEOPARD = { chance: [0, 0.35, 0.5, 1], on: null };
+export const comes = S => { const { chance: c, on } = LEOPARD; if (on != null) return on; const r = draws(S, 'leopard'); return !!r && r() < c[Math.min(S.world.unseen || 0, c.length - 1)]; };
+export const meets = (S, s) => { S.world.unseen = s.unseen || 0; };
+export const keeps = (S, s) => { s.unseen = comes(S) ? 0 : (s.unseen || 0) + 1; };

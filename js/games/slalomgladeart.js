@@ -207,7 +207,7 @@ const alongAt = v => { let i = 0; while (i < ALONG.length - 1 && ALONG[i][0] < v
 const sized = (s, k) => ({ im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k });
 const TREES = G.trees.map(([x, y, name, k]) => { let z = 0; for (let i = 0; i < 12; i++) z = bankAt(x, y + z); return [x, y, name, k, z]; });
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
-  const R = runOf(S, o), W = S.world, A = openPictures(PICS), out = [], live = !o.calm, t = R.now;
+  const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm, t = R.now;
   const up = !!VIEW.eye, far = up ? levelOf(S, o) : 0;
   for (const [x, y, name, k, z] of TREES) {
     if (y < top - 3 - far || y > bottom + 42 + far) continue;
@@ -268,7 +268,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 }
 const sweeps = (R, b, e) => e < 0.26 && b.y0 - R.y < 44 && R.x > Math.min(b.x0, b.x1) - 8 && R.x < Math.max(b.x0, b.x1) + 8;
 export function front(g, S, o, u, sx, sy, top, bottom) {
-  const R = runOf(S, o), W = S.world, s = openPictures(PICS).s.birch;
+  const R = runOf(S, o), s = openPictures(PICS).s.birch;
   for (const b of birches(S)) { const at = freedAt(S, R, b); if (b.y0 > G.fin && at != null && R.t >= at && !sweeps(R, b, R.t - at) && b.y0 > top - 12 && b.y0 < bottom + 60) keep(() => drawBirch(g, s, treeOf(R, b, R.t - at, shaken(R, b), !o.calm), sx, sy, u), null, []); }
   return false;
 }

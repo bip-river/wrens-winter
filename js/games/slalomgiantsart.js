@@ -13,7 +13,6 @@ import { resting } from './slalomrest.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const drawSpr = (g, s, u, k) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
 const chime = (name, o) => (singing() ? undefined : play(name, o));
 const snd = f => { try { f(); } catch {  } };
 const RUST = ['#7a3018', '#a94f2a', '#cf7a45', '#eba86c', '#ffd9a4'];
@@ -304,7 +303,7 @@ function loadFall(g, s, i, e, R, sx, sy, u) {
 const SPREAD = [-13.5, -19.5, 35, 44], HEAPS = new Map(), SPARE = [];
 resting(() => { POOLS.clear(); HEAPS.clear(); BARE.clear(); DIM = null; });
 function heapOf(A, R, i, y, r, e, b) {
-  const s = A.s['h' + i], z = A.s['b' + i], L = A.s.lumps, k = r / 8, t = clamp(e / GROW, 0, 1); if (!s) return null;
+  const s = A.s['h' + i], z = A.s['b' + i], L = A.s.lumps, k = r / 8; if (!s) return null;
   const [bx, by, bw, bh] = SPREAD, d = s.im.width / s.w, key = b > 0.9 ? 'open' : b < 0 && e > 1.4 ? 'whole' : null, W = Math.round(bw * d), H = Math.round(bh * d); let q = HEAPS.get(i);
   if (!q) { try { q = { own: sheet(W, H), shade: sheet(W, H) }; } catch { return null; } HEAPS.set(i, q); }
   if (q.im === s.im && (key ? q.key === key : q.e === e && q.b === b)) return q;

@@ -26,7 +26,6 @@ import * as WD from './slalomworlds.js';
 import { brushed } from './slalombrush.js';
 import { DOWN, blown, downOf, drawGate, given, hung, postsOf, snowUp, topOf } from './slalomgates.js';
 
-import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
 import { drawWoods } from './slalomtopoart.js';
 import { LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
@@ -1010,7 +1009,6 @@ export function drawScene(g, view, S, o) {
     else if (p.kind === 'berm') { g.translate(sx(p.x), sy(p.y)); bermWall(g, u, p); }
     g.restore();
   }
-  if (S.quick) drawQuick(g, u, S, sx, sy, top, bottom, S.light === 'night' ? 1 : 0);
   for (const r of S.ridges || []) {
     if (r.y1 < top - 2 || r.y0 > bottom + 2) continue;
     T.drawRidge(g, u, r, sx, sy, view.w, dpr);
@@ -1238,6 +1236,8 @@ export function drawScene(g, view, S, o) {
     if (ownGates && !ownGates.draw && hill.some(t => t.y > o.y - 0.05 && t.y < it.y)) { things.push({ y: it.y, gate: it.gate, part: 'flag' }); it.part = 'shadow'; }
     it.y = o.y - 0.05;
   }
+  const by = ownGates && !ownGates.draw && hill.find(t => t.over != null);
+  if (by) for (const it of [...things]) if (it.gate && it.part !== 'flag' && Math.abs(it.gate.y - by.over) < 45) { if (!it.part) things.push({ y: it.y, gate: it.gate, part: 'flag' }); it.part = 'shadow'; it.y = Math.min(it.y, by.y - 0.01); }
   const skiers = S.world ? WD.passers(S) : null, knocked = (q, i) => (q.hit && q.hit.i === i && q.hit.mode === 'down' ? P.poleTilt(q.hit, S.time) : null);
   const flat = things.some(it => it.part === 'flag') && g.getTransform(), her = [];
   const flags = (it, gg = g) => WD.below(gg, S, o, it.gate.y, sx, sy, () => drawGate(gg, S, it.gate, ownGates, { u, sx, sy, tilt: tiltOn(gg), see: SEE, part: it.part, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || knocked(it.gate, i), passing: skiers }));

@@ -2,7 +2,7 @@ import { LAY as G } from './slalomwhitelay.js';
 import { makeLand, sheet } from './slalomweight.js';
 export { G as LAYOUT };
 
-const { abs, min, max, sign, sqrt, hypot } = Math;
+const { abs, min, max, sign, hypot } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, r1 = v => Math.round(v * 10) / 10;
 const co = t => (1 - Math.cos(Math.PI * clamp(t, 0, 1))) / 2, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -37,7 +37,6 @@ export function lay(S, P, L) {
 export const WAY = { look: 0.17, ahead: 1.5, up: 0.1 };
 const flagged = y => G.gates.some(g => abs(g[1] - y) < 90);
 const POINTS = [...G.gates.map(g => [g[1], g[0]]), ...G.tops.flatMap(([a, b, c, d, x]) => [[(b - a < d - c ? a : c) - 4, x], [(b - a < d - c ? a : c) + 28, x + (x > 50 ? 1 : -1)]]), ...MAIN.pts.filter(p => !flagged(p[0]) || (p[2] < 13 && !G.gates.some(g => abs(g[1] - p[0]) < 40))).map(p => [p[0], p[1]])].sort((a, b) => a[0] - b[0]);
-export const AIMS = POINTS;
 export function wayAt(y) { let k = POINTS.findIndex(p => p[0] > y); if (k < 0) return POINTS.at(-1)[1]; k = max(1, k); const p = POINTS[k - 1], q = POINTS[k], t = clamp((y - p[0]) / (q[0] - p[0]), 0, 1); return lerp(p[1], q[1], lerp(t, co(t), 0.75)); }
 export const path = S => { const y = S.y + WAY.ahead + (S.speed || 50) * WAY.look; return wayAt(y) - WAY.up * LAND.pull(S.x, (S.y + y) / 2, S.speed); };
 

@@ -6,7 +6,6 @@ import { store, stats } from '../core/store.js';
 import { endingOf, endWords, Evening } from './slalomlast.js';
 import { Lead, leadWanted, growth, wayUp, wayWords, openWords, wayInk, keepNote } from './slalomfirst.js';
 import { Hanging, hung, keepWhole, wholeOf, dayWords, lastNight } from './slalomkeep.js';
-import { mapped } from './slalompalette.js';
 import { sound } from '../core/sound.js';
 import { play as sfx, carveAt, load as sfxLoad, setPanFlip, loopAt } from '../core/sfx.js';
 import { actionSound, surfaceOf, placeSound, silkSound, medalSound, mistSound, crowdAfter, plantSound, pastFlagSound } from './slalomsfx.js';
@@ -40,7 +39,6 @@ import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
 import { HillLine, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, standBy, turnWords } from './slalomopen.js';
 import { weekRow } from './slalomweek.js';
 import { Waiting } from './slalomwaits.js';
-import { lightFor, LIGHTS } from './slalomsummit.js';
 import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, measureRows, chainOf, distOf, distText, farText, openBest, keepOpen, skiedAll, skiedAdd } from './slalommeasure.js';
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
@@ -69,8 +67,6 @@ export * from './slalomwild.js';
 export * from './slalomvisits.js';
 export * from './slalomwords.js';
 export * from './slalomline.js';
-import { attachQuick, markFound, quickFound, quickTotal } from './slalomquick.js';
-export * from './slalomquick.js';
 import { COLLECT, attachCollect, laidRibbons, collectFall, collectSum, ribbonsKeep, ribbonsAll, warmCollect } from './slalomcollect.js';
 import { iconOf, setCountAt, FLY_UP } from './slalomcollectart.js';
 import { LIP, countJumps, flickOf, isUp, trickTouch } from './slalomtricks.js';
@@ -378,7 +374,6 @@ export default class Slalom {
     if (this.mode === 'course' && !this.practiceAt) surpriseMeets(this.S, statsOf('course', this.course, this.S.remix), this.came);
     if (this.practiceAt && timed(this.S)) this.S = practiceRun(this.S, this.practiceAt);
     countAhead(this.S);
-    attachQuick(this.S);
     attachCollect(this.S);
     countJumps(this.S);
     this.takeKey = null;
@@ -1035,11 +1030,6 @@ export default class Slalom {
         T.push({ x: S.x, y: S.y, side: e.bank.side, at: S.time });
         if (T.length > 40) T.splice(0, T.length - 10);
       }
-      if (e.quick) {
-        const T = S.ticks || (S.ticks = []);
-        T.push({ x: S.x, y: S.y, side: 0, at: S.time });
-        if (!S.practice && markFound(S.course, e.quick.i)) this.say('You found a quick line!', 'good', S);
-      }
       if (e.pin) this.hud.pin(e.pin.text, e.pin.tone, e.pin, e.pin.secs);
       if (e.collect) this.took(S, e);
       if (e.chance) this.takeNote(S, e.bow ? 'A bow of ribbons: a chance back' : 'A chance back');
@@ -1558,7 +1548,7 @@ export default class Slalom {
         return { x: cr.left - hr.left + (mir ? w - sx : sx), y: cr.top - hr.top + Math.min(sy, h - 70), w: hr.width, below: sy > h - 70 };
       });
     }
-    if (!this.loop.held) { const dt = performance.now() - t0; afterFrame(dt); sharpFrame(t0, dt); } else sharpPause();
+    if (!this.loop.held) { const dt = performance.now() - t0; afterFrame(dt); sharpFrame(t0); } else sharpPause();
   }
 
   lineNow(S) {
@@ -1927,7 +1917,7 @@ export default class Slalom {
   showWinter(framed = false) {
     const st = localStorage, whole = wholeOf(st), open = stats.get('slalom-open'), daily = stats.get('slalom-daily'), nums = courseLine();
     const all = nums.map(n => stats.get(courseKey(n))), sum = f => all.reduce((n, s) => n + f(s), 0), count = m => all.filter(s => (s.medal || 0) >= m).length;
-    const runs = allRuns(), won = this.finishedCourses(), quick = quickFound(all.length), lines = count(4) > 0 ? nums.filter(n => lineBeaten({ mode: 'course', course: n })).length : 0;
+    const runs = allRuns(), won = this.finishedCourses(), lines = count(4) > 0 ? nums.filter(n => lineBeaten({ mode: 'course', course: n })).length : 0;
     const row = (name, s) => ({ name, medal: s.medal || 0, time: s.bestTime == null ? '' : fmtRun(s.bestTime), done: s.won > 0 });
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
     const node = winterPage({
@@ -1947,7 +1937,6 @@ export default class Slalom {
         ['Goals met', `${sum(s => goalsMet(s).filter(Boolean).length)} of ${sum(s => goalsMet(s).length)}`],
         ['Medals won', `${count(1)} of ${all.length}`],
         ['Gold or better', `${count(3)} of ${all.length}`],
-        ...(quick > 0 && quickTotal(all.length) > 0 ? [['Quick lines found', `${quick} of ${quickTotal(all.length)}`]] : []),
         ...(count(4) > 0 ? [[LINE.name + 's beaten', `${lines} of ${all.length}`]] : []),
         ['Finishes', fmtNum(sum(s => s.won))],
         ['Open hill, times skied', fmtNum(open.played)],

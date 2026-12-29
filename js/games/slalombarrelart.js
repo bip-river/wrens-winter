@@ -1,7 +1,6 @@
 import { BARREL, gapTo } from './slalombarrel.js';
 import { groundAt } from './slalomorchard.js';
 import { seenAt } from './slalomrise.js';
-import { keep } from './slalompalette.js';
 import { play } from '../core/sfx.js';
 import { resting, restPics } from './slalomrest.js';
 
