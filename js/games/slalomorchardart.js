@@ -16,6 +16,7 @@ import { against, headOf, offEachOther, offHer, offStanding, shapeOfHer, UP } fr
 import { APPLE } from './slalomwaxwinglay.js';
 import { BIRD, bird, drawBird, feeding, flying, goUp, hash, places, seat, sitting, takes } from './slalomwaxwing.js';
 import { resting, restPics } from './slalomrest.js';
+import { mooseGround, mooseSee, mooseThings } from './slalommooseart.js';
 import { barrelGround, barrelHappens, barrelNow, barrelSeen, drawBarrel, offBarrel, roundBarrel } from './slalombarrelart.js';
 import { TOSS, appleThrown, appleUnder, drawGran, granSees, isGran, reaches } from './slalomgran.js';
 
@@ -205,7 +206,7 @@ function pushes(S, R, her) {
     }
   });
 }
-export const bends = (S, q, i) => { const R = q.pipe && RUNS.get(S), hit = R && R.posts.get(q.n * 2 + i); return hit ? poleTilt(hit, R.d) : null; };
+export const bends = (S, q, i) => { const R = RUNS.get(S), hit = R && R.posts.get(q.n * 2 + i); return hit ? poleTilt(hit, R.d) : null; };
 function go(S, R, a, q, her, dt) {
   const p = PLACE[a.i];
   if (a.home || a.y > G.fin + 6) {
@@ -285,6 +286,7 @@ const moving = R => [...R.rolls, ...R.left].map(a => (R.back ? { ...a, x: a.x - 
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = now(S, o), A = openPictures(PICS);
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
+  mooseSee(S, R, o, { puffs, spin, her: { x: R.x, y: R.y, z: over_(S, o), vx: S.vx || 0, vy: S.speed || 0, shape: shapeOfHer(headOf(S), S.down > 0, R.lean || 0), flying: S.air > 0 }, tree: (x, y) => { const q = TREES.find(t => Math.abs(t[0] - x) < 0.1 && Math.abs(t[1] - y) < 0.1); if (q) shake(R, S, q, o); }, post: (n, i, ux, uy) => { const q = S.gates[n]; if (q) R.posts.set(q.n * 2 + i, { at: R.t, ux, uy, a: 0.9 }); } }); mooseGround(g, S, R, A, sx, sy, u, top, bottom, appleShade);
   if (R.barrel) keep(() => barrelGround(g, S, R, sx, sy, u, { SUN, SHADE, shadeAt }), null, []);
   keep(() => {
     g.save(); g.fillStyle = `rgb(${SHADE})`; g.globalCompositeOperation = 'darken';
@@ -310,6 +312,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
       if (bare < 1) put(a, 1); put(b, bare);
     }, null, []); }) });
   }
+  out.push(...mooseThings(S, R, sx, sy, u, top, bottom, (g, X, Y, a) => apple(g, A.s, X, Y, u, a, false)));
   if (isGran(S)) R.fruit = (g, X, Y, u, a) => apple(g, A.s, X, Y, u, a, false);
   if (isGran(S) && TOSS.y > top - 14 && TOSS.y < bottom + 16) out.push({ y: TOSS.y, real: g => keep(() => drawGran(g, S, R, u, sx, sy, { SUN, SHADE, apple: (X, Y, u, a) => apple(g, A.s, X, Y, u, a, false) }), null, []) });
   { const B = barrelNow(S, R); if (B && B.y - B.z > top - 10 && B.y - B.z < bottom + 14) out.push({ y: B.y, real: g => keep(() => drawBarrel(g, S, R, sx, sy, u), null, []) }); }

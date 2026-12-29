@@ -83,7 +83,7 @@ export const worldJudge = (S, gate) => (of(S).judge ? of(S).judge(S, gate) : nul
 export const worldEnding = S => (S && S.world && S.world.lost != null && of(S).ending ? of(S).ending(S) : null);
 export const worldTold = S => (S && S.world && of(S).told ? of(S).told(S) : '');
 export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
-export const worldSolid = S => (S.world && (of(S).solid || of(S).SOLID)) || [];
+export const worldSolid = S => { const q = S.world && (of(S).solid || of(S).SOLID); return (typeof q === 'function' ? q(S) : q) || []; };
 export const worldEdges = S => { const e = S.world && of(S).edges; return e ? y => e(y, S) : null; };
 export const worldAboard = S => !!(of(S).aboard && of(S).aboard(S));
 export const worldHole = (S, x, y) => !!(of(S).hole && of(S).hole(S, x, y));

@@ -2,6 +2,8 @@ import { GATES, PICS, LAY as G } from './slalomorchardlay.js';
 import { grade } from './slalomhill.js';
 import { pitchTop } from './slalomreal.js';
 import { PIPE, pipeDeep, pipeHalf, pipeMid } from './slalompipe.js';
+import { ACT, placeAt, planFor, ready, solidAt, step as moose } from './slalommoose.js';
+import { whirl } from './slalomtricks.js';
 import { barrel } from './slalombarrel.js';
 export { GATES, G as LAYOUT, PICS };
 
@@ -16,7 +18,7 @@ const P = G.pipe;
 export const DOOR = { up: 2, first: -8, posts: [0.6, 15] };
 export function lay(S, plan, L) {
   S.fast = (S.fast || 0) + (plan.fast ?? 3);
-  S.world = { kind: 'orchard', ev: [], up: 0, eye: 0, eyeV: 0, top: 1, e: 0, with: 0, got: 0, A: Array(ALL).fill(0), k: -1, far: 1, farV: 0, was: 0, falls: 0 };
+  S.world = { kind: 'orchard', ev: [], up: 0, eye: 0, eyeV: 0, top: 1, e: 0, with: 0, got: 0, A: Array(ALL).fill(0), k: -1, far: 1, farV: 0, was: 0, falls: 0 }; ready(S.world);
   const pair = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('tick', 'Tick, tock'); G.tick.forEach(pair);
   L.part('pipe', 'The halfpipe', P.y0);
@@ -32,8 +34,9 @@ export const highIn = (air, u) => FLIGHT.high * air * air * 4 * u * (1 - u);
 const say = (W, S, ...e) => W.ev.push([Math.round(S.time * 100) / 100, ...e]);
 const lose = (S, W, n, why) => { n = Math.min(W.with, n); if (n > 0) { W.with -= n; say(W, S, 'lost', n, why); } };
 
+export const solid = S => (S.y < ACT.gone && S.world.mq != null ? solidAt(planFor(S), S.world.mq) : []);
 export function step(S, dt, ev = []) {
-  const W = S.world; if (!S.started || S.ended) return;
+  const W = S.world; if (!S.started || S.ended) return; moose(S, W, dt, ev, say, whirl);
   const F = S.air > 0 && S.flight && S.flight.pipe ? S.flight : null;
   if (F) fly(S, W, F, dt); else { if (W.k >= 0) down(S, W); terrace(S, W, dt); }
   if ((S.falls || 0) > W.falls) { W.falls = S.falls; lose(S, W, Math.ceil(W.with * SWING.fell), 'fall'); }
@@ -59,7 +62,7 @@ function terrace(S, W, dt) {
   if (!(S.air > 0)) { W.up = groundAt(S.x, S.y); W.h0 = 0; return; }
   if (!W.h0) W.h0 = Math.max(0.01, W.up);
   if (S.y > P.y1) { S.tx = clamp(S.tx - S.vx * dt, 2, 98); S.vx += clamp((S.tx - S.x) * AIR.follow - S.vx, -AIR.turn * dt, AIR.turn * dt); }
-  const T = S.flight ? S.flight.air : S.air, p = clamp(1 - S.air / T, 0, 1); W.up = W.h0 * (1 - p * p) + HOP * T * T * 4 * p * (1 - p);
+  const T = S.flight ? S.flight.air : S.air, p = clamp(1 - S.air / T, 0, 1); W.up = W.h0 * (1 - p * p) + (W.boing || HOP * T * T) * 4 * p * (1 - p);
 }
 function down(S, W) { const k = W.k, n = W.got - W.n0; W.k = -1; say(W, S, 'down', -S.pipeSide || 0, n); const L = APPLES.filter(a => a.k === k); if (L.length && L.every(a => W.A[a.i])) { W.rows = (W.rows || 0) + 1; say(W, S, 'row', k, L.length); } }
 
@@ -89,6 +92,7 @@ export function path(S) {
 export const gaps = (S, y0, y1) => y1 > P.y0 - 4 && y0 < P.y1;
 export const spot = S => S.gates.filter(g => g.y < P.y0).at(-1).y + 1;
 export function words(S, g) {
+  if (g.y === G.tick[1][2]) return ['This moose ate too many old apples. He runs down the hill ahead of you. Watch where he lands, and ski around him.', placeAt(planFor(S), S.world.mq || 0)];
   if (!g.pipe) return G.rolls.some(y => y > S.y && y < g.y) ? ['An old orchard terrace: a small hop, and your thumb steers her through it.', { x: 50, y: G.rolls.find(y => y > S.y) }] : null;
   const k = G.flags.findIndex(q => Math.abs(q[1] - g.fly) < 1), at = { x: rimAt(g.pipe, g.y), y: g.y };
   if (k === 0) return ['Fly off the wall, out between the flags.', at];

@@ -24,6 +24,9 @@ export const PICS = {
     ["apples","apples-80985a.webp",0,0,0,0],
     ["gates","gates-ea461f.webp",0,0,0,0],
     ["high","high-50f83b.webp",0,0,0,0],
+    ["drift","drift-0872dd.webp",-12,-5.5,27.5,12],
+    ["broken","broken-ed113f.webp",-12,-5.5,27.5,12],
+    ["moose","moose-aa3eb0.bin",0,0,0,0],
   ],
 };
 export const LAY = {

@@ -142,7 +142,7 @@ const SLANT = 0.75;
 function slantOf(S, f) {
   if (!f.own || S.rise != null || f.own[0] !== f.dx || f.own[1] !== f.dist) return 0;
   const y = f.y + f.dist, x = across(S, f.x + f.dx * f.dist), to = clamp(laneX(S, y) - x, -SLANT * f.dist, SLANT * f.dist);
-  const near = standing(S, null, f.dist), e = worldEdges(S);
+  const near = standing(S, null, f.dist, (0.8 + SLANT) * f.dist), e = worldEdges(S);
   const clear = k => !(S.obs || []).some(o => Math.abs(o.y - y) < 9 && Math.hypot(o.x - x - to * k, o.y - y) < (o.r || 2) + 3) && Array.from({ length: 12 }, (_, i) => (i + 1) / 12).every(p => {
     const X = f.dx * f.dist * p + to * k * p * p, Y = f.dist * p; if (near.some(([px, py, r]) => Math.hypot(px - X, py - Y) < r - 0.05)) return false;
     if (!e) return true; const [a, b] = e(f.y + Y); return f.x + X >= a && f.x + X <= b; });

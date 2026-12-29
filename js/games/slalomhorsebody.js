@@ -25,12 +25,12 @@ const LOPE = (lead, quick) => { const h = mix(0.23, 0.115, quick), f1 = mix(0.25
 export const gaitOf = v => { const w = 1 - ss(1.6, 2.4, v), g = ss(4.2, 5.4, v); return [w, 1 - w - g, g]; };
 
 const FROM = { loin: 'pelvis', chest: 'loin', neck: 'chest', neck2: 'neck', head: 'neck2', jaw: 'head', ear: 'head', t0: 'pelvis', t1: 't0', t2: 't1', t3: 't2', t4: 't3', sc: 'chest', hu: 'sc', ra: 'hu', ca: 'ra', ho: 'ca', fe: 'pelvis', ti: 'fe', mt: 'ti', ft: 'mt' };
-export function build({ at: rest = AT, tall = TALL, size = 1, parts = null, hip = null, stands = [0.335, 0.148, -0.33, 0.125], reach = 1, short = 0, low = 1.22, poise = [0, 0], nose = [0.955, 0.735, 0], lift = 1, stream = 1, splay = 0, rests = [0.5, 0.34, 0.5], walk = WALK, trot = TROT, roll = [[0.03, 0.8], [0.012, 0.8]], nods = 1 } = {}) {
+export function build({ at: rest = AT, tall = TALL, size = 1, parts = null, hip = null, stands = [0.335, 0.148, -0.33, 0.125], reach = 1, short = 0, low = 1.22, poise = [0, 0], nose = [0.955, 0.735, 0], lift = 1, stream = 1, splay = 0, rests = [0.5, 0.34, 0.5], walk = WALK, trot = TROT, roll = [[0.03, 0.8], [0.012, 0.8]], nods = 1, fold = 1 } = {}) {
   const S = tall, REST = rest.map(b => [b[0] * S, b[1] * S, b[2] * S]), RUN = rest.map(b => [b[3] * S, b[4] * S, b[5] * S]);
   const name = b => (/^[lr](?!oin)/.test(b) ? b.slice(1) : b.startsWith('ear') ? 'ear' : b), of = b => (parts ? parts[name(b)] || parts[name(b).replace(/\d$/, '')] : [1, 1, 1]), K = BONES.map(of), at = REST.map(v => v.slice()), S1 = S * size;
   if (parts) BONES.forEach((b, i) => { const up = FROM[name(b)], j = up && I[name(up) in I ? up : b[0] + up]; at[i] = j == null ? [REST[i][0] * K[i][0], hip * S, 0] : REST[i].map((v, e) => at[j][e] + (v - REST[j][e]) * K[j][e]); });
   const run = RUN.map((v, i) => v.map((q, e) => q * K[i][e])), long = n => hypot(run[I['r' + n]][0], run[I['r' + n]][1]), sole = b => { const [x, y] = run[I[b]]; return [x, y]; }, [ff, fr, hf, hr] = stands;
-  return { S: S1, tall, K, REST, R: at, D: run, short, low, poise, lift, stream, splay, rests, walk, trot, roll, nods, nose: nose.map(v => v * S), reach: S1 * reach, LONG: { hu: long('hu'), ra: long('ra'), ca: long('ca'), ti: long('ti') },
+  return { S: S1, tall, K, REST, R: at, D: run, short, low, poise, lift, stream, splay, rests, walk, trot, roll, nods, fold, nose: nose.map(v => v * S), reach: S1 * reach, LONG: { hu: long('hu'), ra: long('ra'), ca: long('ca'), ti: long('ti') },
     LEG: [{ s: 'r', f: ff * S, r: fr * S }, { s: 'l', f: ff * S, r: -fr * S }, { s: 'r', f: hf * S, r: hr * S, hind: 1 }, { s: 'l', f: hf * S, r: -hr * S, hind: 1 }],
     SOLE: { fore: sole('rho'), hind: sole('rft') } };
 }
@@ -58,11 +58,11 @@ export class HorseBody {
   toss() { this.tossed = 0; }
   leap(k) { this.fly = k; }
   step(dt, to) {
-    const { s, who } = this, { S, R, D, K: K0, REST, LEG, SOLE, LONG, reach, low, poise, lift, walk, trot, roll, nods } = this.built, pace = 1 / sqrt(S / TALL), far = reach / S, dt1 = max(dt, 1e-3), first = this.new; this.t += dt; const t = this.t;
+    const { s, who } = this, { S, R, D, K: K0, REST, LEG, SOLE, LONG, reach, low, poise, lift, walk, trot, roll, nods, fold } = this.built, pace = 1 / sqrt(S / TALL), far = reach / S, dt1 = max(dt, 1e-3), first = this.new; this.t += dt; const t = this.t;
     const w = first || !dt ? 0 : clamp(spin(to.a - this.a) / dt1, -6, 6); this.w += (w - this.w) * (first ? 1 : min(1, dt * 10)); const pv = this.v;
     const lie = clamp(to.lie || 0, 0, 1), rear = clamp(to.rear || 0, 0, 1), kick = to.kick || 0; this.x = to.x; this.y = to.y; this.z = (to.z || 0) - lie * this.built.rests[0] * S; this.a = to.a; this.v = to.v; const v = max(0, to.v), push = clamp((v - pv) / dt1, -20, 20), air = this.fly; this.fly = null;
     for (const k of ['graze', 'alert', 'gather', 'ears', 'jaw', 'reach', 'sweep', 'shake', 'flag']) s[k].t = to[k] || 0;
-    s.bend.t = clamp(this.w / max(v, 2) * 2.4, -0.85, 0.85); s.lean.t = clamp(this.w * v * 0.05, -0.34, 0.34) + (to.sway || 0); s.push.t = clamp(push * 0.014, -0.12, 0.1); s.pitch.t = air == null ? (to.tip || 0) + 0.8 * rear : to.pitch || 0;
+    s.bend.t = to.feet ? 0 : clamp(this.w / max(v, 2) * 2.4, -0.85, 0.85); s.lean.t = clamp(this.w * v * 0.05, -0.34, 0.34) + (to.sway || 0); s.push.t = clamp(push * 0.014, -0.12, 0.1); s.pitch.t = air == null ? (to.tip || 0) + 0.8 * rear : to.pitch || 0;
     const [W, T, G] = gaitOf(v * pace), mv = ss(0.03, 0.4, v), still = 1 - mv, quick = clamp((v * pace - 5.6) / 5.6, 0, 1), gz = s.graze.x;
     if ((this.idle -= dt) < 0) {
       const r = n => this.h(n + (t * 7.3) % 97); this.idle = 0.8 + r(11) * 2.2; const c = mix(0.3, 1, still);
@@ -82,7 +82,7 @@ export class HorseBody {
     const wide = mix(1, 0.62, G) * who.wide, hop = air == null ? 0 : air, pit = s.pitch.x;
     for (let i = 0; i < 4; i++) {
       const L = LEG[i], F = this.foot[i], q = mod(ph - this.off[i]), d = this.down[i], was = F.on; let x, y, z = 0, turned = 0, load = 0, grip = 0;
-      const place = (f, r, X = this.x, Y = this.y, S_ = sa, C_ = ca) => [X + f * S_ - r * C_, Y + f * C_ + r * S_], kind = air != null ? 1 : lie > 0.01 ? 2 : rear > 0.02 && !L.hind ? 3 : to.paw && to.paw[0] === i ? 4 : 0;
+      const place = (f, r, X = this.x, Y = this.y, S_ = sa, C_ = ca) => [X + f * S_ - r * C_, Y + f * C_ + r * S_], kind = air != null ? 1 : to.feet ? 5 : lie > 0.01 ? 2 : rear > 0.02 && !L.hind ? 3 : to.paw && to.paw[0] === i ? 4 : 0;
       if (first) { const [hx, hy] = place(L.f + (q < d && fq > 0 ? v * (d / 2 - q) / fq : 0), L.r * wide); F.x = F.lx = hx; F.y = F.ly = hy; }
       if (air != null) {
         F.on = false; const o = (i % 2 ? 1 : -1) * this.lead; let f, u;
@@ -91,6 +91,8 @@ export class HorseBody {
         else { const k = ss(0, 0.3, hop), e = ss(0.45 + o * 0.03, 0.95 + o * 0.05, hop); f = mix(mix(0.36, 0.43, k), 0.62 + o * 0.05, e); u = mix(mix(0.24, 0.47, k), 0.03 + o * 0.03, e); turned = mix(mix(1.5, 2.15, k), -0.2, e); }
         f *= far; const c = cos(pit), n = sin(pit), u1 = u - 0.72, [px, py] = place((f * c - u1 * n) * S, L.r * (L.hind ? 0.95 : 0.8)); x = px; y = py; z = this.z + (0.72 + f * n + u1 * c) * S;
         F.lx = x; F.ly = y; F.lz = z;
+      } else if (kind === 5) {
+        ({ x, y, z = 0, turned = 0, load = 0 } = to.feet[i]); F.on = !!to.feet[i].on; F.lx = x; F.ly = y; F.lz = z; grip = F.on ? 1 : 0;
       } else if (kind === 2) {
         const k = ss(0.5, 1, lie), e = sin(PI * clamp(lie, 0, 1)); F.on = false; const [px, py] = L.hind ? place(L.f + S * (this.built.rests[1] * ss(0, 0.8, lie)), L.r * (1 + this.built.rests[2] * lie)) : place(L.f + S * mix(0.2 * e, 0.02, k), L.r * (1 + 0.15 * lie)); x = px; y = py; z = 0.03 * S * k; turned = L.hind ? 0.6 * k : 1.75 * k; F.lx = x; F.ly = y; F.lz = z; grip = 1 - k;
       } else if (kind === 3) {
@@ -98,15 +100,15 @@ export class HorseBody {
       } else if (kind === 4) {
         const k = clamp(to.paw[1], 0, 1), out = 0.17 * ss(0, 0.36, k) - 0.36 * ss(0.4, 0.74, k) + 0.19 * ss(0.78, 1, k), up = 0.15 * sin(PI * ss(0, 0.42, k)) + 0.05 * sin(PI * ss(0.76, 1, k)), [px, py] = place(L.f + S * out, L.r); F.on = false; x = px; y = py; z = S * up; turned = 1.2 * sin(PI * ss(0, 0.4, k)) + 0.7 * sin(PI * ss(0.55, 1, k)); F.lx = x; F.ly = y; F.lz = z; grip = 0.4;
       } else if (q < d) {
-        const k = q / d; if (!was) { this.steps.push([i, F.x, F.y]); F.lz = 0; } F.on = true; x = was ? F.px : F.x; y = was ? F.py : F.y; F.px = x; F.py = y; F.lx = x; F.ly = y; turned = ss(0.7, 1.02, k) * 0.75 * mv; z = turned * 0.045 * S; load = sin(min(1, k * 1.1) * PI) * max(mv, about); grip = 1;
+        const k = q / d; if (!was) { this.steps.push([i, F.x, F.y]); F.lz = 0; F.ek = 0; } F.on = true; x = was ? F.px : F.x; y = was ? F.py : F.y; F.px = x; F.py = y; F.lx = x; F.ly = y; turned = ss(0.7, 1.02, k) * 0.75 * mv; z = turned * 0.045 * S; load = sin(min(1, k * 1.1) * PI) * max(mv, about); grip = 1;
       } else {
         const k = clamp((q - d) / (1 - d), 0, 1), left = (1 - k) * (1 - d) / max(fq, 0.7) / (to.hurry || 1); F.on = false; if (was) { F.lx = F.x; F.ly = F.y; F.lz = F.z; }
         const a1 = this.a + clamp(this.w * left, -0.7, 0.7), am = this.a + clamp(this.w * left * 0.5, -0.35, 0.35), g = v * left; const [tx, ty] = place(L.f + v * d / (2 * max(fq, 0.7)) - (L.hind ? 0.02 : 0.03) * G * S, L.r * wide, this.x + g * sin(am), this.y + g * cos(am), sin(a1), cos(a1));
         const m = 0.5 * v * (1 - d) / max(fq, 0.7), k2 = k * k, k3 = k2 * k, h0 = 2 * k3 - 3 * k2 + 1, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3; x = h0 * F.lx + h1 * m * sa + h2 * tx; y = h0 * F.ly + h1 * m * ca + h2 * ty;
-        const l = L.hind ? 0.055 * W + 0.12 * T + mix(0.13, 0.18, quick) * G : 0.065 * W + 0.17 * T + mix(0.21, 0.30, quick) * G, c = L.hind ? 0.75 * W + 1.1 * T + 1.25 * G : 1.1 * W + 1.6 * T + mix(1.75, 2.2, quick) * G, m1 = max(mv, about);
+        const l = L.hind ? 0.055 * W + 0.12 * T + mix(0.13, 0.18, quick) * G : 0.065 * W + 0.17 * T + mix(0.21, 0.30, quick) * G, c = L.hind ? 0.75 * W + 1.1 * T + 1.25 * G : (1.1 * W + 1.6 * T + mix(1.75, 2.2, quick) * G) * fold, m1 = max(mv, about);
         z = sin(PI * k ** (L.hind ? 0.66 : 0.72)) * l * lift * S * m1 + F.lz * (1 - ss(0, 0.5, k)); turned = (0.75 * (1 - ss(0, 0.3, k)) + c * sin(PI * k ** 0.6) ** 1.2 - 0.16 * ss(0.75, 0.95, k)) * m1; grip = 1 - ss(0, 0.16, k) + ss(0.8, 1, k);
       }
-      if (!first && F.kind !== kind) { F.e = [F.x - x, F.y - y, F.z - z]; F.ek = 1; } F.kind = kind;
+      if (!first && (F.kind !== kind || (!kind && was && !F.on && q > (1 + d) / 2))) { F.e = [F.x - x, F.y - y, F.z - z]; F.ek = 1; } F.kind = kind;
       if (F.ek > 0) { F.ek = max(0, F.ek - dt / 0.13); const e = F.ek * F.ek * (3 - 2 * F.ek); x += F.e[0] * e; y += F.e[1] * e; z += F.e[2] * e; if (F.on) { F.px = x - F.e[0] * e; F.py = y - F.e[1] * e; } }
       const near = first ? 1 : min(1, dt * 34); F.x = x; F.y = y; F.z = max(0, z); F.turned += (turned - F.turned) * near; F.load += (load - F.load) * near; F.grip += (grip - F.grip) * near;
     }
@@ -148,7 +150,7 @@ export class HorseBody {
       const f0 = clamp((pf - L.f) / S, -0.6, 0.6); let A;
       if (L.hind) { const fe = R[b('fe')], d = rot(pel, fe[0] - h0[0], fe[1] - h0[1], 0); A = leant([H1[0] + d[0], H1[1] + d[1], fe[2]]); }
       else { const sc = R[b('sc')], hu = R[b('hu')], c0 = onBack(sc, 0), dx = hu[0] - sc[0], dy = hu[1] - sc[1], sr = da * 0.6 + f0 * 0.42 + (air == null ? 0 : 0.16); c0[1] += F.load * 0.016 * S; put(sd + 'sc', [c0[0], c0[1], sc[2]], R_(sr), xF); A = leant([c0[0] + dx * cos(sr) - dy * sin(sr), c0[1] + dx * sin(sr) + dy * cos(sr), hu[2]]); }
-      const du = K[1] - A[1], dr = K[2] - A[2], hip = atan2(L.hind ? 0 : L.r > 0 ? 0.03 : -0.03, 0.6), tip = atan2(dr, max(0.12, -du)), len = -hypot(du, dr) * (du > 0 ? -1 : 1), tilt = F_(-(tip - hip)), at = (x, v) => [x, A[1] + v * cos(tip), A[2] - v * sin(tip)], turnTo = (n, a) => { const d = D[b(n)]; return a - atan2(d[1], d[0]); };
+      const du = K[1] - A[1], dr = K[2] - A[2], hip = atan2(L.hind ? 0 : L.r > 0 ? 0.03 : -0.03, 0.6), tip = atan2(dr, to.feet ? -du : max(0.12, -du)), len = -hypot(du, dr) * (du > 0 && !to.feet ? -1 : 1), tilt = F_(-(tip - hip)), at = (x, v) => [x, A[1] + v * cos(tip), A[2] - v * sin(tip)], turnTo = (n, a) => { const d = D[b(n)]; return a - atan2(d[1], d[0]); };
       const bone = (n, o, a) => put(sd + n, o, mul(tilt, R_(a)), ref, false), end = (o, a, l) => [o[0] + cos(a) * l, o[1] + sin(a) * l];
       if (L.hind) {
         const fe = D[b('fe')], mt = D[b('mt')], cx = fe[0] + mt[0], cy = fe[1] + mt[1], [a1, a2, ex, ey] = two(A[0], 0, K[0], len, hypot(cx, cy), LONG.ti, 1), th = a1 - atan2(cy, cx), r2 = d => [d[0] * cos(th) - d[1] * sin(th), d[0] * sin(th) + d[1] * cos(th)];
@@ -161,7 +163,7 @@ export class HorseBody {
 
     const M = this.M, now = this.now; for (let i = 0; i < 32; i++) {
       const [w1, x, y, z] = Q[i], f = X0[i], th = this.a + yawAt(f), st_ = sin(th), ct = cos(th), [cf, cr] = mid(f), b = REST[i], size = K0[i], pt = P[i], j = i * 12, a = pt[0] - f, o = [cf * sa - cr * ca + a * st_ - pt[2] * ct, cf * ca + cr * sa + a * ct + pt[2] * st_, pt[1] + z0];
-      const r = [1 - 2 * (y * y + z * z), 2 * (x * y - w1 * z), 2 * (x * z + w1 * y), 2 * (x * y + w1 * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w1 * x), 2 * (x * z - w1 * y), 2 * (y * z + w1 * x), 1 - 2 * (x * x + y * y)]; if (i === 1 || i === 2) { const e = 1 + br * mix(0.02, 0.035, quick); for (let c = 0; c < 3; c++) { r[c * 3 + 1] *= e; r[c * 3 + 2] *= e; } }
+      const r = [1 - 2 * (y * y + z * z), 2 * (x * y - w1 * z), 2 * (x * z + w1 * y), 2 * (x * y + w1 * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w1 * x), 2 * (x * z - w1 * y), 2 * (y * z + w1 * x), 1 - 2 * (x * x + y * y)]; if (i === 1 || i === 2) { const e = 1 + br * mix(0.02, 0.035, quick) * (to.breath || 1); for (let c = 0; c < 3; c++) { r[c * 3 + 1] *= e; r[c * 3 + 2] *= e; } }
       for (let c = 0; c < 3; c++) { const rf = r[c] * size[c], ru = r[3 + c] * size[c], rr = r[6 + c] * size[c]; M[j + c] = rf * st_ - rr * ct; M[j + 4 + c] = rf * ct + rr * st_; M[j + 8 + c] = ru; } for (let e = 0; e < 3; e++) { M[j + e * 4 + 3] = o[e] - (M[j + e * 4] * b[0] + M[j + e * 4 + 1] * b[1] + M[j + e * 4 + 2] * b[2]); now[i * 3 + e] = o[e]; }
     }
     if (dt > 0 && this.was) for (let i = 0; i < 96; i++) { const e = i % 3, d = clamp((now[i] - this.was[i]) / dt1, -5, 5), aim = (e === 2 ? -0.24 : 0) * d, h = min(dt1, 1 / 40); this.lagv[i] += (150 * (aim - this.lag[i]) - 8 * this.lagv[i]) * h; this.lag[i] = clamp(this.lag[i] + this.lagv[i] * h, -0.9, 0.9); } if (!this.was) this.was = new Float32Array(96); this.was.set(now);

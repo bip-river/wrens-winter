@@ -30,7 +30,7 @@ function tr(S) { return S.tr || (S.tr = { cur: null, flight: [], n: 0, next: 0, 
 
 function start(S, dir) {
   const T = tr(S);
-  if (!(S.air > 0) || T.cur) return false;
+  if (!(S.air > 0) || (T.cur && !T.cur.sent)) return false;
   const list = S.sim ? ORDER : listNow(), first = list.length > ORDER.length ? list.length - 1 : 0, n = list.length;
   const piped = !!(S.flight && S.flight.pipe), more = TRICKS.hang > 1 && !T.hung && !piped && !S.world ? TRICKS.hang : 1;
   const at = i => list[(first + T.next + i) % n], need = i => KINDS[at(i)].dur * CLEAN[at(i)]; let i = 0;
@@ -49,6 +49,8 @@ function start(S, dir) {
   return true;
 }
 
+export function whirl(S, dir, dur) { const T = tr(S); T.cur = { kind: 'spin', dir, at: S.time, dur, sent: true }; T.side = false; }
+
 export const isUp = f => !!f && f.dy < 0 && -f.dy >= Math.abs(f.dx);
 export function trickTouch(S, f) {
   if (!S || S.ended || S.down > 0 || !S.started || !(S.air > 0)) return false;
@@ -59,13 +61,14 @@ export function trickTouch(S, f) {
 export function trickStep(S) {
   const T = S.tr;
   if (!T || !T.cur) return;
-  if (S.time - T.cur.at >= T.cur.dur) { T.flight.push(T.cur); T.cur = null; }
+  if (S.time - T.cur.at >= T.cur.dur) { if (!T.cur.sent) T.flight.push(T.cur); T.cur = null; }
 }
 
 export function trickLost(S) { const T = S.tr; if (T) Object.assign(T, { cur: null, hung: false, side: false, flight: [], sk: null }); }
 export function trickLand(S) {
   const T = S.tr;
   if (!T) return null;
+  if (T.cur && T.cur.sent) T.cur = null;
   const c = T.cur;
   let sketchy = false;
   if (c) {
