@@ -683,7 +683,7 @@ export function humanRun(S0, y1) {
     return xs.map((_, i) => { let v = 0; for (let j = -r; j <= r; j++) v += xs[clamp(i + j, 0, xs.length - 1)] * k[j + r]; return v / sum; });
   };
   const bad = (X, clips) => [X.missed - S0.missed, X.falls - S0.falls, (X.touched || 0) - (S0.touched || 0), clips];
-  const clipped = ev => (ev || []).some(e => e.stumble);
+  const clipped = ev => (ev || []).some(e => e.stumble || e.scrape);
   const ref = (() => { const X = structuredClone(S0); let c = 0; for (let i = 0; i < n && !X.ended; i++) { steer(X, aims[i]); if (clipped(step(X, DT))) c++; } return bad(X, c); })();
   for (const sig of HUMAN.sigmas) {
     const xd = smooth(sig), B = structuredClone(S0), thumb = [];

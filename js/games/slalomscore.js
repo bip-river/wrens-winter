@@ -1087,6 +1087,14 @@ const UPGRADES = [
       if (m > ((s && s.medal) || 0)) st.setItem(k, JSON.stringify({ ...s, medal: m }));
     }
   },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(6) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null }));
+      st.removeItem('slalom:slalom:stretch:c6' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c6');
+  },
 ];
 export const SAVES_V = UPGRADES.length;
 export function upgradeSaves(storage = typeof localStorage !== 'undefined' ? localStorage : null) {

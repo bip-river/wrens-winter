@@ -8,7 +8,7 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
 
 export const ROCK = { r: G.rock, keep: [34, 23, 4], pull: 0.9, most: 17, less: 14, ahead: 1.32, smash: 0.42, graze: 0.62, scrape: 0.94, arch: 0.6, pick: 46, near: 12.4, turn: 24, catches: true };
-export const CLOSE = { way: 2.4, down: 4.2, clip: 11.5 };
+export const CLOSE = { way: 2.8, late: 3, down: 4.2, clip: 11.5 };
 export const PUSH = { k: 0.36, swing: 0.5, secs: 1.8 };
 export const BODY = 1.6;
 export const WALL = { past: 4, rub: 0.86, drag: 46, hard: 40 };
@@ -35,8 +35,8 @@ export function lay(S, P, L) {
   L.part('fan', 'Into the sun', G.gap[0]); G.fan.forEach(pair);
   S.ramps.push({ x: 50, y: G.lip, half: 60, air: LEAP.lip, roll: true, lip: true, sill: true });
 }
-const way = [[50, 0], ...G.towers.map(g => [g[0], g[2]]), ...G.pil.slice(0, 4).map(([x, y, r], i) => [x + Math.sign(G.one[i][0] - x) * (r + BODY + CLOSE.way), y]),
-  ...G.two.map(([x, , y]) => { const p = G.pil.find(q => Math.abs(q[1] - y) < 8); return [p ? p[0] + Math.sign(x - p[0]) * (p[2] + BODY + CLOSE.way) : x, y]; }), ...G.nar, ...G.fan.map(g => [g[0], g[2]]), [50, G.fin]].sort((a, b) => a[1] - b[1]);
+const way = [[50, 0], ...G.towers.map(g => [g[0], g[2]]), ...G.pil.slice(0, 4).map(([x, y, r], i) => [x + Math.sign(G.one[i][0] - x) * (r + BODY + CLOSE.way), y + CLOSE.late]),
+  ...G.two.map(([x, , y]) => { const p = G.pil.find(q => Math.abs(q[1] - y) < 8); return [p ? p[0] + Math.sign(x - p[0]) * (p[2] + BODY + CLOSE.way) : x, p ? p[1] + CLOSE.late : y]; }), ...G.slot.map(g => [g[0], g[2]]), ...G.nar, ...G.fan.map(g => [g[0], g[2]]), [50, G.fin]].sort((a, b) => a[1] - b[1]);
 export const WAY = way;
 export const path = S => along(way, S.y + 7 + (S.speed || 40) * 0.12);
 export const flown = (S, y) => (y > G.lip - 4 && y < G.lip + 84) || !!(S.world.past && y > G.jam - 50 && y < G.jam + 130);
