@@ -6,7 +6,8 @@ import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
 import { lies, swells } from './slalomswell.js';
 import { SNOW } from './slalomglacierland.js';
-import { allAt, asPainted, boxNow, eyeNow, layerUp, seenAt, upright } from './slalomrise.js';
+import { LANDS, RUSH, brows, highAt, onHill, stands } from './slalomglacierhills.js';
+import { allAt, asPainted, boxNow, eyeNow, isUp, layerUp, seated, seenAt, upright } from './slalomrise.js';
 import { reliefOf } from './slalomrelief.js';
 import { openBlocks } from './slalomiceblocks.js';
 import { draws } from './slalomluck.js';
@@ -21,7 +22,7 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const r1 = v => Math.round(v * 10) / 10;
 
-export const PACE = { fast: -8.2, boost: 0.36, gain: 0.2, side: 33, skid: 0.1, ice: 1.2, ramp: 1.5 };
+export const PACE = { fast: -2, boost: 0.36, gain: 0.2, side: 33, skid: 0.1, ice: 1.2, ramp: 1.5 };
 export const SWELLS = { run: 2, back: 1.3, push: 120, most: [-0.22, 0.34], ease: [12, 50] };
 const WRONG = 0.35;
 export const FALLS = { roof: 24, heel: 76 };
@@ -62,18 +63,18 @@ export const roofX = (b, t) => ROOF.x - (b.v ?? FALLS.roof) * (t - b.bang);
 let ORDER = null; const bells = () => ORDER || (ORDER = Y.towers.map((_, i) => i).sort((p, q) => Y.towers[p][1] - Y.towers[q][1]));
 
 export const FLAGS = {
-  on: [[36, 18, 100], [63, 12.5, 172], [37, 11, 219], [63, 11, 265], [37, 11, 312], [63, 12, 360], [32, 18, 446], [60, 13, 520], [35, 12, 568], [61, 13, 618]],
-  first: [[32, 20, 912], [61, 13, 975], [36.5, 11.5, 1024], [62, 11.6, 1070], [36, 11, 1117], [62, 11.5, 1164], [30, 16, 1222]],
-  thin: [[70, 20, 1546], [52, 16, 1610], [30, 20, 1896]],
-  ramp: [[59, 16, 1978], [38, 13, 2064], [59, 13, 2148], [37, 13, 2232], [65, 13.5, 2330], [50.5, 13, 2436], [33, 14, 2520], [57, 14, 2604]],
-  long: [[66, 20, 2852], [38, 12.5, 2918], [63, 12, 2969], [37, 11.5, 3017], [63, 11.5, 3066], [36, 15, 3118]],
-  off: [[32, 20, 3654], [65, 14, 3732], [39.5, 12, 3783], [65, 11.5, 3831], [41.5, 11.5, 3880], [69.5, 13, 3930], [38, 18, 4006]],
+  on: [[36, 18, 100], [61, 13, 154], [37, 13, 230], [60.5, 13, 277], [41, 13, 322], [62, 12.5, 368], [33, 16, 450], [60, 13, 512], [37.5, 12.5, 563], [61, 13, 616]],
+  first: [[32, 20, 912], [61, 13, 970], [37, 13.5, 1051], [55.5, 12.5, 1092], [37, 12.5, 1136], [52.5, 14.5, 1186], [26, 19, 1226]],
+  thin: [[75, 20, 1541], [37.5, 16.5, 1626], [30.5, 18.5, 1892]],
+  ramp: [[57, 17, 1971], [38, 12.5, 2050], [58, 12.5, 2144], [36.5, 13.5, 2248], [66, 14.5, 2336], [50, 14, 2440], [32, 13.5, 2525], [62.5, 17.5, 2612]],
+  long: [[50, 20, 2850], [31.5, 12.5, 2895], [61.5, 13.5, 2979], [40.5, 15.5, 3022], [62.5, 13, 3077], [45.5, 18.5, 3126]],
+  off: [[33, 18, 3653], [62, 16, 3734], [36, 12.5, 3789], [65, 11.5, 3831], [41.5, 11.5, 3880], [69.5, 13, 3930], [38, 18, 4006]],
 };
 const KEEP = [[690, 880], [1250, 1500], [1640, 1830], [2640, 2800], [3130, 3600]];
 export const WAY = { safe: wayBy(Y.safe, Object.values(FLAGS).flat(), KEEP), brave: wayBy(Y.way, Object.values(FLAGS).flat(), KEEP, 0.5) };
 export function lay(S, P, L) {
   S.fast = PACE.fast + (P.fast || 0);
-  S.world = { kind: 'glacier', led: 1, lip: Y.lip, mo: 0, top: 1, cap: 1, ev: [], ci: 0, hi: 0, bi: 0, rang: -9, peal: 0, rung: 0, lit: [], notes: [], leaps: 0, swell: { top: 1 }, br: Y.cracks.map(() => ({ bang: null, on: 0, done: 0 })), straight: 0, round: 0, fell: 0 };
+  S.world = { kind: 'glacier', led: 1, lip: Y.lip, mo: 0, top: 1, cap: 1, ev: [], ci: 0, hi: 0, bi: 0, rang: -9, peal: 0, rung: 0, lit: [], notes: [], leaps: 0, swell: { top: 1 }, br: Y.cracks.map(() => ({ bang: null, on: 0, done: 0 })), straight: 0, round: 0, fell: 0, hill: LANDS.fresh({}), rush: 0, grip: 1 };
   const gate = ([x, w, y]) => L.gate(x, y - L.y, w);
   L.part('on', 'Onto the ice'); FLAGS.on.forEach(gate);
   L.part('first', 'The first bridge'); FLAGS.first.forEach(gate);
@@ -91,7 +92,7 @@ export function lay(S, P, L) {
 
 const LIES = lies(SNOW);
 const ALONE = [...Y.cracks.map(c => [c.y - c.w, c.y + c.w]), ...Y.exits.map(e => [e[1], e[1]]), Y.ice], calm = y => ss((Math.min(...ALONE.map(([a, b]) => Math.max(a - y, y - b))) - SWELLS.ease[0]) / SWELLS.ease[1]);
-const roll = swells(LIES, (x, y) => calm(y), SWELLS);
+const roll = swells(LIES, (x, y) => (onHill(y) ? 0 : calm(y)), SWELLS);
 const spend = (W, k) => { W.mo = Math.max(0, W.mo - k); };
 const wrong = (W, k = 1) => { W.cap = Math.min(W.cap, lerp(1, WRONG, k)); W.capN = W.ci; };
 export function step(S, dt, ev, down) {
@@ -116,6 +117,14 @@ export function step(S, dt, ev, down) {
   }
   W.top = 1 + PACE.boost * W.mo; if (W.wind) W.top *= 1 + WIND[1] * W.wind[1] * windOf(W, S.time); W.top *= 1 + BELLS.fast * Math.min(BELLS.all, W.rung);
   W.top *= roll(S, W, dt);
+  W.grip = 1; const hilly = !flying && !lying && onHill(S.y), L = W.hill;
+  if (!hilly) LANDS.fresh(L); else {
+    const n = ev ? ev.length : 0; LANDS.weigh(S, L, dt, ev || []); if (ev && ev.length > n) { L.hit = S.time; W.ev.push([S.time, 'h', r1(S.x), r1(S.y), r1(ev.at(-1).thump)]); }
+    W.grip = L.grip; LANDS.run(S, L, dt); if (L.up > 0.05) L.top += (1 - L.top) * Math.min(1, dt / 0.09);
+     const f = (highAt(S.x, S.y - 1.5) - highAt(S.x, S.y + 1.5)) / 3; if (f > 0.05) W.rush = Math.min(RUSH.most, W.rush + RUSH.gain * f * dt);
+  }
+  W.rush = lying ? 0 : W.rush * Math.exp(-dt / RUSH.fades); if (W.rush > 0.02 && S.speed < 84 * W.top * (1 + W.rush)) S.speed += RUSH.push * W.rush * dt;
+  W.top *= Math.min(1, L.top) * Math.max(1, L.top, 1 + W.rush);
   while (W.hi < Y.hair.length && S.y > Y.hair[W.hi][0]) { if (!flying && !lying) W.ev.push([S.time, 'c', r1(S.x)]); W.hi++; }
   for (const T = bells(); W.bi < T.length && S.y > Y.towers[T[W.bi]][1]; W.bi++) {
     const n = T[W.bi], [x, , k] = Y.towers[n], d = Math.abs(S.x - x) - 5.7 * k; if (lying || flying || d > RING || d < 0) continue;
@@ -194,7 +203,17 @@ export function depths(f, e) {
 }
 const streamX = y => row(Y.stream, y)[1];
 const floorX = (f, y) => { const [m0] = rib(3, f.y0), [m, h] = rib(3, y); return f.x0 < m0 ? Math.max(sideX(y) + 3, Math.min(streamX(y), m - h - 3)) : streamX(y); };
-export const carried = () => 0;
+export const carried = S => LANDS.up(hillOf(S)), nearer = S => 0.75 * carried(S), wet = S => carried(S) > 0.2;
+export const stance = S => { const up = carried(S); return S.air > 0 || S.down > 0 || up < 1.5 ? null : { lift: ss((up - 1.5) / 9), cast: true }; };
+export const knees = S => { if (S.air > 0 || S.down > 0) return null; const L = hillOf(S), k = LANDS.knees(L); if (L.hit == null) return k;
+  const t = S.time - L.hit, deep = t < 0.34 ? 0.95 * Math.sin(Math.PI * clamp(t / 0.34, 0, 1) ** 0.7) : 0;
+  return k || deep > 0.03 ? { ext: 0, ...k, absorb: Math.max(deep, k ? k.absorb * clamp(0.25 + t / 0.1, 0, 1) : 0) } : k; };
+const HANGS = 0.18, seat = seated((x, y) => (isUp() ? stands(x, y) : 0), S => HANGS * carried(S), true);
+export const seats = (S, o, top, bottom) => (brows.some(b => b.at + b.down + 30 > top && b.at - b.up - 20 < bottom) ? seat(S, o, top, bottom) : null);
+export const falls = S => (carried(S) > 0.01 ? [0.74, 0.67, 0.92, HANGS + 0.72] : null);
+const inShade = (x, y) => Math.max(0, ...brows.map(b => { const t = y - b.edge(x); return ss(t / 5) * ss((b.down * 0.85 - t) / 10); }));
+export const shadow = S => { const up = S.world ? carried(S) : 0; return up > 0.3 ? `rgba(18,48,132,${((0.56 + 0.16 * eveOf(S)) * (1 - 0.12 * Math.min(1, up / 20)) * (1 - 0.4 * inShade(S.x + 0.92 * up, S.y + 0.72 * up))).toFixed(2)})` : 'rgba(18,48,132,.56)'; };
+const hillOf = S => ({ world: S.world.hill });
 export function lost(S, x, y) {
   const W = S.world, i = Y.cracks.findIndex(c => y > c.y - c.w - 4 && y < c.y + c.w + 4); if (i < 1 || W.br[i].bang == null || !inside(Y.cracks[i], x, y)) return false;
   if (i === 3) return W.br[3].front != null && y < W.br[3].front - 2;
@@ -242,18 +261,41 @@ const puffPics = () => {
   return PUFF;
 };
 const PUFFS = new Map(), DUSKS = 16, puffIn = (key, col) => { const P = puffPics(); if (!P) return null; let q = PUFFS.get(key); if (!q) PUFFS.set(key, q = P.map(p => { const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }), g = c.getContext('2d'); keep(() => { g.drawImage(p, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, 96, 96); g.globalCompositeOperation = 'destination-in'; g.drawImage(p, 0, 0); }, null, []); return c; })); return q; };
-const puffsAt = e => { const n = Math.round(clamp(e, 0, 1) * DUSKS), H = hue(n / DUSKS, 0.8); return puffIn(n, `rgb(${[0.96, 0.96, 1].map((v, j) => Math.round(v * H[j])).join()})`); }, puffsDeep = () => puffIn('deep', 'rgb(96,150,236)');
+const puffsAt = (e, k = 0.8) => { const n = Math.round(clamp(e, 0, 1) * DUSKS), H = hue(n / DUSKS, k); return puffIn(n + k, `rgb(${[0.96, 0.96, 1].map((v, j) => Math.round(v * H[j])).join()})`); }, puffsDeep = () => puffIn('deep', 'rgb(96,150,236)'), puffsLow = () => puffIn('low', 'rgb(104,136,214)');
 const puff = (R, x, y, r, life, vx = 0, vy = 0, a = 1, late = 0, deep = 0) => { R.dust.push([x, y, R.t + late, r, life, vx, vy, a, deep]);
   if (R.dust.length > 520) R.dust.shift(); };
 function dust(g, R, sx, sy, u, far = 0) {
-  const P = far ? puffsDeep() : puffsAt(R.eve); if (!P) return; g.save();
-  for (const [x, y, t0, r, life, vx, vy, a, deep] of R.dust) { const e = (R.t - t0) / life; if (deep !== far || e < 0 || e >= 1) continue; const k = 1 - Math.exp(-3 * e), q = r * (0.9 + 1.3 * k) * u; g.globalAlpha = 0.9 * a * Math.min(1, 0.25 + 5 * e) * (1 - e) ** 1.3 * (1 - 0.3 * R.eve); g.drawImage(P[Math.floor(4 * hash(x * 3.1 + y))], sx(x + vx * k * 0.6) - q, sy(y + vy * k * 0.6 - 3 * e) - q, 2 * q, 2 * q); }
+  const P = far > 0 ? puffsDeep() : puffsAt(R.eve, far < 0 ? 0.3 : 0.8);
+  if (!P) return; g.save();
+  for (const [x, y, t0, r, life, vx, vy, a, deep] of R.dust) { const e = (R.t - t0) / life; if (deep !== far || e < 0 || e >= 1) continue; const k = 1 - Math.exp(-3 * e), q = r * (0.9 + 1.3 * k) * u; g.globalAlpha = 0.9 * a * Math.min(1, 0.25 + 5 * e) * (1 - e) ** 1.3 * (1 - 0.3 * R.eve); const a0 = g.globalAlpha; if (far < 0) { const D = puffsLow(); if (D) { g.globalAlpha = 0.42 * a0; g.drawImage(D[Math.floor(4 * hash(x * 3.1 + y))], sx(x + vx * k * 0.6) - 0.7 * q, sy(y + vy * k * 0.6 - 3 * e) - 0.6 * q, 2 * q, 2 * q); g.globalAlpha = a0; } } g.drawImage(P[Math.floor(4 * hash(x * 3.1 + y))], sx(x + vx * k * 0.6) - q, sy(y + vy * k * 0.6 - 3 * e) - q, 2 * q, 2 * q); }
   g.restore();
+}
+function dents(g, S, sx, sy, u, top, bottom) {
+  for (const [t, k, x, y, thump] of S.world.ev) { if (k !== 'h' || y < top - 14 || y > bottom + 6) continue;
+    const hit = clamp((thump - 14) / 46, 0.35, 1), late = S.time - t, a = Math.min(1, late / 0.06), R0 = (2.1 + 1.6 * hit) * u, X = sx(x), Y0 = sy(y); g.save(); g.globalAlpha = a; g.translate(X, Y0);
+    for (const d of [-0.62, 0.62]) for (const [w, c, ox] of [[0.62, 'rgba(255,255,255,.8)', 0.2], [0.5, 'rgba(62,96,190,.72)', 0]]) { g.fillStyle = c; g.beginPath(); for (let k2 = 0; k2 <= 24; k2++) { const e = k2 < 13 ? k2 / 12 : (24 - k2) / 11, side = k2 < 13 ? -1 : 1, m = w * u * Math.sin(Math.PI * Math.min(1, e * 1.02) ** 0.6) * (0.8 + 0.4 * hash(k2 * 2.3 + y + d)); g.lineTo((d + ox) * u + side * m, (-2 + (5 + 3 * hit) * e + ox) * u); } g.fill(); }
+    const n = Math.round(12 + 14 * hit), go = 1 - Math.exp(-7 * late);
+    for (let j = 0; j < n; j++) { const h = hash(j * 3.7 + y), h2 = hash(j * 9.1 + y), w = (0.5 + 1.5 * (h - 0.5)) * Math.PI, r = R0 * (0.7 + 1.5 * h2 * hit) * go, m = (0.16 + 0.34 * h * (1 - 0.5 * h2)) * u, lx = r * Math.cos(w), ly = 1.25 * r * Math.sin(w);
+      g.fillStyle = 'rgba(66,98,188,.5)'; g.beginPath(); g.ellipse(lx + 0.7 * m, ly + 0.6 * m, 1.2 * m, m, 0.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(lx, ly, m, 0, 7); g.fill(); }
+    g.restore(); }
+}
+function blowing(g, R, sx, sy, u, top, bottom) {
+  const P = puffsAt(R.eve); if (!P) return;
+  for (const [i, b] of brows.entries()) {
+    if (b.at - 40 > bottom || b.at + b.down + 30 < top) continue; g.save();
+    for (let n = 0; n < 72; n++) {
+      const h = hash(n * 3.7 + i * 11), life = 1.1 + 0.9 * h, v = R.t / life + hash(n * 7.9 + i), q = v % 1, turn = Math.floor(v), veil = n % 2 === 0, x0 = 2 + 100 * hash(n * 5.3 + turn * 1.7 + i), e = b.edge(x0), gust = ss(0.5 + 0.9 * Math.sin(x0 * 0.07 - R.t * 1.1 + i * 2) * Math.sin(x0 * 0.031 + R.t * 0.53) + 0.25);
+      if (gust < 0.05) continue; const z0 = Math.min(30, highAt(x0, e)); if (z0 < 4) continue;
+      const out = -4 + (veil ? 13 : 19) * q, x = x0 + 0.42 * out + 0.7 * Math.sin(q * 6 + n), y = e + out, z = out < 0 ? Math.min(30, highAt(x, y)) : z0 * (1 - 0.45 * q * q), [X, Y, k] = seenAt(x, y + z, z), w = (veil ? 1.5 + 2.6 * q : 0.6 + 1.3 * q + 0.7 * hash(n * 2.1)) * k * u, l = w * (veil ? 2.6 : 3.2 + 3 * h);
+      g.save(); g.translate(sx(X), sy(Y)); g.rotate(1.17 + 0.3 * (hash(n * 9.1 + turn) - 0.5)); g.globalAlpha = (veil ? 0.22 : 0.17) * gust * gust * Math.min(1, 6 * q) * (1 - q) ** 1.4 * 1.5 * (1 - 0.4 * R.eve); g.drawImage(P[n % 4], -l, -w, 2 * l, 2 * w); g.restore();
+    }
+    g.restore();
+  }
 }
 const spark = (R, x, y, vx, vy, life, late = 0) => { R.sparks.push([x, y, R.t + late, vx, vy, life]); if (R.sparks.length > 260) R.sparks.shift(); };
 
 export const RISE = { cols: 4, lo: -96, hi: 32, eye: 380, down: 130, deep: 1.5 };
-export const FEEL = { lo: -8, hi: 8, x0: -16, y0: -64, d: 4, gain: 1.3, hop: 4, thump: 18 };
+export const FEEL = { lo: -8, hi: 8, x0: -16, y0: -64, d: 4, gain: 1.3, hop: 4, thump: 18, level: S => onHill(S.y) };
 const FIN = { dir: '19-glacier/fin', x0: 18, x1: 112, y0: 3194, strip: 384, g: [0] };
 const PLATE = [null, [5.2, 6.4], [3.1, 5.4]];
 const middle = k => { let x = 0, y = 0; for (const q of k) { x += q[0]; y += q[1]; } return [x / k.length, y / k.length]; };
@@ -479,7 +521,7 @@ function gulf(g, S, R, sx, sy, u, top, bottom) {
   }, null, []);
 }
 
-const SHOTS = [[250, 1, 50, 16], [440, -1, 50, -14], [610, 1, 46, 20], [1010, -1, 48, 12], [1062, 1, 48, 12], [1108, -1, 48, 12], [1562, 1, 34, 12], [1864, -1, 48, 18], [2844, 1, 48, 14], [2962, 1, 48, 12], [3008, -1, 48, 12]];
+const SHOTS = [[250, 1, 50, 16], [474, -1, 46, -8], [610, 1, 46, 20], [934, -1, 40, 10], [1062, 1, 48, 12], [1108, -1, 45, 12], [1562, 1, 34, 12], [1864, -1, 48, 18], [2858, 1, 26, 14], [2996, 1, 30, 8], [3052, 1, 44, 8]];
 let CRAZE = null;
 export const crazed = () => CRAZE || (CRAZE = SHOTS.map(([y, d, w, k], n) => {
   const x0 = d > 0 ? Math.max(-2, footAt(-1, y) + 0.5) : Math.min(102, footAt(1, y) - 0.5), long = w - Math.abs(x0 - (d > 0 ? -2 : 102)), main = [], N = 26, side = []; let j = 0;
@@ -605,7 +647,10 @@ function hear(S, R) {
   const E = S.world.ev; if (R.seen > E.length) R.seen = 0;
   for (; R.seen < E.length; R.seen++) {
     const [, k, a, q] = E[R.seen];
-    if (k === 'c') snd(() => { play('poletick', { gain: 0.5, rate: 0.55, lp: 2200 }); play('shake', { gain: 0.3, rate: 0.7, lp: 900 }); });
+    if (k === 'h') { const hit = clamp((E[R.seen][4] - 14) / 46, 0.25, 1), n = Math.round(18 + 26 * hit);
+      for (let j = 0; j < n; j++) { const h = hash(j * 3.7 + R.n), h2 = hash(j * 9.1 + R.n); puff(R, a + (j % 2 ? 1 : -1) * (0.6 + 2.2 * h), q - 1.5 + 3 * h2, 0.9 + 2 * h * hit, 0.4 + 0.45 * h2, (j % 2 ? 1 : -1) * (4 + 20 * h) * (0.5 + 0.5 * hit), S.speed * 0.3 * h2, 0.95, 0, -1); }
+      snd(() => { play('snowfall', { gain: 0.26 + 0.4 * hit, rate: 0.78 }); play('land', { gain: 0.2 + 0.4 * hit, rate: 0.82 }); }); }
+    else if (k === 'c') snd(() => { play('poletick', { gain: 0.5, rate: 0.55, lp: 2200 }); play('shake', { gain: 0.3, rate: 0.7, lp: 900 }); });
     else if (k === 'b') snd(() => play('mist', { gain: 0.8, rate: a === 3 ? 0.6 : 0.8 }));
     else if (k === 'B') { R.jolt = R.t; snd(() => { play('treehit', { gain: 1, rate: 0.42, lp: 900 }); play('snap', { gain: 0.9, rate: 0.5 }); play('treehit', { gain: 0.9, rate: 0.26, lp: 360, delay: 0.09 }); play('plunge2', { gain: 0.7, rate: 0.55, delay: 0.05 }); }); }
     else if (k === 'o') { const c = Y.cracks[a]; if (a) { const big = a === 3 ? 1 : 0.6; if (a === 3) for (let j = 0; j < 56; j++) {
@@ -662,6 +707,8 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   fin(g, S, R, sx, sy, u, top, bottom); gulf(g, S, R, sx, sy, u, top, bottom); lamp(g, S, R, sx, sy, u);
   keep(() => { for (const w of wandsOf()) if (w.y > top - 4 && w.y < bottom + 4) { g.save(); g.translate(sx(w.x), sy(w.y)); wandShade(g, u, w); g.restore(); } if (R.birds) for (const b of R.birds) if (!b.far && b.y > top - 30 && b.y < bottom + 10 && !inside(Y.cracks[3], b.x + SUN[0] * b.z, b.y + SUN[1] * b.z)) {
         g.save(); g.translate(sx(b.x + SUN[0] * b.z), sy(b.y + SUN[1] * b.z)); drawChough(g, A.s, u, b, true); g.restore(); } }, null, []);
+  { const up = S.down > 0 ? 0 : carried(S); if (on && R.dt > 0 && up > 0.3 && !(R.lofted > 0.3)) for (let j = 0; j < 24; j++) { const h = hash(j * 3.1 + R.n), h2 = hash(j * 7.7 + R.n); puff(R, R.x + (h - 0.5) * 5, R.y - 2.5 + 2 * h2, 0.6 + 1.3 * h2, 0.35 + 0.4 * h, (h - 0.5) * 24, S.speed * (0.15 + 0.4 * h2), 0.85 - 0.5 * eveOf(S), 0, -1); } if (on) R.lofted = up; }
+  dents(g, S, sx, sy, u, top, bottom); if (R.dust.length) dust(g, R, sx, sy, u, -1);
   pools(g, S, R, sx, sy, u, top, bottom); glitter(g, R, sx, sy, u, top, bottom);
   evening(g, S, R, sx, sy, u, top, bottom); thread(g, S, o, R, sx, sy, u, top, bottom);
 }
@@ -838,6 +885,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
   keep(() => {
     if (R.eve > 0.01) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = sky(R.eve, 0.3); g.fillRect(sx(-60), sy(top) - 9, 220 * u, (bottom - top) * u + 18); g.restore(); }
     { const f = S.fall; if (R.drop && S.down > 0 && f && f.what === 'crack' && f.i === 3) { const p = depths(f, S.time - f.at); if (p.in < 3) overhead(g, R, sx(p.x), sy(p.y - 3), 13 * u); } }
+    blowing(g, R, sx, sy, u, top, bottom);
     if (R.dust.length) { dust(g, R, sx, sy, u); if (R.n % 60 === 0) R.dust = R.dust.filter(d => R.t - d[2] < d[4]); }
     const wind = S.world.wind && !(S.down > 0) ? windOf(S.world, S.time) * S.world.wind[1] : 0;
     if (wind > 0.02) {

@@ -80,7 +80,7 @@ SETTLED[7] = GOLDEN_LARCHES;
 export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 12.6, 6, 2.95, -1.1] };
 SETTLED[31] = DOWN_TO_THE_SEA;
 
-export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8.4, 3.9, 0.8, -1.2] };
+export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 7.9, 3.4, 0.3, -1.7] };
 SETTLED[19] = THE_GLACIER;
 
 export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 18.4, 7.5, 0.53, -0.57] };
@@ -115,7 +115,7 @@ SETTLED[6] = FUNNEL;
 export const BIG_AIR = { world: 'train', level: 'double', over: [0, 11.7, 7.5] };
 SETTLED[21] = BIG_AIR;
 
-export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 9.7, 3.5, 0.4, 0.05] };
+export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 9.7, 3.5, 0.35, 0.05] };
 SETTLED[23] = THE_RIDGE;
 
 export const THE_FORKS = { world: 'forks', level: 'black', over: [0, 17.7, 6, 0.85, 0.25] };

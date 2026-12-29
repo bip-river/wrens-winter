@@ -27,8 +27,8 @@ const rises = (x, y) => { const d = clamp(x - crest(y), -46, 46), low = 1 - 0.5 
 const D = 4, N = 32, X0 = -12, Y0 = G.Y0 - 8, ROWS = Math.ceil((G.fin + 200 - Y0) / D);
 let lies = null;
 export const highAt = (x, y) => (lies || (lies = sheet({ P: Float32Array.from({ length: N * ROWS }, (_, i) => rises(X0 + D * (i % N), Y0 + D * Math.floor(i / N))), n: N, x0: X0, y0: Y0, d: D })))(x, y);
-export const HILL = { level: 0, fall: 330, hop: 6, pull: 8, run: 0.9, back: 0.3, push: 100, most: [-0.09, 0.34], light: 0.7, heavy: 1.15, thump: 24 };
-export const RUSH = { gain: 0.75, most: 0.12, fades: 0.8, push: 190 };
+export const HILL = { level: 0, fall: 250, hop: 6, pull: 8, run: 0.9, back: 0.5, push: 100, most: [-0.1, 0.34], light: 0.7, heavy: 1.15, thump: 24 };
+export const RUSH = { gain: 0.75, most: 0.14, fades: 0.8, push: 190 };
 export const LANDS = makeLand({ high: highAt, ...HILL }), felt = S => ({ world: S.world.hill, speed: S.speed });
 export const offSnow = S => LANDS.off(felt(S)), knees = S => {
   const want = S.air > 0 || S.down > 0 ? null : LANDS.knees(felt(S)), was = KNEES.get(S), dt = was ? S.time - was.t : -1, k = dt < 0 || dt > 0.2 ? 1 : 1 - Math.exp(-dt / 0.045), to = n => (was && k < 1 ? was[n] + ((want ? want[n] : 0) - was[n]) * k : want ? want[n] : 0), q = { t: S.time, absorb: to('absorb'), ext: to('ext') };
@@ -101,7 +101,7 @@ export function step(S, dt, ev = [], down) {
   if (hilly && !(S.down > 0)) { const L = W.hill; W.grip *= L.grip; LANDS.run(S, L, dt); }
   if (hilly && !(S.down > 0)) { const f = (highAt(S.x, S.y - 1.5) - highAt(S.x, S.y + 1.5)) / 3; if (f > 0.05) W.rush = Math.min(RUSH.most, W.rush + RUSH.gain * f * dt); } W.rush *= Math.exp(-dt / RUSH.fades);
   if (W.rush > 0.02 && S.speed < 84 * (1 + W.rush)) S.speed += RUSH.push * W.rush * dt;
-  W.top = W.quick * Math.max(W.hill.top, 1 + W.rush);
+  W.top = W.quick * Math.min(1, W.hill.top) * Math.max(1, W.hill.top, 1 + W.rush);
   if (y > OFF) { W.quick = Math.max(1, W.quick - 0.03 * dt); W.ring = Math.max(0, W.ring - dt * 0.4); }
   { const w = 9; W.eyeV += (w * w * ((W.leap && !W.land ? W.up : 0) - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
 }

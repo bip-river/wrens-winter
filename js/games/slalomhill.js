@@ -151,7 +151,7 @@ export const SIGS = {
   etna: { name: 'Mount Etna', how: 'Cut through the ash to the snow. Cross the ridges where snow lies on them. Weave between the holes in the snow, and tap to leap the cliff.' },
   white: { name: 'Ribbons of Snow', how: 'High summer, and the snow lies in ribbons between bare hills. Where it splits, take the white one: the gray one runs out. Where it winds and there are no flags, turn as it turns. Then cross each bare top where it’s shortest, and you float over.' },
 };
-export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 8, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 3, 31: 8, 32: 3, 33: 1, 34: 1 };
+export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 9, 20: 5, 21: 6, 22: 6, 23: 9, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 3, 31: 8, 32: 3, 33: 1, 34: 1 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 const RUN_BY = new Map();
 export const runOf = course => { if (!RUN_BY.size) allRuns().forEach((_, r) => coursesOf(r).forEach(n => RUN_BY.set(n, r))); return RUN_BY.get(course) ?? 0; };

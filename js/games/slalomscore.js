@@ -1144,6 +1144,17 @@ const UPGRADES = [
     }
     st.removeItem('slalom:slalom:line:c31');
   },
+  st => {
+    for (const c of [19, 23]) {
+      for (const x of ['', 'r']) {
+        const k = 'slalom:stats:' + courseKey(c) + x, s = JSON.parse(st.getItem(k) || 'null');
+        if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null }));
+        st.removeItem('slalom:slalom:stretch:c' + c + x + ':4');
+      }
+      st.removeItem('slalom:slalom:line:c' + c);
+    }
+    st.removeItem('slalom:world:glacier:tracks');
+  },
 ];
 export const SAVES_V = UPGRADES.length;
 export function upgradeSaves(storage = typeof localStorage !== 'undefined' ? localStorage : null) {

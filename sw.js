@@ -1,5 +1,5 @@
 
-const VERSION = '0.160.0';
+const VERSION = '0.161.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -371,6 +371,7 @@ const FILES = [
   'js/games/slalomgiantslay.js',
   'js/games/slalomgiveway.js',
   'js/games/slalomglacier.js',
+  'js/games/slalomglacierhills.js',
   'js/games/slalomglacierland.js',
   'js/games/slalomglacierlay.js',
   'js/games/slalomglade.js',
