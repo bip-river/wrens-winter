@@ -51,7 +51,7 @@ export const path = S => {
   const round = y > K.y0 - 6 && y < D.y1 + 8 && !W.roof && !W.hop && (S.y > K.y0 + 8 ? !(rampAt(S.x, S.y) > 0 || W.up > 0) : S.x - H.x > 16 && S.y > K.y0 - 6); return round ? (S.x < H.x ? H.x - H.half - 9 : LANE) : x;
 };
 export const edges = (y, S) => { const W = S.world, a = H.half + 6; return y < K.y1 + 3 || y > D.y1 + 4 || W.roof || W.hop || W.up > 1 ? [3, 97] : S.x < H.x ? [3, H.x - a] : [H.x + a, 97]; };
-const RIBBONS = [[1, 100, 136, [45.7, 50, 54.1, 57.1]], [3, 246, 282, [47, 52, 56, 57.8]], [6, H.y0 + 14, H.y1 - 14, [0, 0, 0, 0, 0].map(() => H.x)], [8, 920, 956, [51.9, 45.2, 38.9, 33.6, 30.1]], [12, 1224, 1256, [56.6, 63.1, 69.3, 73.6]], [15, 1416, 1449, [41.5, 46.7, 51.7, 55.2]]]
+const RIBBONS = [[1, 100, 136, [37.2, 42.8, 48.5, 52.3]], [3, 242, 278, [41.9, 46.6, 50.6, 53.1]], [6, H.y0 + 14, H.y1 - 14, [0, 0, 0, 0, 0].map(() => H.x)], [8, 920, 956, [51.9, 45.2, 38.9, 33.6, 30.1]], [12, 1224, 1256, [56.6, 63.1, 69.3, 73.6]], [15, 1416, 1449, [41.5, 46.7, 51.7, 55.2]]]
   .flatMap(([s, a, b, X]) => X.map((x, j) => ({ x, y: r1(lerp(a, b, j / (X.length - 1))), s, j })));
 export const strings = () => ({ all: RIBBONS.length, items: RIBBONS });
 export const flown = (S, y) => !!(S.world.roof || S.world.hop || S.y < H.y0) && ((y > K.y1 - 2 && y < H.y0 + 4) || (y > H.y1 - 4 && y < D.y1 + 50)) && !(S.y > D.y1 + 40);

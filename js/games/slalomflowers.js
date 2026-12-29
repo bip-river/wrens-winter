@@ -12,7 +12,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export const GRASS = { top: 0.68, hold: 0.22 };
 export const LEAP = { tap: { early: 0.6, late: 0.18 }, soon: 0.2, into: 3, air: [0.4, 1.35], high: 12, bend: 2.6, clean: 0.13, kick: 5, sling: 0.16 };
-export const PATCH = { half: [3, 12.5], long: 1.36, lasts: 424, bit: 0.22, full: 1.12, reach: [3, 0.8], top: 1.07, follow: [2.6, 5.4], across: 48, turn: [110, 260], ease: [12, 12], on: 2.5, bump: 0.08, kick: 4, sling: 0.12 };
+export const PATCH = { half: [3, 12.5], long: 1.36, lasts: 424, bit: 0.22, full: 1.12, reach: [6.5, 0.6], top: 1.07, follow: [2.6, 5.4], across: 48, turn: [110, 260], ease: [12, 12], on: 2.5, bump: 0.08, kick: 4, sling: 0.12 };
 export const OVER = { straight: 15, off: 0.1, high: 11 };
 
 export const KNOLLS = lies(HILL), ROLL = { run: 1.4, back: 1, most: [-0.18, 0.3], over: 1.005 };

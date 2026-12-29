@@ -1099,6 +1099,16 @@ const UPGRADES = [
     for (const [k, v] of Object.entries(ghosts)) try { st.setItem(NS + k, v); } catch {  }
     if (away.size) UPGRADES[39](st);
   },
+  st => {
+    for (const n of [4, 29]) {
+      for (const x of ['', 'r']) {
+        const k = 'slalom:stats:' + courseKey(n) + x, s = JSON.parse(st.getItem(k) || 'null');
+        if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null }));
+        st.removeItem('slalom:slalom:stretch:c' + n + x + ':4');
+      }
+      st.removeItem('slalom:slalom:line:c' + n);
+    }
+  },
 ];
 export const SAVES_V = UPGRADES.length;
 export function upgradeSaves(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
