@@ -1,6 +1,10 @@
 import { el } from '../core/util.js';
 import { Coin } from './slalomcoin.js';
 import { across, downhill, drawTracks } from './slalomrun.js';
+import { LAY as wideHill, PICS as widePics } from './slalomwideopenlay.js';
+import { LAY as gladeHill, PICS as gladePics } from './slalomgladelay.js';
+import { LAY as liftHill, PICS as liftPics } from './slalomliftlinelay.js';
+import { LAY as raceHill, PICS as racePics } from './slalomracelay.js';
 import { LAY as larchHill, PICS as larchPics } from './slalomlarchlay.js';
 import { PICS as dunePics } from './slalomduneslay.js';
 import { LAY as moonHill, PICS as moonPics } from './slalommoonlesslay.js';
@@ -10,6 +14,10 @@ import { LAY as flowerHill, PICS as flowerPics } from './slalomflowerslay.js';
 import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
 
 export const VIEWS = {
+  1: { at: '01-wide-open', near: 0.4766, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
+  2: { at: '02-birch-glade', near: 0.4744, snow: '#cfb0bd', ink: 'dark', sky: 'dark', sun: [4, 24, '255,204,140'], air: 'needles', ski: [0.492, 0.619], pics: gladePics, trees: gladeHill.trees },
+  4: { at: '04-lift-line', near: 0.4927, snow: '#5d53a7', ink: 'light', sky: 'light', shade: '54,34,120', sun: [92, 40, '255,150,130'], air: 'snow', ski: [0.448, 0.634], pics: liftPics, trees: liftHill.trees, isles: () => roofs() },
+  5: { at: '05-giant-slalom', near: 0.4855, snow: '#cea1b6', ink: 'dark', sky: 'dark', sun: [96, 28, '255,196,110'], air: 'few', ski: [0.492, 0.631], pics: racePics, trees: raceHill.trees },
   7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles', ski: [0.49, 0.625], pics: larchPics, trees: larchHill.trees },
   18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
   22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
@@ -21,13 +29,17 @@ export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || nul
 const FEET = 0.655;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const file = (v, n) => `courses/ends/${v.at}/${n}.webp`;
+const roofs = () => { const { hut: h, deck: d } = liftHill; return [[[h.x - h.half, h.y0 - h.eave], [h.x + h.half, h.y0 - h.eave], [h.x + h.half, h.y1], [d.b, d.y0], [d.b, d.y1], [d.a, d.y1], [d.a, d.y0], [h.x - h.half, h.y1]]]; };
 const floes = () => (seaHill.floes || []).map(([x, y, a, b]) => Array.from({ length: 18 }, (_, i) => [x + a * Math.cos(i / 9 * Math.PI), y + b * Math.sin(i / 9 * Math.PI)]));
 const rafts = path => RAFTS.map(r => { const mid = across(path, (r.y0 + r.y1) / 2), ys = Array.from({ length: 13 }, (_, i) => r.y0 + (r.y1 - r.y0) * i / 12); return [...ys.map(y => [mid - half(r, y)[0], y]), ...ys.reverse().map(y => [mid + half(r, y)[1], y])]; });
 let kept = null;
 const picture = src => { const i = new Image(); i.decoding = 'async'; i.src = src; i.ready = i.decode ? i.decode().then(() => i, () => null) : new Promise(ok => { i.onload = () => ok(i); i.onerror = () => ok(null); }); return i; };
 export function warmView(v) {
   if (!v || typeof Image === 'undefined') return null;
-  if (!kept || kept.v !== v) kept = { v, soft: picture(file(v, 'soft')), relief: picture(file(v, 'medal')), far: picture(file(v, 'far')), near: picture(file(v, 'near')) };
+  if (!kept || kept.v !== v) {
+    const K = kept = { v, soft: picture(file(v, 'soft')), relief: picture(file(v, 'medal')), far: picture(file(v, 'far')), near: picture(file(v, 'near')) };
+    Promise.all([K.soft.ready, K.relief.ready, K.far.ready, K.near.ready]).then(p => { if (kept === K && !p.every(Boolean)) kept = null; });
+  }
   return kept;
 }
 
@@ -70,17 +82,17 @@ export class View {
   }
   place(words) {
     const W = this.c.clientWidth, H = this.c.clientHeight; if (!W) return; this.W = W; this.H = H;
-    const low = H < 480 && W > H, at = low ? H * 0.86 : words || H * 0.62, h = low ? W * 0.56 * 1.5 : Math.max(at / FEET, H * 0.93, Math.min(W * 1.5, H * 2.3)) * 1.05, w = h / 1.5, s = this.stage.style;
-    s.width = w + 'px'; s.height = h + 'px'; s.left = (low ? 0 : -(w - W) * (w < W ? 0.5 : 0.6)) + 'px'; s.top = Math.min(at - FEET * h, 0) + 'px'; this.c.classList.toggle('wide', low || w < W + 8); this.c.classList.toggle('low', low);
+    const low = H < 480 && W > H, at = low ? H * 0.86 : words || H * 0.62, h = low ? W * 0.6 * 1.5 : Math.max(at / FEET, H * 0.93, Math.min(W * 1.5, H * 2.3)) * 1.05, w = h / 1.5, s = this.stage.style;
+    s.width = w + 'px'; s.height = h + 'px'; s.left = (low ? -w * 0.04 : -(w - W) * (w < W ? 0.5 : 0.6)) + 'px'; s.top = Math.min(at - FEET * h, -6) + 'px'; this.c.classList.toggle('wide', low || w < W + 8); this.c.classList.toggle('low', low);
   }
   start() {
     this.wait.then(p => {
-      if (this.off || !this.c.isConnected || !p.every(Boolean)) return; this.c.classList.add('up'); const t0 = performance.now(); let was = t0;
+      if (this.off || !this.c.isConnected) return; if (!p.every(Boolean)) { this.c.classList.add('bare'); return; } this.c.classList.add('up'); const t0 = performance.now(); let was = t0;
       const frame = now => {
         if (this.off || !this.c.isConnected) return; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - was) / 1000); was = now;
         this.x += (this.tx - this.x) * Math.min(1, dt * 5); this.y += (this.ty - this.y) * Math.min(1, dt * 5); if (!this.held) { this.tx *= 1 - dt * 1.2; this.ty *= 1 - dt * 1.2; }
         const e = Math.exp(-t / 2.4), M = (n, z, d) => { n.style.transform = `translate3d(${(this.x * d).toFixed(2)}px, ${(this.y * d * 0.4 + e * z * 60).toFixed(2)}px, 0) scale(${(1 + e * z).toFixed(4)})`; };
-        M(this.far, 0.03, 5); M(this.near, 0.13, 13); if (this.tracks) M(this.tracks, 0.13, 13);
+        M(this.far, 0.03, 8); M(this.near, 0.13, 22); if (this.tracks) M(this.tracks, 0.13, 22);
         this.air.draw(this.W, this.H, t, dt); requestAnimationFrame(frame);
       };
       if (!this.calm) requestAnimationFrame(frame);
@@ -100,9 +112,9 @@ export class Held {
     this.coin = coin; this.m = m; this.calm = calm; this.yaw = 0; this.v = 0; this.off = false; this.sway = 0; const c = coin.c; c.className = 'fv-coin';
     this.hang = el('div', { class: 'fv-hang' }, c);
     this.n = el('div', { class: 'fv-medal' + (m ? '' : ' none'), role: 'img', 'aria-label': label }, this.hang);
-    let x = null, moved = 0, last = 0;
-    c.addEventListener('pointerdown', e => { x = e.clientX; moved = 0; last = e.timeStamp; this.v = 0; this.held = true; try { c.setPointerCapture(e.pointerId); } catch {  } e.preventDefault(); this.wake(); });
-    c.addEventListener('pointermove', e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
+    let x = null, y = 0, moved = 0, last = 0;
+    c.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; moved = 0; last = e.timeStamp; this.v = 0; this.held = true; try { c.setPointerCapture(e.pointerId); } catch {  } e.preventDefault(); this.wake(); });
+    c.addEventListener('pointermove', e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d) + Math.abs(e.clientY - y); y = e.clientY; const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
     const up = () => { if (x == null) return; x = null; this.held = false; this.land = false; if (moved < 6) this.v = 8.2; this.goal = null; this.wake(); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }

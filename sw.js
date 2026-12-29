@@ -1,5 +1,5 @@
 
-const VERSION = '0.165.0';
+const VERSION = '0.166.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -708,6 +708,6 @@ async function recording(request) {
 self.addEventListener('fetch', event => {
   const req = event.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (/\/courses\//.test(url.pathname)) return;
+  if (/\/courses\/(?!ends\/)/.test(url.pathname)) return;
   event.respondWith(/\/audio\/.+\.mp4$/.test(url.pathname) ? recording(req) : respond(req));
 });

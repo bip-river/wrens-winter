@@ -1800,11 +1800,11 @@ export default class Slalom {
     const turned = () => { if (!over.isConnected) { removeEventListener('resize', turned); return; } if (box.clientHeight > 500) this.holdRoom(box, over, first); else if (first) down(); };
     const up = () => {
       over.classList.remove('away'); over.classList.toggle('first', first); this.holdRoom(box, over, first); box.append(over);
-      const r = art.getBoundingClientRect(), a = held.n.getBoundingClientRect(); over.style.setProperty('--fx', `${(r.left + r.width / 2 - a.left - a.width / 2).toFixed(1)}px`); over.style.setProperty('--fy', `${(r.top + r.height / 2 - a.top - a.height / 2).toFixed(1)}px`);
+      held.n.getAnimations().forEach(q => q.cancel()); held.n.style.animation = 'none'; const r = art.getBoundingClientRect(), a = held.n.getBoundingClientRect(); held.n.style.animation = ''; over.style.setProperty('--fx', `${(r.left + r.width / 2 - a.left - a.width / 2).toFixed(1)}px`); over.style.setProperty('--fy', `${(r.top + r.height / 2 - a.top - a.height / 2).toFixed(1)}px`); over.style.setProperty('--fs', (art.firstElementChild.offsetWidth / held.n.firstElementChild.offsetWidth || 0.2).toFixed(3));
       held.off = held.on = false; held.start(0); addEventListener('resize', turned); addEventListener('keydown', key, true); if (!first) { over.tabIndex = -1; over.focus({ preventScroll: true }); }
     };
     const down = () => {
-      if (over.classList.contains('away') || !over.isConnected) return; clearTimeout(back); first = false; over.classList.add('away'); box.classList.remove('holding'); removeEventListener('keydown', key, true); removeEventListener('resize', turned);
+      if (over.classList.contains('away') || !over.isConnected) return; clearTimeout(back); first = false; over.classList.add('away'); if (!calm) { const s = over.style; held.n.animate([{ transform: 'none' }, { transform: `translate(${s.getPropertyValue('--fx')}, ${s.getPropertyValue('--fy')}) scale(${s.getPropertyValue('--fs')})` }], { duration: 360, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' }); } box.classList.remove('holding'); removeEventListener('keydown', key, true); removeEventListener('resize', turned);
       setTimeout(() => { held.stop(); over.remove(); line.classList.remove('coming'); }, calm ? 160 : 380);
     };
     art.addEventListener('click', up); art.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(); } }); over.addEventListener('click', e => { if (!e.target.closest('.fv-coin')) down(); });
