@@ -126,7 +126,7 @@ export const SIGS = {
   deep: { name: 'Powder Bowl', how: 'Big, even turns grow the plume of snow behind you. It carries you faster, shakes buried larches gold, and flies you off the lip.' },
   lake: { name: 'Glass Lake', how: 'A silk kite pulls you over the ice. Sweep your thumb wide, and it drags you after it. Slide down and it flies low and fast, up and it floats. Tap at the top of a ramp, and it lifts you over what lies beyond.' },
   tight: { name: 'Beaver Ponds', how: 'Race straight over a frozen pond, and the wave you push along under the ice breaks its dam. One round turn keeps the water in your tracks. Where a dam leaks, cross the ice in one long turn from bank to bank: the piece you cut slides down and shuts it. Then tap to leap off the last dam and ride the wave home. The more water you save, the bigger it is.' },
-  yard: { name: 'The Log Yard', how: 'Ski in the icy ruts: they hold your skis and carry you faster. Knock the red wedge out from under the flags and a log comes loose. In the flume, steer for the blue ice on the outside of each bend. Every log slides under the ramp at the end and lifts it. Tap at its red edge to leap over the mill: the more logs, the farther you fly.' },
+  yard: { name: 'The Log Yard', how: 'Lean on the bank of ice all the way round each bend: the longer you lean, the harder it sends you out. Knock the red wedge out from under the flags and a log comes loose. In the flume, steer for the blue ice on the outside of each bend. Every log slides under the ramp at the end and lifts it. Tap at its red edge to leap over the mill: the more logs, the farther you fly.' },
   dawn: { name: 'First Light', how: 'Elk are feeding in the last of the dark. Run in among them and turn when they turn, until the sun comes up and they turn with you. Tap to leap the creek together. Bring all twelve of them home.' },
   field: { name: 'The Pillows', how: 'Deep snow lies in great round pillows on a field of boulders. Come down on one, tap as it springs, and it throws you to the next. The last one bursts. Then swing round the moguls, close in: each one in a row makes you faster.' },
   giants: { name: 'The Giants', how: 'Trees as wide as houses. Swing round them and ski through them. Tap to jump up on a fallen one, ride its back and leap off its roots. Then dodge the snow they let go.' },
@@ -165,7 +165,7 @@ const SPECS = {
   8: { t: 0.45, gates: 23, feat: ['deep'], sig: 'deep' },
   9: { t: 0.5, gates: 22, feat: [], sig: 'lake' },
   10: { t: 0.65, gates: 22, feat: ['tight'], sig: 'tight' },
-  11: { t: 0.55, gates: 19, feat: ['jump'], sig: 'yard' },
+  11: { t: 0.55, gates: 16, feat: ['jump'], sig: 'yard' },
   12: { t: 0.9, gates: 16, feat: ['deep'], sig: 'dawn' },
   13: { ...BLACK, t: 1, gates: 22, feat: [], sig: 'field' },
   14: { ...BLACK, t: 1.04, gates: 19, feat: ['single'], sig: 'giants' },
@@ -234,7 +234,7 @@ export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 46, 14: 30, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 16, 12: 16, 13: 46, 14: 30, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

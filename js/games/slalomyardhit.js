@@ -101,7 +101,7 @@ function deepest(S, W, skip) {
   }
   return best;
 }
-export const roomAt = (S, W, x, y, half) => { const s = { x, y, time: S.time }; for (const q of around(s, W)) if (q.young == null && outOf(q, x, y)[0] < half) return false; return true; };
+export const roomAt = (S, W, x, y, half, climbs = false) => { const s = { x, y, time: S.time }; for (const q of around(s, W)) if (q.young == null && !(climbs && q.kind === 'snowbank') && outOf(q, x, y)[0] < half) return false; return true; };
 
 const say = (W, S, ...e) => W.ev.push([S.time, ...e]);
 function along(S, nx, ny, into) { if (abs(nx) > 0.45 && ny < 0) S.vx = S.speed * -ny / nx; else { S.vx += nx * into; S.speed = max(0, S.speed + ny * into); } }
@@ -109,15 +109,16 @@ export function solid(S, W, dt, ev, down) {
   if (LOADER) drive(S, W, dt); folk(S, W, dt); if (S.air > 0 || S.down > 0) { W.way = null; W.best = null; return; } const T = W.touch ||= {}; W.boughs = null; if (W.way) return stepping(S, W, dt);
   if (W.keep) { const to = sign(S.tx - S.x) || 1, shut = S.y < W.keep[1] + SOLID.past && [4, 9].some(d => [0, 7].some(e => { const x = S.x + to * d; return x > SIDES[0] && x < SIDES[1] && !roomAt(S, W, x, S.y + e, HER.half); })); if ((S.y < W.keep[1] || shut) && abs(S.x - W.keep[0]) < 6) { S.tx = W.keep[0]; S.vx = clamp((W.keep[0] - S.x) * 5, -5, 5); } else W.keep = null; }
   for (const q of near(S.y)) if (q.young != null && !((W.bent ||= {})[q.n]?.at > S.time - 2.6) && hypot(S.x - q.x, S.y + 1 - q.y) < q.r + HER.half) { const o = { x: q.x, y: q.y, kind: 'tree', young: q.young, r: q.r }; hitThing(S, o, ev, q.r); W.bent[q.n] = o.bend || { at: S.time }; say(W, S, 'bend', q.n, r1(q.x), r1(q.y), q.young); }
-  const passed = signs(S, W, T, dt, ev); let held = null;
+  const passed = signs(S, W, T, dt, ev); let held = null, most = hypot(S.vx, S.speed);
   for (let i = 0; i < 5; i++) {
     const c = deepest(S, W, passed); if (!c) break; const { q, nx, ny } = c; if (W.rut >= 0) { W.rut = -1; W.run *= 0.5; } const vx = S.vx - (q.vx || 0), vy = S.speed - (q.vy || 0), into = -(vx * nx + vy * ny); held = c;
     S.x = clamp(S.x + nx * (c.d + 0.01), ...SIDES); S.y += ny * (c.d + 0.01);
     const L = W.struck ||= {}, fresh = !(S.time - (L[q.key] ?? -9) < SOLID.again) && (into > 22 || !(S.time - (T[q.key] ?? -9) < SOLID.again)) && !(q.who && into < 25 && whereIs(W, q.who, S.time).J); T[q.key] = S.time; if (into <= 0) continue;
     if (fresh && into > 5) { L[q.key] = S.time; if (strike(S, W, q, nx, ny, c.tip, ev, down)) return; }
     else { along(S, nx, ny, into); if (q.kind !== 'snowbank' && S.speed > 12 && !(W.rub > S.time - 0.16)) { W.rub = S.time; say(W, S, 'rub', q.kind, r1(S.x - nx * 2), r1(S.y - ny * 2), r1(nx)); } }
-    S.speed *= 1 - min(0.5, SOLID.scrape * dt);
+    S.speed *= 1 - min(0.5, SOLID.scrape * dt); most = max(most, hypot(q.vx || 0, q.vy || 0));
   }
+  if (held) { const v = hypot(S.vx, S.speed); if (v > most) { S.vx *= most / v; S.speed *= most / v; } }
   if (W.boughs) { S.speed *= 1 - min(0.3, 0.9 * dt); for (const n of Object.keys(W.boughs)) { const L = W.brushed ||= {}; if (!(S.time - (L[n] ?? -9) < 1.4)) { L[n] = S.time; say(W, S, 'brush', +n, r1(S.x), r1(S.y), r1(S.speed / 60)); } } }
   if (held && S.speed < 14) { const m = (S.x - S.tx) * min(1, SOLID.give * dt); S.tx = clamp(S.tx + m, ...SIDES); S.carry = (S.carry || 0) + m; }
   if (held) W.held = S.time; if (W.best == null || S.y > W.best + SOLID.crawl) { W.best = S.y; W.stood = S.time; } else if (S.time - W.stood > SOLID.stuck && S.time - (W.held ?? -9) < 0.2) { W.way = wayRound(S, W); W.best = null; W.rut = -1; W.foot = [S.x, S.y]; if (W.way) say(W, S, 'steps', r1(S.x), r1(S.y), W.way.length); }
@@ -134,14 +135,14 @@ function signs(S, W, T, dt, ev) {
 }
 function stepping(S, W, dt) {
   [S.x, S.y] = W.foot; const [x, y] = W.way[0], dx = x - S.x, dy = y - S.y, l = hypot(dx, dy), m = min(l, SOLID.steps * dt), x0 = S.x;
-  if (l > 0 && !roomAt(S, W, S.x + dx / l * m, S.y + dy / l * m, W.slim - 0.4) && roomAt(S, W, S.x, S.y, W.slim - 0.4)) { S.vx = S.speed = 0; S.tx = S.x; if (!(S.time - (W.looked ?? -9) < 0.4)) { W.looked = S.time; W.way = wayRound(S, W) || W.way; } return; }
+  if (l > 0 && !roomAt(S, W, S.x + dx / l * m, S.y + dy / l * m, W.slim - 0.4, W.climbs) && roomAt(S, W, S.x, S.y, W.slim - 0.4, W.climbs)) { S.vx = S.speed = 0; S.tx = S.x; if (!(S.time - (W.looked ?? -9) < 0.4)) { W.looked = S.time; W.way = wayRound(S, W) || W.way; } return; }
   if (l > 0) { S.x += dx / l * m; S.y += dy / l * m; } const d = S.x - x0; S.tx = clamp(S.x + clamp(S.tx - x0, -6, 6), ...SIDES); S.carry = (S.carry || 0) + d; S.vx = 0; S.speed = 0; W.foot = [S.x, S.y]; W.steps = (W.steps || 0) + m;
   if (l - m < 0.05) W.way.shift(); if (!W.way.length) { W.way = null; W.best = null; S.speed = 6; S.tx = S.x; W.keep = [S.x, S.y + SOLID.keep]; }
 }
 const CELL = 1.6;
-const wayRound = (S, W) => { for (const [half, up] of [[HER.half + 0.15, 26], [1.5, 26], [HER.half + 0.15, 62], [0.8, 26], [1.5, 62]]) { const P = wayFor(S, W, half, up); if (P) { W.slim = half; return P; } } return null; };
-function wayFor(S, W, half, up) {
-  const X0 = SIDES[0] + 1, n = Math.floor((SIDES[1] - SIDES[0] - 2) / CELL) + 1, rows = up + 32, goal = up + 30, id = (i, j) => j * n + i, free = new Map(), ok = (i, j) => { if (i < 0 || i >= n || j < 0 || j >= rows) return false; const k = id(i, j); if (!free.has(k)) free.set(k, roomAt(S, W, X0 + i * CELL, S.y + (j - up) * CELL, max(half, j > up + 6 || abs(X0 + i * CELL - S.x) > 10 ? HER.half + 0.15 : 0))); return free.get(k); };
+const wayRound = (S, W) => { for (const [half, up, climbs = false] of [[HER.half + 0.15, 26], [1.5, 26], [HER.half + 0.15, 62], [0.8, 26], [1.5, 62], [HER.half + 0.15, 40, true], [0.8, 62, true]]) { const P = wayFor(S, W, half, up, climbs); if (P) { W.slim = half; W.climbs = climbs; return P; } } return null; };
+function wayFor(S, W, half, up, climbs) {
+  const X0 = SIDES[0] + 1, n = Math.floor((SIDES[1] - SIDES[0] - 2) / CELL) + 1, rows = up + 32, goal = up + 30, id = (i, j) => j * n + i, free = new Map(), ok = (i, j) => { if (i < 0 || i >= n || j < 0 || j >= rows) return false; const k = id(i, j); if (!free.has(k)) free.set(k, roomAt(S, W, X0 + i * CELL, S.y + (j - up) * CELL, max(half, j > up + 6 || abs(X0 + i * CELL - S.x) > 10 ? HER.half + 0.15 : 0), climbs)); return free.get(k); };
   const i0 = clamp(Math.round((S.x - X0) / CELL), 0, n - 1), from = new Map(), heap = [[0, i0, up]], cost = new Map([[id(i0, up), 0]]); let end = null;
   while (heap.length) {
     let b = 0; for (let q = 1; q < heap.length; q++) if (heap[q][0] < heap[b][0]) b = q; const [c, i, j] = heap.splice(b, 1)[0]; if (c > (cost.get(id(i, j)) ?? 1e9)) continue;
