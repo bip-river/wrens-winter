@@ -14,7 +14,7 @@ export const REAL = {
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
-export const PITCH_SEEDS = { 4: 1, 9: 7, 24: 6, 30: 2, 31: -190.056 };
+export const PITCH_SEEDS = { 4: 1, 9: 7, 24: 6, 30: 2, 31: -190.056, 34: -15.838 };
 function shapeOf(S) {
   const s = ((S.seed | 0) + (S.mode === 'course' ? (PITCH_SEEDS[S.course] || 0) * 1000 : 0)) * 0.731 + (S.mode === 'open' ? 91 : S.mode === 'daily' ? 37 : 0);
   return { L1: 150 + 70 * hash(s + 1), L2: 60 + 25 * hash(s + 2), f1: 6.283 * hash(s + 3), f2: 6.283 * hash(s + 4) };

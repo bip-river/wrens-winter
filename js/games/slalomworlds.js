@@ -58,6 +58,8 @@ import * as braids from './slalombraids.js';
 import * as braidsArt from './slalombraidsart.js';
 import * as melt from './slalommelt.js';
 import * as meltArt from './slalommeltart.js';
+import * as etna from './slalometna.js';
+import * as etnaArt from './slalometnaart.js';
 import * as monkeys from './slalommonkeys.js';
 import * as monkeysArt from './slalommonkeysart.js';
 import * as floe from './slalomfloe.js';
@@ -69,7 +71,7 @@ import * as whiteArt from './slalomwhiteart.js';
 import { restBut } from './slalomrest.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, reindeer: { ...reindeer, ...reindeerArt }, monkeys: { ...monkeys, ...monkeysArt }, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt }, white: { ...white, ...whiteArt } };
+export const WORLDS = { larches, etna: { ...etna, ...etnaArt }, reindeer: { ...reindeer, ...reindeerArt }, monkeys: { ...monkeys, ...monkeysArt }, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt }, white: { ...white, ...whiteArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || []), ...(W.LEADS_IN || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -172,6 +174,7 @@ export const cut = part('cut', null);
 export const deep = part('deep');
 export const crumbs = part('crumbs', '255,255,255');
 export const green = part('green', false);
+export const shadeIn = part('shadeIn', null);
 export const underfoot = part('underfoot', null);
 export const ownSnow = part('ownSnow', false);
 export const pool = part('pool', null);

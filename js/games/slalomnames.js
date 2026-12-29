@@ -50,6 +50,7 @@ const ACTS = {
   monkeys: (i, n, t, L) => { const s = t - (n - 1 - i) * 0.055, k = clamp(s / 0.95, 0, 1), h = k * 3, on = h - Math.floor(h), up = k < 1 ? Math.sin(Math.PI * on) * (1 - 0.6 * k) : 0, sat = k < 1 ? 0 : 0.2 * decay((k - 1) * 0.95 + Math.max(0, s - 0.95), 0.14); return { dx: -(1 - k) * L * 4.2, dy: -up * L * 1.15, r: up * 0.22 * side(i), sx: 1 + sat, sy: 1 - sat, a: E(s / 0.2), up: 1 }; },
   sea: (i, n, t, L) => { const u = (t - i * 0.05) / 1.7, k = O(u), away = 1 - k, w = t * 4.6 - i * 0.75; return { dx: -away * L * 1.6, dy: (Math.sin(w) * 0.6 - 0.25) * L * away, r: Math.cos(w) * 0.3 * away, a: E(u * 3), reflect: 1, ripple: k }; },
   white: (i, n, t, L) => { const k = O((t - (n - 1 - i) * 0.05) / 1.6), away = 1 - k, w = away * 7; return { dx: -away * L * 5, dy: Math.sin(w) * L * 1.15 * Math.min(1, away * 2.2), r: Math.cos(w) * 0.5 * Math.min(1, away * 2.2), a: E((t - (n - 1 - i) * 0.05) / 0.3), up: 1 }; },
+  etna: (i, n, t, L, hx) => { const s = t - 0.05 - ((i * 7) % n) * 0.07, k = clamp(s / 0.9, 0, 1), away = 1 - k, sat = k < 1 ? 0 : 0.18 * decay(Math.max(0, s - 0.9), 0.12); return { dx: -hx * away, dy: away * L * 2.6 - Math.sin(Math.PI * k) * L * 2.2, r: away * side(i) * 1.5, sx: 1 + sat, sy: 1 - sat, a: E(s / 0.15), up: 1 }; },
 };
 const CALM = (i, n, t, L, hx, W) => ({ a: E((t - 0.1) * 1.4 - (hx + W / 2) / W) });
 export const ACT_KEYS = Object.keys(ACTS);

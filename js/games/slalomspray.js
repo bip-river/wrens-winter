@@ -1,6 +1,6 @@
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SPRAY = { amount: 1 };
+export const SPRAY = { amount: 1, light: null };
 const R = Math.random, MOST = 260;
 
 let PUFFS = null;
@@ -144,8 +144,15 @@ export function drawSpray(g, u, s, here, over, near = 1.6) {
   g.restore(); g.globalAlpha = ga;
 }
 
+const LIT = new Map();
+function inLight(im) {
+  const c = SPRAY.light; if (!c || !im) return im; if (LIT.has(c)) return LIT.get(c);
+  const dye = p => { const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(p.width, p.height) : Object.assign(document.createElement('canvas'), { width: p.width, height: p.height }), g = cv.getContext('2d'); g.drawImage(p, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${c})`; g.fillRect(0, 0, p.width, p.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(p, 0, 0); return cv; };
+  const q = { w: dye(im.w), s: dye(im.s) }; LIT.set(c, q); return q;
+}
+
 export function drawBank(g, u, grow, side) {
-  const img = puffs(); if (!img) return;
+  const img = inLight(puffs()); if (!img) return;
   const ga = g.globalAlpha, H = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };
   for (const lit of [false, true]) for (let i = 0; i < 22; i++) {
     const q = (i % 11 + 0.5 + 0.6 * (H(i) - 0.5)) / 11 * 2 - 1, r = (0.75 + 0.55 * H(i * 3 + 1)) * (0.45 + 0.55 * grow) * (1 - 0.45 * q * q), x = q * 3.7 + side * 0.35, y = 1.75 + 0.35 * grow + 0.3 * q * q + 0.35 * (H(i * 5 + 2) - 0.5);

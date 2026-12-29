@@ -205,6 +205,7 @@ export function paint(g, u, light, o = {}) {
     const k = 0.5 * sh.k * (o.cast || 1);
     g.save(); g.globalAlpha *= Math.min(1, sh.alpha) * (o.shade ?? 1);
     g.translate((o.sx || 0) * u, (o.sy || 0) * u);
+    if (o.cut) o.cut(g);
     const lay = () => { g.fillStyle = o.shadow || 'rgba(96,120,158,.4)'; g.beginPath(); R.shadow(g, u, Math.sin(sh.a) * k, Math.cos(sh.a) * k, 0); g.fill(); };
     if (o.shadow) keep(lay); else lay();
     g.restore();

@@ -160,7 +160,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, r
     const down = q.sinks ? Math.min(1, Math.max(0, e - 0.3) / 0.6) : 0; if (down >= 1) continue;
     const blink = q.until - t < 2 ? (Math.sin(t * 18) > 0 ? 1 : 0.25) : 1;
     out.push({ x, y, real: g => paintRaw(() => {
-      g.translate(sx(x), sy(y) - (hop - 16 * down * down) * u); g.globalAlpha = blink * (1 - down); if (down) g.scale(1 - 0.5 * down, 1 - 0.5 * down);
+      g.translate(sx(x), sy(y) - (hop - (q.sinks === true ? 16 : q.sinks || 0) * down * down) * u); g.globalAlpha = blink * (1 - down); if (down) g.scale(1 - 0.5 * down, 1 - 0.5 * down);
       g.translate(0, -1 * u);
       const rot = (q.seed - 0.5) * 5 + (1 - k) * (1 - k) * (q.seed > 0.5 ? 1 : -1) * 10 + (k >= 1 ? Math.sin(t * 3 + q.ph) * 0.18 : 0);
       g.rotate(rot); bow(g, u, t, q.ph, RIBBON, 1, 1);

@@ -1,5 +1,5 @@
 
-const VERSION = '0.158.0';
+const VERSION = '0.159.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -318,6 +318,11 @@ const FILES = [
   'js/games/slalomelk.js',
   'js/games/slalomelkbody.js',
   'js/games/slalomelkshow.js',
+  'js/games/slalometna.js',
+  'js/games/slalometnaart.js',
+  'js/games/slalometnalava.js',
+  'js/games/slalometnalay.js',
+  'js/games/slalometnaroof.js',
   'js/games/slalomfauna.js',
   'js/games/slalomfeel.js',
   'js/games/slalomfight.js',

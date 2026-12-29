@@ -164,6 +164,9 @@ SETTLED[32] = WHITE_RIBBONS;
 export const REINDEER_DRIVE = { world: 'reindeer', level: 'blue', fast: -13, over: [0, 16, 7, 3.2, 0.9] };
 SETTLED[33] = REINDEER_DRIVE;
 
+export const MOUNT_ETNA = { world: 'etna', fast: 16, level: 'black', over: [0, 12.5, 4.5, 0.9, 0.2] };
+SETTLED[34] = MOUNT_ETNA;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

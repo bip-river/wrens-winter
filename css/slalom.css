@@ -240,6 +240,8 @@ html.sl-bare.sl-night .sl-ping.lost, html.sl-bare.sl-night .sl-pin.lost > span {
 html.sl-bare .sl-combo { text-shadow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #ffffffb3; color: #16263ae6; }
 html.sl-bare .slx-line { font-weight: 500; }
 html.sl-bare.sl-sea .sl-clock, html.sl-bare.sl-sea .sl-combo, html.sl-bare.sl-sea .sl-ping, html.sl-bare.sl-sea .sl-hud-cue { color: #f1f5f8; text-shadow: 0 0 2px #0b1524, 0 0 6px #0b1524, 0 0 12px #0b1524b3; }
+html.sl-ink .sl-pin > span { background: #0b15244d; color: #f1f5f8; box-shadow: 0 0 0 1px #ffffff59; text-shadow: 0 0 3px #0b1524, 0 0 8px #0b1524b3; }
+html.sl-ink .sl-pin.lost > span { color: #ffb0a8; }
 html.sl-sea .sl-take { color: #f1f5f8; text-shadow: 0 0 2px #0b1524, 0 0 6px #0b1524, 0 0 12px #0b1524b3; }
 html.sl-rock .sl-pin > span, html.sl-rock .sl-pin.lost > span, html.sl-rock .sl-ping.lost { color: #fff; text-shadow: 0 0 2px #0b1524, 0 0 5px #0b1524, 0 0 11px #0b1524; }
 html.sl-bare.sl-rock .sl-pin > span, html.sl-bare.sl-rock .sl-pin.lost > span, html.sl-bare.sl-rock .sl-ping.lost { color: #fff; text-shadow: 0 0 2px #0b1524, 0 0 5px #0b1524, 0 0 11px #0b1524; }

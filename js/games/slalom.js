@@ -1145,7 +1145,7 @@ export default class Slalom {
   refresh() {
     const S = this.S;
     if (S.world && darkOf(S) !== !!this.wasDark) { this.wasDark = darkOf(S); warmFinish(S, nameOf(S.mode, S.course, S.remix)); }
-    if (typeof document !== 'undefined') { document.documentElement.classList.toggle('sl-night', darkOf(S)); document.documentElement.dataset.light = S.light || ''; document.documentElement.classList.remove('sl-sea', 'sl-rock'); }
+    if (typeof document !== 'undefined') { document.documentElement.classList.toggle('sl-night', darkOf(S)); document.documentElement.dataset.light = S.light || ''; document.documentElement.classList.remove('sl-sea', 'sl-ink', 'sl-rock'); }
     this.shownTenth = Math.round(S.time * 10);
     this.clockShow(S);
   }

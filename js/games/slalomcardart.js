@@ -9,7 +9,7 @@ export const CARDS = [
   { id: 'chair', name: 'First chair', at: 14, from: 'wren', text: ['Dear Gran,', 'first chair up.', 'I kept your side clear.'] },
   { id: 'lights', name: 'Northern lights', at: 22, from: 'wren', text: ['Dear Gran,', 'I turned my lamp off', 'for this. You were right.'] },
   { id: 'photo', name: 'An old photo', at: 24, from: 'gran', text: ['Wren,', 'same hill, same helmet,', 'worse skis. Keep going.'] },
-  { id: 'last', name: 'Last light', at: 33, from: 'wren', text: ['Dear Gran,', 'I skied the whole mountain.', 'Stayed for the last light.'] },
+  { id: 'last', name: 'Last light', at: 34, from: 'wren', text: ['Dear Gran,', 'I skied the whole mountain.', 'Stayed for the last light.'] },
 ];
 export const cardOf = id => CARDS.find(c => c.id === id) || null;
 export const SHAPE = 0.8;

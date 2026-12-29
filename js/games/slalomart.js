@@ -1082,7 +1082,7 @@ export function drawScene(g, view, S, o) {
   if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies, (x, y) => WD.holed(S, x, y));
   const kept = S.world && (o.trail || []).some(p => WD.lost(S, p.x, p.y)) ? o.trail.map(p => (WD.lost(S, p.x, p.y) ? { ...p, gap: true } : p)) : o.trail;
   const layAll = L => (SEE && SEE.over ? SEE.over(L.map(lay)) : L.map(lay));
-  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (kept || []).map(lay) } : kept !== o.trail ? { ...o, trail: kept } : o;
+  const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (kept || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (kept || []).map(lay) } : kept !== o.trail ? { ...o, trail: kept } : o;
   const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, x: o.x, y: o.y } : low;
   const base = S.world ? WD.base(S) : 0;
   N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, 0);
@@ -1390,7 +1390,7 @@ export function drawScene(g, view, S, o) {
         water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S), ownSnow: WD.ownSnow(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop),
         below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
-        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),
+        noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S), cut: S.world ? WD.shadeIn(S) : null,
         vx: pipe ? S.vx * 0.8 : past ? past.vx : S.vx, speed: past ? past.v : S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
         fall: S.down > 0 ? f : null, p: f ? upShare(f, e) : 0, poling: f ? pushShare(f, e) : null, slid: f && f.t > 0 ? Math.min(1, e / f.t) : 1,
         back: f ? { x: (f.x - o.x) / k, y: (f.y - o.y) / k } : null,

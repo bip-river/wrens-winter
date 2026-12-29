@@ -24,6 +24,7 @@ import { LOGS, stood } from './slalomyard.js';
 import { CRACKS, caught } from './slalomfloe.js';
 import { BEDS, disturbed } from './slalommonkeys.js';
 import { scraped } from './slalomwhite.js';
+import { brushed } from './slalometna.js';
 import { buried } from './slalomgiants.js';
 import { strayed } from './slalomreindeer.js';
 import { broken, whole } from './slalompillows.js';
@@ -220,6 +221,10 @@ const NEVER_THE_STONES = {
   text: 'Never touch the stones', ok: S => !!S.world && !S.world.touched,
   limits: { said: S => (S.world && S.world.touched ? `You touched them ${times(S.world.touched, 'once', '# times')}.` : ''), slips: S => (S.world ? scraped(S) : []) },
 };
+const CLEAN_ROOF = {
+  text: 'Never touch the edge of a hole', ok: S => !!S.world && !brushed(S).length,
+  limits: { said: S => (S.world && brushed(S).length ? `You touched an edge ${times(brushed(S).length, 'once', '# times')}.` : ''), slips: S => (S.world ? brushed(S) : []) },
+};
 const DRY_FEET = {
   text: 'Keep your feet dry', ok: S => !!S.world && !S.world.dips && !S.world.sunk,
   limits: { said: S => (S.world && (S.world.dips || S.world.sunk) ? `You were in the water ${times(S.world.dips + (S.world.sunk ? 1 : 0), 'once', '# times')}.` : ''), slips: S => (S.world ? S.world.ev.filter(e => e[1] === 'splash' || e[1] === 'hole').map(e => ({ k: 'wet', x: e[2], y: e[3] })) : []) },
@@ -261,6 +266,7 @@ export const CHALLENGES = {
   burn: CLEAR_THE_TREES,
   wall: ON_THE_CRESTS,
   white: NEVER_THE_STONES,
+  etna: CLEAN_ROOF,
   flowers: LAST_PATCH,
   monkeys: LET_SLEEP,
   sea: EVERY_BELL,
@@ -647,7 +653,7 @@ export function practiceRun(S0, k) {
   if (PRACTICE_START.roll < 1) T.speed *= PRACTICE_START.roll;
   return T;
 }
-export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', floe: 'tipping plates', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', monkeys: 'snowball', reindeer: 'pen', sea: 'sea', narrows: 'last blocks', white: 'bare tops', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder' };
+export const SPOT_THING = { open: 'last wall', birch: 'fallen birch', rhythm: 'halfpipe', larches: 'eagle', deep: 'open bowl', glacier: 'long crack', dawn: 'herd', lake: 'wall of ice', yard: 'leap', tight: 'last dam', field: 'great pillow', giants: 'giant’s back', fork3: 'gap in the rock', rollers: 'geyser', floe: 'tipping plates', cornice: 'great face', kickers: 'train', moonless: 'narrows', melt: 'great blue hole', ridge: 'leap', delay: 'last lamp', bridge: 'long wave', burn: 'cliff', wall: 'great leap', flowers: 'last patch', monkeys: 'snowball', reindeer: 'pen', sea: 'sea', narrows: 'last blocks', white: 'bare tops', lift: 'roof', giant: 'Great Bank', narrowing: 'boulder', etna: 'leap' };
 export const SPOTS = { before: 1, last: 4, most: 3 };
 export const lastStretch = S => { const n = S.gates.length; return n > SPOTS.last + 2 && S.gates[n - 1].y - S.gates[n - 1 - SPOTS.last].y < S.gates[n - 1].y * 0.5; };
 export const gateIndexAt = (S, y) => { const i = S.gates.findIndex(g => g.y >= y); return i < 0 ? S.gates.length : i + 1; };

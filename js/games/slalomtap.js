@@ -10,6 +10,7 @@ const open = (S, q) => { if (q.t != null || !S.started || S.ended || S.down > 0)
 export function tapNear(S, soon = 0.8) {
   if (!S || !S.world || !S.started || S.ended) return false;
   if (S.world.taps) return true;
+  if (S.world.leap) return true;
   const q = S.world.tap; if (!q || q.t != null) return false;
   const t = tapClock(S, q); return t >= -q.early - soon && t <= q.late;
 }
