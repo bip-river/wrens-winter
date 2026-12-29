@@ -165,7 +165,7 @@ export function layOut(gates, fin, { minor = false, k = null } = {}) {
   return { beats: slots, k: i, next: fin != null ? null : last.gate };
 }
 const nearest = (a, m) => a.reduce((p, q) => (Math.abs(q - m) < Math.abs(p - m) ? q : p), a[0]);
-export const LAND = 0.76;
+export const LAND = 1.15;
 const MOMENTS = {
   bowl: S => (S.world.leap === 'fly' || S.world.leap === 'low') && S.y < BOWL_LAY.exit[1],
   glade: S => S.world.leap > 0 && S.y < GLADE_LAY.open[0][2],
@@ -203,7 +203,7 @@ export const SCORES = {
       return out;
     },
     after(S, giants = LARCH_LAY.giants) {
-      const out = [], g = S.gates, L = LARCH, n = L.gates.length, lip = S.world.lip, end = g[g.length - 1], G = giants && giants.length ? giants.map(q => q[2]) : null, ride = S.world.leap === 'ride' && !!G;
+      const out = [], g = S.gates, L = LARCH, n = L.gates.length, lip = S.world.lip, end = g[g.length - 1], G = giants && giants.length ? giants.map(q => q[2]) : null, ride = S.world.leap === 'long' && !!G;
       if (ride) {
         const back = lip + LAND * ((S.speed || 62) + 9);
         lay(out, lip, back, L.fly.leap, { tag: 'leap' }); lay(out, back, G[0], L.fly.land, { tag: 'rise' });
@@ -427,9 +427,9 @@ export function createSong(ac, out, o = {}) {
       else if (k === 'd') sweep(at, chordTones(62, 86).slice(0, 8), { vel: 0.44 });
       else if (k === 'k') { sweep(at, chordTones(69, 88).slice(-6), { gap: 0.045, vel: 0.5 }); band.note('spark', nearest(chordTones(81, 88), 86), at + 0.27, { vel: 0.7 }); }
     }
-    if (R.page.after && W.leap && (R.tail === false || (W.leap === 'ride' && R.tail !== 'ride'))) {
+    if (R.page.after && W.leap && (R.tail === false || (W.leap === 'long' && R.tail !== 'long'))) {
       if (R.tail) { R.E.length = R.tailE; R.beats.length = R.tailB; R.i = Math.min(R.i, R.tailE); }
-      R.tail = W.leap; R.tailE = R.E.length; R.tailB = R.beats.length; R.ride = W.leap === 'ride'; if (R.ride) R.all = true;
+      R.tail = W.leap; R.tailE = R.E.length; R.tailB = R.beats.length; R.ride = W.leap === 'long'; if (R.ride) R.all = true;
       const y0 = Math.max(Math.min(R.y, W.lip) - 0.5, S.y - 45); add(R.page.after(S)); while (R.i < R.E.length && R.E[R.i].y < y0) R.i++;
     }
   }

@@ -24,7 +24,7 @@ import * as CARD from './slalomcards.js';
 import { say as tell } from './slalomwords.js';
 import { CUE_RUNS, LEAD, TEACH, cueOf, makeHud, readSecs } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
-import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
+import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldTold, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
@@ -1042,7 +1042,7 @@ export default class Slalom {
       if (e.fall) { breathHard(S, 1); this.trail.push({ gap: true, fall: true, x: S.x, y: S.y }); this.falls.push({ x: Math.round(S.x * 10) / 10, y: Math.round(S.y * 10) / 10, at: S.time, f: S.fall ? { ...S.fall } : null }); }
       actionSound(e, S, this.sfxCtx || (this.sfxCtx = { side: x => (x < WIDE / 2 ? -1 : 1) }));
       if (e.sink && e.first && POND.help) {
-        
+
         this.showHint(true);
       }
       if (e.den) wildSound('burst');
@@ -1303,8 +1303,8 @@ export default class Slalom {
       const head = beatNow ? `You beat the ${LINE.name.toLowerCase()}` : rec.medal > 0 ? '' : areOpen || (remixNew ? 'Its remix is open' : rec.challenge ? 'Challenge done' : rec.best && before != null ? 'New best' : before == null ? 'First run done' : clean ? 'Every gate, no falls' : '');
       const d = before == null ? null : Math.round((tNow - before) * 100) / 100;
       const miss = S.missed || 0, caught = Math.min(miss, S.caught || 0), paid = miss - caught;
-      const tSub = [miss ? `${miss} missed gate${miss > 1 ? 's' : ''}` + (paid ? `, +${paid * PENALTY} s` : '') + (caught ? (paid ? `; ${caught} caught by your ribbons` : ', caught by your ribbons') : '') : '', S.bonus ? `landing bonus −${S.bonus} s` : ''].filter(Boolean).join(' · ')
-        || (d == null ? '' : d < 0 ? `${(-d).toFixed(2)} s under your best` : d > 0 ? `${d.toFixed(2)} s off your best` : 'your best, exactly');
+      const tSub = [worldTold(S), [miss ? `${miss} missed gate${miss > 1 ? 's' : ''}` + (paid ? `, +${paid * PENALTY} s` : '') + (caught ? (paid ? `; ${caught} caught by your ribbons` : ', caught by your ribbons') : '') : '', S.bonus ? `landing bonus −${S.bonus} s` : ''].filter(Boolean).join(' · ')
+        || (d == null ? '' : d < 0 ? `${(-d).toFixed(2)} s under your best` : d > 0 ? `${d.toFixed(2)} s off your best` : 'your best, exactly')].filter(Boolean).join(' · ');
       const grown = S.mode === 'course' && !S.remix ? growth(this.finishes(), badgesOf(S).filter(b => b.got).map(b => b.id)) : null, full = !(grown && !grown.stats);
       const ribbons = collectSum(S);
       this.hud.finish();

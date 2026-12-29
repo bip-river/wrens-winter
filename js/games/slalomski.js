@@ -272,7 +272,7 @@ function stepOn(S, dt) {
         (S.landings || (S.landings = [])).push({ x: r1(S.x), y: r1(S.y), at: S.time, how: landHow(z, S, inZone), z });
       }
       const tk = crash ? null : trickLand(S);
-      ev.push({ land: true, zone: inZone, hard: hard || (S.world && S.world.leap === 'wing' || tk && tk.sketchy ? 0.01 : 0), ...(crash ? { crash } : {}), ...(z ? { how: landHow(z, S, inZone) } : {}) });
+      ev.push({ land: true, zone: inZone, hard: hard || (tk && tk.sketchy ? 0.01 : 0), ...(crash ? { crash } : {}), ...(z ? { how: landHow(z, S, inZone) } : {}) });
       if (crash) { trickLost(S); badLanding(S, ev); return felled(S, ev, dt); }
       if (tk) ev.push({ tricked: tk });
     }

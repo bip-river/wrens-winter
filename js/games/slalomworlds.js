@@ -79,6 +79,7 @@ export const worldStrings = S => (S.world && of(S).strings ? of(S).strings(S) : 
 export const worldGaps = (S, y0, y1) => (of(S).gaps ? of(S).gaps(S, y0, y1) : worldFlown(S, y0) || worldFlown(S, y1));
 export const worldJudge = (S, gate) => (of(S).judge ? of(S).judge(S, gate) : null);
 export const worldEnding = S => (S && S.world && S.world.lost != null && of(S).ending ? of(S).ending(S) : null);
+export const worldTold = S => (S && S.world && of(S).told ? of(S).told(S) : '');
 export const worldRiding = S => !!(of(S).riding && of(S).riding(S));
 export const worldSolid = S => (S.world && (of(S).solid || of(S).SOLID)) || [];
 export const worldEdges = S => { const e = S.world && of(S).edges; return e ? y => e(y, S) : null; };

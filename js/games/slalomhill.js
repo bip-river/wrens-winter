@@ -122,7 +122,7 @@ export const SIGS = {
   lift: { name: 'Lift Line', how: 'Under the ski lift at sunset, then up a ramp onto the roof of the halfway hut, along it and off its end, over everyone on the deck. Then catch up with the snowcat: the snow behind it is new, and fast.' },
   giant: { name: 'Giant Slalom', how: 'Race day: three racers, each faster than the last. Miss more gates than they do and you lose. Big turns right across the hill, and great walls of snow to ride. The higher you hold, the faster you go, all the way up to the hay.' },
   narrowing: { name: 'The Funnel', how: 'A boulder rolls down the canyon after you. Go by close to a pillar and the boulder smashes it, and the burst of snow carries you on. Be out through the gap before it.' },
-  larches: { name: 'Golden Larches', how: 'Ski close past the golden trees and their needles fly with you. Off the narrow ramp they become an eagle. Tap to leap onto its back, then swing it round each giant tree: it flies faster every time.' },
+  larches: { name: 'Golden Larches', how: 'Ski close past the golden trees and you go faster. Tap at the end of the narrow ramp for a long leap, then race the eagle to the finish. Ski close by each giant tree’s flag: every one brings you nearer to it.' },
   deep: { name: 'Powder Bowl', how: 'Big, even turns grow the plume of snow behind you. It carries you faster, shakes buried larches gold, and flies you off the lip.' },
   lake: { name: 'Glass Lake', how: 'A silk kite pulls you over the ice. Sweep your thumb wide, and it drags you after it. Slide down and it flies low and fast, up and it floats. Tap at the top of a ramp, and it lifts you over what lies beyond.' },
   tight: { name: 'Beaver Ponds', how: 'Race straight over a frozen pond, and the wave you push along under the ice breaks its dam. One round turn keeps the water in your tracks. Where a dam leaks, cross the ice in one long turn from bank to bank: the piece you cut slides down and shuts it. Then tap to leap off the last dam and ride the wave home. The more water you save, the bigger it is.' },
@@ -149,7 +149,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 const RUN_BY = new Map();
 export const runOf = course => { if (!RUN_BY.size) allRuns().forEach((_, r) => coursesOf(r).forEach(n => RUN_BY.set(n, r))); return RUN_BY.get(course) ?? 0; };

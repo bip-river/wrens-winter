@@ -121,7 +121,7 @@ void main(){
   if (here < .5) discard;
   vec3 c = texture(skin, uv).rgb; c *= c * tone; vec3 N = normalize(nn), see = vec3(0., .7071, .7071); float back = dot(N, see); if (back < 0.) N = -N;
   vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 X = dFdx(at), Y = dFdy(at), a = cross(Y, N), b = cross(N, X); float D = dot(X, a), hx = high(uv + ux * .7) - high(uv - ux * .7), hy = high(uv + uy * .7) - high(uv - uy * .7); vec3 g = sign(D) * (hx * a + hy * b); N = normalize(abs(D) * N - g * .5 * k);
-  float l = dot(N, sun), s = shade(sh + vec3(0., 0., -.004)); 
+  float l = dot(N, sun), s = shade(sh + vec3(0., 0., -.004));
   vec3 warm = vec3(${warm.map(v => v.toFixed(3))}), sky = vec3(${sky.map(v => v.toFixed(3))}), snow = vec3(${snow.map(v => v.toFixed(3))});
   vec3 L = warm * max(l, 0.) * s + mix(snow * .62, sky, N.z * .5 + .5) * (.25 + .75 * ao);
   L += vec3(1.15, .62, .16) * max(-l, 0.) * thin * (.35 + .65 * s) * .9;
@@ -166,7 +166,7 @@ export function openBird(skin, A = PARTS, px = 900, own = {}) {
   return it;
 }
 
-export const REAL = { any: false, bird: null, off: false, hide: false, lost: 0, late: null, tone: [1, 1, 1] };
+export const REAL = { any: false, bird: null, off: false, hide: false, lost: 0, late: null, tone: [0.55, 0.41, 0.36] };
 resting(() => { const it = REAL.bird; REAL.bird = null; return it && it.gl; });
 export function realBird(skin) {
   if (REAL.off || typeof document === 'undefined') return null;
