@@ -21,9 +21,9 @@ function along(P, n, from = 0) {
 export const places = n => [...along(UP, Math.min(24, n)), ...(n > 24 ? along([UP[UP.length - 1], ...OVER], n - 24, 1) : [])];
 
 export class Climb {
-  constructor(courses, { dark = false, kind = dark ? 'moon' : 'day', lit = 1, done = false, onPick = () => {} } = {}) {
+  constructor(courses, { dark = false, kind = dark ? 'moon' : 'day', lit = 1, onPick = () => {} } = {}) {
     this.list = courses; this.onPick = onPick; this.at = null; this.t = 0; this.last = 0; this.dark = kind !== 'day'; this.lit = lit; this.pick = null; this.pop = courses.map(() => 0);
-    this.P = places(courses.length); this.next = done ? -1 : courses.findIndex(c => !c.done);
+    this.P = places(courses.length); this.next = courses.findIndex(c => !c.done);
     this.c = el('canvas', { class: 'wt-hill', role: 'img', 'aria-label': `${courses.filter(c => c.done).length} of ${courses.length} courses finished` });
     this.sky = new Summit(kind); this.sky.loading.then(() => { this.stale = true; });
     let down = null;
@@ -127,28 +127,27 @@ export function winterPage(o) {
   const done = o.courses.filter(c => c.done).length, all = o.courses.length, next = o.courses.find(c => !c.done);
   const big = el('b', { class: 'wt-big' }), small = el('span', { class: 'wt-small' }), cap = el('div', { class: 'wt-cap', 'aria-live': 'polite' }, big, small);
   const rest = () => {
-    cap.classList.remove('pick'); big.textContent = o.kept ? o.kept[0] : done === 0 ? 'Your winter starts here' : done === all ? 'The whole mountain' : `${done} of ${all} courses`;
-    small.textContent = o.kept ? o.kept[1] : done === 0 ? `Finish ${o.courses[0].name} to plant your first flag` : next ? `Next: ${next.name}` : 'Every course finished';
+    cap.classList.remove('pick'); big.textContent = done === 0 ? 'Your winter starts here' : done === all ? 'The whole mountain' : `${done} of ${all} courses`;
+    small.textContent = done === 0 ? `Finish ${o.courses[0].name} to plant your first flag` : next ? `Next: ${next.name}` : `All ${all} courses`;
   };
-  const climb = new Climb(o.courses, { dark: o.dark, ...(o.kind ? { kind: o.kind, lit: o.lit, done: true } : {}), onPick: c => {
+  const climb = new Climb(o.courses, { dark: o.dark, onPick: c => {
     if (!c) { rest(); return; }
-    cap.classList.add('pick'); big.textContent = c.name; small.replaceChildren(...(c.done ? [...(c.medal ? [art(c.medal, 20)] : []), `${c.time}${c.medal ? ' · ' + NAMES[c.medal] : ''}`] : ['Not yet']));
+    cap.classList.add('pick'); big.textContent = c.name; small.replaceChildren(...(c.done ? [...(c.medal ? [art(c.medal, 20)] : []), [c.time, NAMES[c.medal]].filter(Boolean).join(' · ')] : ['Not yet']));
   } });
   rest();
   const count = m => o.courses.filter(c => c.medal === m).length;
   const medals = el('div', { class: 'wt-medals' }, [1, 2, 3, 4].map(m => { const n = el('b'), k = count(m); rolls(n, String(k)); return el('div', { class: 'wt-medal' + (k ? '' : ' none') }, art(m, m === 4 ? 38 : 34), n, el('small', { text: NAMES[m] })); }));
-  const cards = o.kept ? [] : album(o.st, o.won), got = cards.filter(c => c.got).length;
+  const cards = album(o.st, o.won), got = cards.filter(c => c.got).length;
   const facts = el('div', { class: 'wt-facts' }, o.facts.map(([v, l]) => { const n = el('b'); rolls(n, v); return el('div', {}, n, el('small', { text: l })); }));
   const list = () => { const out = []; let g = null; for (const c of o.courses) { if (c.group !== g) { g = c.group; if (g) out.push(el('h4', { text: g })); } out.push(timeRow(c)); } if (o.remixes.length) { out.push(el('h4', { text: 'Remixes' })); for (const r of o.remixes) out.push(timeRow(r)); } return out; };
-  const page = el('div', { class: 'wt' + (o.dark ? ' dark' : '') + (o.kept ? ' in-' + o.kind : '') },
-    el('div', { class: 'wt-top' }, climb.c, ...(o.season ? [el('p', { class: 'wt-season', text: o.season })] : []), cap),
+  const page = el('div', { class: 'wt' + (o.dark ? ' dark' : '') },
+    el('div', { class: 'wt-top' }, climb.c, cap),
     medals,
-    ...(o.kept ? [] : [el('h3', {}, 'Postcards', el('small', { text: `${got} of ${cards.length}` })), cardRow(o.st, o.won, o.nameOf)]),
+    ...(o.whole ? [el('h3', {}, 'Your mountain', el('small', { text: o.whole.day })), o.whole.node] : []),
+    el('h3', {}, 'Postcards', el('small', { text: `${got} of ${cards.length}` })), cardRow(o.st, o.won, o.nameOf),
     facts,
     ...fold('Every best time', list, `${o.courses.filter(c => c.time).length} of ${all}`),
-    ...(!o.more.length ? [] : fold('Every other number', () => [el('dl', {}, o.more.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]))])),
-    ...(o.foot ? [o.foot] : []),
-    ...(o.shelf ? [el('h3', {}, 'Seasons', el('small', { text: o.seasonNote || '' })), o.shelf] : []));
+    ...(!o.more.length ? [] : fold('Every other number', () => [el('dl', {}, o.more.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]))])));
   climb.start(o.top || 118);
   page.climb = climb;
   return page;

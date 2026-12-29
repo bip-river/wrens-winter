@@ -17,7 +17,7 @@ import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from '
 
 installPalette();
 
-export const VERSION = '0.145.0';
+export const VERSION = '0.146.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');
@@ -441,11 +441,6 @@ document.documentElement.classList.toggle('standalone', standalone);
 openGame(GAME);
 followTop();
 document.body.append(el('div', { class: 'sl-statusshade', 'aria-hidden': 'true' }));
-try {
-  const note = sessionStorage.getItem('slalom:note');
-  if (note) { sessionStorage.removeItem('slalom:note'); toast(note); }
-} catch {  }
-
 const musicNow = () => {
   const scene = current && current.game.musicScene ? current.game.musicScene() : null;
   if (!scene) return null;

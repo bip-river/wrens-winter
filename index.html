@@ -16,7 +16,7 @@
 <link rel="icon" href="assets/icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/libre-caslon-text-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>try { var c = JSON.parse(localStorage.getItem('slalom:launch')); if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--boot', c); var f = JSON.parse(sessionStorage.getItem('slalom:fresh')); if (f && f.large) { document.documentElement.dataset.season = f.large; document.documentElement.style.setProperty('--season-ink', f.ink); } } catch (e) {  }</script>
+<script>try { var c = JSON.parse(localStorage.getItem('slalom:launch')); if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--boot', c); } catch (e) {  }</script>
 <style>html.sl-boot, html.sl-boot body { background: var(--boot, #c7d3e9); } html.sl-boot #app, html.sl-boot .sl-statusshade { visibility: hidden; }</style>
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/core/backup.js">
@@ -280,7 +280,6 @@
 <link rel="modulepreload" href="js/games/slalomsealay.js">
 <link rel="modulepreload" href="js/games/slalomseamore.js">
 <link rel="modulepreload" href="js/games/slalomseamoreart.js">
-<link rel="modulepreload" href="js/games/slalomseason.js">
 <link rel="modulepreload" href="js/games/slalomsetoff.js">
 <link rel="modulepreload" href="js/games/slalomsfx.js">
 <link rel="modulepreload" href="js/games/slalomsharp.js">
@@ -367,7 +366,6 @@
 (function () {
   var c = document.getElementById('boot'), g = c.getContext('2d'), t0 = performance.now(), last = t0, p = 0, tail = 0, out = 0, seen = 0, up = 0, need = document.querySelectorAll('link[rel=modulepreload],link[rel=stylesheet],link[rel=preload]').length + 1;
   var gone = function () { c.remove(); };
-  if (document.documentElement.dataset.season) return gone();
   var K = [[-.2, .7], [-.04, .655], [.13, .585], [.33, .51], [.56, .485], [.75, .425], [.74, .33], [.55, .285], [.36, .33], [.36, .43], [.54, .475], [.74, .41], [.87, .29], [.97, .17], [1.12, .06], [1.4, -.08]], M = [224, 162, 58], L = [193, 122, 38], Hi = [255, 236, 190];
   var at = function (s) { var q = Math.max(0, Math.min(.9999, s)) * (K.length - 3), i = Math.floor(q), f = q - i, a = K[i], b = K[i + 1], d = K[i + 2], e = K[i + 3]; return [0, 1].map(function (j) { return .5 * (2 * b[j] + (d[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * f * f + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * f * f * f); }); };
   function draw(now) {

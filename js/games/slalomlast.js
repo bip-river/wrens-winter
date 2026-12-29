@@ -14,12 +14,12 @@ const mix = (a, b, k) => a + (b - a) * k;
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const PIC = { w: 920, h: 1300 }, PEAK = 358;
 
-export function endingOf({ course, first, left }) {
+export function endingOf({ course, first, left, had = false }) {
   if (!first) return null;
-  return left === 0 ? 'all' : course === TOP ? 'summit' : null;
+  return left === 0 ? (had ? null : 'all') : course === TOP ? 'summit' : null;
 }
 
-export const endWords = (kind, n) => [kind === 'all' ? 'The last run of' : 'The top of the mountain,', `Season ${n}`];
+export const endWords = kind => (kind === 'all' ? ['Every course of', 'Wren’s Winter'] : ['The top of', 'The mountain']);
 
 
 const sizeAt = y => 0.26 + 0.74 * clamp((y - 366) / 762, 0, 1) ** 1.15;
@@ -52,13 +52,16 @@ function glow() {
 
 
 export const EVE = { light: [0.5, 2.7], from: 0.42, lit: 2.45, off: 2.95, down: 7.6, hers: 7.9, sink: [9.5, 11.1], score: 10.1 };
+const WHOLE = { ...EVE, sink: [11.4, 13], score: 12 };
+const SOON = 1.6, STAYS = 5.4;
+const SIDE = 460;
 const FOOT = [452, 1128];
 
 export class Evening {
-  constructor({ courses = [], season = 1, whole = false, calm = false, words = null } = {}) {
-    this.list = courses; this.season = season; this.whole = whole; this.calm = calm; this.kind = 'dusk';
+  constructor({ courses = [], whole = false, calm = false, words = null, alone = false } = {}) {
+    this.list = courses; this.whole = whole; this.calm = calm; this.alone = alone; this.kind = 'dusk'; this.E = whole ? WHOLE : EVE; this.sunk = !calm;
     this.c = el('canvas', { class: 'fin-sky last', 'aria-hidden': 'true' });
-    this.M = new Summit('dusk'); this.way = wayDown(whole); this.P = places(Math.max(24, courses.length));
+    this.M = new Summit('dusk'); this.M.fine = true; this.way = wayDown(whole); this.P = places(Math.max(24, courses.length));
     this.n = TORCHES; this.off = false; this.t = 0; this.jump = 0; this.said = {};
     let r = 77; const R = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646; R();
     this.who = Array.from({ length: this.n }, (_, i) => ({ i, ph: R() * 9, w: (R() - 0.5) * 17, f: 9 + R() * 9, tone: R(), g: (R() - 0.5) * 0.7 }));
@@ -67,31 +70,40 @@ export class Evening {
       const k = i % 2 ? near - 1 - (i - 1) / 2 : i / 2, a = Math.PI * (-0.09 + 1.18 * k / (near - 1)), r = (k % 2 ? 0.74 : 1) + (R() - 0.5) * 0.12;
       this.who[i].slot = [Math.cos(a) * 92 * r, 10 - Math.sin(a) * 40 * r + (R() - 0.5) * 4];
     }
-    if (words) this.words = el('div', { class: 'last-words' + '' }, el('span', { text: words[0].replace(/,$/, '') }), el('b', { text: words[1] }));
+    if (words) this.words = el('div', { class: 'last-words' + (calm ? ' calm' : '') }, el('span', { text: words[0] }), el('b', { text: words[1] }));
   }
   start(o = {}) {
     this.then = o.then || (() => {});
     const go = () => {
       if (this.off || !this.c.isConnected) return;
-      this.size(); this.c.classList.add('up'); this.t0 = performance.now(); if (this.words) this.c.after(this.words);
-      if (this.calm) { this.t = 99; this.draw(99); this.done(); return; }
-      const frame = () => {
+      this.size(); this.c.classList.add('up'); if (this.words) this.c.after(this.words);
+      let last = performance.now(), past = 0; this.up = true;
+      const { E } = this, frame = () => {
         if (this.off || !this.c.isConnected) return;
-        const past = (performance.now() - this.t0) / 1000, k = 1, all = EVE.sink[1] / k;
-        this.t = (past < all ? past * k : EVE.sink[1] + past - all) + this.jump;
-        const turned = this.c.clientWidth !== this.W || this.c.clientHeight !== this.H, rest = this.t > EVE.score + 26;
-        if (turned) this.size();
+        const now = performance.now(); past += Math.min(0.25, (now - last) / 1000); last = now;
+        const turned = this.c.clientWidth !== this.W || this.c.clientHeight !== this.H; if (turned) this.size();
+        if (this.calm) { this.t = past; if (turned || !this.drawn) { this.drawn = true; this.draw(99); } if (past >= STAYS * (this.alone ? 2 : 1)) this.settle(); setTimeout(frame, 120); return; }
+        this.t = past + this.jump; const rest = this.t > E.score + 26;
         if (turned || !rest) { this.draw(this.t); this.hear(this.t); }
-        if (this.t >= EVE.score) this.done();
+        if (this.t >= E.score) this.done();
         if (rest) setTimeout(frame, 600); else requestAnimationFrame(frame);
       };
       frame();
     };
     this.M.loading.then(() => { if (this.told) return; if (this.M.ready) go(); else this.done(); });
-    setTimeout(() => { if (!this.t0) this.done(); }, 3000);
+    setTimeout(() => { if (!this.up) this.done(); }, 3000);
   }
   done() { if (this.told) return; this.told = true; if (this.words) this.words.classList.add('go'); this.then(); }
-  hurry() { if (this.t < EVE.sink[0]) { this.jump += EVE.sink[0] - this.t; this.hurried = true; } if (this.words) this.words.classList.add('go'); }
+  hurry() {
+    if (this.t < SOON) return;
+    if (this.calm) { this.settle(); return; }
+    if (this.t < this.E.sink[0]) { this.jump += this.E.sink[0] - this.t; this.hurried = true; } if (this.words) this.words.classList.add('go');
+  }
+  settle() {
+    if (this.settled) return; this.settled = true; if (this.alone) { this.done(); return; }
+    if (this.words) this.words.classList.add('go'); this.c.style.transition = 'opacity .4s ease'; this.c.style.opacity = 0;
+    setTimeout(() => { if (this.off) return; this.sunk = true; this.draw(99); this.c.style.opacity = ''; this.done(); }, 420);
+  }
   stop() { this.off = true; if (this.fire) { loopStop('fire'); this.fire = false; } if (this.words) this.words.remove(); }
   size() {
     const W = this.c.clientWidth, H = this.c.clientHeight, q = Math.min(window.devicePixelRatio || 1, 2);
@@ -99,15 +111,24 @@ export class Evening {
     this.sat = parseFloat(getComputedStyle(this.c).scrollMarginTop) || 0;
     this.K = clamp(this.full().s * 1.22 * q, 0.6, 1.5); this.back = sheet(PIC.w * this.K, PIC.h * this.K); this.rock = null; this.still = false;
   }
-  full() { const { W, H } = this; if (W > H) return { s: H / 900, x: 460, top: 292 }; const s = Math.max(H / PIC.h, W / PIC.w); return { s, x: 460, top: Math.max(0, (PIC.h - H / s) * 0.5) }; }
-  score() { const { W } = this, s = Math.max(W / PIC.w, 0.424), top = Math.max(46, this.sat + 16); return { s, x: 460, top: Math.max(0, PEAK - top / s) }; }
+  full() {
+    const { W, H } = this; if (W > H) { const s = Math.max(H / 900, W / (PIC.w + 2 * SIDE)); return { s, x: 460, top: 1184 - H / s }; }
+    const s = Math.max(H / PIC.h, W / PIC.w); return { s, x: 460, top: Math.max(0, (PIC.h - H / s) * 0.5) };
+  }
+  score() {
+    const { W, H } = this;
+    if (W > H && H <= 500) { const s = Math.max(this.full().s, 0.75 * W / (PIC.w + SIDE - 494)); return { s, x: 494 + 0.25 * W / s, top: Math.max(0, PEAK - 40 / s) }; }
+    const s = W > H ? this.full().s : Math.max(W / PIC.w, 0.424), top = Math.max(46, this.sat + 16); return { s, x: 460, top: Math.max(0, PEAK - top / s) };
+  }
   near() { const f = this.full(), s = f.s * 1.22; return { s, x: this.whole ? 640 : 494, top: Math.max(0, 372 - 0.4 * this.H / s) }; }
   cam(t) {
-    if (this.calm) return this.score();
-    const a = this.near(), b = this.full(), c = this.score(), k = ease(span(EVE.off - 0.5, EVE.down - 0.9, t)), j = ease(span(...EVE.sink, t));
+    if (this.held) return this.held;
+    if (this.calm) return this.inside(this.sunk ? this.score() : this.full());
+    const a = this.near(), b = this.full(), c = this.score(), k = ease(span(EVE.off - 0.5, EVE.down - 0.9, t)), j = this.alone ? 0 : ease(span(...this.E.sink, t));
     const m = (p, q, f) => ({ s: p.s * (q.s / p.s) ** f, x: mix(p.x, q.x, f), top: mix(p.top, q.top, f) });
-    const v = m(m(a, b, k), c, j); v.s *= 1 + 0.012 * Math.exp(-t / 3); return v;
+    const v = m(m(a, b, k), c, j); v.s *= 1 + 0.012 * Math.exp(-t / 3); return this.inside(v);
   }
+  inside(v) { const half = this.W / 2 / v.s, over = half > PIC.w / 2 ? SIDE : 0; return { ...v, x: half > PIC.w / 2 + over ? 460 : clamp(v.x, half - over, PIC.w + over - half) }; }
 
   torch(q, t) {
     const n = this.n - this.ring, gap = this.way.len / Math.max(1, n), total = this.way.len + gap * 0.2;
@@ -133,13 +154,15 @@ export class Evening {
       }
     }
     g.setTransform(q, 0, 0, q, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
-    g.drawImage(this.back, X(0), Y(0), PIC.w * v.s, PIC.h * v.s);
-    const sky = this.rock ? (this.calm ? 1 : ease(span(4.4, 8, t))) : 0;
-    if (sky > 0) { g.save(); g.translate(X(0), Y(0)); g.scale(v.s, v.s); this.M.aurora(g, PIC.w, PIC.h, t * 0.8 + 3, 0, sky * 0.85, 1); g.drawImage(this.rock, 0, 0, PIC.w, PIC.h); g.restore(); }
+    const sky = this.rock ? (this.calm ? 1 : ease(span(4.4, 8, t))) : 0, x0 = X(0), x1 = X(PIC.w);
+    const all = () => { g.drawImage(this.back, 0, 0, PIC.w, PIC.h); if (sky > 0) { this.M.aurora(g, PIC.w, PIC.h, t * 0.8 + 3, 0, sky * 0.85, 1); g.globalAlpha = 1; g.drawImage(this.rock, 0, 0, PIC.w, PIC.h); } };
+    const lay = (x, way) => { g.save(); g.translate(x, Y(0)); g.scale(way * v.s, v.s); if (x0 > 0 || x1 < W) { g.beginPath(); g.rect(0, 0, PIC.w, PIC.h); g.clip(); } all(); g.restore(); };
+    if (x0 > 0) lay(x0 + 1, -1); if (x1 < W) lay(x1 + PIC.w * v.s - 1, -1); lay(x0, 1);
+    for (const [x, to] of [[x0, X(-SIDE)], [x1, X(PIC.w + SIDE)]]) if (x > 0 && x < W) { const m = g.createLinearGradient(x, 0, to, 0); m.addColorStop(0, 'rgba(16,22,44,0)'); m.addColorStop(0.5, 'rgba(16,22,44,.45)'); m.addColorStop(1, 'rgba(16,22,44,.94)'); g.fillStyle = m; g.fillRect(Math.min(x, to < x ? 0 : x), 0, to < x ? x : W - x, H); }
     const dark = this.calm ? 1 : mix(0.3, 1, ease(span(0.6, 4.8, t)));
     if (dark > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `color(srgb ${mix(1, 0.62, dark).toFixed(3)} ${mix(1, 0.6, dark).toFixed(3)} ${mix(1, 0.6, dark).toFixed(3)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
     keep(this.fires, this, [g, t, v, X, Y]);
-    const j = this.calm ? 1 : ease(span(...EVE.sink, t));
+    const j = this.alone || this.held ? 0 : this.calm ? (this.sunk ? 1 : 0) : ease(span(...this.E.sink, t));
     if (j > 0) { const b = Math.min(mix(1.3, 0.513, j), Y(PIC.h) / H), a = Math.min(mix(1, 0.238, j), b - 0.275), m = g.createLinearGradient(0, 0, 0, H * 1.3), at = f => clamp(f / 1.3, 0, 1); m.addColorStop(at(a), 'rgba(0,0,0,1)'); m.addColorStop(at(mix(a, b, 0.254)), 'rgba(0,0,0,.6)'); m.addColorStop(at(mix(a, b, 0.588)), 'rgba(0,0,0,.2)'); m.addColorStop(at(b), 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   }
 
@@ -157,7 +180,7 @@ export class Evening {
     g.globalCompositeOperation = 'lighter';
     for (const p of all) {
       if (!(p.on > 0.01)) continue;
-      const z = p.z * s, b = burn(p), hold = p.hold || [0, 0], x = X(p.x) + hold[0], y = Y(p.y) + hold[1], r = 15 * Math.max(z, 0.2) * (0.7 + 0.3 * b);
+      const z = p.z * s, b = burn(p), hold = p.hold || [0, 0], x = X(p.x) + hold[0], y = Y(p.y) + hold[1], r = 15 * Math.max(z, 0.2) * (0.7 + 0.3 * b) * (this.bold || 1);
       g.globalAlpha = clamp(p.on * b, 0, 1); g.drawImage(G.halo, x - r, y - r, r * 2, r * 2);
       if (p.q.i === 0 || p.her) { const f = t - (p.her ? EVE.hers : EVE.lit); if (f > 0 && f < 0.9 && !this.calm) { const R = r * (2.2 + 2.6 * f); g.globalAlpha = 0.7 * (1 - f / 0.9) ** 1.5; g.drawImage(G.halo, x - R, y - R, R * 2, R * 2); } }
       const h = Math.max(1.5, 5.4 * z * (0.85 + 0.3 * Math.sin(t * (p.q.f + 5) + p.q.ph))), w = Math.max(0.8, 1.9 * z), lean = 1.2 * z * Math.sin(t * 7 + p.q.ph);
@@ -189,7 +212,7 @@ export class Evening {
     for (const i of order) {
       const [px, py] = this.P[i], z = sizeAt(py), x = X(px), y = Y(py); let l = 0;
       for (const p of T) { const d = Math.hypot(p.x - px, (p.y - py) * 1.5) / (52 * z); if (d < 1) l += (1 - d) ** 1.4 * burn(p) * p.on; }
-      l = clamp(l, 0, 1); const h = 24 * z ** 0.72 * s, w = 14.5 * z ** 0.72 * s, m = METAL[this.list[i].medal] || '#ffffff', b = this.calm ? 0 : Math.sin(t * 2.4 + i * 1.3);
+      l = clamp(l, 0, 1); const B = this.bold || 1, h = 24 * z ** 0.72 * s * B, w = 14.5 * z ** 0.72 * s * B, m = METAL[this.list[i].medal] || '#ffffff', b = this.calm ? 0 : Math.sin(t * 2.4 + i * 1.3);
       g.strokeStyle = `rgba(${Math.round(mix(26, 120, l))},${Math.round(mix(34, 92, l))},${Math.round(mix(58, 70, l))},.95)`; g.lineWidth = Math.max(0.6, 1.5 * z ** 0.72 * s); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke();
       const flag = () => { const y0 = y - h + 0.4, f = h * 0.44; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + w * 0.5, y0 + b * 1.1 * s, x + w, y0 + f * 0.46 + b * s); g.quadraticCurveTo(x + w * 0.5, y0 + f * 0.74 + b * 1.1 * s, x, y0 + f); g.closePath(); };
       flag(); g.fillStyle = m; g.fill(); g.fillStyle = `rgba(14,22,46,${(0.62 * (1 - l) * this.night(t)).toFixed(3)})`; g.fill();
@@ -202,9 +225,16 @@ export class Evening {
     if (this.calm) return;
     const once = (k, at, f) => { if (t >= at && !this.said[k]) { this.said[k] = true; if (!this.hurried) f(); } };
     once('catch', EVE.lit - 0.05, () => sfx('torch', { gain: 0.65 }));
-    if (t > EVE.off && t < EVE.score + 12) { this.fire = true; loopAt('fire', (0.25 + 0.75 * ease(span(EVE.off, EVE.down, t))) * (1 - 0.72 * ease(span(...EVE.sink, t))) * (1 - ease(span(EVE.score + 4, EVE.score + 11, t))), mix(1500, 5200, ease(span(EVE.off, EVE.down, t))), 0.4); }
+    if (t > EVE.off && t < this.E.score + 12) { this.fire = true; loopAt('fire', (0.25 + 0.75 * ease(span(EVE.off, EVE.down, t))) * (1 - 0.72 * ease(span(...this.E.sink, t))) * (1 - ease(span(this.E.score + 4, this.E.score + 11, t))), mix(1500, 5200, ease(span(EVE.off, EVE.down, t))), 0.4); }
     once('cheer', EVE.down - 0.6, () => sfx('cheer', { gain: 0.75, lp: 1500 }));
     once('bells', EVE.down - 0.2, () => sfx('cowbell', { gain: 0.65, lp: 2600 }));
     once('hers', EVE.hers - 0.05, () => sfx('torch', { gain: 0.8, rate: 0.9 }));
   }
+}
+
+export async function nightPicture(list, K = 1) {
+  const E = new Evening({ courses: list, whole: true, calm: true, alone: true }); await E.M.loading; if (!E.M.ready) return null;
+  E.W = PIC.w; E.H = PIC.h; E.q = K; E.K = clamp(K, 0.6, 1.5); E.held = { s: 1, x: 460, top: 0 }; E.bold = 1.5;
+  E.c.width = Math.round(PIC.w * K); E.c.height = Math.round(PIC.h * K); E.back = sheet(PIC.w * E.K, PIC.h * E.K); E.draw(99);
+  return E.c;
 }

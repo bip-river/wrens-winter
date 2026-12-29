@@ -160,7 +160,8 @@ export class Summit {
       }
     }
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * k; g.imageSmoothingQuality = 'high';
-    g.drawImage(c, -W * 0.02, -H * 0.02 + y, W * 1.04, H * 0.46);
+    let from = c; if (this.fine) { from = this.auroraS || (this.auroraS = sheet(w / 3, h)); const q = from.getContext('2d'); q.clearRect(0, 0, w, h); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, w / 3, h); }
+    g.drawImage(from, -W * 0.02, -H * 0.02 + y, W * 1.04, H * 0.46);
     g.restore();
   }
 

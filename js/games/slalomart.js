@@ -1216,7 +1216,7 @@ export function drawScene(g, view, S, o) {
       const withHer = gg => { if (seat) seat(gg, o.x, o.y, SEE.up || 0); if (H) { if (cine) upTo(gg, o.x, o.y - base, H); else { gg.translate(sx(o.x), sy(o.y - base)); raise(gg, uk, H, !!seat && SEE.up != null); } WD.dress(gg, u, S); gg.translate(-sx(o.x), -sy(o.y)); } if (hop) gg.translate(hop.x * uk, hop.y * uk); };
       const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
       if (!under) {
-        things.push({ y: o.y + on - 0.02, hers: true, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
+        things.push({ y: o.y + (S.ended && o.stop ? o.stop.dy : 0) + on - 0.02, hers: true, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
         things.push({ y: o.y + on + 0.02, hers: true, real: gg => { withHer(gg); drawPops(gg, u, S, sx, sy); drawTies(gg, u, S, worn, sx, sy); } });
       }
     }

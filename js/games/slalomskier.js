@@ -780,6 +780,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const round = TK ? (TK.spin || 0) + (TK.skiA || 0) : 0;
   let P = down ? falling(info, s) : skiing(info, s, { head: head + sway, body: -(head - round) * k.counter, stop: stp, m: smooth(s.mix || 0) * (1 - 0.5 * s.deep) * (stp ? 1 - stp.k : 1), wk, plant, deep: smooth(s.deep) * (info.float ?? 1) });
   if (down) s.rising = { P, at: t }; else if (s.rising && t >= s.rising.at && t - s.rising.at < 0.3) P = mix(s.rising.P, P, smooth((t - s.rising.at) / 0.3));
+  if (!stp) s.across = P; else if (s.across && stp.t < 0.24) P = mix(s.across, P, smooth(stp.t / 0.24));
   if (!down) s.last = P;
   const waits = info.idle != null;
   if (waits) s.stood = P;

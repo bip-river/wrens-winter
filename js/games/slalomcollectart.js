@@ -250,13 +250,16 @@ export function drawRibbonScreen(g, u, S, SX, SY) {
     }
   });
 }
+const TAIL_END = 0.45;
 export function drawTail(g, u, S, o, sx, sy) {
   const C = S.collect;
-  if (!C || C.held <= 0 || S.ended) return;
+  if (!C || C.held <= 0 || (S.ended && !o.stop)) return;
+  const past = S.ended ? o.stop.t : 0, left = Math.max(0, 1 - past / TAIL_END); if (left <= 0) return;
+  if (past) o = { ...o, x: o.x + o.stop.dx, y: o.y + o.stop.dy };
   const fell = S.fall && S.fall.at != null ? (S.time || 0) - S.fall.at : 9, rose = S.down > 0 ? (C.up = null, 0) : ((C.up ??= fell < 9 ? S.time : -9), Math.min(1, (S.time - C.up) / 1.1));
   const out1 = S.down > 0 ? Math.max(0, 1 - fell / 0.22) : 0.12 + 0.88 * rose * (2 - rose); if (out1 <= 0) return;
   const tr = o.way || o.trail || [];
-  const t = S.time || 0, n = Math.min(5, 1 + Math.floor(C.held / 3)), L = out1 * (o.long || 1) * (1 - 0.85 * (o.deep || 0)) * (6.5 + Math.min(C.held, 24) * 0.72);
+  const t = (S.time || 0) + past, n = Math.min(5, 1 + Math.floor(C.held / 3)), L = left * left * (3 - 2 * left) * out1 * (o.long || 1) * (1 - 0.85 * (o.deep || 0)) * (6.5 + Math.min(C.held, 24) * 0.72);
   const pts = [{ x: o.x, y: o.y - 0.9 }];
   for (let i = tr.length - 1; i >= 0 && pts.length < 40; i--) { const p = tr[i]; if (p.gap) break; if (p.y < o.y - 0.9) pts.push({ x: p.x, y: p.y }); }
   if (pts.length < 2) pts.push({ x: o.x - (S.vx || 0) * 0.05, y: o.y - 4 });
@@ -274,7 +277,7 @@ export function drawTail(g, u, S, o, sx, sy) {
   const cols = RIBBON;
   const flut = 1 + Math.min(1, (S.speed || 0) / 50) * 0.7;
   paintRaw(() => {
-    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; const soft = g.globalAlpha * Math.min(1, left * 2.5); g.globalAlpha = soft;
     const tips = [];
     for (let s = 0; s < n; s++) {
       const len = L * (s ? 0.62 + 0.3 * h01(s * 1.7 + 1) : 1), order = n > 1 ? (s % 2 ? (s + 1) / 2 : -s / 2) : 0, N = 26, path = [];
@@ -290,9 +293,9 @@ export function drawTail(g, u, S, o, sx, sy) {
         for (let i = 2; i < N; i++) { const [x0, y0, a0] = path[i], [x1, y1, a1] = path[i + 1], c0 = Math.cos(a0), c1 = Math.cos(a1), d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d * 0.13 * u, ny = (x1 - x0) / d * 0.13 * u; if (c0 + c1 < 1) continue; g.beginPath(); g.moveTo(x0 + nx * c0, y0 + ny * c0); g.lineTo(x1 + nx * c1, y1 + ny * c1); g.lineTo(x1 - nx * c1, y1 - ny * c1); g.lineTo(x0 - nx * c0, y0 - ny * c0); g.fill(); }
       }
       tips.push(path[path.length - 1]);
-      { const q = ((t * 0.9 + s * 0.37) % 1.2) / 1.2; if (q < 0.8) { const [X, Y] = path[Math.min(N, Math.floor(q / 0.8 * N))]; g.globalAlpha = 1; glint(g, u, X, Y, 0.75 * Math.sin(q / 0.8 * Math.PI)); } }
+      { const q = ((t * 0.9 + s * 0.37) % 1.2) / 1.2; if (q < 0.8) { const [X, Y] = path[Math.min(N, Math.floor(q / 0.8 * N))]; g.globalAlpha = soft; glint(g, u, X, Y, 0.75 * Math.sin(q / 0.8 * Math.PI)); } }
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = soft;
     tips.forEach(([X, Y], s) => {
       const w = Math.sin(t * 4 + s * 2.1);
       if (C.held >= 15) glint(g, u, X, Y, 0.45 + 0.3 * (0.5 + 0.5 * w));

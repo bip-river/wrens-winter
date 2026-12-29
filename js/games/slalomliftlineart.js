@@ -340,3 +340,4 @@ function holds(S) {
   if (W.roof) return { as: 'roof', lift: 0, ln, trick: { arms: 0.45 + 0.1 * Math.sin(S.time * 7) } };
   return null;
 }
+export const byLamps = () => true;

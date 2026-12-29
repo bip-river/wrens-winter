@@ -51,13 +51,6 @@ const span = (q, x) => Math.max(0, Math.min(1, (x - q[0]) / (q[1] - q[0])));
 const easeDive = k => ease(k) * 0.55 + k * k * k * 0.45;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const seenToday = () => { try { return store.get('opened', '') === today(); } catch { return false; } };
-export function freshly() {
-  try {
-    const o = JSON.parse(sessionStorage.getItem('slalom:fresh')); sessionStorage.removeItem('slalom:fresh');
-    const h = document.documentElement; if (!h.dataset.season) return o;
-    return { ...o, clear() { h.classList.add('season-go'); setTimeout(() => { delete h.dataset.season; h.classList.remove('season-go'); }, 1100); } };
-  } catch { return null; }
-}
 const unstyle = game => { if (game && game.canvas) { game.canvas.style.filter = ''; game.canvas.style.transform = ''; } };
 
 function wordOf(W, H, dpr, night, bold = false, painted = false) {
@@ -200,8 +193,7 @@ export class StartScreen {
     if (this.painted) this.summit = new Summit(lightFor(game.S, o.name));
     this.launch = this.painted ? this.summit.L.veil : this.night ? '#0a1422' : '#e6ecf1';
     store.set('launch', mapped(this.launch));
-    this.fresh = freshly();
-    const short = !(this.fresh && this.fresh.full) && seenToday();
+    const short = seenToday();
     this.plan = planOf(this.calm, this.painted, short);
     this.waits = new Waiting();
     if (this.painted && !short && o.courses) this.flags = new Flags(o.courses);
@@ -297,7 +289,7 @@ export class StartScreen {
     if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) this.size();
     if (!this.ready && now * 1000 - this.asked < (this.summit ? 4000 : 1000)) { this.veilIn(g0, 1); return; }
     const first = this.t0 == null || this.tv === 0;
-    if (this.t0 == null) { document.documentElement.classList.toggle('sl-short', !!this.plan.short); document.documentElement.classList.add('sl-lit'); this.t0 = now; this.tv = this.plan.from || 0; this.tPrev = now; if (this.fresh && this.fresh.clear) this.fresh.clear(); }
+    if (this.t0 == null) { document.documentElement.classList.toggle('sl-short', !!this.plan.short); document.documentElement.classList.add('sl-lit'); this.t0 = now; this.tv = this.plan.from || 0; this.tPrev = now; }
     this.tv += Math.min(0.1, Math.max(0, now - this.tPrev)) * (this.hurry ? 6 : 1); this.tPrev = now;
     if (this.summit && !this.summit.ready && first) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, false); }
     const t = this.tv, P = this.plan;

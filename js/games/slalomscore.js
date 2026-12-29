@@ -1067,6 +1067,38 @@ const UPGRADES = [
     }
     st.removeItem('slalom:slalom:line:c1');
   },
+  st => {
+    const NS = 'slalom:', read = raw => { try { return JSON.parse(raw); } catch { return null; } }, get = k => read(st.getItem(NS + k)), obj = v => (v && typeof v === 'object' ? v : {}), most = (...a) => Math.max(0, ...a.map(v => Number(v) || 0));
+    const all = Array.from({ length: st.length }, (_, i) => st.key(i)).filter(k => /^slalom:season(s|:data:.*)?$/.test(k)), list = get('seasons'), away = new Map(), now = {}, ghosts = {}, ghostOf = {};
+    for (const s of Array.isArray(list) ? list : []) if (s && typeof s === 'object') away.set(String(s.n), { sum: s, data: {} });
+    for (const k of all) if (k.startsWith('slalom:season:data:')) { const n = k.slice(19); away.set(n, { sum: {}, ...away.get(n), data: obj(obj(read(st.getItem(k))).data) }); }
+    for (let course = 1; course <= lastCourse(); course++) for (const remix of [false, true]) ghostOf['stats:' + courseKey(course) + (remix ? 'r' : '')] = ghostKeyOf({ mode: 'course', course, remix });
+    const live = k => (now[k] = now[k] || obj(get(k)));
+    for (const { sum, data } of away.values()) {
+      const had = {}; for (const [k, v] of Object.entries(data)) { const o = read(v); if (o != null) had[k] = o; }
+      for (const [n, c] of Object.entries(obj(sum.courses))) { const k = 'stats:' + courseKey(+n); if (Array.isArray(c) && !had[k]) had[k] = { medal: c[1] || 0, played: c[2] || 0, won: c[0] != null || c[1] ? 1 : 0 }; }
+      if (sum.open && !had['stats:slalom-open']) had['stats:slalom-open'] = { bestScore: sum.open, goalLevel: sum.level || 0 };
+      for (const [k, v] of Object.entries(had)) {
+        if (k.startsWith('stats:slalom-c')) {
+          const a = live(k), { bestTime, tally, challenge, slower, ...b } = obj(v), g = ghostOf[k], fits = bestTime != null && had[g] && had[g].time > 0 ? had[g].time : 0, time = fits && (a.bestTime == null || fits < a.bestTime), o = now[k] = { ...b, ...a };
+          for (const f of Object.keys(b)) if (typeof a[f] === 'number' && typeof b[f] === 'number') o[f] = Math.max(a[f], b[f]);
+          for (const f of ['played', 'won', 'gates', 'clean', 'smooth', 'herd']) if (a[f] || b[f]) o[f] = most(a[f]) + most(b[f]);
+          for (const f of ['allGates', 'noFalls']) if (a[f] || b[f]) o[f] = true;
+          o.medal = most(a.medal, b.medal); if (fits && tally) o.tally = most(a.tally, tally); if (fits && challenge) o.challenge = true; if (o.medal) delete o.slower;
+          if (time) { o.bestTime = fits; ghosts[g] = data[g]; }
+        } else if (k === 'stats:slalom-open') {
+          const a = live(k), b = obj(v), up = most(b.goalLevel) > most(a.goalLevel) ? b : a;
+          now[k] = { ...b, ...a, played: most(a.played) + most(b.played), bestScore: a.bestScore == null && b.bestScore == null ? null : most(a.bestScore, b.bestScore), bestStreak: most(a.bestStreak, b.bestStreak), goalLevel: most(up.goalLevel), goalDone: up.goalDone || [] };
+        } else if (k === 'measure:skied' || k === 'measure:ribbons') now[k] = (typeof now[k] === 'number' ? now[k] : most(get(k))) + most(v);
+        else if (k === 'runs:open' && Array.isArray(v)) now[k] = [...new Set([...(now[k] || get(k) || []), ...v])].sort();
+        else if (k === 'measure:open:best') now[k] = Math.max(typeof now[k] === 'number' ? now[k] : most(get(k)), most(v));
+      }
+    }
+    for (const k of all) st.removeItem(k);
+    for (const [k, v] of Object.entries(now)) st.setItem(NS + k, JSON.stringify(v));
+    for (const [k, v] of Object.entries(ghosts)) try { st.setItem(NS + k, v); } catch {  }
+    if (away.size) UPGRADES[39](st);
+  },
 ];
 export const SAVES_V = UPGRADES.length;
 export function upgradeSaves(storage = typeof localStorage !== 'undefined' ? localStorage : null) {

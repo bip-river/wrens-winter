@@ -2,6 +2,7 @@ import { el } from '../core/util.js';
 import { keep } from './slalompalette.js';
 import { RIBBON } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
+import { byLamps, dusky } from './slalomworlds.js';
 
 export const FIN = { slow: 0.5, tape: 1 };
 export const finOn = S => !!S && !S.practice && (S.mode === 'course' || S.mode === 'daily') && S.finish != null;
@@ -173,7 +174,8 @@ export function fitWords(b) {
   if (long()) { b.textContent = b.textContent.replace(/^Next: /, ''); b.style.fontSize = ''; for (let px = full - 0.5; long() && px >= 13; px -= 0.5) b.style.fontSize = px + 'px'; }
 }
 export function mountain(kind) { if (typeof Image === 'undefined') return null; if (!kept || kept.kind !== kind || kept.failed) kept = new Summit(kind); return kept; }
-export const warmFinish = (S, name) => { if (finOn(S) && typeof Image !== 'undefined') mountain(lightFor(S, name)).sea(); };
+export const finLight = (S, name) => { const l = lightFor(S, name); return l === 'day' && (dusky(S) || byLamps(S)) ? 'dusk' : l; };
+export const warmFinish = (S, name) => { if (finOn(S) && typeof Image !== 'undefined') mountain(finLight(S, name)).sea(); };
 export const SUN = [0.4, 0.55, 0.7, 0.86, 1, 1];
 const PEAK = 358;
 const SEA = 0.585;
@@ -229,10 +231,11 @@ export class Clock {
     this.n.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.k})`;
     void this.n.offsetWidth; this.n.classList.add('stop');
   }
-  to(node, ms = 900, then) {
+  to(node, ms = 900, then, night = this.n.classList.contains('night')) {
     const w = this.into.getBoundingClientRect(), r = node.getBoundingClientRect(), n = this.n;
-    n.style.transition = `transform ${ms}ms cubic-bezier(.45, .02, .16, 1), color ${ms}ms ease`;
-    n.classList.add('land');
+    n.classList.add('land'); void n.offsetWidth;
+    n.style.transition = `transform ${ms}ms cubic-bezier(.45, .02, .16, 1), color ${ms * 0.25}ms ease ${ms * 0.22}ms`;
+    n.classList.toggle('night', night);
     n.style.transform = `translate(${r.left - w.left}px, ${r.top - w.top}px) scale(${(parseFloat(getComputedStyle(node).fontSize) || this.size) / this.size})`;
     this.timer = setTimeout(() => { this.drop(); if (then) then(); }, ms + 20);
   }
@@ -270,7 +273,7 @@ export function finBox(o) {
     if (n.classList.contains('won')) { const a = n.querySelector('.sl-sc-rart'), g = el('span', { class: 'fin-ghost', 'aria-hidden': 'true' }); g.innerHTML = a.innerHTML.replace(/\bsl([md])(\d+)/g, 'slg$1$2'); n.insertBefore(g, a); }
   });
   const rest = (o.hill ? o.hill.done : landed || BEAT.rung) + BEAT.rest - 0.1;
-  const box = el('div', { class: `sl-score fin stay kind-${o.kind}${o.calm ? ' calm' : ''}${o.sky && !o.calm ? ' eve' : ''}`, role: 'dialog', 'aria-label': o.title, style: `--rest:${rest.toFixed(2)}s;--rib:${own(MID)};--rib-lo:${own(LOW)};--rib-hi:${own(HIGHL)}` },
+  const box = el('div', { class: `sl-score fin stay kind-${o.kind}${o.calm ? ' calm' : ''}${o.sky ? ' eve' : ''}`, role: 'dialog', 'aria-label': o.title, style: `--rest:${rest.toFixed(2)}s;--rib:${own(MID)};--rib-lo:${own(LOW)};--rib-hi:${own(HIGHL)}` },
     el('div', { class: 'fin-fog', 'aria-hidden': 'true' }, el('div', { class: 'fin-puffs' }, el('i'), el('i'))), sky.c,
     el('div', { class: 'sl-sc-in' },
       ...(o.wren ? [el('div', { class: 'fin-her' }, o.wren)] : []),

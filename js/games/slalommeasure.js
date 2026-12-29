@@ -131,10 +131,10 @@ export function keepOpen(m) {
   return { was, best };
 }
 const SKIED_KEY = 'measure:skied';
-export const seasonSkied = () => store.get(SKIED_KEY, 0) || 0;
+export const skiedAll = () => store.get(SKIED_KEY, 0) || 0;
 export function skiedAdd(S, final = false) {
   if (!S || !S.started) return 0;
   const m = M0(S), d = Math.max(0, S.y - m.y0) * M_PER_UNIT, add = d - m.kept;
-  if (add >= (final ? 0.5 : 25)) { store.set(SKIED_KEY, Math.round((seasonSkied() + add) * 10) / 10); m.kept = d; }
+  if (add >= (final ? 0.5 : 25)) { store.set(SKIED_KEY, Math.round((skiedAll() + add) * 10) / 10); m.kept = d; }
   return add;
 }

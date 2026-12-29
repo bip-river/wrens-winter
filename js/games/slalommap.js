@@ -119,7 +119,7 @@ export function trailMap(signs, opts = {}) {
     bar.append(back);
   }
   const title = el('h2', 'sm-title', opts.title || 'Courses');
-  if (opts.season) title.append(el('small', 'sm-season', opts.season));
+  if (opts.note) title.append(el('small', 'sm-note', opts.note));
   bar.append(title, close);
   root._back = opts.onBack || opts.onClose || null;
   const scroll = el('div', 'sm-scroll');

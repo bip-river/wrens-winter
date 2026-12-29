@@ -260,11 +260,7 @@ html:root .scrim.felt { background: #0f1a2b; }
 }
 .sl-scrub-box[hidden], .sl-pick-go[hidden] { display: none; }
 .sl-strip-say.sl-strip-gate-on { color: var(--ink); font-weight: 600; }
-.ss-shelf { display: grid; gap: 12px; margin: 2px 0 18px; }
-.ss-life { margin: 0; font-size: 14.5px; line-height: 1.4; }
-.dialog .btn.ss-start { width: 100%; flex: none; margin-top: 4px; font-weight: 700; }
-.ss-note { margin: -4px 4px 0; font-size: 13px; line-height: 1.35; color: var(--ink-soft); text-align: center; }
-.sm-title .sm-season { display: block; font-size: 11px; letter-spacing: .12em; font-weight: 500; opacity: .7; margin-top: 1px; }
+.sm-title .sm-note { display: block; font-size: 11px; letter-spacing: .12em; font-weight: 500; opacity: .7; margin-top: 1px; }
 html.sl-night .rt-banner { --ink: #e9eef2; --ink-soft: #9fb0bd; }
 .sl-canvas.sl-mirror { transform: scaleX(-1); }
 html:root.sl-night .rt-banner .set-speed button[aria-checked="true"] { background: #4a5d72; color: #fff; }

@@ -173,11 +173,11 @@ export function collectSum(S) {
   return { got: C.got, all: C.all, best: C.best, every: C.all > 0 && C.got >= C.all, bows: C.bows || 0 };
 }
 const RIBBONS_KEY = 'measure:ribbons';
-export const seasonRibbons = () => store.get(RIBBONS_KEY, 0) || 0;
+export const ribbonsAll = () => store.get(RIBBONS_KEY, 0) || 0;
 export function ribbonsKeep(S) {
   const C = S && S.collect;
   if (!C) return 0;
   const add = Math.max(0, C.got - (C.kept || 0));
-  if (add) { store.set(RIBBONS_KEY, seasonRibbons() + add); C.kept = C.got; }
+  if (add) { store.set(RIBBONS_KEY, ribbonsAll() + add); C.kept = C.got; }
   return add;
 }

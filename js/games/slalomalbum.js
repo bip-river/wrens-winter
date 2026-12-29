@@ -3,7 +3,6 @@ import { play as sfx } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
 import { CARDS, cardOf, CardArt, still, SHAPE } from './slalomcardart.js';
 import { X_ICON } from './slalommenu.js';
-import { past } from './slalomseason.js';
 
 const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -25,7 +24,7 @@ export function keepCard(st, id, course = 0, now = new Date()) {
   return o[id];
 }
 export function settleCards(st, won = 0) {
-  const has = readKept(st), most = Math.max(won, 0, ...past(st).map(s => Object.values(s.courses || {}).filter(c => c && c[0] != null).length)), add = CARDS.filter(c => most >= c.at && !has[c.id]);
+  const has = readKept(st), add = CARDS.filter(c => won >= c.at && !has[c.id]);
   if (!add.length) return false;
   for (const c of add) has[c.id] = { d: null, c: 0 };
   try { st.setItem(KEY, JSON.stringify(has)); } catch {  }

@@ -168,7 +168,7 @@ export const underfoot = part('underfoot', null);
 export const ownSnow = part('ownSnow', false);
 export const pool = part('pool', null);
 export const surf = (S, x, y) => (S.world && of(S).surf ? of(S).surf(S, x, y) : null);
-export const wet = S => !!(S.world && of(S).wet && of(S).wet(S)) || feltOff(S), bare = part('bare', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
+export const wet = S => !!(S.world && of(S).wet && of(S).wet(S)) || feltOff(S), bare = part('bare', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false), byLamps = part('byLamps', false);
 export const worldInky = part('inky', false), worldRow = part('row', 0);
 export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
 export const passers = S => (of(S).passers ? of(S).passers(S) : null);
