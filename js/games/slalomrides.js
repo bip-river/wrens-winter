@@ -148,7 +148,7 @@ SETTLED[24] = ICE_SHEET;
 export const CREEK_CROSSING = { world: 'braids', level: 'back', fast: 12, over: [0, 9, 4.5, 1.7, 0.25] };
 SETTLED[26] = CREEK_CROSSING;
 
-export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.65, 0.16] };
+export const THE_PILLOWS = { world: 'pillows', level: 'black', over: [0, 8.6, 4.1, 0.45, 0.16] };
 SETTLED[16] = THE_PILLOWS;
 
 export const THE_WALL = { world: 'cliff', fast: 54, level: 'back', over: [0, 7, 3, 0.7, 0.2] };

@@ -128,7 +128,7 @@ export const SIGS = {
   tight: { name: 'Beaver Ponds', how: 'Race straight over a frozen pond, and the wave you push along under the ice breaks its dam. One round turn keeps the water in your tracks. Where a dam leaks, cross the ice in one long turn from bank to bank: the piece you cut slides down and shuts it. Then tap to leap off the last dam and ride the wave home. The more water you save, the bigger it is.' },
   yard: { name: 'The Log Yard', how: 'Ski in the icy ruts: they hold your skis and carry you faster. Knock the red wedge out from under the flags and a log comes loose. In the flume, steer for the blue ice on the outside of each bend. Every log slides under the ramp at the end and lifts it. Tap at its red edge to leap over the mill: the more logs, the farther you fly.' },
   dawn: { name: 'First Light', how: 'Elk are feeding in the last of the dark. Run in among them and turn when they turn, until the sun comes up and they turn with you. Tap to leap the creek together. Bring all twelve of them home.' },
-  field: { name: 'The Pillows', how: 'Deep snow lies in great round pillows on a field of boulders. Come down on one, tap as it springs, and it throws you to the next. The last one bursts.' },
+  field: { name: 'The Pillows', how: 'Deep snow lies in great round pillows on a field of boulders. Come down on one, tap as it springs, and it throws you to the next. The last one bursts. Then swing round the moguls, close in: each one in a row makes you faster.' },
   giants: { name: 'The Giants', how: 'Trees as wide as houses. Swing round them and ski through them. Tap to jump up on a fallen one, ride its back and leap off its roots. Then dodge the snow they let go.' },
   fork3: { name: 'The Forks', how: 'Pull a sled down blue ice. Throw your thumb across to slide round a bend. The sled swings out behind you: take it over meteorites, and you go faster.' },
   rollers: { name: 'The Steam Basins', how: 'Weave between the hot pools. Ski on the pale blue ice at their edge, and each one goes off behind you and throws you on. Ride over the swellings, and low round the bowls where the snow falls in. The more pools you set off in a row, the higher the geyser at the end throws you: stay over the deep blue. And give the bulls room.' },
@@ -149,7 +149,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 5, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 4, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
@@ -228,7 +228,7 @@ export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 46, 14: 30, 15: 22, 16: 26, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 46, 14: 30, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

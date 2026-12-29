@@ -33,6 +33,7 @@ const CUES = [
   [/^Lean for the next pillow/, () => 'Pillow: come down on its middle, tap as it springs'],
   [/^The great pillow/, () => 'Great pillow: wait for it, then tap'],
   [/^Follow the marten/, () => 'Two ways: three small pillows, or two big ones'],
+  [/^Go round each bump/, () => 'Moguls: close round each one, faster every time'],
   [/^A giant, in a bowl/, () => 'Giant: ride close round it, and off you go faster'],
   [/^A hollow giant/, () => 'Hollow giant: straight through is quicker'],
   [/^A fallen giant/, () => 'Fallen giant: through the door in the middle'],

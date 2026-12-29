@@ -5,28 +5,30 @@ import { puffs } from './slalomspray.js';
 
 const RISE = 14, FLY = 48, FPS = 24, LIFT = 0.62, FALL = 1.15, DRAG = 0.55, OVER = 0.3;
 const CLOTH = 2, SHADE = [CLOTH + RISE + FLY, CLOTH + 2 * (RISE + FLY)];
+export const SOFT = { on: true, droop: 0.82, pace: 0.35, up: 0.6, lean: [0.42, 0.62], wave: [0.16, 0.34] };
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 export function gateNow(S, q) {
   const t = S.time || 0, i = S.gates.indexOf(q), was = S.gates[i - 1], next = i === S.next && q.state === 0 && !S.ended;
   const since = (was && was.at) || 0, age = next ? Math.max(0, t - since) : 0, gone = q.state && q.at != null ? Math.max(0, t - q.at) : null;
-  return { next, age, gone, made: q.state === 1, flown: gone == null ? age : Math.max(0, q.at - since) + gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
+  const alone = SOFT.on && q.kind === 'single', waits = !next && gone == null;
+  return { next, age, gone, made: q.state === 1, soft: !alone ? 0 : waits ? 1 : 1 - ease((gone == null ? age : q.at - since) / SOFT.up), waited: !alone ? null : waits ? t : since, flown: gone == null ? age : Math.max(0, q.at - since) + gone, w: next ? ease(age / 0.7) : gone == null ? 0 : 1 - ease((gone - (q.state === 1 ? DRAG : 0)) / 1.1) };
 }
 export function postsOf(q) {
   if (q.kind === 'single') return [[q.pole, q.y, q.pass]];
   if (q.kind === 'closed') return [[q.x, q.y + q.h / 2, 1], [q.x, q.y - q.h / 2, 1]];
   return [q, q.alt, q.alt2].filter(Boolean).flatMap(a => [[a.x - a.w / 2, q.y, 1], [a.x + a.w / 2, q.y, 1]]);
 }
-const flying = (now, i, a = now.flown - i * 0.09) => (a < LIFT ? Math.min(RISE - 1, Math.floor(ease(a / LIFT) * RISE)) : RISE + Math.floor((a - LIFT) * FPS * (i % 2 ? 1.07 : 1)) % FLY);
+const flying = (now, i, a = now.flown - i * 0.09) => (now.waited != null ? RISE + Math.floor((now.waited * SOFT.pace + a) * FPS) % FLY : a < LIFT ? Math.min(RISE - 1, Math.floor(ease(a / LIFT) * RISE)) : RISE + Math.floor((a - LIFT) * FPS * (i % 2 ? 1.07 : 1)) % FLY);
 const falling = (now, q) => (now.gone == null ? -1 : now.gone - (q.state === 1 ? DRAG : 0));
 export function clothAt(now, q, t, i) {
-  const s = falling(now, q), up = now.flown - i * 0.09 - Math.max(0, s), still = Math.round(0.9 + 0.9 * Math.sin(t * 1.3 + q.n * 1.7 + i));
-  if (!now.next && now.gone == null) return still;
+  const s = falling(now, q), up = now.waited != null ? LIFT : now.flown - i * 0.09 - Math.max(0, s), still = Math.round(0.9 + 0.9 * Math.sin(t * 1.3 + q.n * 1.7 + i));
+  if (!now.next && now.gone == null) return now.waited != null ? flying(now, i) : still;
   if (s < 0) return Math.max(still, flying(now, i));
   if (!now.made) return flying(now, i, now.flown - i * 0.09 - Math.max(0, now.gone - DOWN.takes));
   return s < FALL ? Math.max(Math.min(still, 1), Math.floor((1 - ease(s / FALL)) * (up < LIFT ? RISE * ease(up / LIFT) : RISE - 1))) : still;
 }
-export function clothWas(now, q, i) { const s = falling(now, q); return !now.made || s < 0 || s >= OVER || now.flown - s - i * 0.09 < LIFT ? null : [flying(now, i), 1 - ease(s / OVER)]; }
+export function clothWas(now, q, i) { const s = falling(now, q); return !now.made || s < 0 || s >= OVER || (now.waited == null && now.flown - s - i * 0.09 < LIFT) ? null : [flying(now, i), 1 - ease(s / OVER)]; }
 
 export const DOWN = { takes: 0.36, apart: 0.07, turn: 1.05, puff: 0.8 };
 export function downOf(S, q, i, n = 2, wide = false) {
@@ -73,6 +75,17 @@ function redone(im, [x, y, w, h], paint) {
 }
 
 const opened = (g, by, f = 1) => g.transform(Math.cos(by), 0.62 * Math.sin(by) * f, 0, 1, 0, 0);
+export const hangs = (g, by, f, [vx, vy]) => { const n = Math.cos(by), c = 0.62 * Math.sin(by) * f, r = vx / vy; g.transform(n - c * vx, -c * vy, r * (1 - n + c * vx), 1 + c * vx, 0, 0); };
+const sunOf = A => once(A.s[SHADE[0]], () => { const [, , w, h, x, y] = A.s[SHADE[0]], far = (a, b) => (Math.abs(a) > Math.abs(b) ? a : b), tall = -A.s[0][5]; return [far(x, x + w / A.sp) / tall, far(y, y + h / A.sp) / tall]; });
+const windOn = (now, n) => { if (now.waited == null) return null; const k = now.gone == null ? 1 : now.w, of = ([a, b]) => k * (a * now.soft + b * (1 - now.soft)); return { lean: of(SOFT.lean), wave: of(SOFT.wave), at: 5.4 * (now.waited * SOFT.pace + now.flown) + 1.7 * n }; };
+const STRIPS = 14;
+function streaming(g, A, u, i, p, im, paint, { lean, wave, at }) {
+  const [x, y, w, h, a, b] = A.s[i], from = paint ? redone(im, A.s[i], paint) : im, x0 = paint ? 0 : x, y0 = paint ? 0 : y, d = h / STRIPS; let X = 0, Y = b * u;
+  for (let j = 0; j < STRIPS; j++) {
+    const s = (j + 0.5) / STRIPS, q = lean * ease(2.4 * s + 0.15) + wave * s * Math.sin(4.6 * s - at), dx = Math.sin(q), dy = Math.cos(q), l = Math.min(d + 1, h - j * d);
+    g.save(); g.transform(1, 0, dx, dy, X, Y); g.drawImage(from, x0, y0 + j * d, w, l, a * u, 0, w / p * u, l / p * u); g.restore(); X += dx * d / p * u; Y += dy * d / p * u;
+  }
+}
 const sizeOf = A => (A && A.s ? once(A.s, () => ({ long: A.wide ? 0 : Math.max(...A.s.slice(CLOTH + RISE, CLOTH + RISE + FLY).map(([, , w, , a]) => a + w / A.p)), tall: -A.s[0][5] })) : {});
 
 const footOf = (A, see, x, y) => (see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 });
@@ -82,7 +95,8 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
   const size = sizeOf(A), now = gateNow(S, q), t = S.time || 0, [lost, won] = fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = footOf(A, see, x, y); return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: given(lean(i), brushed(S, q, [x, y, f], size, passing)), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
-  const cloth = (m, was, at, p, im, paint) => { if (!was) return pic(g, A, u, at + m, p, im, paint); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); pic(g, A, u, at + was[0], p, im, paint); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); pic(g, A, u, at + m, p, im, paint); g.globalAlpha = a; };
+  const droop = A.sun || A.wide ? 0 : SOFT.droop * now.soft, wind = A.sun ? windOn(now, q.n) : null;
+  const cloth = (m, was, at, p, im, paint, wind) => { const piece = m => (wind ? streaming(g, A, u, at + m, p, im, paint, wind) : pic(g, A, u, at + m, p, im, paint)); if (!was) return piece(m); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); piece(was[0]); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); piece(m); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;
   if (A.onto) A.onto(g, q, { u, sx, sy });
   const turnOf = a => { const [tx, ty] = topOf(a); return Math.atan2(tx, -ty); };
@@ -91,6 +105,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
     if (a && a.flat) shadeDown(g, u, a, A.s[own], A.sp, long, A.wide ? 0 : turnOf(a), A.slant); else if (A.slant) g.transform(...A.slant, 0, 0);
     if (A.fall != null) { const up = a && !a.flat ? Math.max(0.12, Math.cos(a.ax) * Math.cos(a.ay)) : 1; g.transform(up, A.fall * (a && a.flat ? 1 - a.flat : up), 0, 1, 0, 0); }
     if (a && a.open) opened(g, a.open, f);
+    if (droop) hangs(g, droop, f, sunOf(A));
     cloth(m, was, own, A.sp, inShade(A.im, A.shade)); g.restore();
   }
   g.restore();
@@ -104,11 +119,13 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
     if (A.wide && A.lies) g.transform(1, (A.lies(q0, q.y) - A.lies(q0 + f * A.wide, q.y)) / A.wide, 0, 1, 0, 0);
     pic(g, A, u, i % 2, A.p, inLight(A.im, A.air));
     if (lost) { g.save(); g.globalAlpha *= lost * 0.7; pic(g, A, u, i % 2, A.p, A.im, DRAINED); g.restore(); }
-    if (A.sun) { const hx = 1.4 * u, hy = -11.2 * u; g.translate(hx, hy); g.rotate(-now.w * (0.07 + 0.12 * Math.sin(t * 2.3 - i * 0.7))); g.translate(-hx, -hy); }
+    if (A.sun && !wind) { const hx = 1.4 * u, hy = -11.2 * u; g.translate(hx, hy); g.rotate(-now.w * (0.07 + 0.12 * Math.sin(t * 2.3 - i * 0.7))); g.translate(-hx, -hy); }
     if (a && a.open && !A.wide) opened(g, a.open);
-    cloth(m, was, CLOTH, A.p);
-    if (lost) { g.save(); g.globalAlpha *= lost; cloth(m, was, CLOTH, A.p, A.im, DRAINED); g.restore(); }
-    if (A.sun && now.w * (1 - lost) > 0.01) { g.globalAlpha *= now.w * (1 - lost); cloth(m, was, CLOTH, A.p, lit(A.im)); } else if (won > 0.01) { g.globalAlpha *= won * 0.8; cloth(m, was, CLOTH, A.p, A.im, CAUGHT(A.caught)); }
+    if (droop) opened(g, droop);
+    const flag = (im = A.im, paint = null) => cloth(m, was, CLOTH, A.p, im, paint, wind);
+    flag();
+    if (lost) { g.save(); g.globalAlpha *= lost; flag(A.im, DRAINED); g.restore(); }
+    if (A.sun && now.w * (1 - lost) > 0.01) { g.globalAlpha *= now.w * (1 - lost); flag(lit(A.im)); } else if (won > 0.01) { g.globalAlpha *= won * 0.8; flag(A.im, CAUGHT(A.caught)); }
     g.restore();
   }
   g.restore();

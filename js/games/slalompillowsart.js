@@ -8,7 +8,8 @@ import { snowGlints } from './slalomglints.js';
 import { SPRAY } from './slalomspray.js';
 import { trench } from './slalombowlart.js';
 import { PICS, LAY as Y } from './slalompillowslay.js';
-import { P, GREAT, TINY, SNOWS, rise as rise_, high, dent, moguls } from './slalompillows.js';
+import { P, GREAT, TINY, SNOWS, rise as rise_, high, dent } from './slalompillows.js';
+import { HIGH, ROUND, STAND, rise as mogul, seen as moguls } from './slalommoguls.js';
 import { MARTEN, martenBy, martenGround, martenPose, martenThing, secs } from './slalommarten.js';
 import { resting, restPics } from './slalomrest.js';
 
@@ -28,7 +29,7 @@ export const FEEL = { high: SNOWS, gain: 7, hop: 3.5, thump: 10, fall: 120, leve
 const side = (x, y) => { const e = (a, b, v) => ss((v - a) / (b - a)); return 5.5 * (e(9, -16, x + 5 * Math.sin(y * 0.033)) + e(91, 116, x + 5 * Math.sin(y * 0.029 + 2))); };
 export function rise(S, o, top, bottom) {
   const R = runOf(S, o), A = openPictures(PICS), edge = sunEdge(S, R.t - R.back), k = blown(S, R), over = given(S, R, A, top, bottom, true);
-  if (A.s.sun0 && edge <= BREAK + 10) over.push({ strips: SUNS.map(n => n && A.s[n] && A.s[n].im), dawn: [edge, SLANT, EDGE] });
+  if (A.s.sun0 && edge <= BREAK + 10) over.push({ strips: SUNS.map(n => n && A.s[n] && A.s[n].im), dawn: [edge, TILT, EDGE] });
   return { over, fell: k ? { at: [GREAT.x, GREAT.y, 1.1 * GREAT.a, 1.3 * GREAT.a], left: lerp(1, LEFT, k) } : null };
 }
 const SUNS = PICS.g.map((_, i) => (['sun0', 'sun1', 'sun2'].find(n => PICS.spr.some(s => s[0] === n && s[3] === PICS.y0 + i * PICS.strip)))), LEFT = 0.25;
@@ -46,12 +47,12 @@ export function seats(S, o, top, bottom) {
 }
 const TREE = v => Math.max(0, -0.9 * v), sized = (s, k) => s && { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k };
 
-const BREAK = 1836, TOP = PICS.spr.length ? 1572 : BREAK, EDGE = 30, SLANT = 0.28;
+const BREAK = 1836, TOP = PICS.spr.length ? 1572 : BREAK, EDGE = 30, TILT = 0.28;
 export function sunEdge(S, t) {
   const W = S.world, q = W.burst ? ss((t - W.burst - 0.06) / 1.25) : ss((S.y - GREAT.y - 30) / 120);
   return lerp(BREAK + 24, TOP - 40, q);
 }
-const lit = (x, y, edge) => Math.max(ss((y - 1820) / 32), ss((y + SLANT * (x - 50) - edge) / EDGE));
+const lit = (x, y, edge) => Math.max(ss((y - 1820) / 32), ss((y + TILT * (x - 50) - edge) / EDGE));
 
 const PRESS = new WeakMap(), pressOf = W => { let m = PRESS.get(W); if (!m) PRESS.set(W, m = {}); return m; };
 function sunk(p, D, x, y) {
@@ -75,7 +76,6 @@ function snowAt(S, x, y, t) {
   return z;
 }
 export const lifted = (S, x, y) => (y > P[0].y - 40 && y < GREAT.y + 40 ? snowAt(S, x, y, S.time) : 0);
-const STAND = Y.stand || [];
 export function lies(x, y) {
   if (y > GREAT.y + 60) { const q = STAND.find(s => Math.abs(s[0] - x) < 0.6 && Math.abs(s[1] - y) < 0.6); return q ? q[2] : 0; }
   return NOW ? lifted(NOW, x, y) : high(x, y);
@@ -148,6 +148,14 @@ function tell(S, R, [, k, a, b, c, d, e]) {
     puffs(R, 54, (h, h2, j) => { const g = 6.283 * h, q = 12 + 36 * h2; return { behind: j % 5 > 0, x: a + Math.cos(g) * 3, y: b + Math.sin(g) * 2, z: 0.4, z0: 0, vx: Math.cos(g) * q, vy: Math.sin(g) * q * 0.6 + 34, vz: 6 + 16 * h2, r: 1 + 2.2 * h2, life: 0.6 + 0.6 * h, g: 30, sun: 1 }; });
     snd(() => { play('land', { gain: 1, rate: 0.8 }); play('plunge1', { gain: 0.6, rate: 0.8 }); note(4, 0.5, 0.02); note(8, 0.45, 0.12); });
   }
+  else if (k === 'swing') {
+    const q = (e ?? 100) / 100, B = ROUND[a], out = Math.sign(b - B.x) || 1, big = (0.35 + 0.65 * Math.min(1, c / 8)) * q * (B.h > HIGH ? 1.35 : 1), n = Math.round(26 + 60 * big), long = B.h > HIGH ? 0.34 : 0.22, y0 = S.y;
+    const fan = (h, h2, j) => { const w = long * j / n; return { from: w, behind: true, x: b + out * (1.2 + 1.2 * h) + S.vx * w, y: y0 - 3.2 - 1.6 * h2 + S.speed * w, z: 0.4 + mogul(b, y0), z0: 0, vx: out * (7 + 34 * h * (0.35 + big)), vy: S.speed * (0.12 + 0.3 * h2), vz: 6 + (12 + 22 * big) * h2, g: 46 }; };
+    for (let j = 0; j < n; j++) { const f = fan(Math.random(), Math.random(), j); bit(R, { ...f, at: t + f.from, r: 0.5 + (0.7 + 1.1 * big) * Math.random(), life: 0.4 + 0.45 * Math.random(), sun: 1 }); }
+    for (let j = 0; j < 1.4 * n; j++) { const f = fan(Math.random(), Math.random(), j / 1.4); bit(R, { ...f, at: t + f.from, dot: true, r: 0.08 + 0.13 * Math.random(), life: 0.5 + 0.45 * Math.random(), drag: 0.6 }); }
+    snd(() => { play('swish', { gain: 0.35 + 0.35 * big, rate: 0.95 + 0.05 * c }); note(Math.min(10, 1 + c), 0.3 + 0.03 * c); if (B === ROUND[ROUND.length - 1] && c >= 4) [0, 4, 7].forEach((s, i) => note(s + 2, 0.4, 0.08 + 0.07 * i)); });
+  }
+  else if (k === 'pop') { const f = (h, h2) => ({ behind: true, x: b + (h - 0.5) * 4, y: S.y - 3, z: mogul(b, S.y), z0: 0, vx: (h - 0.5) * 18, vy: S.speed * (0.05 + 0.2 * h2), vz: 3 + 8 * h2, g: 40 }); puffs(R, 6, (h, h2) => ({ ...f(h, h2), r: 0.4 + 0.6 * h2, life: 0.4, sun: 1 })); grains(R, 16, f); snd(() => play('silk', { gain: 0.35, rate: 0.8, lp: 1800 })); }
   else if (k === 'roll') snd(() => { play('silk', { gain: 0.45, rate: 0.6, lp: 1200 }); });
   else if (k === 'sink') { puffs(R, 40, (h, h2, j) => { const g = 6.283 * h; return { behind: j % 3 > 0, x: a + Math.cos(g) * 2.5, y: b + Math.sin(g) * 1.8, z: 0.4, z0: 0, vx: Math.cos(g) * (8 + 18 * h2), vy: Math.sin(g) * 10 + 12, vz: 10 + 22 * h2, r: 1 + 2.1 * h2, life: 0.6 + 0.5 * h, g: 40 }; }); snd(() => { play('plop1', { gain: 0.9, rate: 0.6 }); play('mist', { gain: 0.7, rate: 0.7 }); }); }
   else if (k === 'slump') {
@@ -236,23 +244,23 @@ function pillows(g, S, R, A, top, bottom, sx, sy, u) {
 
 function sunUp(g, S, R, A, edge, top, bottom, sx, sy, u) {
   if (!A.s.sun0 || edge > BREAK + 10 || blind()) return;
-  const M = A.M, y0 = A.s.sun0.y, y1 = A.s.sun2.y + A.s.sun2.h, ya = Math.max(y0, edge - SLANT * 62), yb = Math.min(y1, edge + EDGE + SLANT * 62), full = Math.max(y0, Math.min(y1, yb));
+  const M = A.M, y0 = A.s.sun0.y, y1 = A.s.sun2.y + A.s.sun2.h, ya = Math.max(y0, edge - TILT * 62), yb = Math.min(y1, edge + EDGE + TILT * 62), full = Math.max(y0, Math.min(y1, yb));
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   for (const n of ['sun0', 'sun1', 'sun2']) {
     const s = A.s[n]; if (!s || s.y > bottom || s.y + s.h < top) continue; const a = Math.max(s.y, full), b = s.y + s.h; if (b <= a) continue; const k = s.im.height / s.h;
     g.drawImage(s.im, 0, (a - s.y) * k, s.im.width, (b - a) * k, sx(M.x0), sy(a), (M.x1 - M.x0) * u, (b - a) * u + 0.5);
   }
   if (yb <= ya || ya > bottom || yb < top) return;
-  const k = A.s.sun0.im.height / A.s.sun0.h, w = A.s.sun0.im.width, h = Math.ceil((yb - ya) * k), c = once('edge', () => canvas(w, Math.ceil((EDGE + SLANT * 124 + 2) * k))), p = c.getContext('2d');
+  const k = A.s.sun0.im.height / A.s.sun0.h, w = A.s.sun0.im.width, h = Math.ceil((yb - ya) * k), c = once('edge', () => canvas(w, Math.ceil((EDGE + TILT * 124 + 2) * k))), p = c.getContext('2d');
   p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, c.width, c.height); for (const n of ['sun0', 'sun1', 'sun2']) { const s = A.s[n]; if (s) p.drawImage(s.im, 0, (s.y - ya) * k); }
-  const l = EDGE / (SLANT * SLANT + 1), X = v => (v - M.x0) * k, V = v => (v - ya) * k, f = p.createLinearGradient(X(50), V(edge), X(50 + SLANT * l), V(edge + l));
+  const l = EDGE / (TILT * TILT + 1), X = v => (v - M.x0) * k, V = v => (v - ya) * k, f = p.createLinearGradient(X(50), V(edge), X(50 + TILT * l), V(edge + l));
   keep(() => { for (const v of [0, 0.25, 0.5, 0.75, 1]) f.addColorStop(v, `rgba(0,0,0,${ss(v)})`); p.globalCompositeOperation = 'destination-in'; p.fillStyle = f; p.fillRect(0, 0, c.width, c.height); }, null, []);
   g.drawImage(c, 0, 0, w, h, sx(M.x0), sy(ya), (M.x1 - M.x0) * u, h / k * u);
 }
 export const ownPowder = true;
 export const wisp = () => ['28,96,168', 1.4];
 export const shadow = S => { const k = lit(S.x, S.y, sunEdge(S, S.time)); return `rgba(${Math.round(lerp(72, 52, k))},${Math.round(lerp(94, 82, k))},${Math.round(lerp(160, 172, k))},${lerp(0.36, 0.56, k).toFixed(2)})`; };
-export const falls = () => SUN;
+const LOW = [0.8, 1.35]; export const falls = S => (lit(S.x, S.y, sunEdge(S, S.time)) > 0.5 ? LOW : SUN), SLANT = [0.97, 0.5, -0.55, 0.97];
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = runOf(S, o), A = openPictures(PICS), edge = R.edge = sunEdge(S, R.t - R.back);
   SPRAY.amount = R.y > Y.powder[0][0] && R.y < Y.powder[1][1] ? 0.45 : 1;
@@ -288,7 +296,7 @@ function drawBits(g, R, A, pick, sx, sy, u, top, bottom) {
   const t = R.t - R.back, W = soft('white', '255,255,255'), edge = R.edge ?? 9e9, hy = R.y - (R.up || 0) - 3;
   for (const [i, b] of R.bits.entries()) {
     if (!pick(b)) continue; const [x0, y, z, p] = bitAt(b, t); if (p < 0 || p >= 1) continue; const [x, Yy, near] = seenAt(x0, y, z); if (Yy < top - 12 || Yy > bottom + 12) continue;
-    if (b.dot) { const r = near * b.r * u; g.globalAlpha = 1 - p * p; g.fillStyle = '#ffffff'; g.fillRect(sx(x) - r, sy(Yy) - r, 2 * r, 2 * r); continue; }
+    if (b.dot) { const r = near * b.r * u; g.globalAlpha = 1 - p * p; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(sx(x), sy(Yy), r, 0, 7); g.fill(); continue; }
     if (b.lump != null) { lump(g, b, sx(x), sy(Yy), near * b.r * u, (t - b.at) * (3 + b.lump % 4), z > 0.05 ? 1 : 1 - ss((p - 0.6) / 0.4), lit(x, y, edge) > 0.5); continue; }
     const s = puffPic(A, Math.floor(b.r * 971)), r = near * b.r * (1 + (b.grow ?? 1) * (1 - (1 - p) ** 2)), d = b.behind || b.tall ? 1 : Math.hypot(x - R.x, Yy - hy);
     g.globalAlpha = Math.min(1, p * 12) * (1 - p) ** 1.2 * 0.95 * (b.behind || b.tall ? 1 : 1 - 0.75 * Math.exp(-d * d / 60)); if (s) dab(g, !blind() && lit(x, y - 14 * (b.r % 1), edge) > 0.5 ? warmPuff(A, Math.floor(b.r * 971)) : s.im, sx(x), sy(Yy), 1.25 * r * u); else dab(g, W, sx(x), sy(Yy), r * u); void i;
@@ -356,6 +364,8 @@ export function stance(S) {
   const W = S.world; if (S.down > 0) return null;
   const ln = clamp(S.vx / 62, -0.95, 0.95), hump = (x, c, w) => Math.max(0, 1 - ((x - c) / w) ** 2);
   if (W.on && W.i >= 0) { const s = clamp((S.time - W.on) / W.ts, 0, 1.4), great = P[W.i].kind === 'great'; return { lift: 0, ln: 0.6 * ln, cast: 1, trick: { absorb: s < 1 ? (great ? 0.95 : 0.85) * Math.sin(Math.PI * clamp(0.12 + 0.76 * s, 0, 1)) : 0.3, arms: 0, spread: great ? 0.7 * hump(s, 0.5, 0.6) : 0.2 } }; }
+  if (W.hop && W.hop.bump && S.air > 0) { const q = clamp((S.time - W.hop.at) / W.hop.T, 0, 1); return { lift: 0, ln, cast: 1, trick: { ext: 0.6 * hump(q, 0.8, 0.4), absorb: 0.4 * hump(q, 0.1, 0.4), arms: 0, spread: 0.3 } }; }
+  if (!(S.air > 0) && S.y > ROUND[0].y - 30) { const z = mogul(S.x, S.y), dz = (mogul(S.x, S.y + 3) - mogul(S.x, S.y - 3)) / 6, up = clamp(z / 8 + 0.9 * Math.max(0, dz), 0, 1); return { lift: 0, ln, cast: 1, trick: { absorb: 0.85 * up, ext: 0.4 * clamp(-1.6 * dz, 0, 1) * (1 - up), arms: 0 } }; }
   if (W.hop && S.air > 0) {
     const q = clamp(1 - S.air / W.hop.T, 0, 1);
     if (W.hop.big) return { lift: 0.8 * Math.sin(Math.PI * q), ln: ln * 0.7, cast: 1, trick: { ext: Math.max(0.9 * hump(q, 0, 0.16), 0.8 * hump(q, 0.97, 0.14)), tuck: 0.12, arms: 0, spread: ss(q / 0.12) * (1 - ss((q - 0.86) / 0.12)) } };
