@@ -122,17 +122,20 @@ function tape(g, u, len, t, ph, cols, wind = 1, w = 0.9, edge = 0) {
   }
   strip(g, pts, k => w * u * (1 - 0.15 * k), cols, edge);
 }
+const sprung = e => Math.exp(-3.4 * e) * Math.cos(15 * e), soft = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+const AWAY = new WeakMap();
 let sunThere = null;
-let her = null, knotsNow = [];
+let her = null, others = null, knotsNow = [];
 function ribbonReal(g, u, it, t, wind) {
   const cols = ribbonCols(), lean0 = (it.seed - 0.5) * 0.14;
-  const wob = it.got ? Math.sin((t - it.at) * 22) * Math.exp(-(t - it.at) * 3.5) * 0.6 : 0;
+  const e = it.got ? Math.max(0, t - it.at) : 9; let press = 0, side = 1; if (!it.got) AWAY.delete(it); else if (!AWAY.has(it)) AWAY.set(it, her && her.x > it.x ? -1 : 1);
+  if (it.got && e < 2) { press = sprung(e); side = AWAY.get(it); } else for (const q of [!it.got && her, ...(others || [])]) if (q && Math.abs(q.x - it.x) < 5.2) { const d = it.y - q.y, v = d > 13 || d < -90 ? 0 : d > 0 ? soft((13 - d) / 8) : sprung(-d / 48); if (Math.abs(v) > Math.abs(press)) { press = v; side = q.x > it.x ? -1 : 1; } }
   let reach = 0, dir = 0;
   if (!it.got && her) {
     const d = it.y - her.y;
     if (d > 0 && d < 16) { const k = (1 - d / 16) * Math.max(0, Math.min(1, (plucks() + 1.6 - Math.abs(her.x - it.x)) / 1.6)); reach = k * k * (3 - 2 * k); dir = Math.sign(her.x - it.x) || 1; }
   }
-  const [tx, ty] = wand(g, u, 6.2, lean0 + wob + dir * 0.45 * reach, 0.42, sunThere && sunThere(it.x, it.y));
+  const [tx, ty] = wand(g, u, 6.2 * (1 - 0.45 * Math.max(0, press)), lean0 + side * 0.95 * press, 0.42, sunThere && sunThere(it.x, it.y));
   if (it.got) {
     for (const k of knotsNow) {
       if (k.s !== it.s) continue;
@@ -166,8 +169,8 @@ function came(C, S, it) {
   return 1 - (1 - k) ** 3;
 }
 
-export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, rests = null) {
-  sunThere = sun;
+export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, rests = null, passers = null) {
+  sunThere = sun; others = passers;
   const C = S.collect;
   if (!C) return [];
   const t = S.time || 0, out = [];

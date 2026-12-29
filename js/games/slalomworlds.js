@@ -163,6 +163,7 @@ export const surf = (S, x, y) => (S.world && of(S).surf ? of(S).surf(S, x, y) : 
 export const wet = S => !!(S.world && of(S).wet && of(S).wet(S)) || feltOff(S), bare = part('bare', false), leafy = part('leafy', false), skims = part('skims', false), dusky = part('dusky', false);
 export const worldInky = part('inky', false), worldRow = part('row', 0);
 export const bends = (S, q, i) => (of(S).bends ? of(S).bends(S, q, i) : null);
+export const passers = S => (of(S).passers ? of(S).passers(S) : null);
 export const wisp = (S, p) => (of(S).wisp ? of(S).wisp(S, p) : null);
 export const dress = (g, u, S) => { const f = of(S).dress; if (f) f(g, u, S); };
 export const shown = (g, u, S, draw, st) => { const f = S.world && of(S).shown; if (f) f(g, u, S, draw, st); else draw(g); };

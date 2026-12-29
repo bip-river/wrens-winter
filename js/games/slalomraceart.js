@@ -9,6 +9,7 @@ import { SKIER, drawSkier, skierStep, skierState } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { SPRAY } from './slalomspray.js';
 import { postsOf } from './slalomgates.js';
+import { clearOf, headOf, shapeOfHer } from './slalomloose.js';
 import { PICS, LAY as G } from './slalomracelay.js';
 import { BANKS, ROLL, bankOn, tallAt, rimAt, upAt, highAt, over_, outcome, runOut, OUT } from './slalomrace.js';
 
@@ -68,7 +69,7 @@ function runOf(S, o) {
   if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; }
   R.d = t - (o.back || 0);
   R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0; R.x = o.x + (o.stop ? o.stop.dx : 0); R.y = o.y + (o.stop ? o.stop.dy : 0); R.on = !!S.started; R.over = !!S.ended;
-  R.foe = foeNow(S, R, o);
+  R.foe = foeNow(S, R, o); giveWay(S, R);
   return see(S, R, o);
 }
 function foeNow(S, R, o) {
@@ -83,6 +84,13 @@ function foeNow(S, R, o) {
   if (q.air) { const p = clamp(1 - q.air / F.a0, 0, 1); q.p = p; q.h = G.roll[2] * (1 - p * p) + ROLL.high * F.a0 * 4 * p * (1 - p); } else q.h = highAt(q.x, q.y);
   return q;
 }
+const GIVE = { in: 30, back: 7 };
+function giveWay(S, R) {
+  const F = R.foe, near = Math.abs(F.y - R.y) < 18 && !(S.down > 0); if (!near && !R.give) return; if (!R.give) R.aside = Math.sign(F.x - R.x) || 1;
+  const want = near ? clearOf({ x: R.x, y: R.y, shape: shapeOfHer(headOf(S)) }, { x: F.x, y: F.y, shape: shapeOfHer(headOf({ vx: F.vx, speed: F.v, air: F.air })) }, R.aside) + 0.7 : 0, more = want > 0.71 ? want - (R.give || 0) : -(R.give || 0);
+  R.give = (R.give || 0) + clamp(more, -GIVE.back * R.dt, GIVE.in * R.dt); F.x += R.aside * R.give;
+}
+export const passers = S => { const R = RUNS.get(S), F = R && R.foe; return F && !F.air ? [F] : null; };
 const bit = (R, b, t) => R.bits.push({ ...b, at: t });
 const puffs = (R, t, n, f, over = 0.05) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j), t + over * Math.random()); };
 function bitAt(b, t) { const e = t - b.at, dr = b.drag ?? 1.6, q = (1 - Math.exp(-dr * e)) / dr, gr = b.g ?? 16; return [b.x + b.vx * q, b.y + b.vy * q, Math.max(0, b.z + b.vz * e - 0.5 * gr * e * e), e / b.life]; }

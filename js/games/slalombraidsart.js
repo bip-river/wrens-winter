@@ -190,6 +190,7 @@ function flags(g, S, q, at) {
   const P = postsOf(q); drawGate(g, S, q, { ...hers, posts: () => [P[0]] }, at); drawGate(g, S, q, { ...theirs, posts: () => [P[1]] }, { ...at, lean: () => at.lean(1) });
 }
 
+export const passers = S => { const R = RUNS.get(S), F = R && R.F; return F ? [F] : null; };
 export const wet = S => !!S.world.wet && !(S.down > 0), skims = wet, pool = S => { if (!(S.down > 0 && S.fall && S.fall.wet && S.time - S.fall.at < WATER.swept)) return null; const w = depthAt(S, S.x, S.y); return w && w.h > 0.15 ? { z: min(1.6, 1.9 * w.h), c: '150,196,208', see: 0.5, in: 1 } : null; };
 export function words(S, g) {
   if (!g) return null; const q = SURGES.find(q => S.y < q.y);

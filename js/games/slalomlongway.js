@@ -114,7 +114,7 @@ function mended(S, dt) {
     const dy = o.y - S.y; if (dy > MEND.see) break; if (o.kind === 'log' && Math.abs(dy) < 4 && Math.abs(S.x - o.x) > o.half - 3) o.hit = true;
     if (dy < -9 || o.kind === 'log') continue;
     if (o.star && !W.hole[o.star - 1]) continue;
-    if (ledge(o) && S.x > wallAt(S.y)) { o.hit = true; if (dy > 0 && dy < 14) S.speed = Math.max(S.speed, 34); if (dy > 0 && dy < 6 && S.y > Y.hop[1] + 1 && Math.abs(S.x - o.x) < o.r + 3) { S.air = 0.5; S.flight = { air: S.air, zone: null, jump: true }; } continue; }
+    if (ledge(o) && S.x > wallAt(S.y)) { o.hit = true; if (dy > 0 && dy < 14) S.speed = Math.max(S.speed, 34); if (dy > 0 && dy < 6 && (S.y > Y.hop[1] + 1 ? Math.abs(S.x - o.x) < o.r + 3 : o.y < Y.hop[1] && Math.abs(S.x - o.x) < o.r + 1.2)) { S.air = 0.5; S.flight = { air: S.air, zone: null, jump: true }; } continue; }
     const R = o.r + 1.6 + MEND.room; if (Math.abs(dy) < 8) o.hit = true;
     let q = Math.sign(line(o.y) - o.x) || 1; if (walled(o.y) && Math.abs(o.x - wallAt(o.y)) < 8) q = sideOf(S, o.y); else if (pile && pile.of.has(o)) q = pile.q; else if ((S.x - o.x) * q < -R * 0.6) q = -q;
     const aside = v => { const need = R - (v - o.x) * q; return need > 0 ? v + q * Math.min(need, Math.min(MEND.most, need * (3 + 70 / Math.max(3, dy + 4))) * dt) : v; };

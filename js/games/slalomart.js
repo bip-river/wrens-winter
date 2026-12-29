@@ -26,7 +26,8 @@ import * as CO from './slalomcompany.js';
 import * as RA from './slalomrealart.js';
 import * as HE from './slalomheart.js';
 import * as WD from './slalomworlds.js';
-import { DOWN, blown, downOf, drawGate, hung, postsOf, snowUp, topOf } from './slalomgates.js';
+import { brushed } from './slalombrush.js';
+import { DOWN, blown, downOf, drawGate, given, hung, postsOf, snowUp, topOf } from './slalomgates.js';
 
 import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
@@ -1306,7 +1307,7 @@ export function drawScene(g, view, S, o) {
   for (const q of S.gates) if (q.alt && !q.alt.plain && q.y > top - 30 && q.y < bottom + 30) for (const [i, sg] of forkSigns(q).entries()) { const hit = q.signs && q.signs[i]; things.push({ y: hit && S.time - hit.at < 1 ? Math.min(sg.y, o.y - 0.06) : sg.y, sign: sg, hit }); }
   if (S.collect) {
     const W = windOf(S, S.time || 0), wind = W ? Math.max(-1, Math.min(1, W.x * 10)) : 1;
-    for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null, S.world ? (x, y) => WD.rests(S, x, y) : null)) things.push(v);
+    for (const v of collectThings(S, sx, sy, u, far0, far1, wind, S.world ? (x, y) => WD.sunOn(S, x, y) : null, S.world ? (x, y) => WD.rests(S, x, y) : null, S.world ? WD.passers(S) : null)) things.push(v);
     if (!o.calm) {
       const on = S.world ? WD.over(S) : 0, H = S.world ? heldUp(S, o.x) : null, M = motionOf(S), body = bodyOn() && !lofty, hop = body && S.air > 0 && M.tie && M.aloft ? { x: M.aloft.x - M.tie.x, y: M.aloft.y - M.tie.y } : null;
       const far = cine ? cine.her : (o.far || 1) / Z, uk = u * (wv ? far + (1 - far) * (wv.size ?? wv.e) : far);
@@ -1333,8 +1334,9 @@ export function drawScene(g, view, S, o) {
     if (ownGates && !ownGates.draw && hill.some(t => t.y > o.y - 0.05 && t.y < it.y)) { things.push({ y: it.y, gate: it.gate, part: 'flag' }); it.part = 'shadow'; }
     it.y = o.y - 0.05;
   }
+  const skiers = S.world ? WD.passers(S) : null, knocked = (q, i) => (q.hit && q.hit.i === i && q.hit.mode === 'down' ? P.poleTilt(q.hit, S.time) : null);
   const flat = things.some(it => it.part === 'flag') && g.getTransform(), her = [];
-  const flags = (it, gg = g) => WD.below(gg, S, o, it.gate.y, sx, sy, () => drawGate(gg, S, it.gate, ownGates, { u, sx, sy, tilt: tiltOn(gg), see: SEE, part: it.part, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || (it.gate.hit && it.gate.hit.i === i ? P.poleTilt(it.gate.hit, S.time) : null) }));
+  const flags = (it, gg = g) => WD.below(gg, S, o, it.gate.y, sx, sy, () => drawGate(gg, S, it.gate, ownGates, { u, sx, sy, tilt: tiltOn(gg), see: SEE, part: it.part, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || knocked(it.gate, i), passing: skiers }));
   const hang = it => hung(g, it.gate, ownGates, { u, sx, sy, see: SEE }, gg => flags(it, gg), gg => { for (const f of her) { gg.save(); f(gg); gg.restore(); } });
   things.sort((a, b) => a.y - b.y);
   const nextGate = S.gates[S.next];
@@ -1422,7 +1424,7 @@ export function drawScene(g, view, S, o) {
         }
         g.restore(); continue;
       }
-      const lean = i => downOf(S, q, i, postsOf(q).length, !!q.panel && REAL.panels.on) || (q.hit && q.hit.i === i ? P.poleTilt(q.hit, S.time) : null);
+      const lean = i => given(downOf(S, q, i, postsOf(q).length, !!q.panel && REAL.panels.on) || knocked(q, i), brushed(S, q, postsOf(q)[i], { tall: (q.kind === 'single' ? 7.4 : 5.6) * G.size }, skiers));
       const now = missed && !q.pipe ? Math.min(S.time, (q.at || 0) + DOWN.takes) : S.time;
       const snow = i => { const a = missed && lean(i); if (a && a.lay > 0) snowUp(g, pu, a, q.kind === 'single' ? 7.4 : 5.6, q.n * 7 + i * 3); };
       const gust = S.gusts && S.gusts.length ? Math.abs(gustAt(S, q.y)) / (GUST.push || 1) : 0;

@@ -3,13 +3,15 @@ import { snowGlints } from './slalomglints.js';
 import { WAXWINGS, play, want } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
 import { hidesHer, opening, seated, seenAt, standUp, through } from './slalomrise.js';
+import { poleTilt } from './slalompaper.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { trickPose } from './slalomtricks.js';
 import { PICS, LAY as G } from './slalomorchardlay.js';
-import { ALL, APPLES, DOOR, FLIGHT, deepAt, groundAt, over_, rollAt } from './slalomorchard.js';
+import { ALL, APPLES, DOOR, FLIGHT, deepAt, groundAt, over, over_, rollAt } from './slalomorchard.js';
 import { pipeFloor, pipeHalf, pipeMid } from './slalompipe.js';
 import { pipeShade } from './slalompipeart.js';
+import { against, headOf, offEachOther, offHer, offStanding, shapeOfHer, UP } from './slalomloose.js';
 import { APPLE } from './slalomwaxwinglay.js';
 import { BIRD, bird, drawBird, feeding, flying, goUp, hash, places, seat, sitting, takes } from './slalomwaxwing.js';
 
@@ -31,13 +33,13 @@ const soft = (r, g, b) => (typeof document === 'undefined' ? null : once('soft' 
   const c = canvas(64, 64), q = c.getContext('2d'), f = q.createRadialGradient(32, 32, 0, 32, 32, 32);
   f.addColorStop(0, `rgba(${r},${g},${b},.95)`); f.addColorStop(0.5, `rgba(${r},${g},${b},.5)`); f.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return c;
 }, null, [])));
-const SIZE = 1.16, OFTEN = [0, 1, 2, 3, 4, 4], ROLLS = APPLE.rows.length - 1, HANGS = APPLE.rows[ROLLS], AT = 0.84;
+const OFTEN = [0, 1, 2, 3, 4, 4], ROLLS = APPLE.rows.length - 1, HANGS = APPLE.rows[ROLLS], AT = 0.84;
 const cellOf = a => APPLE.rows[a.roll][((Math.floor(a.turn / 6.2832 * APPLE.turn) % APPLE.turn) + APPLE.turn) % APPLE.turn];
-const spin = (a, d, dt) => { a.turn += d / (SIZE * a.r) * lerp(1, 0.42, ss((d / Math.max(dt, 1e-3) - 14) / 40)); };
+const spin = (a, d, dt) => { a.turn += d / a.r * lerp(1, 0.42, ss((d / Math.max(dt, 1e-3) - 14) / 40)); };
 const cut = (g, im, c, k, x = c[0], y = c[1]) => g.drawImage(im, x, y, c[2], c[3], c[4] * k, c[5] * k, c[2] * k / APPLE.dots, c[3] * k / APPLE.dots);
 function apple(g, s, X, Y, u, a, hangs) {
   const im = s && s.apples && s.apples.im; if (!im) return;
-  const r = SIZE * a.r * u, c = hangs ? HANGS[a.hang] : cellOf(a);
+  const r = a.r * u, c = hangs ? HANGS[a.hang] : cellOf(a);
   g.save(); g.translate(X, Y); if (!hangs) g.rotate(-clamp(a.way || 0, -0.5, 0.5));
   if (a.bites && a.bites.length) cut(g, bitten(im, c, a), c, r, 0, 0); else cut(g, im, c, r);
   g.restore();
@@ -64,7 +66,7 @@ const LONG = Math.atan2(SUN[1], SUN[0]);
 function appleShade(g, X, Y, r, h) { const im = shadeOf(), k = 1 + 0.12 * Math.min(4, h); g.save(); g.translate(X, Y); g.rotate(LONG); g.drawImage(im, -1.62 * r * k, -0.98 * r * k, 3.24 * r * k, 1.96 * r * k); g.restore(); }
 
 const rim = (side, y) => pipeMid(P, y) + side * pipeHalf(P, y);
-export const HANG = APPLES.map((a, i) => { const [x, front, z] = (G.hang || [])[i] || [rim(a.side, a.y) + 7 * a.side, a.y, a.z]; return { x, front: front + 0.3, y: a.y, z, r: 1.08 + 0.16 * hash(i * 3.3), roll: OFTEN[Math.floor(hash(i * 9.7) * OFTEN.length)], hang: Math.floor(hash(i * 5.3 + 4) * HANGS.length), h: hash(i * 1.9), h2: hash(i * 4.7 + 2), h3: hash(i * 6.1 + 7) }; });
+export const HANG = APPLES.map((a, i) => { const [x, front, z] = (G.hang || [])[i] || [rim(a.side, a.y) + 7 * a.side, a.y, a.z]; return { x, front: front + 0.3, y: a.y, z, r: 1.25 + 0.19 * hash(i * 3.3), roll: OFTEN[Math.floor(hash(i * 9.7) * OFTEN.length)], hang: Math.floor(hash(i * 5.3 + 4) * HANGS.length), h: hash(i * 1.9), h2: hash(i * 4.7 + 2), h3: hash(i * 6.1 + 7) }; });
 const FL = G.flags.map(([s, y]) => [y + 12, s]), WAYS = [...G.out, ...G.home].map(([x, , y]) => [y, x]);
 const along = (L, y) => { if (y <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (y < L[i][0]) { const t = (y - L[i - 1][0]) / (L[i][0] - L[i - 1][0]); return lerp(L[i - 1][1], L[i][1], 0.5 - 0.5 * Math.cos(Math.PI * t)); } return L[L.length - 1][1]; };
 function wayOf(y, amp, off) {
@@ -75,13 +77,13 @@ const PLACE = HANG.map((h, i) => ({ off: h.h < 0.74 ? -9 - 48 * h.h2 ** 0.9 : 9 
 const [RX, RY] = G.rest || [50, G.fin + 60];
 const SMALL = 0.58, REST = (() => {
   const L = HANG.map((h, i) => { const r = 1.72 * Math.sqrt(i + 0.35) * (0.8 + 0.42 * h.h), a = i * 2.39996 + 1.5 * h.h2; return { x: RX + 1.22 * r * Math.cos(a), y: RY + r * Math.sin(a), r: h.r * SMALL }; });
-  for (let n = 0; n < 60; n++) for (const a of L) for (const b of L) if (a !== b) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, w = SIZE * (a.r + b.r) * 1.03; if (d < w) { const q = (w - d) / d / 2; a.x -= dx * q; a.y -= dy * q; b.x += dx * q; b.y += dy * q; } }
+  for (let n = 0; n < 60; n++) for (const a of L) for (const b of L) if (a !== b) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, w = (a.r + b.r) * 1.03; if (d < w) { const q = (w - d) / d / 2; a.x -= dx * q; a.y -= dy * q; b.x += dx * q; b.y += dy * q; } }
   return L;
 })();
 
 const GREAT = TREES.find(t => t[3] === 'z') || [5, G.flags[8][1] + 39, 0, 'z', 8, 1], FLOCK = 54;
 const BOUGH = (t, i, n) => { const big = t[3] === 'z', a = 6.283 * hash(i * 3.1 + 0.3), r = Math.sqrt(hash(i * 5.7 + 1)) * (big ? 19 : 9), q = hash(i * 7.9 + 2); return [t[0] + r * Math.cos(a) * t[5], t[1] + 0.35 * r * Math.sin(a), t[2] + (big ? 13 + 27 * q * (1 - 0.35 * (r / 19) ** 2) : 10 + 13 * q) * t[5]]; };
-const atApple = (b, i, side) => { const h = HANG[i], r = SIZE * h.r; return Object.assign(b, { x: h.x - side * (BIRD.bill + r * 0.75), y: h.y, z: h.z - 0.5, front: h.front + 0.02, at: i, a: side * Math.PI / 2 }); };
+const atApple = (b, i, side) => { const h = HANG[i], r = h.r; return Object.assign(b, { x: h.x - side * (BIRD.bill + r * 0.75), y: h.y, z: h.z - 0.5, front: h.front + 0.02, at: i, a: side * Math.PI / 2 }); };
 const HUNGRY = [[2, [0, 3]], [3, [1, 3]], [4, [0, 2, 5]], [5, [1, 4]], [6, [2, 5]], [7, [0, 3, 6]]];
 function birdsOf() {
   const B = [], row = k => APPLES.flatMap((a, i) => (a.k === k ? [i] : [])), great = row(8);
@@ -94,25 +96,25 @@ const RUNS = new WeakMap();
 export const runOf = S => RUNS.get(S);
 function now(S, o) {
   const t = (S.time || 0) + (o.stop ? o.stop.t : 0); let R = RUNS.get(S);
-  if (!R || t < R.t - 0.05 || t > R.t + 1) { RUNS.set(S, R = { t, d: t, dt: 0, n: 0, shown: -1, seen: S.world.ev.length, bits: [], specks: [], rolls: [], left: [], shook: new Map(), birds: birdsOf(), note: 0, home: null }); fresh(S, R); }
+  if (!R || t < R.t - 0.05 || t > R.t + 1) { RUNS.set(S, R = { t, d: t, dt: 0, n: 0, shown: -1, seen: S.world.ev.length, bits: [], specks: [], rolls: [], left: [], swing: new Map(), posts: new Map(), shook: new Map(), birds: birdsOf(), note: 0, home: null }); fresh(S, R); }
   if (t !== R.t) { R.dt = Math.min(0.05, Math.max(0, t - R.t)); R.t = t; R.n++; }
-  R.d = t - (o.back || 0); R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+  R.d = t - (o.back || 0); R.back = S.ended ? 0 : o.back || 0; R.now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
   if (S.started && !R.asked) { R.asked = 1; snd(() => turn(2).then(() => want(WAXWINGS))); }
-  R.x = o.x + (o.stop ? o.stop.dx : 0); R.y = o.y + (o.stop ? o.stop.dy : 0); R.live = !!o.live;
+  R.x = o.x + (o.stop ? o.stop.dx : 0); R.y = o.y + (o.stop ? o.stop.dy : 0); R.live = !!o.live; R.across = o.stop && !o.stop.stand ? 1.571 * ss(o.stop.t / 0.2) : 0;
   return see(S, R, o);
 }
 function fresh(S, R) {
   const W = S.world, have = HANG.map((_, i) => i).filter(i => W.A[i] || APPLES[i].y < S.y).slice(-W.with || ALL);
-  if (W.with) for (const i of have.slice(0, W.with)) R.rolls.push(roller(i, S, true));
+  if (W.with) for (const i of have.slice(0, W.with)) R.rolls.push(roller(i, S, true, R));
   for (const t of TREES) if (t[4] >= 0 && t[1] < S.y - 6) R.shook.set(t, -9);
   for (const b of R.birds) if (b.y0 < S.y + 10) {
     if (!b.great) { b.gone = true; continue; }
     R.burst = R.t - 4; Object.assign(b, { x: 50 + (b.h2 < 0.5 ? -1 : 1) * (29 + 13 * b.h), y: S.y + 24 + 66 * b.h2, z: 20 + 12 * b.h }); goUp(b, 0, S.speed || 40, 0); b.up = 2;
   }
 }
-function roller(i, S, there) {
-  const h = HANG[i], p = PLACE[i], y = S.y + p.off; if (!there) return { i, ...h, o: h.y - S.y, vo: -0.72 * S.speed, vx: 0, vz: 0, air: true, turn: 6 * h.h2, at: S.time, way: 0 };
-  const x = wayOf(y, p.amp, p.side); return { i, ...h, x, y, z: groundAt(x, y), o: p.off, vo: 0, vx: 0, vz: 0, air: false, turn: 6 * h.h2, at: -9, way: 0 };
+function roller(i, S, there, R) {
+  const swung = R.swing.get(i), h = swung ? { ...HANG[i], x: swung.x, y: swung.y } : HANG[i], p = PLACE[i]; if (there) { const y = S.y + p.off, x = wayOf(y, p.amp, p.side); return { i, ...h, x, y, z: groundAt(x, y), vx: 0, vy: S.speed || 0, vz: 0, air: false, turn: 6 * h.h2, at: -9, way: 0 }; }
+  const d = h.x - S.x, to = Math.abs(d) > 2.4 ? Math.sign(d) : -APPLES[i].side; return { i, ...h, vx: 0.4 * (S.vx || 0) + to * (22 + 13 * h.h2), vy: S.speed * (0.42 + 0.3 * h.h3), vz: 4 + 7 * h.h, air: true, turn: 6 * h.h2, at: S.time, way: 0 };
 }
 const bit = (R, b, t) => R.bits.push({ ...b, at: t });
 const puffs = (R, t, n, f, over = 0.05) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j), t + over * Math.random()); };
@@ -125,7 +127,7 @@ function see(S, R, o) {
   for (; R.seen < E.length; R.seen++) {
     const [at, k, a, b] = E[R.seen]; if (at > t + 0.02) break;
     if (k === 'apple') {
-      R.rolls.push(roller(a, S, t - at > 1.5)); if (t - at > 1.5) continue;
+      R.rolls.push(roller(a, S, t - at > 1.5, R)); if (t - at > 1.5) continue;
       const h = HANG[a]; R.note++;
       puffs(R, t, 7, (q, q2) => ({ x: h.x + 2 * (q - 0.5), y: h.y, z: h.z + 1, vx: 10 * (q2 - 0.5), vy: 14 * q, vz: 3 - 6 * q2, r: 0.4 + 0.7 * q, life: 0.4 + 0.3 * q2, g: 26 }));
       if (o.live) snd(() => { bell(1 + (R.first || 0) + R.note, { vel: 0.7, pan: pan(h.x) }); play('twigs', { gain: 0.45, rate: 1.25 + 0.4 * h.h, pan: pan(h.x) }); });
@@ -149,30 +151,70 @@ function shake(R, S, q, o, k = 1) {
   if (o.live) snd(() => { play('shake', { gain: 0.55 * Math.min(1.3, big), rate: big > 1 ? 0.75 : 0.95 + 0.2 * hash(x), pan: pan(x) }); play('snowfall', { gain: 0.45 * big, rate: 1.05, delay: 0.12, pan: pan(x) }); });
 }
 function leave(R, S) {
-  let a = null; for (const q of R.rolls) if (!a || q.o < a.o) a = q; if (!a) return; R.rolls.splice(R.rolls.indexOf(a), 1); R.left.push({ ...a, vy: 0.6 * (S.speed + a.vo), y: S.y + a.o });
+  let a = null; for (const q of R.rolls) if (!a || q.y < a.y) a = q; if (!a) return; R.rolls.splice(R.rolls.indexOf(a), 1); R.left.push(Object.assign(a, { vy: 0.6 * a.vy }));
 }
 
-function roll(S, R, dt) {
-  const v = S.ended ? 0 : S.speed, over = S.ended || S.y > G.fin - 4;
-  R.rolls.forEach((a, j) => {
-    const p = PLACE[a.i], x0 = a.x, y0 = a.y;
-    if (a.home || a.y > G.fin + 6) {
-      const q = REST[j]; if (!a.home) a.home = { vy: Math.max(20, a.vy || v), vx: a.vx }; const H = a.home, kx = 2.0, w = 2.1; H.vx += (kx * kx * (q.x - a.x) - 2 * kx * H.vx) * dt; H.vy += (w * w * (q.y - a.y) - 1.9 * w * H.vy) * dt; a.x += H.vx * dt; a.y += H.vy * dt; a.o = a.y - S.y; a.r += (q.r - a.r) * Math.min(1, dt * 1.3); a.still = Math.hypot(a.x - q.x, a.y - q.y) < 0.5 && Math.hypot(H.vx, H.vy) < 1.2;
-      const dx = a.x - R.x, dy = a.y - R.y; if (Math.abs(dy) < 8) { const room = 5.5 * Math.sqrt(1 - (dy / 8) ** 2); if (Math.abs(dx) < room) { a.x += ((dx < 0 ? -room : room) - dx) * Math.min(1, dt * 14); H.vx += (dx < 0 ? -1 : 1) * 30 * dt; } }
-    } else {
-      if (over) { a.vy = Math.max(24, (a.vy || v) * (1 - 0.35 * dt)); a.y += a.vy * dt; a.o = a.y - S.y; }
-      else { const e = S.time - a.at, k = 1.7 * ss(e / 1.1); a.vo += ((p.off - a.o) * k * 1.5 - a.vo * (1.1 + k)) * dt * 1.6; a.vo = Math.max(a.vo, 6 - v); a.o += a.vo * dt; a.vy = v + a.vo; a.y = S.y + a.o; }
-      let to = wayOf(a.y, p.amp, p.side); const dy = a.y - S.y, dx = to - S.x, near = 6.5; if (Math.abs(dy) < 10 && !(S.air > 0)) { const room = near * Math.sqrt(1 - (dy / 10) ** 2); if (Math.abs(dx) < room) to = S.x + (dx < 0 ? -1 : 1) * room; }
-      const w = a.air ? 2.2 : 5; a.vx += (w * w * (to - a.x) - 2 * w * a.vx) * dt; a.x += a.vx * dt;
-    }
-    drop(a, dt, R, S); spin(a, Math.hypot(a.x - x0, a.y - y0), dt); if (Math.hypot(a.x - x0, a.y - y0) > 0.02) a.way = Math.atan2(a.x - x0, a.y - y0);
-  });
-  for (const a of R.left) {
-    const x0 = a.x, y0 = a.y; a.vy *= Math.exp(-1.6 * dt); a.y += a.vy * dt; const c = inPipe(a.y) ? pipeMid(P, a.y) + (a.h3 - 0.5) * 1.5 * pipeFloor(P, a.y) : a.x; a.vx += (3 * (c - a.x) - 2.6 * a.vx) * dt * 1.5; a.x += a.vx * dt; drop(a, dt, R, S); spin(a, Math.hypot(a.x - x0, a.y - y0), dt);
+const PAST = { room: 7.6, far: 13 };
+const standing = (S, R) => R.stand || (R.stand = [...S.gates.flatMap(q => posts(q).map(([x, y]) => [x, y, 0.35])), ...TREES.map(t => [t[0], t[1], 1.2 * t[5]])].sort((a, b) => a[1] - b[1]));
+function roll(S, R, time) {
+  const n = Math.ceil(time / 0.018), dt = time / n, all = [...R.rolls, ...R.left], up = S.air > 0 ? S.world.up || 0 : 0;
+  const x1 = S.ended ? R.x : S.x, y1 = S.ended ? R.y : S.y, was = R.her || { x: x1, y: y1 }, vx = clamp((x1 - was.x) / time, -90, 90), vy = clamp((y1 - was.y) / time, 0, 120); R.her = { x: x1, y: y1 };
+  R.lean = (R.lean || 0) + (clamp(((S.vx || 0) - (R.vx ?? (S.vx || 0))) / time / 60, -1, 1) * (S.ended ? 0 : 1.8) - (R.lean || 0)) * Math.min(1, time * 9); R.vx = S.vx || 0;
+  const shape = shapeOfHer(R.across || headOf(S), S.down > 0, R.lean), lo = Math.min(...all.map(a => a.y)) - 9, hi = Math.max(...all.map(a => a.y)) + 9, solid = all.length ? standing(S, R).filter(q => q[1] > lo && q[1] < hi) : [];
+  const from = all.map(a => [a.x, a.y]);
+  for (let k = 1; k <= n; k++) {
+    const x = x1 - vx * dt * (n - k), y = y1 - vy * dt * (n - k), z = S.air > 0 ? up : groundAt(x, y), her = { x, y, z, vx, vy, shape, flying: S.air > 0 };
+    R.rolls.forEach((a, j) => go(S, R, a, REST[j], her, dt));
+    for (const a of R.left) { a.vy *= Math.exp(-1.6 * dt); a.y += a.vy * dt; const c = inPipe(a.y) ? pipeMid(P, a.y) + (a.h3 - 0.5) * 1.5 * pipeFloor(P, a.y) : a.x; a.vx += (3 * (c - a.x) - 2.6 * a.vx) * dt * 1.5; a.x += a.vx * dt; }
+    for (const a of all) drop(a, dt, R);
+    hanging(S, R, her, dt); if (!S.ended) pushes(S, R, her);
+    offEachOther(all, (a, hard) => tick(R, a, hard)); offStanding(all, solid, (a, hard) => tick(R, a, hard)); offHer(all, her, dt, (a, hard) => { tick(R, a, hard, true); if (!S.ended && hard > 3) knocked(S, a, her); });
+    if (!S.ended) for (const a of R.rolls) { a.by = against(a, her, STAY.gap) ? (a.by || 0) + dt : 0; if (a.by > STAY.most) { knocked(S, a, her); a.by = 0; } }
   }
+  all.forEach((a, i) => { const dx = a.x - from[i][0], dy = a.y - from[i][1], d = Math.hypot(dx, dy); spin(a, d, time); if (d > 0.02) a.way = Math.atan2(dx, dy); if (!a.air) a.z = groundAt(a.x, a.y); });
   R.left = R.left.filter(a => a.y > S.y - 120);
 }
-function drop(a, dt, R, S) {
+const STAY = { gap: 0.9, most: 0.12 };
+const KNOCK = { along: 0.85, out: 26, slow: 0.55, up: 5 };
+function knocked(S, a, her) {
+  const s = a.x < her.x ? -1 : 1; a.at = S.time; a.vx = her.vx * KNOCK.along + s * Math.max(KNOCK.out + 12 * a.h2, s * (a.vx - her.vx * KNOCK.along)); a.vy = Math.min(a.vy, her.vy * (KNOCK.slow + 0.2 * a.h3)); if (!her.flying) { a.air = true; a.vz = Math.max(a.vz, KNOCK.up + 4 * a.h); }
+}
+const SWING = { pull: 90, slow: 4.5, near: 16 };
+function hanging(S, R, her, dt) {
+  HANG.forEach((h, i) => {
+    let a = R.swing.get(i); if (S.world.A[i]) { if (a) R.swing.delete(i); return; }
+    if (!a) { if (!her.flying || Math.abs(h.x - her.x) > SWING.near || Math.abs(h.y - h.z - her.y + her.z) > SWING.near) return; a = { x: h.x, y: h.y, z: h.z, r: h.r, vx: 0, vy: 0, vz: 0 }; R.swing.set(i, a); }
+    a.vx += ((h.x - a.x) * SWING.pull - a.vx * SWING.slow) * dt; a.vy += ((h.y - a.y) * SWING.pull - a.vy * SWING.slow) * dt; a.x += a.vx * dt; a.y += a.vy * dt; if (her.flying) offHer([a], her, dt); a.air = false;
+    if (!her.flying && Math.hypot(a.x - h.x, a.y - h.y, a.vx * 0.1, a.vy * 0.1) < 0.03) R.swing.delete(i);
+  });
+}
+const POST = { tall: 9.6, wide: 0.3 };
+function pushes(S, R, her) {
+  for (const q of S.gates) if (q.pipe && Math.abs(q.y - her.y) < 26) posts(q).forEach(([x, y], i) => {
+    const key = q.n * 2 + i, was = R.posts.get(key), z = groundAt(x, y); if ((was && R.t - was.at < 0.7) || her.z - z > POST.tall) return;
+    for (let h = 0; h <= POST.tall; h += 1.2) for (const [a, d, r] of her.shape) if (Math.hypot(x - her.x - a, y - z - h - her.y + her.z - d) < r * 0.8 + POST.wide) {
+      const v = Math.hypot(her.vx, her.vy) || 1; R.posts.set(key, { at: R.t, ux: her.vx / v, uy: her.vy / v, a: 0.75 }); if (R.live) snd(() => play('twigs', { gain: 0.3, rate: 0.72, pan: pan(x) })); return;
+    }
+  });
+}
+export const bends = (S, q, i) => { const R = q.pipe && RUNS.get(S), hit = R && R.posts.get(q.n * 2 + i); return hit ? poleTilt(hit, R.d) : null; };
+function go(S, R, a, q, her, dt) {
+  const p = PLACE[a.i];
+  if (a.home || a.y > G.fin + 6) {
+    if (!a.home) { a.home = R.t; a.vy = Math.max(20, a.vy); }
+    const kx = 2.0, w = 2.1; a.vx += (kx * kx * (q.x - a.x) - 2 * kx * a.vx) * dt; a.vy += (w * w * (q.y - a.y) - 1.9 * w * a.vy) * dt; a.r += (q.r - a.r) * Math.min(1, dt * 1.3);
+    if (a.y < her.y && her.y - a.y < 11 && Math.abs(a.x - her.x) < 8) a.vx += (a.x < her.x ? -1 : 1) * 70 * dt;
+    a.still = Math.hypot(a.vx, a.vy) < 1.2 && (Math.hypot(a.x - q.x, a.y - q.y) < 0.5 || R.t - a.home > 5);
+  } else if (S.ended || S.y > G.fin - 4) a.vy = Math.max(24, a.vy * (1 - 0.35 * dt));
+  else { const v = S.speed, k = 1.7 * ss((S.time - a.at) / 1.1); let on = a.vy - v; const loose = 0.42 * v * (1 - ss((S.time - a.at - 0.35) / 0.9)); on += ((p.off - a.y + S.y) * k * 1.5 - on * k - (on + loose) * 1.1) * dt * 1.6; a.vy = Math.max(6, v + on); }
+  if (!a.home) {
+    let to = wayOf(a.y, p.amp, p.side); const dy = a.y - a.z - her.y + her.z, dx = a.x - her.x; if (Math.abs(dy) < PAST.far) { const room = PAST.room * Math.sqrt(1 - (dy / PAST.far) ** 2), s = dx < 0 ? -1 : 1; if ((to - her.x) * s < room) to = her.x + s * room; }
+    const w = a.air ? 2.2 : 5; a.vx += (w * w * (to - a.x) - 2 * w * a.vx) * dt;
+  }
+  a.x += a.vx * dt; a.y += a.vy * dt;
+}
+function tick(R, a, hard, her) { if (R.live && hard > (her ? 9 : 16) && R.t - (R.thud || -9) > 0.07) { R.thud = R.t; snd(() => play('plop1', { gain: Math.min(0.34, 0.1 + hard / 160), rate: 1.05 + 0.3 * a.h2, lp: 2600, pan: pan(a.x) })); } }
+function drop(a, dt, R) {
   const z = groundAt(a.x, a.y), was = a.g ?? z; a.g = z;
   if (!a.air && was - z > 0.12 && G.rolls.some(q => a.y > q && a.y < q + 14)) { a.air = true; a.z = was; a.vz = 5 + 7 * a.h2; }
   if (!a.air) { a.z = z; return; }
@@ -184,7 +226,7 @@ const near = S => S.world.k === 8, CREAM = ['#f7e7b6', '#fff3cf', '#e9cf8e'];
 function eaten(R, a, b, what, live) {
   if (what === 'cry') { if (live) snd(() => play('waxwing', { gain: 0.7, rate: 1.04 + 0.1 * b.h, pan: 0.4 * (b.h2 - 0.5) })); return; }
   if (!a) return;
-  const x = Math.sin(b.a), y = Math.cos(b.a), r = SIZE * a.r, k = what === 'hit' ? 1 : 0.5; a.knock = { t: R.t, x: x * k, y: y * k };
+  const x = Math.sin(b.a), y = Math.cos(b.a), r = a.r, k = what === 'hit' ? 1 : 0.5; a.knock = { t: R.t, x: x * k, y: y * k };
   const crumb = (h, h2) => ({ x: a.x - x * r * 0.8, y: a.y - y * r * 0.8, z: a.z + r * (0.6 + 0.5 * h), vx: -x * 5 * h + 9 * (h2 - 0.5), vy: -y * 5 * h + 9 * (h - 0.5), vz: 4 + 7 * h2, r: 0.2 + 0.28 * h2, life: 0.35 + 0.25 * h, g: 46, dot: true, c: CREAM[Math.floor(h * 2.99)], drag: 0.6 });
   if (what === 'hit' && live && hash(R.t * 91 + b.i) < 0.3) snd(() => play('twigs', { gain: 0.05 + 0.05 * b.h, rate: 1.9 + 0.5 * b.h2, pan: 0.5 * (b.h - 0.5) }));
   if (what === 'hit') { if (a.bites && hash(R.t * 37 + b.i) < 0.35) puffs(R, R.t, 1, crumb, 0); return; }
@@ -198,7 +240,7 @@ const guests = n => Math.min(22, 3 + Math.round(0.5 * n));
 function table(S, R) {
   const L = R.rolls.filter(a => a.home), still = L.filter(a => a.still).length; let T = R.table;
   if (!T || T.n !== L.length || T.still !== still) {
-    T = R.table = { ...(T || { birds: R.birds, ground: groundAt, rests: b => [b.h < 0.5 ? 3 + 5 * b.h2 : 92 + 5 * b.h2, RY - 34 + 60 * b.h2, 15 + 7 * b.h], happens: (b, what) => eaten(R, b.seat && b.seat.a.of, b, what, R.live) }), n: L.length, still, apples: L.map(a => ({ of: a, x: a.x, y: a.y, r: SIZE * a.r, still: a.still })) };
+    T = R.table = { ...(T || { birds: R.birds, ground: groundAt, rests: b => [b.h < 0.5 ? 3 + 5 * b.h2 : 92 + 5 * b.h2, RY - 34 + 60 * b.h2, 15 + 7 * b.h], happens: (b, what) => eaten(R, b.seat && b.seat.a.of, b, what, R.live) }), n: L.length, still, apples: L.map(a => ({ of: a, x: a.x, y: a.y, r: a.r, still: a.still })) };
     T.places = places(T);
   }
   return T;
@@ -228,12 +270,14 @@ function fly(S, R, dt, o) {
   }
 }
 
+const moving = R => [...R.rolls, ...R.left].map(a => (R.back ? { ...a, x: a.x - a.vx * R.back, y: a.y - a.vy * R.back, z: a.z - (a.air ? a.vz * R.back : 0) } : a));
+
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = now(S, o), A = openPictures(PICS);
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
   keep(() => {
     g.save(); g.fillStyle = `rgb(${SHADE})`; g.globalCompositeOperation = 'darken';
-    for (const L of [R.rolls, R.left]) for (const a of L) { const z = groundAt(a.x, a.y), h = a.z - z, y = a.y - z; if (y < top - 4 || y > bottom + 4) continue; const r = SIZE * a.r, X = a.x + (0.85 * r + h) * SUN[0], Y = y + (0.85 * r + h) * SUN[1]; g.globalAlpha = 0.74 * (1 - 0.75 * shadeAt(X, y)); const [Xs, Ys, near] = seenAt(X, Y + z, z); appleShade(g, sx(Xs), sy(Ys), r * u * near, h); }
+    for (const a of moving(R)) { const z = groundAt(a.x, a.y), h = a.z - z, y = a.y - z; if (y < top - 4 || y > bottom + 4) continue; const r = a.r, X = a.x + (0.85 * r + h) * SUN[0], Y = y + (0.85 * r + h) * SUN[1]; g.globalAlpha = 0.74 * (1 - 0.75 * shadeAt(X, y)) * (1 - 0.72 * ss(h / 16)); const [Xs, Ys, near] = seenAt(X, Y + z, z); appleShade(g, sx(Xs), sy(Ys), r * u * near, h); }
     g.restore();
     for (const q of R.specks) { g.fillStyle = q.c; g.beginPath(); const [X, Y, near] = seenAt(q.x, q.y, groundAt(q.x, q.y)); g.arc(sx(X), sy(Y), q.r * u * near, 0, 7); g.fill(); }
     for (const b of R.birds) { if (b.gone || (b.sit && (!b.home || b.away))) continue; const h = b.z - groundAt(b.x, b.y), x = b.x + h * SUN[0], y = b.y + h * SUN[1], z = groundAt(x, y); if (y - z < top - 4 || y - z > bottom + 4) continue; const [X, Y, near] = seenAt(x, y, z); g.save(); g.translate(sx(X), sy(Y)); g.scale(near, near); g.globalCompositeOperation = 'darken'; g.globalAlpha = 1 - 0.85 * shadeAt(x, y); drawBird(g, A.s, u, b, true); g.restore(); }
@@ -255,8 +299,9 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     }, null, []); }) });
   }
   for (let i = 0; i < ALL; i++) if (!W.A[i]) { const a = HANG[i]; if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue;
-    out.push({ y: a.front, real: g => keep(() => { const sway = (live ? 0.16 * Math.sin(R.now * 1.4 + a.h * 9) : 0) + 0.5 * rock(R, a)[0], [X0, Y0, near] = among(a.x, a.y, a.z, a.front - 0.3), X = sx(X0 + sway), Y = sy(Y0), r = SIZE * a.r * u * near; g.strokeStyle = '#4b382c'; g.lineWidth = 0.2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - r * (AT - 0.12)); g.quadraticCurveTo(X + 0.15 * u, Y - r * AT - 0.7 * u, sx(X0) + 0.7 * u * (a.h - 0.5), Y - r * AT - 1.3 * u); g.stroke(); apple(g, A.s, X, Y, u * near, a, true); }, null, []) }); }
-  for (const L of [R.rolls, R.left]) for (const a of L) { if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue; const [kx, ky] = rock(R, a); out.push({ y: a.y, real: g => keep(() => { g.imageSmoothingEnabled = true; const [X, Y, near] = seenAt(a.x + 0.13 * kx, a.y + 0.1 * ky, a.z); apple(g, A.s, sx(X), sy(Y) - SIZE * a.r * u * near * 0.8, u * near, a, false); }, null, []) }); }
+    out.push({ y: a.front, real: g => keep(() => { const sway = (live ? 0.16 * Math.sin(R.now * 1.4 + a.h * 9) : 0) + 0.5 * rock(R, a)[0], [X0, Y0, near] = among(a.x, a.y, a.z, a.front - 0.3), q = R.swing.get(i), X = sx(X0 + sway + (q ? q.x - a.x : 0)), Y = sy(Y0 + (q ? q.y - a.y : 0)), r = a.r * u * near; g.strokeStyle = '#4b382c'; g.lineWidth = 0.2 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y - r * (AT - 0.12)); g.quadraticCurveTo(X + 0.15 * u, Y - r * AT - 0.7 * u, sx(X0) + 0.7 * u * (a.h - 0.5), Y - r * AT - 1.3 * u); g.stroke(); apple(g, A.s, X, Y, u * near, a, true); }, null, []) }); }
+  const mine = o.y + 24 + over(S) + 0.1, her = o.y - groundAt(o.x, o.y) - over_(S, o);
+  for (const a of moving(R)) { if (a.y - a.z < top - 3 || a.y - a.z > bottom + 3) continue; const [kx, ky] = rock(R, a), dx = a.x - o.x, dy = a.y - a.z - her; out.push({ y: S.air > 0 && dx > -6 && dx < 14 && dy > -4 && dy < 13 ? Math.max(a.y, mine) : a.y, real: g => keep(() => { g.imageSmoothingEnabled = true; const [X, Y, near] = seenAt(a.x + 0.13 * kx, a.y + 0.1 * ky, a.z); apple(g, A.s, sx(X), sy(Y) - a.r * u * near * UP, u * near, a, false); }, null, []) }); }
   for (const b of R.birds) { if (b.gone) continue; const y = b.y - b.z; if (y < top - 3 || y > bottom + 3) continue; if (b.sit) out.push({ y: b.home && !b.away ? b.y : b.front || b.y + 20, real: g => { const [X, Y, near] = b.front && !b.home ? among(b.x, b.y, b.z, b.front - (b.great && b.at == null ? 0.02 : 0.32)) : seenAt(b.x, b.y, b.z); g.translate(sx(X), sy(Y)); g.scale(near, near); keep(() => drawBird(g, A.s, u, b), null, []); } }); }
   return out;
 }

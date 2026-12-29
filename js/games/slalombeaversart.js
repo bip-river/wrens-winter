@@ -280,9 +280,15 @@ function bank(g, R, sx, sy, u, top, bottom) {
   for (const b of R.bank) { if (R.clock <= b.at || b.y < top - 8 || b.y > bottom + 8) continue; const t = ss((R.clock - b.at) / 0.18), k = (0.34 + 0.50 * b.m) * b.k * (0.45 + 0.55 * t), w = 10 * k * u, h = w * H / W; g.globalAlpha = a0 * Math.min(1, t * 1.6); g.drawImage(q.im, b.n % 4 * W, Math.floor(b.n / 4) * H, W, H, sx(b.x) - w / 2, sy(b.y - 0.5 * k) - h / 2, w, h); }
   g.globalAlpha = a0;
 }
+function knock(q, R, x, y, a) {
+  const dt = Math.min(0.034, R.dt || 0); if (!dt || Math.abs(x - R.x) > 5 + q.l / 2 || Math.abs(y - R.y - 2) > 9 + q.l / 2) return;
+  const c = Math.cos(a) * q.l / 2, s = Math.sin(a) * q.l / 2; let most = 0, end = 0, side = Math.sign(x - R.x) || 1;
+  for (let k = -1; k <= 1; k += 0.25) { const ax = x + c * k - R.x, ay = y + s * k - R.y; if (ay < -6 || ay > 10) continue; const in_ = 4.2 - side * ax; if (in_ > most) { most = in_; end = k; } }
+  if (most <= 0) return; const by = side * Math.min(most, 6) * Math.min(1, dt * 20); q.off = (q.off || 0) + by; q.spun = (q.spun || 0) - by * end * Math.sin(a) * 1.2 / Math.max(2, q.l / 2);
+}
 function planks(g, R, sx, sy, u) {
   if (!R.sticks.length) return; const a0 = g.globalAlpha, L = [];
-  for (const q of R.sticks) { const e = R.clock - q.at, down = (q.vz + Math.sqrt(q.vz * q.vz + 88 * q.z)) / 44; if (e < 0 || (q.wet && e > down + 3.8)) continue; const t = Math.min(e, down), slide = e > down ? (1 - Math.exp(-(e - down) * 5)) / 5 * 0.4 : 0, swum = q.wet && e > down ? e - down : 0, x = q.x + q.vx * (t + slide), y = q.y + q.vy * (t + slide) + 44 * (1 - Math.exp(-0.9 * swum)) / 0.9, z = Math.max(0, q.z + q.vz * t - 22 * t * t), f = lies(x, y), rest = Math.min(1, Math.max(0, (down - t) / 0.16)), p = (q.p + q.pw * t) * rest + (swum ? 0.10 * Math.sin(R.clock * 9 + q.a * 3) : 0), a = q.a + q.w * (t + slide) + (swum ? 0.5 * Math.sin(swum * 2 + q.a) : 0); L.push([q, x, y, f + z + q.r + Math.abs(Math.sin(p)) * q.l * 0.5 * (1 - rest * 0.6), a, p, f, a0 * (1 - ss((swum - 2.4) / 1.3)), swum]); }
+  for (const q of R.sticks) { const e = R.clock - q.at, down = (q.vz + Math.sqrt(q.vz * q.vz + 88 * q.z)) / 44; if (e < 0 || (q.wet && e > down + 3.8)) continue; const t = Math.min(e, down), slide = e > down ? (1 - Math.exp(-(e - down) * 5)) / 5 * 0.4 : 0, swum = q.wet && e > down ? e - down : 0, x = q.x + q.vx * (t + slide) + (q.off || 0), y = q.y + q.vy * (t + slide) + 44 * (1 - Math.exp(-0.9 * swum)) / 0.9, z = Math.max(0, q.z + q.vz * t - 22 * t * t), f = lies(x, y), rest = Math.min(1, Math.max(0, (down - t) / 0.16)), p = (q.p + q.pw * t) * rest + (swum ? 0.10 * Math.sin(R.clock * 9 + q.a * 3) : 0), a = q.a + q.w * (t + slide) + (swum ? 0.5 * Math.sin(swum * 2 + q.a) : 0) + (q.spun || 0); if (z < 3 && !R.up) knock(q, R, x, y, a); L.push([q, x, y, f + z + q.r + Math.abs(Math.sin(p)) * q.l * 0.5 * (1 - rest * 0.6), a, p, f, a0 * (1 - ss((swum - 2.4) / 1.3)), swum]); }
   L.sort((a, b) => a[2] - b[2]); g.save(); for (const v of L) log(g, v[0], v[1], v[2], v[3], v[4], v[5], v[6], sx, sy, u, v[7], v[8], R); g.restore();
 }
 
