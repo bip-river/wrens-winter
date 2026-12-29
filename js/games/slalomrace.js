@@ -5,8 +5,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
 
-export const WALL = { steep: 1.2, low: 0.18, high: 0.86, fast: 0.32, arc: 0.1, secs: 4, keep: 1.4, push: 26, carry: 0.5, drop: 0.5 };
-export const HAY = { room: 1.7, cost: 0.26, held: 0.5, back: 15, spare: 0.7, slide: 75 };
+export const WALL = { steep: 1.2, low: 0.18, high: 0.86, fast: 0.335, arc: 0.1, secs: 4, keep: 1.4, push: 26, carry: 0.5, drop: 0.5 };
+export const HAY = { skis: 3.8, room: 1.7, cost: 0.18, held: 0.35, back: 15, spare: 0.7, slide: 75 };
 export const SIDES = { net: 5.6, rope: 13.8, soon: 46, back: 80, room: 2.6, long: 15 };
 const IN = [1, -1].map(s => G.trees.map(([x, y]) => [s > 0 ? x : 100 - x, y]).filter(([x, y]) => x > SIDES.net - SIDES.room && x < 40 && y > 0 && y < G.fin));
 export const edges = y => IN.map((L, i) => { const a = L.reduce((q, t) => Math.max(q, t[0] + SIDES.room - 6 * ss((Math.abs(y - t[1]) - 3) / SIDES.long)), lerp(SIDES.net, SIDES.rope, ss((y - G.fin + 92 + SIDES.soon) / SIDES.soon))); return i ? 100 - a : a; });
@@ -18,6 +18,8 @@ export const footAt = (b, y) => row(b.F, (y - b.y0) / b.st);
 export const tallAt = (b, y) => (y <= b.y0 || y >= b.y1 ? 0 : row(b.T, (y - b.y0) / b.st));
 export const rimAt = (b, y) => footAt(b, y) + b.side * b.wide;
 export const upAt = (b, x, y) => (x - footAt(b, y)) * b.side / b.wide;
+export const reach = b => b.wide - (b.hay ? HAY.skis : 0);
+export const rideAt = (b, x, y) => (x - footAt(b, y)) * b.side / reach(b);
 export const bankOn = y => { for (const b of BANKS) if (y > b.y0 && y < b.y1) return b; return null; };
 const SIN = Math.sin(WALL.steep), COS = Math.cos(WALL.steep);
 export const curve = u => (u <= 0 ? 0 : u >= 1 ? 1 : (1 - Math.sqrt(1 - (u * SIN) ** 2)) / (1 - COS));
@@ -51,11 +53,11 @@ export function lay(S, P, L) {
 }
 export const ROLL = { air: 0.95, high: 5.5 };
 
-export const LINE = { u: 0.74, tight: 0.78, small: 0.9 };
+export const LINE = { u: 0.7, tight: 0.74, small: 0.9 };
 const ENTER = { share: 0.3, most: 45 };
 const WAY = (() => {
   const o = [[50, 0], ...G.first, ...G.sweeps, ...G.after, ...G.home].map(g => ({ y: g.at(-1), x: g[0], m: 0, up: 0 })).concat([{ y: G.len, x: 50, m: 0, up: 0 }]);
-  for (const b of BANKS) { const d = Math.min(ENTER.share * (b.y1 - b.y0), ENTER.most), up = b.side * b.wide * (b.hay ? 1 : LINE.small); for (const [y, off] of [[b.y0 + d], [b.y1 - d, 1]]) o.push({ y, x: footAt(b, y), m: (footAt(b, y + 4) - footAt(b, y - 4)) / 8, up, on: off ? null : b }); }
+  for (const b of BANKS) { const d = Math.min(ENTER.share * (b.y1 - b.y0), ENTER.most), up = b.side * reach(b) * (b.hay ? 1 : LINE.small); for (const [y, off] of [[b.y0 + d], [b.y1 - d, 1]]) o.push({ y, x: footAt(b, y), m: (footAt(b, y + 4) - footAt(b, y - 4)) / 8, up, on: off ? null : b }); }
   return o.sort((a, b) => a.y - b.y);
 })();
 const wayAt = (y, u) => {
@@ -99,9 +101,9 @@ function snow(S, W, dt, ev) {
   if (W.out) { W.out = 0; W.up = 0; say(W, S, 'land', r1(S.x), r1(S.y)); }
   if (!b) { if (W.on) off(S, W); W.up = rollAt(S.y); W.u = 0; W.arc = 0; return; }
   if (W.on !== b.id) { if (W.on) off(S, W); W.on = b.id; W.q[b.id] = { sum: 0, t: 0, hay: 0 }; }
-  let u = upAt(b, S.x, S.y); const m = footAt(b, S.y) - footAt(b, S.y - S.speed * dt);
+  let u = rideAt(b, S.x, S.y); const m = footAt(b, S.y) - footAt(b, S.y - S.speed * dt);
   shove(S, m * WALL.carry * k * ss((u + 0.1) / 0.4));
-  const most = rimAt(b, S.y) - b.side * HAY.room, past = (S.x - most) * b.side, over = (S.tx - most) * b.side - 3;
+  const most = footAt(b, S.y) + b.side * (reach(b) - HAY.room), past = (S.x - most) * b.side, over = (S.tx - most) * b.side - 3;
   if (k > (S.y < (b.y0 + b.y1) / 2 ? 0.05 : 0.3)) {
     if (over > 0) { S.tx -= b.side * over; S.carry = (S.carry || 0) - b.side * over; }
     if (past > 0) {
@@ -109,11 +111,11 @@ function snow(S, W, dt, ev) {
       if (bales && fresh) {
         W.hay++; W.q[b.id].hay++; W.held = S.time + HAY.held; W.arc = 0; W.fling *= 0.4; S.speed *= 1 - HAY.cost; S.vx = -b.side * HAY.back; S.stumble = { at: S.time, side: -b.side }; S.flow = 0;
         shove(S, 0); const t = (S.tx - (most - b.side * 5)) * b.side; if (t > 0) { S.tx -= b.side * t; S.carry -= b.side * t; }
-        ev.push({ wobble: true, scrape: true }); say(W, S, 'hay', r1(S.x + b.side * HAY.room), r1(S.y), b.side);
+        ev.push({ wobble: true, scrape: true }); say(W, S, 'hay', r1(S.x + b.side * (HAY.room + HAY.skis)), r1(S.y), b.side);
       } else if (S.vx * b.side > 0) S.vx = 0;
     }
   }
-  u = W.u = upAt(b, S.x, S.y); W.up = highAt(S.x, S.y);
+  u = W.u = rideAt(b, S.x, S.y); W.up = highAt(S.x, S.y);
   const q = W.held > S.time ? 0 : pull(u) * k;
   W.arc = u > 0.5 && k > 0.4 && !(W.held > S.time) ? W.arc + dt : 0; W.best = Math.max(W.best, W.arc);
   const want = q * (WALL.fast + WALL.arc * ss(W.arc / WALL.secs));
@@ -131,7 +133,7 @@ export const heldRound = (S, id) => { const Q = S.world.q[id]; return Q && Q.t ?
 
 export const FOE = { apart: 11, near: 15, off: 6, back: 0.011, most: 0.15, wall: 0.3 };
 export const BUMP = { wide: 5, long: 7.5, hard: 12, out: 4, shove: 26, cost: 0.1 };
-export const RIVALS = [{ color: 'green', low: 0.33, high: 0.83, lead: 3, last: 1.4 }, { color: 'blue', low: 0.36, high: 0.85, lead: 5, last: 1.5 }, { color: 'gold', low: 0.38, high: 0.9, lead: 7, last: 1, quick: 1.17, wary: true }];
+export const RIVALS = [{ color: 'green', low: 0.3, high: 0.83, lead: 3, last: 0.8 }, { color: 'blue', low: 0.32, high: 0.85, lead: 5, last: 1.1 }, { color: 'gold', low: 0.38, high: 0.9, lead: 7, last: 1, quick: 1.17, wary: true }];
 export const THEIRS = { in: 2.8, over: 6, wide: 2.6, beside: 8.5, lying: 11.5, look: 120, sorry: 1.2, slow: 0.4, behind: -26, late: 0.5 };
 export const WARY = { see: 0.8, long: 11, wide: 6, sure: 0.3, pass: 30, spare: 1.5, clear: 8, rate: 32, hard: 0.4, ease: 45, most: 0.4, fly: [150, 110] };
 export const HONEST = BANKS.at(-1).y0;
@@ -139,7 +141,7 @@ export const CROSS = { ahead: 105, clear: 17 };
 const sidesAt = (S, F, W, y) => { const b = bankOn(y); if (!b || share(b, y) < 0.3) return 0; const her = clamp(W.on === b.id ? W.u : Math.max(0.6, W.last || 0), 0, 0.9); return (her > 0.5 ? -1 : 1) * b.side; };
 export const OUT = { tau: 0.6, aside: 18 };
 export const runOut = (F, t) => { const q = 1 - Math.exp(-t / OUT.tau); return { x: lerp(F.x0, clamp(F.x0 + F.way * OUT.aside, 20, 80), ss(q)), y: G.fin + F.v0 * OUT.tau * q, v: F.v0 * (1 - q) }; };
-const roomAt = y => { const b = bankOn(y) || bankOn(y + 45); if (!b) return [5, 95]; const most = clamp(rimAt(b, Math.max(y, b.y0)) - b.side * (HAY.room + 0.4) + b.side * (Math.max(0, b.y0 - y) * 0.9 + 7 * (1 - ss(share(b, y) / 0.25))), 5, 95); return b.side < 0 ? [most, 95] : [5, most]; };
+const roomAt = y => { const b = bankOn(y) || bankOn(y + 45); if (!b) return [5, 95]; const most = clamp(footAt(b, Math.max(y, b.y0)) + b.side * (reach(b) - HAY.room - 0.4) + b.side * (Math.max(0, b.y0 - y) * 0.9 + 7 * (1 - ss(share(b, y) / 0.25))), 5, 95); return b.side < 0 ? [most, 95] : [5, most]; };
 function tight(S, W, F, g, lo, hi) {
   const [mid, w] = g.way || [g.x, g.w], t = (g.y - S.y) / Math.max(30, S.speed), r = w / 2, plan = clamp(wayAt(g.y, W.on ? clamp(W.u, 0.3, 0.85) : 0.6), mid - r + 2, mid + r - 2);
   const at = lerp(plan, clamp(S.x + S.vx * Math.min(t, THEIRS.late), mid - r, mid + r), ss(((RIVALS[W.rival].wary ? WARY.see : THEIRS.late) - t) / 0.3)); return (F.side > 0 ? hi - at : at - lo) < THEIRS[g.bank ? 'lying' : 'beside'] + 0.3;
@@ -159,7 +161,7 @@ function racer(S, W, dt) {
   if (me.wary) F.fly = F.y < G.lip - WARY.fly[0] || F.y > G.lip + WARY.fly[1] ? 0 : F.fly || (D + (F.v - S.speed) * 0.5 < 0 ? -1 : 1);
   const y = F.y + Math.max(30, F.v) * 0.17; let on = wayAt(y, F.u);
   if (b) {
-    const goal = pass ? clamp(W.u - (THEIRS.lying + WARY.spare) / b.wide, -0.25, me.low) : mine ? me.low : me.high;
+    const goal = pass ? clamp(W.u - (THEIRS.lying + WARY.spare) / reach(b), -0.25, me.low) : mine ? me.low : me.high;
     F.u += clamp(goal - F.u, -0.55 * dt, 0.4 * dt);
   } else { F.u += clamp(0.45 - F.u, -0.4 * dt, 0.4 * dt); on += F.side * FOE.off * ss((36 - Math.abs(D)) / 16); }
   { const wide = Math.max(0, gate ? gate.y - y : 999) * 0.5; on = clamp(on, lo - wide, hi + wide); }
