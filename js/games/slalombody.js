@@ -129,14 +129,15 @@ export function shape(P, o = {}) {
   const hands = [], bar = P.bar ? unit([Math.sin(P.bar.a) * Math.cos(P.bar.e), Math.cos(P.bar.a) * Math.cos(P.bar.e), 0.75 * Math.sin(P.bar.e) - 0.1]) : null;
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1, sh = add(add(neck, cs, sd * r(LONG.shoulder)), cu, r(-0.26)), most = r(LONG.upper + LONG.fore) * 0.985;
-    let hd = bar ? add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)) : P.hand[i]; const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
+    let hd = bar ? add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)) : P.hand[i], shift = null; if (P.hold) { const { a, k, z } = P.hold, to = add(add([neck[0], neck[1], z], [Math.sin(a), Math.cos(a), 0], r(2.2)), [Math.cos(a), -Math.sin(a), 0], sd * r(0.8)); shift = mul(sub(to, hd), k); hd = add(hd, shift); }
+    const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
     const way = add(add(mul(cs, sd * P.elbow[0]), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
     R.limb(sh, el, r(0.46), r(0.37), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });
     const wrist = mixv(el, hd, 0.86);
     R.limb(el, wrist, r(0.37), r(0.3), t => (t > 0.86 ? K.cream : K.j), { puff: 2, deep: 0.28 });
     const fore = unit(sub(hd, el));
     R.limb(add(hd, fore, r(-0.12)), add(hd, fore, r(0.3)), r(0.3), r(0.26), t => (t < 0.12 ? K.gl : K.glove), { gloss: 0.12 });
-    hands.push({ hd, el, sh, fore, tip: P.held[i] > 0.5 ? pole(R, K, add(hd, fore, r(0.16)), P.tip[i]) : null });
+    hands.push({ hd, el, sh, fore, tip: P.held[i] > 0.5 ? pole(R, K, add(hd, fore, r(0.16)), shift ? add(P.tip[i], shift) : P.tip[i]) : null });
   }
   const locks = typeof o.braid === 'function' ? o.braid({ nape, H, hr, neck, p: P.p, chest: { cs, cf, cu }, B }) : o.braid;
   if (locks && locks.length > 1) braid(R, K, locks, r);

@@ -797,6 +797,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   }
   if (info.torch && !down) P = { ...P, hand: [[P.p[0] - 2.3 + 0.12 * Math.sin(t * 3.1), P.p[1] + 1.0, P.p[2] + 2.7 + 0.1 * Math.sin(t * 4.3)], P.hand[1]], held: [0, P.held[1]] };
   if (info.bar && !down) P = { ...P, bar: info.bar, held: [0, 0] };
+  if (info.hold && !down) P = { ...P, hold: info.hold };
   const out = shape(P, o), brand = info.torch && !down ? carry(out.hands[0].hd) : null; o.braid = here ? () => s.tress.map(q => [q.x - here[0], q.y - here[1], q.z]) : null;
   const R = lastRig();
   if (brand) { const F = R.see(brand), q = 1 + lift * 0.28 * Math.sqrt(rise); s.flame = { x: F[0] * hill * q, y: (F[1] * q - lift * 1.6 * rise) * hill }; }

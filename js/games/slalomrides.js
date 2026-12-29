@@ -156,6 +156,8 @@ SETTLED[28] = THE_WALL;
 
 export const DRIFT_ICE = { world: 'floe', level: 'black', over: [0, 27, 8.5, 0.9, 0.2] };
 SETTLED[13] = DRIFT_ICE;
+export const SNOW_MONKEYS = { world: 'monkeys', fast: -6, level: 'black', over: [0, 9, 4.5, 1.8, 0.15] };
+SETTLED[30] = SNOW_MONKEYS;
 
 export function layPlan(S, P) {
   const L = {

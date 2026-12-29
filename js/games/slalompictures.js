@@ -6,6 +6,7 @@ export const PICTURES = {
   run: 600,
   see: [70, 140],
   top: 4,
+  soon: 260,
   near: [1, 4],
   once: 6,
   fast: 18,
@@ -21,7 +22,7 @@ const shelf = async () => { try { return typeof caches === 'undefined' ? null : 
 export function openPictures(P) {
   let A = HERE.get(P.dir);
   if (!A) HERE.set(P.dir, A = {
-    P, M: { ...P, n: P.g.length }, g: [], o: [], s: {}, blob: new Map(), going: new Set(), at: 0, asks: [], lost: false, open: false, since: 0, got: 0,
+    P, M: { ...P, n: P.g.length }, g: [], o: [], s: {}, blob: new Map(), going: new Set(), up: new Set(), at: 0, asks: [], lost: false, open: false, since: 0, got: 0,
     todo: [...[P.g, P.o || []].flatMap(L => L.map((f, i) => ({ f, i })).filter(t => t.f)).filter((t, k, L) => L.findIndex(q => q.f === t.f) === k), ...P.spr.map(q => ({ f: q[1], q }))],
   });
   return A;
@@ -90,7 +91,8 @@ function pump(A) {
     }, () => { A.lost = true; A.todo.push(t); }).then(() => { A.going.delete(t); if (A.lost) { if (!A.going.size) tell(A); } else { pump(A); tell(A); } });
   }
 }
-async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name]) return; const im = await unpack(b, f); if (A.open) A.s[name] = { im, x, y, w, h }; else close(im); }
+const away = (A, name) => { const o = A.P.only && A.P.only[name]; return !!o && (A.at < o[0] - PICTURES.soon || A.at > o[1]); };
+async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name] || away(A, name) || A.up.has(name)) return; A.up.add(name); const im = await unpack(b, f); A.up.delete(name); if (A.open && !A.s[name]) A.s[name] = { im, x, y, w, h }; else close(im); }
 const stripAt = (A, y) => Math.min(A.M.n - 1, Math.max(0, Math.floor((y - A.M.y0) / A.M.strip)));
 function strip(A, i) {
   for (const [f, im] of layers(A)) {
@@ -102,7 +104,7 @@ function strip(A, i) {
 }
 const unpackFrom = (A, y) => { for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) strip(A, i); };
 const readyAt = (A, y, run = runOf(A)) => {
-  if (!A.open || A.P.spr.some(q => !A.s[q[0]] && fromOf(A.P, q) < y + run)) return false;
+  if (!A.open || A.P.spr.some(q => (A.P.only && A.P.only[q[0]] ? y > A.P.only[q[0]][0] - PICTURES.soon && y < A.P.only[q[0]][1] && !away(A, q[0]) && !A.s[q[0]] : !A.s[q[0]] && fromOf(A.P, q) < y + run))) return false;
   for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + run); i++) if (!packed(A, i)) return false;
   for (let i = stripAt(A, y - PICTURES.see[0]); i <= stripAt(A, y + PICTURES.see[1]); i++) if (!unpacked(A, i)) return false;
   return true;
@@ -143,6 +145,7 @@ export function nearPictures(A, top, bottom) {
   for (let i = Math.max(0, a); i <= Math.min(A.M.n - 1, b); i++) strip(A, i);
   for (const [, im] of layers(A)) for (let i = PICTURES.top; i < im.length; i++) if (im[i] && (i < a - 1 || i > b + 2)) { close(im[i]); delete im[i]; }
   A.at = top;
+  for (const q of A.P.only ? A.P.spr : []) if (A.P.only[q[0]]) { if (!away(A, q[0])) stand(A, q); else if (A.s[q[0]]) { close(A.s[q[0]].im); delete A.s[q[0]]; } }
   if (A.lost && !A.going.size && Date.now() - (A.tried || 0) > 4000) { A.tried = Date.now(); A.lost = false; pump(A); }
 }
 export function restPictures(P = null) {

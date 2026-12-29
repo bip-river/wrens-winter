@@ -1383,7 +1383,7 @@ export function drawScene(g, view, S, o) {
       if (S.down > 0 && f && f.how && e < 0.16 && !bodyOn()) { const q = Math.sin((e / 0.16) * Math.PI) * Math.min(1, (f.v || 30) / 60); g.scale(1 + 0.12 * q, 1 - 0.16 * q); }
       if (S.world) WD.dress(g, u, S);
       const seen = g => WD.shown(g, u, S, (g, faint = false) => drawSkier(g, u * 1.4, { faint,
-        torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
+        torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S), hold: (held && held.hold) || null,
         water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S), ownSnow: WD.ownSnow(S),
         rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop),
         below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
@@ -1470,7 +1470,9 @@ export function drawScene(g, view, S, o) {
   }
   if (o.fin && finFont) {
     const live = (S.time || 0) + (o.stop ? o.stop.t : 0), her = { x: o.x + (o.stop ? o.stop.dx : 0), y: o.y + (o.stop ? o.stop.dy : 0) };
-    drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
+    const cut = WD.cut(S);
+    if (cut) drawTape(g, u, sx, sy, S, cut, live, cut.e, cut.v, cut.vx, dark);
+    else drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
     WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u);
   }
   if (WD.front(g, S, o, u, sx, sy, top, bottom)) for (const it of things) if (it.part === 'flag') hang(it);
@@ -1537,7 +1539,7 @@ export function drawScene(g, view, S, o) {
     if (q.state !== 2 || q.at == null) continue;
     const a = S.time - q.at;
     if (a < 0 || a > MISS_FOR) continue;
-    const text = timed(S) ? (q.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`) : 'Missed';
+    const text = timed(S) ? (q.caught ? 'Missed: no time lost' : `${q.whose || 'Missed'} +${PENALTY} s`) : 'Missed';
     g.save();
     g.globalAlpha = Math.min(1, (MISS_FOR - a) / 0.35);
     g.font = `700 ${Math.max(14, 3.6 * u)}px "Libre Caslon Text", Georgia, serif`;

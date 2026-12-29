@@ -1,5 +1,5 @@
 
-const VERSION = '0.143.0';
+const VERSION = '0.144.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -116,6 +116,10 @@ const FILES = [
   'assets/sounds/sfx/medal.mp3',
   'assets/sounds/sfx/miss.mp3',
   'assets/sounds/sfx/mist.mp3',
+  'assets/sounds/sfx/monkey1.mp3',
+  'assets/sounds/sfx/monkey2.mp3',
+  'assets/sounds/sfx/monkey3.mp3',
+  'assets/sounds/sfx/monkey4.mp3',
   'assets/sounds/sfx/needles.mp3',
   'assets/sounds/sfx/neigh1.mp3',
   'assets/sounds/sfx/neigh2.mp3',
@@ -417,6 +421,16 @@ const FILES = [
   'js/games/slalommeltspray.js',
   'js/games/slalommenu.js',
   'js/games/slalommoguls.js',
+  'js/games/slalommonkeyacts.js',
+  'js/games/slalommonkeybody.js',
+  'js/games/slalommonkeys.js',
+  'js/games/slalommonkeysart.js',
+  'js/games/slalommonkeysgags.js',
+  'js/games/slalommonkeyshill.js',
+  'js/games/slalommonkeyshow.js',
+  'js/games/slalommonkeyslay.js',
+  'js/games/slalommonkeyspool.js',
+  'js/games/slalommonkeyswool.js',
   'js/games/slalommoonless.js',
   'js/games/slalommoonlessart.js',
   'js/games/slalommoonlesshigh.js',

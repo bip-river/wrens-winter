@@ -998,12 +998,13 @@ export default class Slalom {
       { const pick = S.world && worldAboard(S) ? null : this.linePick(S);
         if (pick === 'slip' && ((e.gate && !e.made) || e.up)) this.showHint(true);
         else if (pick === 'always' && (e.up || (e.gate && this.lineTo - passed(S) < 2))) this.showHint(true); }
+      if (e.way && this.hintPath && passed(S) < this.lineTo) this.hintPath = skied(S, this.lineTo - passed(S));
       if (((e.gate && !e.made) || e.fall) && S.started && !S.ended && !onHill(S)) { this.retryShow(S); this.teachSlip(S); }
       if (e.gate) {
         if (this.lead) this.lead.gate(!!e.made);
         if (!e.made) {
           this.missAt = e.caught ? null : S.time;
-          if (timed(S)) this.hud.pin(e.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
+          if (timed(S)) this.hud.pin(e.caught ? 'Missed: no time lost' : `${e.gate.whose || 'Missed'} +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
         }
         if (this.ghostMode !== 'off' && this.ghost && e.made && !onHill(S)) {
           const t = ghostTimeAt(this.ghost, e.gate.y);
@@ -1035,6 +1036,7 @@ export default class Slalom {
         T.push({ x: S.x, y: S.y, side: 0, at: S.time });
         if (!S.practice && markFound(S.course, e.quick.i)) this.say('You found a quick line!', 'good', S);
       }
+      if (e.pin) this.hud.pin(e.pin.text, e.pin.tone, e.pin, e.pin.secs);
       if (e.collect) this.took(S, e);
       if (e.chance) this.takeNote(S, e.bow ? 'A bow of ribbons: a chance back' : 'A chance back');
       if (e.shield) { this.takeNote(S, e.caught ? 'Your ribbons caught the miss' : 'Your ribbons saved a chance'); takeSound('catch'); }

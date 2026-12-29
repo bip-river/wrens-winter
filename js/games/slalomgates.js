@@ -92,7 +92,7 @@ const footOf = (A, see, x, y) => (see ? see.at(x, y) : { x, y: y - (A.lies ? A.l
 function pic(g, A, u, i, p, im = A.im, paint = null) { const [x, y, w, h, a, b] = A.s[i]; if (paint) g.drawImage(redone(im, A.s[i], paint), 0, 0, w, h, a * u, b * u, w / p * u, h / p * u); else g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
 function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
-  const size = sizeOf(A), now = gateNow(S, q), t = S.time || 0, [lost, won] = fate(now);
+  const size = sizeOf(A), now = gateNow(S, q), t = S.time || 0, [lost, won] = q.let ? [0, 0] : fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = footOf(A, see, x, y); return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: given(lean(i), brushed(S, q, [x, y, f], size, passing)), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
   const droop = A.sun || A.wide ? 0 : SOFT.droop * now.soft, wind = A.sun ? windOn(now, q.n) : null;

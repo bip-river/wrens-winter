@@ -57,7 +57,7 @@ export function measureStep(S, ev) {
   };
   for (const e of ev) {
     if (e.fall || e.pole || (e.gate && !e.made)) { if (m.chain) end(m, true, S.time); }
-    if (e.gate && e.made && !e.flown) {
+    if (e.gate && e.made && !e.flown && !e.gate.easy) {
       const touched = !!(e.gate.hit && e.gate.hit.at === S.time);
       const sp = touched ? null : spareOf(S, e.gate);
       if (sp != null && sp <= TIGHT.m && !(S.world && S.world.carries)) link('tight');
