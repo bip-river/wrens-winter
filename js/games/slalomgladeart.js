@@ -13,6 +13,8 @@ import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { resting, restPics } from './slalomrest.js';
+import { drawRace, isRace, raceSeen, raceTracks, raceY, whoRaces } from './slalomgranrace.js';
+export const passers = whoRaces;
 import { WAVE, birches, freedAt, wood } from './slalomwood.js';
 import { TALL as TIMES, birchOf, bowAt, drawBirch, drawDrift, drawShade, lumpsBreak, posed, rodSpot } from './slalombirch.js';
 
@@ -95,7 +97,7 @@ function see(S, R) {
     if (hard > 0.3 && t - (R.rustle || 0) > 0.22) { R.rustle = t; const k = hard; snd(() => play('needles', { gain: 0.18 + 0.25 * k, rate: 1.1 + 0.3 * Math.random() })); }
     if (R.thrown.length > 640) R.thrown.splice(0, R.thrown.length - 640);
   }
-  wood(S, R, b => thrownOff(R, t, b, 0.5));
+  wood(S, R, b => thrownOff(R, t, b, 0.5)); raceSeen(S, R);
   for (; R.seen < E.length; R.seen++) {
     const [at, k, a, b, d, e] = E[R.seen]; if (at > t) break; if (t - at > 1.5) continue;
     if (k === 'free') {
@@ -108,6 +110,7 @@ function see(S, R) {
         const s = old ? 1 : 3; if (bell(s, { vel: 0.62 })) { bell(s + 2, { vel: 0.5, after: 0.07 }); if (old || b === 2) bell(s + 4, { vel: 0.5, after: 0.15 }); } else { play('medal', { gain: 0.4, rate: old ? 0.5 : 0.63, lp: 4200 }); play('medal', { gain: 0.26, delay: 0.08, rate: old ? 0.75 : 0.94, lp: 4200 }); }
       });
     }
+    else if (k === 'hers') { const q = BIRCHES[a], big = LOOKS[a].big; thrownOff(R, t, q, 0.8); snd(() => { play('silk', { gain: big ? 0.8 : 0.4, rate: big ? 0.85 : 1.35, lp: 3000 }); play('twigs', { gain: 0.25, rate: 1.1 }); if (big) play('snowfall', { gain: 0.5, delay: 0.16 }); }); }
     else if (k === 'scrape') { puffs(R, t, 14, (h, h2) => ({ x: a + (h - 0.5) * 4, y: b - 3 * h2, z: 2 + 5 * h, vx: (h - 0.5) * 40, vy: 16 + 30 * h2, vz: 10 * h2, r: 0.6 + 1.2 * h, life: 0.5 + 0.5 * h, g: 40 })); snd(() => { play('barkscrape', { gain: 0.8, rate: 1.15 }); play('trunk2', { gain: 0.35, rate: 1 }); play('snowfall', { gain: 0.5, delay: 0.1, rate: 1.3 }); }); }
     else if (k === 'under') { R.under = R.under || {}; R.under[a] = t; const q = BIRCHES[a]; puffs(R, t, 9, (h, h2) => { const p = bowAt(q, 0.3 + 0.5 * h); return { x: p[0], up: q.z0, y: p[1] - q.z0, z: p[2], vx: (h2 - 0.5) * 6, vy: 4, vz: 0, r: 0.5 + 0.9 * h2, life: 0.8, g: 30 }; }); snd(() => { play('snowfall', { gain: 0.4, rate: 1.4 }); play('twigs', { gain: 0.25, rate: 0.9 }); }); }
     else if (k === 'tap') snd(() => play('silk', { gain: 0.35, rate: 1.5, lp: 3000 }));
@@ -191,6 +194,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
     for (const b of birches(S)) { const at = freedAt(S, R, b), y = rootY(b); if (y < top - 30 || y > bottom + 20) continue; drawDrift(g, A.s.birch, treeOf(R, b, at == null || R.t < at ? null : R.t - at, shaken(R, b), !o.calm), sx, sy, u); }
   }, null, []);
   if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 6) keep(() => { g.save(); allAt(g, 0, sx, sy); deerGround(g, shade(A.s.deershade), R.deer, R.t, R.now, sx, sy, u); g.restore(); }, null, []);
+  if (isRace(S)) keep(() => raceTracks(g, S, R, o, u, sx, sy), null, []);
   keep(() => level(g, 0, sx, sy, () => herShadow(g, S, R, sx, sy, u)), null, []);
   for (const b of birches(S)) { const at = freedAt(S, R, b); if (at == null || b.y0 < top - SEEN || b.y0 > bottom + SEEN) continue; const e = R.t - at; for (const q of falling(b, W)) if (e - q.late >= q.T) { const [x, y, , a] = leafAt(q, e - q.late); const [X, Y, k] = seenAt(x, y, b.z0); if (Y > top - 2 && Y < bottom + 2) lying.push([X, Y, a, q.r * k, q.c, 1]); } }
   if (HEAP.y > top - 30 && HEAP.y < bottom + 30) keep(() => { g.save(); allAt(g, 0, sx, sy); g.translate(sx(HEAP.x), sy(HEAP.y)); for (const [name, much] of heapNow(R.t, W)) { g.globalAlpha = much; drawSpr(g, A.s[name], u, 1); } g.restore(); }, null, []);
@@ -224,6 +228,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     out.push({ y: by, real: g => drawBirch(g, A.s.birch, treeOf(R, b, e, shaken(R, b), live), sx, sy, u) });
   }
   if (top < LEAVES[1] + 24 && bottom > LEAVES[0] - 16) out.push(...deerThings(A.s.deer && A.s.deer.im, soft('snow'), R.deer, R.t, R.now, sx, sy, u).map(q => ({ ...q, real: g => { allAt(g, 0, sx, sy); q.real(g); } })));
+  { const y = raceY(S, R, o); if (y != null && y > top - 14 && y < bottom + 16) out.push({ y, real: g => keep(() => drawRace(g, S, R, o, u, sx, sy, { SUN, SHADE: shadow() }), null, []) }); }
   out.push({ y: R.y + over(S) - 0.03, real: g => behind(g, S, R, sx, sy, u, top, bottom) });
   const Rd = G.ride, s = A.s.trunk;
   if (s && Rd.y1 + 8 > top && Rd.y0 - 12 < bottom) { const bent = bentNow(S, R); out.push({ y: Math.min(R.y, Rd.y1) - 0.5, real: g => { slices(s, (v0, v1) => {

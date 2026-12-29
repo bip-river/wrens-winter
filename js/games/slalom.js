@@ -27,7 +27,7 @@ import { PICTURED, REINS, after, ends, keepsThumb, muffled, worldBeside, worldDa
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
-import { surpriseKeeps, surpriseMeets, surpriseSeen } from './slalomsurprise.js';
+import { surpriseKeeps, surpriseMeets, surpriseRival, surpriseSeen } from './slalomsurprise.js';
 import { CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
 import { edgeAt } from './slalomtopo.js';
 import { MIST_WAIT, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, settleOf, tracksIn } from './slalomsetoff.js';
@@ -1005,7 +1005,7 @@ export default class Slalom {
           this.missAt = e.caught ? null : S.time;
           if (timed(S)) this.hud.pin(e.caught ? 'Missed: no time lost' : `${e.gate.whose || 'Missed'} +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
         }
-        if (this.ghostMode !== 'off' && this.ghost && e.made && !onHill(S)) {
+        if (this.ghostMode !== 'off' && this.ghost && e.made && !onHill(S) && !surpriseRival(S)) {
           const t = ghostTimeAt(this.ghost, e.gate.y);
           const v = t != null ? Math.round((clockOf(S) - t) * 10) / 10 : null, i = (e.gate.n || S.gates.indexOf(e.gate) + 1) - 1;
           if (v != null && gapShows(i, S.gates.length, v, this.gapLast ?? -1, this.gapWas)) {
@@ -1013,7 +1013,7 @@ export default class Slalom {
           }
         }
       }
-      if (e.mark && this.ghostMode !== 'off' && this.ghost) {
+      if (e.mark && this.ghostMode !== 'off' && this.ghost && !surpriseRival(S)) {
         const t = ghostTimeAt(this.ghost, e.mark);
         if (t != null) this.gap = { v: Math.round((clockOf(S) - t) * 10) / 10, at: S.time, vs: this.ghostVs, medal: !!this.ghostMedal };
       }
@@ -1461,7 +1461,7 @@ export default class Slalom {
   }
 
   ghostAt(time) {
-    if (this.ghostMode === 'off') return null;
+    if (this.ghostMode === 'off' || (this.S && surpriseRival(this.S))) return null;
     const p = ghostPlace(this.ghost, time);
     if (!p) return null;
     p.show = ghostShown(p, this.S ? this.S.y : p.y);

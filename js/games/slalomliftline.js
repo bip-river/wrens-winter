@@ -1,3 +1,4 @@
+import { fight } from './slalomfight.js';
 import { askTap, tapSettled } from './slalomtap.js';
 import { PICS, GATES, LAY as G } from './slalomliftlinelay.js';
 export { G as LAYOUT, PICS, GATES };
@@ -9,6 +10,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 const H = G.hut, D = G.deck;
 export const DROP = { warn: 1.5, fall: 0.95, long: 6, keep: 0.84 };
+const PELTED = 0.55;
 export const RAMP = { on: 9.5, least: 40, far: 5, arc: 6, home: 3 };
 export const ROOF = { calm: 4, slip: 0.9, side: { air: 0.45, keep: 0.86 }, corner: { air: 0.62, keep: 0.92 } };
 export const LEAP = { at: 11, tap: { early: 0.95, late: 0.16 }, off: 2, air: [1.18, 1.36], arc: [7, 11], clean: 0.2, kick: [2, 6], sling: 0.2 };
@@ -83,6 +85,7 @@ export function step(S, dt, ev = []) {
   if (S.down > 0) { W.hop = null; W.roof = 0; W.up = rampAt(S.x, S.y); }
   else if (W.hop) fly(S, W, dt); else if (W.roof) roof(S, W, dt, ev); else snow(S, W, dt, ev);
   cat(S, W, dt); fresh(S, W, dt);
+  fight(S, W, dt, y => along(G.safe, y), (side, x, y, z) => { if (S.time - (W.pelted ?? -9) < 2.5) return false; W.pelted = S.time; W.peltSide = side; W.snowed++; S.speed *= PELTED; stumble(S, side, ev); say(W, S, 'pelted', r1(x), r1(y), r1(z)); return true; }, (...e) => say(W, S, ...e));
   { const w = 10; W.eyeV += (w * w * (W.up - W.eye) - 2 * w * W.eyeV) * dt; W.eye += W.eyeV * dt; }
 }
 function riders(S, W, ev) {

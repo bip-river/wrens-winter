@@ -112,7 +112,7 @@ export const worldKeeps = (S, s) => { if (S.world && of(S).keeps) of(S).keeps(S,
 export const REINS = { most: 21, rest: 7, settle: 700 }, twoWay = S => !!(S && S.world && of(S).twoWay);
 export const keepsThumb = S => !!(S.world && of(S).keepsThumb && of(S).keepsThumb(S));
 
-export const worldBring = S => bringPictures(pics(S), S.y);
+export const worldBring = S => bringPictures(pics(S), S.y, S.world.sur);
 export const worldReady = S => picturesReady(pics(S), S.y);
 export const worldShare = S => shareHere(pics(S), S.y);
 const placeOf = S => (!S ? null : [S.world ? pics(S).dir : S.mode, S.course, S.remix ? 'remix' : ''].join());
@@ -129,8 +129,8 @@ export function gateArt(S) {
 
 export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {
   const W = of(S), A = openPictures(pics(S)), M = A.M, SNOW = W.snowAt ? W.snowAt(M.y0, S) : W.SNOW || '#f6f5f3';
-  if (see && W.land) { nearPictures(A, ...see.reach); W.land(g, S, o, A, see, top, bottom, u); W.ground(g, S, o, ...see.reach, sx, sy, u, see); return; }
-  nearPictures(A, top, bottom); if (o.live !== false) feel(W, S, A);
+  if (see && W.land) { nearPictures(A, ...see.reach, S.world.sur); W.land(g, S, o, A, see, top, bottom, u); W.ground(g, S, o, ...see.reach, sx, sy, u, see); return; }
+  nearPictures(A, top, bottom, S.world.sur); if (o.live !== false) feel(W, S, A);
   if (W.inRelief) { const L = W.inRelief(S, o, top, bottom), m = raises() && g.getTransform(); if (m && relief(g, M, A.g, L, m.a * u, m.e, W.sheen ? W.sheen(S, o) : null)) { W.ground(g, S, o, top, bottom, sx, sy, u); return; } }
   if (groundUp(g, W, pics(S), A, S, o, top, bottom, sx, sy, u)) { W.ground(g, S, o, top, bottom, sx, sy, u); return; }
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';

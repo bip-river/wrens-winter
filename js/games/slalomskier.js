@@ -94,6 +94,7 @@ function lifeStep(S, st, dt) {
     if (i >= 0 && st.skate.at === S.time && typeof S.x === 'number') (st.marks || (st.marks = [])).push({ x: S.x, y: S.y, dir: st.skate.dir });
   }
   if (st.wasDown && !down && L.act.snowy) st.snow = { at: S.time, k: Math.max(0.35, Math.min(1, (st.fallV || 30) / 55)), seed: Math.floor(S.time * 7) };
+  { const p = S.world && S.world.pelted; if (p != null && st.pelt !== p && S.time - p < 0.2) { st.pelt = p; if (L.act.snowy) st.snow = { at: S.time, k: 0.9, seed: 3, pelt: S.world.peltSide || 1 }; } }
   if (down && S.fall) st.fallV = S.fall.v || st.fallV;
   st.wasDown = down;
   const sk = st.skate && S.time - st.skate.at < 0.6 ? 0.5 : 0;
@@ -795,6 +796,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
       const h = n => { const q = Math.sin(seed * 12.9 + i * 78.2 + n * 37.7) * 43758.5; return q - Math.floor(q); };
       return i % 4 === 3 ? [0, 2 + 2.3 * h(2), 0.1 + 0.08 * h(3), clamp((e - 0.3 - i * 0.28 - 0.8 * h(4)) / 0.4, 0, 1)] : [0.15 + 0.8 * h(1), 6.28 * h(2), 0.13 + 0.15 * h(3), clamp((e - 0.3 - i * 0.28 - 0.8 * h(4)) / 0.4, 0, 1)];
     }).filter(q => q[3] < 1);
+    if (!f && e < 5 && s.snow && s.snow.pelt) { const w = s.snow.pelt; o.snow = [[0, -w * 1.5, 0.34, 1.6], [0.98, -w * 1.45, 0.42, 2.7, 1.55], [0.9, -w * 1.7, 0.34, 2.1, 1.75], [1.0, -w * 1.1, 0.3, 1.2, 1.3], [0.98, w * 1.5, 0.26, 1.9, 1.5], [0.95, -w * 2.4, 0.34, 3.0, 1.2]].map(([a, b, c, d, far]) => [a, b, c, clamp((e - d) / 0.45, 0, 1), far]).filter(q => q[3] < 1).concat(o.snow || []); }
   }
   if (info.torch && !down) P = { ...P, hand: [[P.p[0] - 2.3 + 0.12 * Math.sin(t * 3.1), P.p[1] + 1.0, P.p[2] + 2.7 + 0.1 * Math.sin(t * 4.3)], P.hand[1]], held: [0, P.held[1]] };
   if (info.bar && !down) P = { ...P, bar: info.bar, held: [0, 0] };

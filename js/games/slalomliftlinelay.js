@@ -66,7 +66,16 @@ export const PICS = {
     ["t8d","t8d-f3b52f.webp",-16.42,-55.75,31.33,65.67],
     ["dusk","dusk-057f93.webp",-12,1170,124,752],
     ["folk","folk-952318.webp",0,0,0,0],
+    ["fight","fight-71e0f7.webp",0,0,0,0],
+    ["wall0","wall0-20cef3.webp",-6,-13,18,21],
+    ["wall1","wall1-1bf240.webp",-6,-13,18,21],
+    ["wall2","wall2-c7b814.webp",-6,-13,18,21],
+    ["wall3","wall3-795671.webp",-6,-13,18,21],
+    ["wall4","wall4-07ef21.webp",-6,-13,18,21],
+    ["wall5","wall5-133cbb.webp",-6,-13,18,21],
   ],
+  only: {"folk":[1230,1360],"fight":[1400,1570],"wall0":[1400,1570],"wall1":[1400,1570],"wall2":[1400,1570],"wall3":[1400,1570],"wall4":[1400,1570],"wall5":[1400,1570]},
+  when: {"folk":"village","fight":"fight","wall0":"fight","wall1":"fight","wall2":"fight","wall3":"fight","wall4":"fight","wall5":"fight"},
 };
 export const LAY = {
   fin: 1670,

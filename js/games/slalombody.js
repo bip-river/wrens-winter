@@ -141,11 +141,11 @@ export function shape(P, o = {}) {
   }
   const locks = typeof o.braid === 'function' ? o.braid({ nape, H, hr, neck, p: P.p, chest: { cs, cf, cu }, B }) : o.braid;
   if (locks && locks.length > 1) braid(R, K, locks, r);
-  for (const [w, a, z, gone] of o.snow || []) {
+  for (const [w, a, z, gone, far = 1] of o.snow || []) {
     const fall = [0, -gone * 1.6, -gone * gone * 5], q = 1 - gone, c0 = Math.cos(a), s0 = Math.sin(a);
     let c, out;
     if (w === 0) { out = unit(add(add(mul(hs, s0 * 0.8), hf, c0 * 0.8), hu, 0.75)); c = add(H, out, hr * 1.0); }
-    else { const [s, f] = axes(qmix(P.q, cq, w)); out = unit(add(mul(s, s0), f, c0)); c = add(at(w), out, r(0.68 + 0.16 * Math.abs(s0))); }
+    else { const [s, f] = axes(qmix(P.q, cq, w)); out = unit(add(mul(s, s0), f, c0)); c = add(at(w), out, r((0.68 + 0.16 * Math.abs(s0)) * far)); }
     const v = unit(cross(out, Math.abs(out[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v2 = cross(out, v);
     R.egg(add(c, fall), mul(v, r(z * 1.25 * q)), mul(v2, r(z * q)), mul(out, r(z * 0.6 * q)), () => 0xf3f7fc, { cast: false });
   }

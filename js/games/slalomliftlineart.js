@@ -9,6 +9,7 @@ import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomliftlinelay.js';
 import { DROP, SLEDGES, TURNS, combed, rampAt, roofAt } from './slalomliftline.js';
 import { resting, restPics } from './slalomrest.js';
+import { fightGround, fightThings } from './slalomfight.js';
 import { WAITING, climbed, coolAgain, drawFolk, dusk, flare, folkAt, isDark, lit, standsAt, standsDark, treeGlow, village } from './slalomvillage.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
@@ -140,6 +141,12 @@ function see(S, R) {
     const [at, k, a, b, c, d, lv] = E[R.seen]; if (at > t) break; if (t - at > 1.5) continue;
     if (k === 'loose') { const q = G.drop[a], n = Math.round((q.y - R.lift) / GAP); R.light.add(n); (R.drops ||= [])[a] = { at: R.clock, n }; snd(() => { play('clatter1', { gain: 0.55, rate: 1.5, pan: 0.45, lp: 5200 }); play('clatter2', { gain: 0.4, rate: 1.7, pan: 0.45, delay: 0.16, lp: 5200 }); }); }
     else if (k === 'hatful') { puffs(R, 34, (h, h2) => ({ x: b + (h - 0.5) * 6, y: c + 1 + h2, z: 5 + 5 * h2, vx: (h - 0.5) * 30, vy: S.speed * 0.6 + 20 * (h2 - 0.3), vz: 6 + 14 * h2, r: 0.8 + 1.6 * h, life: 0.5 + 0.4 * h2, g: 34 })); grains(R, 26, b, c, 6, 40, { vy: S.speed * 0.7 }); snd(() => { play('plop2', { gain: 1, rate: 0.85 }); play('snowfall', { gain: 0.8, rate: 1.2 }); }); }
+    else if (k === 'pelted') { R.pelted = R.clock; const f = -2 * (W.peltSide || 1); puffs(R, 20, (h, h2, j) => { const w = 6.283 * h, k = Math.random(), q = 30 * k * k + 3; return { at: R.clock - 0.03, clean: 1, x: a + f + Math.cos(w) * 1.0 * k, y: b + 0.4, z: c + 1.0 * k * Math.sin(w), vx: Math.cos(w) * q + 5 * f, vy: S.speed * (0.94 - 0.3 * k) + 6 * (h2 - 0.5), vz: 3 + Math.sin(w) * q * 0.8, r: j < 5 ? 1.2 + 0.8 * h2 : 0.4 + 0.8 * h2 * h2, life: j < 5 ? 0.13 + 0.08 * h2 : 0.2 + 0.22 * h2, drag: 1.4, g: 46 }; }); puffs(R, 80, (h, h2) => { const w = 6.283 * h, k = Math.random(), q = 6 + 44 * k * k; return { at: R.clock - 0.035, dot: 1, x: a + Math.cos(w) * 1.2 * h2, y: b + 0.5, z: c + Math.sin(w) * 1.2 * h2, vx: Math.cos(w) * q, vy: S.speed * (0.95 - 0.35 * k), vz: 6 + Math.sin(w) * q, r: 0.14 + 0.42 * h2 * h2, life: 0.4 + 0.5 * k, drag: 0.9, g: 58 }; }); snd(() => { play('plop2', { gain: 1, rate: 0.95 }); play('snowfall', { gain: 0.5, rate: 1.4 }); play('ohh', { gain: 0.4, rate: 1.12, lp: 4600, delay: 0.1 }); }); }
+    else if (k === 'thrown') { const w = Math.sign(a - 4.5) * 0.4; if (Math.abs(R.y - 1480) < 130) snd(() => play('silk', { gain: b ? 0.4 : 0.16, rate: 1.7, lp: 4200, pan: w })); }
+    else if (k === 'splat' || k === 'smack') { const hard = d === 2 ? 2 : k === 'smack' ? 1.2 : 0.8, l = c < 1, w = d === 1 || !l ? Math.sign(a - 50) : 0;
+      puffs(R, Math.round(7 * hard), (h, h2) => ({ at: R.clock - 0.03, x: a + (h - 0.5) * 1.6, y: b + (l ? 0.4 * (h2 - 0.5) : 0.6), z: c + 0.8 * h2, vx: (h - 0.5) * 22 - 4 * w, vy: 12 * (h2 - 0.4), vz: 2 + 9 * h2, r: 0.4 + 0.8 * h * hard, life: 0.22 + 0.2 * h2, g: 30 }));
+      puffs(R, Math.round(26 * hard), (h, h2) => { const f = 6.283 * h, k = Math.random(), q = (5 + 30 * k * k) * (0.7 + 0.3 * hard); return { at: R.clock - 0.03, dot: 1, x: a + 0.8 * Math.cos(f) * h2, y: b + (l ? 0.6 * Math.sin(f) * h2 : 0.6), z: c + (l ? 0.2 : 0.8 * Math.sin(f)), vx: Math.cos(f) * q, vy: (l ? 0.75 : 0.3) * Math.sin(f) * q + 3 * (h2 - 0.3), vz: l ? 4 + 16 * h2 : 4 + 0.7 * Math.sin(f) * q, r: 0.12 + 0.4 * h2 ** 3, life: 0.3 + 0.35 * k, drag: 1.2, g: 62 }; });
+      if (l) (R.dents ||= []).push([a, b]); const near = clamp(1.1 - Math.abs(R.y - b) / 130, 0, 1); if (near > 0) snd(() => { play(k === 'smack' ? 'plop2' : 'plop1', { gain: 0.6 * near, rate: 1.1 + 0.3 * Math.random(), pan: (a - 50) / 80 }); }); }
     else if (k === 'clear') snd(() => [4, 7].forEach((s, i) => bell(s + a, { vel: 0.3, after: 0.08 * i, pan: 0.2 })));
     else if (k === 'ramp') { R.hopped = R.clock; ring(R, 14, a, b, 2, 20, 34, { z: K.z }); grains(R, 16, a, b + 1, K.z, 26, { vy: S.speed * 0.6 }); snd(() => { play('silk', { gain: 0.8, rate: 0.8, lp: 3000 }); play('ohh', { gain: 0.5, lp: 4200, rate: 1.05, delay: 0.1 }); [0, 4, 7].forEach((s, i) => bell(s, { vel: 0.32, after: 0.06 * i, pan: -0.1 })); }); }
     else if (k === 'leap') { R.up = R.clock; ring(R, 16, a, b, 2, 22, 30, { z: H.ridge }); snd(() => { play('silk', { gain: 0.9, rate: 0.62, lp: 2600 }); play('cheer', { gain: c ? 0.85 : 0.6, rate: 1.03, lp: 5400, delay: 0.12 }); play('cowbell', { gain: 0.55, delay: 0.2 }); [0, 4, 7, 9, 11, 14].slice(0, c ? 6 : 3).forEach((s, i) => bell(2 + s, { vel: 0.52 - 0.03 * i, after: 0.09 * i, pan: 0.25 * Math.sin(i * 2) })); }); }
@@ -158,7 +165,7 @@ function see(S, R) {
   if (R.end != null && !R.over) { R.over = 1; const won = W.turns >= TURNS; snd(() => { play('cheer', { gain: won ? 0.8 : 0.5, rate: 1.02, lp: 5600, delay: 0.1 }); if (won) { play('cowbell', { gain: 0.6, delay: 0.2 }); [0, 4, 7, 11, 14].forEach((s, i) => bell(s, { vel: 0.42, after: 0.3 + 0.1 * i, pan: 0.2 * Math.sin(i * 2) })); } }); }
   if (R.dt > 0) {
     runLift(R, S);
-    if (R.bits.length > 460) R.bits.splice(0, R.bits.length - 460); R.bits = R.bits.filter(b => R.clock - b.at < b.life);
+    if (R.bits.length > 900) R.bits.splice(0, R.bits.length - 900); R.bits = R.bits.filter(b => R.clock - b.at < b.life);
   }
   return R;
 }
@@ -208,8 +215,9 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
       for (const [x, y, r] of heap(i)) { g.globalAlpha = 0.6; g.drawImage(B, sx(d.x + x - r * 1.7), sy(d.y + y - r * 0.3), 2.8 * r * u, 1.5 * r * u); }
       for (const [x, y, r] of heap(i)) { g.globalAlpha = 1; g.drawImage(I, sx(d.x + x - r * 1.2), sy(d.y + y - r * 1.1), 2.4 * r * u, 1.9 * r * u); } g.globalAlpha = 1;
     }
+    fightGround(g, S, u, sx, sy, top, bottom, { seenAt, soft });
     for (const p of [...LINE, ...KIDS]) { if (p.y < top || p.y > bottom + 12 || !B) continue; g.globalAlpha = 0.5; g.drawImage(B, sx(p.x - 3), sy(p.y - 1.2), 6 * u, 2.8 * u); } g.globalAlpha = 1;
-    g.save(); for (const b of R.bits) { if (b.dot || !B) continue; const [x, y, z, p] = bitAt(b, R.clock); if (p <= 0 || p >= 1 || z < 1 || y < top || y > bottom) continue; const r = b.r * (1.1 + p) * u, k = sunAt(x, y); g.globalAlpha = 0.3 * (1 - p) * Math.min(1, z / 5); g.drawImage(B, sx(x + z * SUN[0] * 0.5 * k) - r, sy(y + z * SUN[1] * 0.5 * k) - 0.6 * r, 2 * r, 1.2 * r); } g.restore();
+    g.save(); for (const b of R.bits) { if (b.dot || b.clean || !B) continue; const [x, y, z, p] = bitAt(b, R.clock); if (p <= 0 || p >= 1 || z < 1 || y < top || y > bottom) continue; const r = b.r * (1.1 + p) * u, k = sunAt(x, y); g.globalAlpha = 0.3 * (1 - p) * Math.min(1, z / 5); g.drawImage(B, sx(x + z * SUN[0] * 0.5 * k) - r, sy(y + z * SUN[1] * 0.5 * k) - 0.6 * r, 2 * r, 1.2 * r); } g.restore();
   }, null, []);
 }
 
@@ -236,6 +244,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
     for (const [i, d] of G.drop.entries()) { const q = R.drops && R.drops[i]; if (q && R.clock - q.at < DROP.fall + 1.5 && d.y > top - 6 && d.y < bottom + 40) out.push({ y: d.y + 5.9, real: g => keep(() => falling(g, R, d, i, R.clock - q.at, sx, sy, u), null, []) }); }
   }
   if (bottom > H.y0 - 30 && top < D.y1 + 12) hut(R, S, A, out, u, sx, sy);
+  fightThings(S, R, A, out, u, sx, sy, top, bottom, { seenAt, level, soft });
   const W2 = A.s.who; for (const p of isDark(S) ? [...PEOPLE, ...WAITING] : PEOPLE) if (W2 && p.y > top - 2 && p.y < bottom + 16) out.push({ y: standsAt(R, p).y, real: g => { g.imageSmoothingQuality = 'high'; allAt(g, p.z, sx, sy); const { x: X, y: Y } = standsAt(R, p); if (p.waits && R.sw != null) { const B = soft('shade'), a = treeGlow(R, 0.4), d = Math.atan2(Y - TREE[1], X - TREE[0]), far = Math.hypot(X - TREE[0], Y - TREE[1]), l = 5 + 0.14 * far; if (B && a > 0) { g.save(); g.translate(sx(X), sy(Y - 0.3)); g.rotate(d); g.globalAlpha = 0.8 * a; g.globalCompositeOperation = 'multiply'; g.drawImage(B, -1.2 * u, -1.5 * u, l * u, 3 * u); g.restore(); } }
     if (p.deck || p.waits) { const B = soft('shade'); if (B) { g.globalAlpha = p.waits ? 0.7 : 0.45; g.globalCompositeOperation = 'multiply'; g.drawImage(B, sx(X - 3), sy(Y - p.z - 1.3), 6 * u, 2.8 * u); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } if (p.waits) { if (A.s.folk) drawFolk(g, A.s.folk.im, p, folkAt(p, t, R.sw == null ? null : R.t - R.sw, live), sx(X), sy(Y), u); return; } const f = live ? doing(R, S, p) : [p.idle, false, 0]; person(g, W2.im, CELL, f, p.i, sx(X), sy(Y - p.z - f[2]), u); } });
   const K_ = S.world.cat; if (K_.y > top - 20 && K_.y < bottom + 34) { const [n, q] = facing(K_.a, K_.y), go = K_.mode === 'go' ? 1 : 0.4; out.push({ y: K_.y + 9, real: g => { g.imageSmoothingQuality = 'high'; allAt(g, CAT_UP, sx, sy); g.translate(sx(K_.x + (live ? 0.05 * go * Math.sin(t * 71) : 0)), sy(K_.y - (live ? 0.07 * go * Math.abs(Math.sin(t * 53)) : 0))); g.rotate(q); drawSpr(g, A.s[n], u); } }); }

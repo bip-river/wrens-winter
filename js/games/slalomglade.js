@@ -1,3 +1,4 @@
+import { race } from './slalomgranrace.js';
 import { askTap, tapSettled } from './slalomtap.js';
 import { PICS, GATES, LAY as G } from './slalomgladelay.js';
 export { G as LAYOUT, PICS, GATES };
@@ -71,6 +72,7 @@ export function step(S, dt, ev = []) {
   const W = S.world; if (!S.started) return;
   if (S.y > G.fin - 1.5 && !W.home) { W.home = 1; BIRCHES.filter(b => b.k === 'arch').forEach((b, j) => { const at = S.time + 0.5 + 0.2 * j; W.sp[b.i] = at; W.ev.push([at, 'free', b.i, j]); }); }
   if (S.ended) return;
+  race(S, W, dt, BIRCHES, (b, x, y) => { const K = SPRING[b.k]; return Math.min(toCrown(b, x, y), toCrown(b, x, y + 0.6 * K.ahead)) < K.reach + 1; }, b => { W.sp[b.i] = S.time; say(W, S, 'hers', b.i); });
   const down = S.down > 0, flying = S.air > 0;
   if (down) { W.up = flying ? W.up : bankAt(S.x, S.y); W.row = 0; if (W.on) { W.on = 0; W.bend = 0; } sameSide(S, W); }
   if (!down && !flying) {

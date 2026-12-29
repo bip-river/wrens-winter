@@ -91,7 +91,7 @@ function pump(A) {
     }, () => { A.lost = true; A.todo.push(t); }).then(() => { A.going.delete(t); if (A.lost) { if (!A.going.size) tell(A); } else { pump(A); tell(A); } });
   }
 }
-const away = (A, name) => { const o = A.P.only && A.P.only[name]; return !!o && (A.at < o[0] - PICTURES.soon || A.at > o[1]); };
+const away = (A, name) => { const o = A.P.only && A.P.only[name], w = A.P.when && A.P.when[name]; return !!o && (A.at < o[0] - PICTURES.soon || A.at > o[1] || (!!w && w !== A.sur)); };
 async function stand(A, [name, f, x, y, w, h]) { const b = A.blob.get(f); if (!b || A.s[name] || away(A, name) || A.up.has(name)) return; A.up.add(name); const im = await unpack(b, f); A.up.delete(name); if (A.open && !A.s[name]) A.s[name] = { im, x, y, w, h }; else close(im); }
 const stripAt = (A, y) => Math.min(A.M.n - 1, Math.max(0, Math.floor((y - A.M.y0) / A.M.strip)));
 function strip(A, i) {
@@ -125,8 +125,8 @@ export function shareHere(P, y = 0) {
   return want.filter(f => A.blob.has(f)).length / want.length;
 }
 export const picturesReady = (P, y = 0) => { const A = HERE.get(P.dir); return !!A && readyAt(A, y); };
-export function bringPictures(P, y = 0) {
-  const A = openPictures(P);
+export function bringPictures(P, y = 0, sur = null) {
+  const A = openPictures(P); A.sur = sur;
   A.open = true; A.lost = false; A.at = y;
   for (const q of P.spr) stand(A, q).then(() => tell(A));
   unpackFrom(A, y);
@@ -139,8 +139,9 @@ export function storePictures(P) {
   A.lost = false;
   return new Promise(ok => { A.asks.push({ all: true, ok }); pump(A); tell(A); });
 }
-export function nearPictures(A, top, bottom) {
+export function nearPictures(A, top, bottom, sur = null) {
   if (!A.open) return;
+  A.sur = sur;
   const a = stripAt(A, top) - PICTURES.near[0], b = stripAt(A, bottom) + PICTURES.near[1];
   for (let i = Math.max(0, a); i <= Math.min(A.M.n - 1, b); i++) strip(A, i);
   for (const [, im] of layers(A)) for (let i = PICTURES.top; i < im.length; i++) if (im[i] && (i < a - 1 || i > b + 2)) { close(im[i]); delete im[i]; }

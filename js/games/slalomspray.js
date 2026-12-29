@@ -116,6 +116,8 @@ export function sprayStep(s, now, here, vel, out, q) {
   else if (fast > 0.6 && !ice) for (const { b } of off) many(16 * (fast - 0.5), () => fly(s, true, here[0] + b.c[0] - b.sf[0] * 3.3, here[1] + b.c[1] - b.sf[1] * 3.3, 0.1, vel[0] * 0.55, vel[1] * 0.5, 1 + 2 * R(), 0.16 + 0.16 * R(), 0.35 + 0.2 * R()));
 }
 
+export const OTHERS = { at: [] };
+const thins = (p, here) => { let a = 1; for (const [x, y] of OTHERS.at) { if (Math.hypot(x - here[0], y - here[1]) < 2.4) continue; const d = Math.hypot(p.x - x, p.y - p.z * 0.55 - y) - p.r * 1.9; a = Math.min(a, 0.06 + 0.94 * Math.max(0, Math.min(1, (d - 1.6) / 3))); } return a; };
 export function drawSpray(g, u, s, here, over, near = 1.6) {
   const L = s.snowfly, C = clouds(); if (!L || !L.length || !C) return;
   const ga = g.globalAlpha, dots = [], soft = puffs();
@@ -127,7 +129,7 @@ export function drawSpray(g, u, s, here, over, near = 1.6) {
     const a = Math.min(1, q * 9 + 0.25) * (1 - q) ** 1.25, r = p.r * 2.7 * u, X = x * u, Y = (y - p.z * 0.55) * u, N = C.N;
     if (!over && soft && p.r > 0.42) { g.globalAlpha = ga * a * 0.13; g.drawImage(soft.s, X + p.z * 0.4 * u - r * 0.7, (y + p.z * 0.25) * u - r * 0.3, r * 1.8, r * 1.15); }
     const t = p.a + p.spin * q, c = Math.cos(t), n = Math.sin(t), l = p.k >= WISP[0] && p.k < WISP[1] ? 1.35 : p.long;
-    g.globalAlpha = ga * a * (p.thick ? 1 : 0.92) * (over && !p.thick ? 0.6 : 1);
+    g.globalAlpha = ga * a * (p.thick ? 1 : 0.92) * (over && !p.thick ? 0.6 : 1) * (OTHERS.at.length ? thins(p, here) : 1);
     g.save(); g.transform(c * l, n * l, -n * p.flip / l ** 0.5, c * p.flip / l ** 0.5, X, Y); g.drawImage(C.im, p.k * N, 0, N, N, -r, -r, r * 2, r * 2); g.restore();
   }
   if (dots.length) for (const [col, off, big, k] of [['#7f98bd', 0.05, 1.2, 0.5], ['#ffffff', 0, 1, 1]]) for (const late of [false, true]) {
