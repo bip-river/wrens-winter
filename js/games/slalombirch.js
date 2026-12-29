@@ -80,7 +80,7 @@ const swept = d => { const m = Math.hypot(d[0], d[1]), k = 1.5 / (1 + 1.6 * m); 
 function boughsOf(T) {
   if (T.boughs) return T.boughs; const { B, P, D, up, t, q } = T, out = [], droop = lerp(1.28, 0.42, up);
   for (const o of B.boughs) {
-    const s = o.s, grown = T.e == null || s < tipFrom(B) ? 1 : lerp(0.12, 1, ss((q - 0.02) / 0.2)), p = between(P, s), n = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), tx = n[0] - m[0], tz = n[1] - m[1], tl = Math.hypot(tx, tz) || 1, Tx = tx / tl, Tz = tz / tl, c0 = Math.cos(o.a), ca = c0 > 0 ? c0 * lerp(0.15, 1, up) : c0, l = o.l * B.L * grown, back = swept(between(D, s)), ex = 0.8 * ca * Tz + 0.55 * Tx, ez = -0.8 * ca * Tx + 0.55 * Tz, es = 0.8 * o.side, gx = back[0] * 0.8, gz = -droop + back[1] * 0.8;
+    const s = o.s, grown = T.e == null || s < tipFrom(B) ? 1 : lerp(0.12, 1, ss((q - 0.02) / 0.2)), p = between(P, s), n = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), tx = n[0] - m[0], tz = n[1] - m[1], tl = Math.hypot(tx, tz) || 1, Tx = tx / tl, Tz = tz / tl, c0 = Math.cos(o.a), ca = c0 > 0 ? c0 * lerp(0.15, 1, up) : c0, l = o.l * B.L * grown, back = swept(between(D, s)), ex = 0.8 * ca * Tz + 0.55 * Tx, ez = -0.8 * ca * Tx + 0.55 * Tz * (Tz > 0 ? up : 1), es = 0.8 * o.side, gx = back[0] * 0.8, gz = -droop + back[1] * 0.8;
     const at = v => { const a = v - 0.25 * v * v, c = v ** 1.8; return [p[0] + (ex * a + gx * c) * l, es * a * l, p[1] + (ez * a + gz * c) * l]; };
     out.push({ o, p, at, back, l, grown });
   }
@@ -102,6 +102,7 @@ function spraysOf(T) {
 const cell = (g, im, c, k, u, flip = 1) => { const f = k * u; g.drawImage(im, c[0], c[1], c[2], c[3], c[4] * f, c[5] * f, c[2] / DOTS * f, c[3] / DOTS * f); };
 function hang(g, T0, im, c, X, Y, dx, dy, k, u, wide = 1, long = 1) { const m = Math.hypot(dx, dy) || 1, s = dx / m, q = dy / m; g.setTransform(T0); g.transform(q * wide, -s * wide, s * long, q * long, X, Y); cell(g, im, c, k, u); }
 const LIGHT = [[-1, '#9a95c0'], [0.14, '#b8adc6'], [0.38, '#d8c8c9'], [0.62, '#f2e2d2'], [0.84, '#fffaee']];
+const ROLL = 1.42, ROLLED = [[0, '#8e93c9'], [0.30, '#a3a3d2'], [0.38, '#bab4da'], [0.46, '#d3c8e0'], [0.54, '#ecdde0'], [0.62, '#faebe2'], [0.71, '#fff6e8'], [0.82, '#fffcf4']], RIM = [[0.50, '#a9a3cf', 0.40], [0.18, '#8d88b8', 0.66]];
 export function drawBirch(g, sheet, T, sx, sy, u) {
   if (!sheet) return; const { B, P, up, e, q } = T, { K, L, w, side } = B, T0 = g.getTransform(), seen = (X, sd, Z) => { const [x, y, z] = spot(T, X, sd, Z), s = seenAt(x, y, z); return [sx(s[0]), sy(s[1]), s[2]]; };
   const sprays = spraysOf(T), boughs = boughsOf(T), im = sheet.im; g.imageSmoothingEnabled = true;
@@ -118,9 +119,20 @@ export function drawBirch(g, sheet, T, sx, sy, u) {
   g.globalAlpha = 0.86; g.fillStyle = '#3a2f30'; g.beginPath();
   for (const m of B.marks) { const f = Math.atan2(Math.sin(m.f), Math.cos(m.f)); if (Math.abs(f) - m.w > 1.45) continue; const i = m.s * (PTS - 1), a = Math.floor(i), c = C[a], n = C[Math.min(PTS - 1, a + 1)], t = i - a, x = lerp(c.x, n.x, t), y = lerp(c.y, n.y, t), ax = lerp(c.ax, n.ax, t), ay = lerp(c.ay, n.ay, t), u0 = Math.sin(clamp(f - m.w, -1.571, 1.571)), u1 = Math.sin(clamp(f + m.w, -1.571, 1.571)), l = Math.hypot(n.x - c.x, n.y - c.y) || 1, h = m.h * K.r * 1.5 * u * c.k, hx = (n.x - c.x) / l * h, hy = (n.y - c.y) / l * h, mu = (u0 + u1) / 2; g.moveTo(x + ax * u0, y + ay * u0); g.quadraticCurveTo(x + ax * mu + hx, y + ay * mu + hy, x + ax * u1, y + ay * u1); g.quadraticCurveTo(x + ax * mu - hx, y + ay * mu - hy, x + ax * u0, y + ay * u0); }
   g.fill(); g.globalAlpha = 1;
-  const ridge = () => {
-    const a = 0.10, z = 0.93, n = 34, R = []; for (let i = 0; i <= n; i++) { const s = lerp(a, z, i / n), p = between(P, s), o = between(P, Math.min(1, s + 0.03)), m = between(P, Math.max(0, s - 0.03)), l = Math.hypot(o[0] - m[0], o[1] - m[1]) || 1, nx = -(o[1] - m[1]) / l, nz = (o[0] - m[0]) / l, left = e == null ? 1 : 1 - ss((q - (0.02 + 0.17 * (1 - s)) * (B.kind === 'twig' ? 0.6 : 1)) / 0.07), h = left * K.lump * (0.55 + 0.30 * Math.sin(s * 23 + B.b.i) + 0.22 * Math.sin(s * 51 + 2 * B.b.i)) * Math.sin(Math.PI * clamp((s - a) / (z - a), 0, 1)) ** 0.6 * (0.55 + 0.45 * Math.max(0, nz)), r = K.r * (1 - s) ** 0.75; R.push([p, nx, nz, r, h]); }
-    for (const [color, lo, hi, sx0] of [['#a9a7cf', -0.35, 1, 0], ['#d9cbd6', 0.05, 1, -0.10], ['#fbeedd', 0.42, 1, -0.16]]) { g.fillStyle = color; g.beginPath(); for (const k of [1, 0]) for (let j = 0; j <= n; j++) { const i = k ? j : n - j, [p, nx, nz, r, h] = R[i]; if (h < 0.02 && k) { const v = seen(p[0] + nx * r, 0, p[1] + nz * r); g[j || !k ? 'lineTo' : 'moveTo'](v[0], v[1]); continue; } const m = k ? r * 0.8 + h * hi * 1.25 : r * lo * Math.min(1, h * 4) + (h < 0.02 ? r : 0) + Math.max(0, lo) * h * 0.9, v = seen(p[0] + nx * m + sx0 * h * (lo > 0 ? 1 : 0), 0, p[1] + nz * m); g[k && !j ? 'moveTo' : 'lineTo'](v[0], v[1]); } g.closePath(); g.fill(); }
+  const roll = () => {
+    const a = 0.07, z = 0.95, n = 48, R = []; for (let i = 0; i <= n; i++) {
+      const s = lerp(a, z, i / n), p = between(P, s), o = between(P, Math.min(1, s + 0.04)), m = between(P, Math.max(0, s - 0.04)), l = Math.hypot(o[0] - m[0], o[1] - m[1]) || 1, nx = -(o[1] - m[1]) / l, nz = (o[0] - m[0]) / l, left = e == null ? 1 : 1 - ss((q - (0.02 + 0.17 * (1 - s)) * (B.kind === 'twig' ? 0.6 : 1)) / 0.07);
+      const h = left * K.lump * ROLL * (0.80 + 0.17 * Math.sin(s * 19 + B.b.i * 1.7) + 0.11 * Math.sin(s * 41 + B.b.i * 2.9)) * Math.sin(Math.PI * clamp((s - a) / (z - a), 0, 1)) ** 0.7 * (0.5 + 0.5 * Math.max(0, nz)), r = K.r * (1 - s) ** 0.75, top = r * 0.85 + h, low = Math.min(top, lerp(top, -0.45 * r - 0.1 * h, clamp(h / (0.35 * K.lump), 0, 1)));
+      const sun = w[0] * nx * TO_SUN[0] + w[1] * nx * TO_SUN[1] + nz * TO_SUN[2]; R.push({ s, h, A: seen(p[0] + nx * low, 0, p[1] + nz * low), Z: seen(p[0] + nx * top, 0, p[1] + nz * top), lit: clamp(0.80 + 0.42 * (sun - 0.2), 0.58, 1.1) });
+    }
+    if (!R.some(p => p.h > 0.03)) return;
+    const at = (p, v) => [lerp(p.A[0], p.Z[0], v), lerp(p.A[1], p.Z[1], v)], curve = (Q, go) => { g[go](Q[0][0], Q[0][1]); for (let i = 1; i < n; i++) g.quadraticCurveTo(Q[i][0], Q[i][1], (Q[i][0] + Q[i + 1][0]) / 2, (Q[i][1] + Q[i + 1][1]) / 2); g.lineTo(Q[n][0], Q[n][1]); };
+    const top = R.map(p => p.Z), band = from => { g.beginPath(); curve(top, 'moveTo'); curve(R.map(p => at(p, from(p))).reverse(), 'lineTo'); g.closePath(); };
+    g.save(); g.fillStyle = ROLLED[0][1]; band(() => 0); g.fill(); g.clip();
+    for (const [b, color] of ROLLED.slice(1)) { g.fillStyle = color; band(p => clamp((b / p.lit - 0.30) / 0.85, 0, 1)); g.fill(); }
+    lumps();
+    g.lineJoin = 'round'; for (const [wide, color, alpha] of RIM) { g.strokeStyle = color; g.globalAlpha = alpha; g.lineWidth = wide * K.size ** 0.5 * u; g.beginPath(); curve(top, 'moveTo'); g.stroke(); }
+    g.restore();
   };
   const pieces = (o, t) => {
     const f = flung(B, o), G = FALLS; for (let j = 0; j < 4; j++) {
@@ -128,12 +140,11 @@ export function drawBirch(g, sheet, T, sx, sy, u) {
       const v = seen(f.X + at * f.tx + (f.vx + 16 * (h - 0.5)) * t, 10 * (h2 - 0.5) * t, Z + at * f.tz), a = f.turn + o.spin * (h2 - 0.3) * t, k = o.k * [0.72, 0.56, 0.46, 0.36][j] * (1 - 0.75 * d * d); g.globalAlpha = 1 - ss((d - 0.6) / 0.4); hang(g, T0, im, CELL['s' + (o.v + j) % 5], v[0], v[1], -Math.sin(a), Math.cos(a), k * v[2], u, o.flip * (1.1 - 0.3 * h), 0.8 + 0.3 * h2);
     }
   };
-  const lumps = near => { for (const o of B.lumps) {
-    const off = e == null ? -1 : q - o.at * (B.kind === 'twig' ? 0.6 : 1); if (off > 0 && !near) continue; let p, a = 0, k = o.k;
-    if (off > 0) { pieces(o, off * B.slow); continue; }
-    { p = between(P, o.s); const n = between(P, Math.min(1, o.s + 0.04)), m = between(P, Math.max(0, o.s - 0.04)); const A = seen(m[0], 0, m[1]), Z = seen(n[0], 0, n[1]); a = Math.atan2(Z[1] - A[1], Z[0] - A[0]); if (Math.cos(a) < 0) a += Math.PI; const steep = Math.abs(Math.sin(a)); k *= 1 - 0.45 * steep ** 3; p = [p[0], 0.1, p[1] + K.r * (1 - o.s) ** 0.75 * 0.55]; }
-    const v = seen(...p); hang(g, T0, im, CELL['s' + o.v], v[0], v[1], -Math.sin(a), Math.cos(a), k * v[2], u, o.flip * 1.25, 0.85); } g.globalAlpha = 1; g.setTransform(T0); };
-  twigs(true); ridge(); lumps(true); leaves(true);
+  const lumps = () => { g.globalAlpha = 0.18; for (const o of B.lumps) {
+    if (e != null && q > o.at * (B.kind === 'twig' ? 0.6 : 1)) continue; const p = between(P, o.s), n = between(P, Math.min(1, o.s + 0.04)), m = between(P, Math.max(0, o.s - 0.04)), A = seen(m[0], 0, m[1]), Z = seen(n[0], 0, n[1]); let a = Math.atan2(Z[1] - A[1], Z[0] - A[0]); if (Math.cos(a) < 0) a += Math.PI;
+    const v = seen(p[0], 0.1, p[1] + K.r * (1 - o.s) ** 0.75 * 0.55); hang(g, T0, im, CELL['s' + o.v], v[0], v[1], -Math.sin(a), Math.cos(a), o.k * (1 - 0.45 * Math.abs(Math.sin(a)) ** 3) * v[2], u, o.flip * 1.25, 0.85); } g.setTransform(T0); };
+  const thrown = () => { if (e == null) return; for (const o of B.lumps) { const off = q - o.at * (B.kind === 'twig' ? 0.6 : 1); if (off > 0) pieces(o, off * B.slow); } g.globalAlpha = 1; g.setTransform(T0); };
+  twigs(true); roll(); thrown(); leaves(true);
   foot(g, im, T, sx, sy, u, 'd3');
   if (e == null) drift(g, im, T, sx, sy, u, 'd0', 1); else if (e < 0.5) burst(g, im, T, sx, sy, u, T0);
 }
