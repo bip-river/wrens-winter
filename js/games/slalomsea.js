@@ -6,7 +6,7 @@ import { LAY as LAYOUT, PICS, GATES } from './slalomsealay.js';
 import { wayBy } from './slalomway.js';
 import { openPictures } from './slalompictures.js';
 import { ahead as nextBar, arcAt, call, downAt, share, flung, friendStep, borne, layMore, lifted, lineOf, overSea, overShore, pitAt, pitStep, rideMore, rise, rising, seaLine, taps, thawStep, toIce, toSea, BELL, HOT, MORE_CROWDS, RISE, SHELF, STREAMS, bed } from './slalomseamore.js';
-import { isUp, seenAt, seenOn, standUp, through } from './slalomrise.js';
+import { hidesHer, isUp, seenAt, standUp, through } from './slalomrise.js';
 import { lies, swells } from './slalomswell.js';
 import { SNOW } from './slalomsealand.js';
 import { BERG, FLOE, GULFED, RISE as HIGH, WATER, ice, level, lying, seaAt, seatsOf, tide } from './slalomseahigh.js';
@@ -605,13 +605,12 @@ export function clear(b, x, y, S, R, q = 1, keepTo = 0) {
   b.w = b.w == null ? to : b.w + clamp(to - b.w, -150 * R.dt, 150 * R.dt); return [b.w, py];
 }
 const ON = { 235: 9.3, 237: 13.5, 238: 3.8, 239: 10.3, 242: 12, 243: 4.2, 247: 7.5 }, TALL = v => Math.max(0, -0.9 * v), sized = (s, k) => s && { im: s.im, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k };
-const hides = (s, x, y, z, k, px, py) => { if (!s) return false; const [d, v] = seenOn(x, y - z, px, py - 3, q => z + TALL(q)), h = -s.y * k; return v < -2 && v > -h * 0.97 && Math.abs(d - (s.x + s.w / 2) * k) < s.w * k * 0.5 + 1.5; };
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = ART().s, out = [], T = LAYOUT.trees, live = !o.calm, t = R.now, up = isUp(), L = lying(0, sx, sy, u), V = R.veil || (R.veil = new Map());
   for (let i = 0; i < T.length; i++) {
     const [x, y, v, k] = T[i]; if (y < top - 3 || y > bottom + 38) continue;
     if (up) {
-      const z = ON[i] || 0, s = A['t' + v], near = y > o.y + 3 && y < o.y + 62 && !(S.air > 0) && [0, 0.1, 0.2].some(q => hides(s, x, y + z, z, k, o.x + S.vx * q, o.y + S.speed * q)), a = clamp((V.get(i) || 0) + (near ? 7 : -5) * R.dt, 0, 1); if (a) V.set(i, a); else V.delete(i);
+      const z = ON[i] || 0, s = A['t' + v], near = s && hidesHer(sized(s, k), x, y + z, z, TALL, S, o), a = clamp((V.get(i) || 0) + (near ? 7 : -5) * R.dt, 0, 1); if (a) V.set(i, a); else V.delete(i);
       out.push({ y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.82 * ss(a), g => { if (live) { g.translate(sx(x), sy(y)); g.transform(1, 0, 0.012 * Math.sin(t * 1.2 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(x), -sy(y)); } standUp(g, sized(s, k), x, y + z, u, sx, sy, z, TALL, 7); }) }); continue;
     }
     out.push({ y, real: g => { g.translate(sx(x), sy(y)); if (live) lean(g, sx(x), sy(y), w, h); if (live) g.transform(1, 0, 0.012 * Math.sin(t * 1.2 + x * 0.3 + y * 0.05), 1, 0, 0); smooth(g); spr(g, A['t' + v], u, k); } });

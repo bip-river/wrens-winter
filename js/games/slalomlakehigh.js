@@ -1,6 +1,6 @@
 import { keep } from './slalompalette.js';
 import { inLight } from './slalompictures.js';
-import { allAt, isUp, seenAt, seenOn, sheetUp, standUp, through } from './slalomrise.js';
+import { allAt, hidesHer, isUp, seenAt, sheetUp, standUp, through } from './slalomrise.js';
 import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -14,11 +14,10 @@ export const seat = (R, x, y, z = 0) => { if (!isUp()) return [x, y, 1]; const [
 export const withHer = (g, R, sx, sy) => { if (isUp() && R.near > 0) allAt(g, R.near, sx, sy); };
 
 const TALL = 0.9, TREE = v => TALL * Math.max(0, -v);
-const hides = (s, x, y, z, k, px, py) => { const [d, v] = seenOn(x, y - z, px, py - 3, v => z + TREE(v)), h = -s.y * k; return v < -2 && v > -h * 0.97 && Math.abs(d - (s.x + s.w / 2) * k) < s.w * k * 0.5 + 1.5; };
 export function tree(g, s, x, y, k, S, R, id, sx, sy, u) {
-  const z = bankAt(x, y), veils = R.veils || (R.veils = new Map()), hid = y > R.y + 3 && y < R.y + 60 && !(R.up > 6) && [0, 0.1, 0.2].some(q => hides(s, x, y, z, k, R.x + (S.vx || 0) * q, R.y + (S.speed || 0) * q)); let veil = veils.get(id) || 0;
+  const z = bankAt(x, y), q = k === 1 ? s : { ...s, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k }, veils = R.veils || (R.veils = new Map()), hid = !(R.up > 6) && hidesHer(q, x, y, z, TREE, S, R); let veil = veils.get(id) || 0;
   if (R.dt > 0 && R.veiled !== R.n) { R.veiled = R.n; R.fresh = new Set(); } if (R.dt > 0 && !R.fresh.has(id)) { R.fresh.add(id); veil = clamp(veil + (hid ? 7 : -5) * R.dt, 0, 1); if (veil) veils.set(id, veil); else veils.delete(id); }
-  through(g, sx(R.x), sy(R.y - 3), 9 * u, 0.82 * ss(veil), h => standUp(h, k === 1 ? s : { ...s, x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k }, x, y, u, sx, sy, z, TREE, 24));
+  through(g, sx(R.x), sy(R.y - 3), 9 * u, 0.82 * ss(veil), h => standUp(h, q, x, y, u, sx, sy, z, TREE, 24));
 }
 
 const PARTS = new Map(), SHADE = [36, 32, 82, 84];

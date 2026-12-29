@@ -72,7 +72,12 @@ export function seenOn(x, y, px, py, high = null) {
   if (!now) return [px - x, py - y]; let v = py - y, k = 1; for (let i = 0; i < 12; i++) { k = nearer(high ? high(v) : Math.max(0, -v)); v = (py - now.y) / k - (y - now.y); }
   return [(px - now.x) / k - (x - now.x), v];
 }
-export const hidesHer = (s, x, y, z, high, S, o) => !!now && y - z > o.y + 3 && y - z < o.y + 62 && !(S.air > 0) && !S.ended && [0, 0.1, 0.2].some(q => {
-  const [d, v] = seenOn(x, y - z, o.x + (S.vx || 0) * q, o.y + (S.speed || 0) * q - 3, v => z - sunk(y - z) + (high ? high(v) : Math.max(0, -v))); return v < -2 && v > s.y * 0.97 && Math.abs(d - s.x - s.w / 2) < s.w * 0.5 + 1.5;
-});
+const SLOW = 26, LONG = 0.5, GONE = new WeakMap();
+export const hidesHer = (s, x, y, z, high, S, o) => {
+  if (!now || !S.started || S.ended || S.air > 0 || y - z < o.y + 3 || y - z > o.y + 62) return false;
+  const behind = (q, wide, more) => { const [d, v] = seenOn(x, y - z, o.x + (S.vx || 0) * q, o.y + (S.speed || 0) * q - 3, v => z - sunk(y - z) + (high ? high(v) : Math.max(0, -v))); return v < -2 && v > s.y * 0.97 && Math.abs(d - s.x - s.w / 2) < s.w * wide + more; };
+  if (behind(0, 0.28, 0)) { const g = GONE.get(S), on = g && S.time >= g.last && S.time - g.last < 0.1; GONE.set(S, { from: on ? g.from : S.time, last: S.time }); }
+  const g = GONE.get(S), long = g && Math.abs(S.time - g.last) < 0.1 && g.last - g.from > LONG;
+  return (S.down > 0 || S.speed < SLOW || !!long) && [0, 0.1, 0.2].some(q => behind(q, 0.5, 1.5));
+};
 export const opening = (V, id, hid, dt) => { const a = Math.max(0, Math.min(1, (V.get(id) || 0) + (hid ? 7 : -5) * (dt || 0))); if (a) V.set(id, a); else V.delete(id); return a * a * (3 - 2 * a); };

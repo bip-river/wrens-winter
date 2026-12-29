@@ -2,7 +2,7 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { seated, seenAt, seenOn, standUp, stood, isUp, through } from './slalomrise.js';
+import { hidesHer, seated, seenAt, standUp, stood, isUp, through } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { wildLoad, wildSound } from './slalomwildsound.js';
@@ -237,12 +237,11 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
 }
 
 const LAMPS = G.in.flatMap(([x, w, y], i) => [[x - w / 2 - 2.4, y + 0.6, -1, i], [x + w / 2 + 2.4, y + 0.6, 1, i]]);
-const hides = (s, x, y, k, px, py) => { if (!s) return false; const [d, v] = seenOn(x, y, px, py - 3, TREE), h = -s.y * k; return v < -2 && v > -h * 0.97 && abs(d - (s.x + s.w / 2) * k) < s.w * k * 0.5 + 1.5; };
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
   const R = runOf(S, o), A = openPictures(PICS), out = [], moves = !o.calm, t = R.now;
   for (const [x, y, name, k] of G.trees) {
     if (y < top - 3 || y > bottom + 60) continue; const v = +name.slice(1), sway = v < 4 ? 0 : v < 8 ? 0.009 : 0.004, hit = S.down > 0 && S.fall && S.fall.o, lit = sunAt(S, x, y - 16 * k), up = v < 4 ? knollAt(x, y) : 0, id = x * 1e4 + y;
-    const hid = y > o.y + 3 && y < o.y + 60 && !(S.air > 0) && [0, 0.1, 0.2].some(q => hides(A.s[name], x, y, k, o.x + S.vx * q, o.y + S.speed * q)), veil = clamp((R.veil.get(id) || 0) + (hid ? 7 : -5) * R.dt, 0, 1); if (veil) R.veil.set(id, veil); else R.veil.delete(id);
+    const hid = A.s[name] && hidesHer(sized(A.s[name], k), x, y, 0, TREE, S, o), veil = clamp((R.veil.get(id) || 0) + (hid ? 7 : -5) * R.dt, 0, 1); if (veil) R.veil.set(id, veil); else R.veil.delete(id);
     out.push({ y: hit && abs(hit.x - x) < 1 && abs(hit.y - y) < 6 ? min(y, o.y - 0.02) : y, real: h => through(h, sx(o.x), sy(o.y - 3), 9 * u, 0.82 * ss(veil), g => {
       if (moves && sway) { g.translate(sx(x), sy(y)); g.transform(1, 0, sway * sin(t * 1.0 + x * 0.3 + y * 0.05), 1, 0, 0); g.translate(-sx(x), -sy(y)); }
       const put = s => standUp(g, sized(s, k), x, y + up, u, sx, sy, up, TREE, v < 4 ? 6 : 3), was = g.globalAlpha; if (lit < 1) put(A.s['n' + name]); if (lit > 0) { g.globalAlpha = was * lit; put(A.s[name]); g.globalAlpha = was; } }) });
