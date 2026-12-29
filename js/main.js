@@ -17,7 +17,7 @@ import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from '
 
 installPalette();
 
-export const VERSION = '0.137.0';
+export const VERSION = '0.138.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');

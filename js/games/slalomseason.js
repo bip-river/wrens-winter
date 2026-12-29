@@ -17,7 +17,7 @@ export const top = st => Math.max(current(st).n, ...past(st).map(s => s.n | 0));
 const dataKey = n => 'season:data:' + n;
 export const canPlay = (st, n) => n !== current(st).n && !!obj(read(st, dataKey(n))).data;
 const gone = (st, k) => { try { st.removeItem(NS + k); } catch {  } };
-const OWNED = new Set(['measure:skied', 'measure:ribbons', 'measure:open:best', 'save:slalom', 'stats:slalom-open', 'opt:slalom:openFrom', 'opt:slalom:course']);
+const OWNED = new Set(['measure:skied', 'measure:ribbons', 'measure:open:best', 'runs:open', 'save:slalom', 'stats:slalom-open', 'opt:slalom:openFrom', 'opt:slalom:course']);
 const owned = k => OWNED.has(k) || k.startsWith('stats:slalom-c') || (k.startsWith('slalom:ghost:') && k !== 'slalom:ghost:daily');
 
 export function summary(st, now = new Date()) {

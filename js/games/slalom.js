@@ -4,7 +4,7 @@ import { el, fmtNum, clamp, randomSeed } from '../core/util.js';
 import { switches } from '../core/switches.js';
 import { store, stats } from '../core/store.js';
 import { endingOf, endWords, Evening } from './slalomlast.js';
-import { Lead, leadWanted, growth, wayUp, wayWords, wayInk, keepNote } from './slalomfirst.js';
+import { Lead, leadWanted, growth, wayUp, wayWords, openWords, wayInk, keepNote } from './slalomfirst.js';
 import { Between, gallery, askNode, lightOf, markFresh } from './slalomkeep.js';
 import { mapped } from './slalompalette.js';
 import { sound } from '../core/sound.js';
@@ -44,7 +44,7 @@ import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, mea
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
 import {
-  BANKS, BANKS_MORE, CHANCES, DAILY, PENALTY, POND, RUNS, SKIM, STEER, WIDE, allRuns, coursesOf, dayOf, freeOn, freePace, FREE_RIDE, lastCourse, likeOf, newCourse, newDaily, newRun, onFlat, onSlush, onWall, courseLine,
+  BANKS, BANKS_MORE, CHANCES, DAILY, PENALTY, POND, RUNS, RUN_LINE, SKIM, STEER, WIDE, allRuns, coursesOf, dayOf, freeOn, freePace, FREE_RIDE, lastCourse, likeOf, newCourse, newDaily, newRun, signOf, onFlat, onSlush, onWall, courseLine,
   openScore, openStarts, passed, runOf, sigOf, timed, weekdayName
 } from './slalomhill.js';
 import { HINT, clockOf, line, rising, skied, steer, step, total } from './slalomski.js';
@@ -57,7 +57,7 @@ import { wildLoad, wildSound } from './slalomwildsound.js';
 import {
   CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, MAP, MEDALS, PACE_MODES, QUICK, TRIES, VIBE, VIEW, assistSpeed, challengeDone, medalTime, courseKey, courseName, dailyStats, dateOf, feelsOf, fmtRun, gapShows, ghostKeyOf, ghostPlace, ghostShown, ghostTimeAt, goalsMet, keyOf, lastOfLine, lockWhy, SLOWER, asksSlower,
   mapSigns, medal, nameOf, nextCourse, nextGoal, openGoalAt, openGoalMet, openGoals, paceGhost, paceMode,
-  practiceRun, runKey, runOpen, runWord, sameDaily, speedShare, spotsOf, statsOf, clockText, hintLine, missShows, thingY, upgradeSaves, topMedal, valid, warmMedals, laidTimes, remixOpen, remixWords, remixName, weekKept, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt
+  practiceRun, runKey, runOpen, runWord, before, sameDaily, speedShare, spotsOf, statsOf, clockText, hintLine, missShows, thingY, upgradeSaves, topMedal, valid, warmMedals, laidTimes, remixOpen, remixWords, remixName, weekKept, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt
 } from './slalomscore.js';
 import { LINE, beatsLine, lineBeaten, lineOf, lineShows, markBeaten, runStretches, warmLine } from './slalomline.js';
 import { shelf, startSeason, switchSeason, canPlay, question as seasonQuestion, questionLines, switchQuestion, switchLines, summary, seasonName, seasonSpan, lastGhost, past as pastSeasons, current as seasonNow, top as topSeason } from './slalomseason.js';
@@ -467,7 +467,7 @@ export default class Slalom {
     if (!this.loop.held) this.loop.hold();
     this.stopCount();
     this.startScr = new StartScreen(this, { name: this.nameHere(S), night: darkOf(S), courses: this.courseList(), behind: worldBehind(S),
-      mark: runMark(S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(S.day) : S.mode, 15),
+      mark: runMark(S.mode === 'course' ? signOf(S.course) : S.mode === 'daily' ? likeOf(S.day) : S.mode, 15),
       wren: null,
       rest: warmHead,
       wind: (k, lp) => { try { loopAt('rush', k * START_WIND.gain, lp || START_WIND.lp, START_WIND.tau); } catch {  } } });
@@ -1157,7 +1157,7 @@ export default class Slalom {
     c.hidden = !on;
     if (!on) return;
     const txt = clockText(S, this.missAt);
-    const run = (S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(dayOf()) : null);
+    const run = (S.mode === 'course' ? signOf(S.course) : S.mode === 'daily' ? likeOf(dayOf()) : null);
     const key = txt + '|' + run;
     if (c._key !== key) {
       c._key = key;
@@ -1240,8 +1240,8 @@ export default class Slalom {
     this.banner.hide();
     store.del('save:slalom');
     whereIs({ ended: true });
-    const nextRun = S.mode === 'course' && S.course <= 24 ? runOf(S.course) + 1 : 0;
-    const shut = nextRun > 0 && nextRun < RUNS.length && !runOpen(nextRun);
+    const nextRun = S.mode === 'course' && runOf(S.course) < RUNS.length ? runOf(S.course) + 1 : 0;
+    const shut = nextRun > 0 && !runOpen(nextRun);
     const before = timed(S) ? statsOf(S.mode, S.course, S.remix).bestTime : null;
     const newHere = timed(S) && !S.remix && !S.practice && !(statsOf(S.mode, S.course).won > 0);
     const remixWas = S.mode === 'course' && !S.remix && !S.practice ? remixOpen(S.course) : true;
@@ -1250,9 +1250,9 @@ export default class Slalom {
     if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
     const ending = this.ending = S.mode === 'course' && finOn(S) ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft() }) : null, year = seasonNow(localStorage).n;
     const remixNew = !remixWas && remixOpen(S.course) ? `Its remix is open: ${remixWords(S.course).replace(/^./, c => c.toLowerCase())}` : '';
-    const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Backcountry and Spring' : RUNS[nextRun] + ' run') : null;
+    const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Spring and Out in the world' : runWord(nextRun).replace(/^the /, '')) : null;
     const gap = shut && !opened && S.mode === 'course' && !nextCourse(S.course) ? coursesOf(runOf(S.course)).find(n => n !== S.course && !((statsOf('course', n).medal || 0) >= 1)) : null;
-    const stillShut = shut && !opened && (gap != null || coursesOf(runOf(S.course)).every(n => statsOf('course', n).won > 0)) ? `${lockWhy(nextRun).replace(/ to open$/, '')} opens the ${RUNS[nextRun]} run.` : '';
+    const stillShut = shut && !opened && (gap != null || coursesOf(runOf(S.course)).at(-1) === S.course || coursesOf(runOf(S.course)).every(n => statsOf('course', n).won > 0)) ? `${lockWhy(nextRun).replace(/ to open$/, '')} opens ${runWord(nextRun)}.` : '';
     this.refresh();
     this.draw(0);
     if (sharpSettle()) this.fit();
@@ -1294,7 +1294,7 @@ export default class Slalom {
         ...(remixNew ? [{ label: 'Remix', quiet: true, onTap: () => this.setRun('course', S.course, true) }] : []),
         ...(S.mode === 'course' && !ending && offerToday(this.finishes()) ? [{ label: 'Today’s course', quiet: true, stays: true, onTap: () => this.setRun('daily') }] : [])];
 
-      const areOpen = opened && `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open`;
+      const areOpen = opened && openWords(opened);
       const head = beatNow ? `You beat the ${LINE.name.toLowerCase()}` : rec.medal > 0 ? '' : areOpen || (remixNew ? 'Its remix is open' : rec.challenge ? 'Challenge done' : rec.best && before != null ? 'New best' : before == null ? 'First run done' : clean ? 'Every gate, no falls' : '');
       const d = before == null ? null : Math.round((tNow - before) * 100) / 100;
       const miss = S.missed || 0, caught = Math.min(miss, S.caught || 0), paid = miss - caught;
@@ -1604,7 +1604,7 @@ export default class Slalom {
     if (alpha <= 0.01 || S.ended) { this.cname = null; return off(); }
     if (root) root.classList.remove('sl-named');
     return { word: C.word, sig: C.sig, x: C.spot ? C.spot.x : 50, most: C.spot && C.spot.most, y, t: now - C.at, blow, alpha, place: 'air',
-      night: C.night, run: S.mode === 'course' && !worldBehind(S) ? runOf(S.course) : null, under: C.under };
+      night: C.night, run: S.mode === 'course' && !worldBehind(S) ? signOf(S.course) : null, under: C.under };
   }
 
   drawMark(S, spot) {
@@ -1685,7 +1685,7 @@ export default class Slalom {
       pin: true,
       look: { text: MAP.text },
       season: [pastSeasons(localStorage).length ? seasonName(seasonNow(localStorage)) : '', seasonSkied() > 0 ? `${this.seasonFar()} skied` : ''].filter(Boolean).join(' · ') || null,
-      runs: allRuns().map((name, r) => (r < RUNS.length ? name + ' run' : name)),
+      runs: allRuns().map((name, r) => (r < RUNS.length ? name + ' run' : name)), order: RUN_LINE,
       onPick: s => this.mapPick(s),
       onClose: () => this.closeMap(),
       onBack: back ? () => { this.closeMap(); back(); } : null,
@@ -1807,7 +1807,7 @@ export default class Slalom {
     if (!D || !box || box.classList.contains('way')) { if (!(box && box.classList.contains('way'))) then(); return; }
     store.set('first:way', true);
     const list = this.courseList(), s = Math.max(box.clientWidth / 920, 0.424), sat = parseFloat(getComputedStyle(box.fin.sky.c).scrollMarginTop) || 0, S = this.S;
-    const runs = D.kind === 'run' ? list.map((c, i) => (runOf(c.n) === D.run || (D.run === 2 && runOf(c.n) >= RUNS.length) ? i : -1)).filter(i => i >= 0) : [];
+    const runs = D.kind === 'run' ? list.map((c, i) => (runOf(c.n) === D.run || (D.run === 2 && runOf(c.n) >= RUNS.length && before(runOf(c.n)) === 1) ? i : -1)).filter(i => i >= 0) : [];
     wayUp(box, { courses: list, kind: box.fin.sky.kind, lit: 1, plant: D.kind === 'first' ? list.findIndex(c => c.medal) : list.findIndex(c => c.n === S.course), stretch: runs, ink: wayInk(D.run), sat, calm: this.calm,
       words: wayWords(D.kind, D.opened, courseName(after)), from: { s, top: Math.max(46, sat + 16) } }).then(() => { if (!this.dead && this.S === S) then(); });
   }

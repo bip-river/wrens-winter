@@ -151,7 +151,8 @@ export const SIGS = {
 };
 export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 5, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 3, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
-export const runOf = course => (course <= 24 ? Math.floor((course - 1) / 6) : RUNS.length + Math.max(0, AREAS.findIndex(a => a.courses.includes(course))));
+const RUN_BY = new Map();
+export const runOf = course => { if (!RUN_BY.size) allRuns().forEach((_, r) => coursesOf(r).forEach(n => RUN_BY.set(n, r))); return RUN_BY.get(course) ?? 0; };
 const BLACK = { fast: 4, wide: 0.88, p: 0.65, gold: 0.8 }, DOUBLE = { fast: 7, wide: 0.8, p: 0.75, gold: 0.6 };
 const SPECS = {
   1: { t: 0, gates: 16, feat: [], sig: 'open', wide: 1.25 },
@@ -187,15 +188,20 @@ SPECS[29] = { t: 0.8, gates: 22, feat: ['flat'], sig: 'flowers', p: 0.6 };
 SPECS[30] = { t: 0.85, gates: 22, feat: ['slush'], sig: 'slush', p: 0.6 };
 SPECS[31] = { t: 0.35, gates: 7, feat: ['single'], sig: 'sea' };
 SPECS[32] = { t: 0.85, gates: 22, feat: ['gust'], sig: 'gust', p: 0.6 };
-const AREA_COURSES = [[25, 26, 27, 28, 32], [29, 30, 31]];
-export const AREAS = [{ name: 'Backcountry', courses: AREA_COURSES[0] }, { name: 'Spring', courses: AREA_COURSES[1] }];
+export const AREAS = [
+  { name: 'Backcountry', courses: [20, 22] },
+  { name: 'Spring', courses: [29, 31, 30, 32], signs: { 29: 1, 30: 1, 31: 1, 32: 1 } },
+  { name: 'Out in the world', courses: [17, 24, 13, 18], signs: { 17: 2, 24: 3, 13: 3, 18: 3 } },
+];
 const OWN_ONLY = ['gust'];
 const thingsNow = () => Object.keys(FEATURES).filter(f => !OWN_ONLY.includes(f));
 export const lastCourse = () => Math.max(COURSES, ...AREAS.flatMap(a => a.courses));
 export const allRuns = () => [...RUNS, ...AREAS.map(a => a.name)];
-const RUN_ORDER = { 2: [16, 14, 15, 17, 13, 18] };
-export const coursesOf = r => (r < RUNS.length ? RUN_ORDER[r] || Array.from({ length: 6 }, (_, i) => r * 6 + i + 1) : (AREAS[r - RUNS.length] || { courses: [] }).courses);
-export const courseLine = () => allRuns().flatMap((_, r) => coursesOf(r));
+const RUN_ORDER = [[1, 2, 4, 5, 3, 6], [11, 8, 9, 7, 10, 27, 12], [16, 14, 28, 26, 15, 25], [19, 21, 23]];
+export const RUN_LINE = [0, 1, 5, 2, 3, 4, 6];
+export const coursesOf = r => (r < RUNS.length ? RUN_ORDER[r] || [] : (AREAS[r - RUNS.length] || { courses: [] }).courses);
+export const signOf = n => { const r = runOf(n), a = AREAS[r - RUNS.length]; return a && a.signs && a.signs[n] != null ? a.signs[n] : r; };
+export const courseLine = () => RUN_LINE.flatMap(coursesOf);
 export const POWDERS = { gates: 3, under: 2, beat: 1.5, across: 24, wide: 20, land: 0.75, out: 1.5, rest: 5 };
 export const DELAY = { across: 1.8, gap: 1.15 };
 export const BRIDGE = { count: 2, narrow: 2, wide: 4.5, off: 16, soft: 0.4 };
@@ -975,8 +981,8 @@ export function lookFeed(S) {
 export const REMIX = {
   unlock: 'gold', mirror: true, layout: 'same', chal: false,
   light: { day: 'night', dawn: 'dusk', dusk: 'dawn', night: 'dawn', nightfall: 'dawn' },
-  byRun: { Green: 'dusk', Blue: 'night', Black: 'dawn', 'Double black': 'night', Backcountry: 'dusk', Spring: 'dawn' },
-  wide: 0.9, fast: 3, by: { Green: 1, Blue: 1, Black: 1, 'Double black': 1, Backcountry: 1, Spring: 1 },
+  byRun: { Green: 'dusk', Blue: 'night', Black: 'dawn', 'Double black': 'night', Backcountry: 'dusk', Spring: 'dawn', 'Out in the world': 'dusk' },
+  wide: 0.9, fast: 3, by: { Green: 1, Blue: 1, Black: 1, 'Double black': 1, Backcountry: 1, Spring: 1, 'Out in the world': 1 },
   cap: { 21: 1.25, 24: 2 },
 };
 export const setRemix = o => Object.assign(REMIX, o);

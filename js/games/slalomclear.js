@@ -1,13 +1,14 @@
 import { keep } from './slalompalette.js';
 
-export const RUN_WORD = ['Green run', 'Blue run', 'Black run', 'Double black', 'Backcountry', 'Spring'];
+export const RUN_WORD = ['Green run', 'Blue run', 'Black run', 'Double black', 'Backcountry', 'Spring', 'Out in the world'];
 const MARK = [
   { color: '#2f8a4a', path: 'M12,6.6 a5.4,5.4 0 1 0 0.01,0 Z' },
   { color: '#2459a8', path: 'M7.2,7.2 h9.6 v9.6 h-9.6 Z' },
   { color: '#1d2027', path: 'M12,5.6 L18.4,12 L12,18.4 L5.6,12 Z' },
   { color: '#1d2027', path: 'M8,7 L11.6,12 L8,17 L4.4,12 Z M16,7 L19.6,12 L16,17 L12.4,12 Z' },
-  { color: '#a5542c', path: 'M12,6 L18,17 L6,17 Z' },
+  { color: '#1d2027', path: 'M12,4.4 L15.4,8.4 L12,12.4 L8.6,8.4 Z M7.9,10.8 L11.3,14.8 L7.9,18.8 L4.5,14.8 Z M16.1,10.8 L19.5,14.8 L16.1,18.8 L12.7,14.8 Z' },
   { color: '#3d9a9c', stroke: 'M5.5,14 q3.25,-5 6.5,0 t6.5,0 M5.5,9.6 q3.25,-5 6.5,0 t6.5,0' },
+  { color: '#7a4f9c', path: 'M4,17.4 L9.6,7.6 L12.6,12.8 L14.6,9.8 L20,17.4 Z' },
 ];
 const paths = new Map();
 const pathOf = d => { if (!paths.has(d)) paths.set(d, new Path2D(d)); return paths.get(d); };

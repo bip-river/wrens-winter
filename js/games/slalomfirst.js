@@ -85,7 +85,7 @@ export function growth(n, got, { old = false, met = store.get('first:met', []), 
 
 
 export const WAY = { near: 0.95, plant: 0.95, away: 1.75, back: 1.7, draw: 2.0, climb: 1.5, close: 2.45, stay: 5.2, calm: 2.6, run: { draw: 1.25, back: 1.5, stay: 4.0 } };
-const RUN_INK = [null, '#2f6fb0', '#1c2633', '#1c2633'];
+const RUN_INK = [null, '#2f6fb0', '#1c2633', '#1c2633', '#1c2633'];
 
 let made = null;
 const Way = () => made || (made = class extends Climb {
@@ -155,7 +155,8 @@ export function wayUp(box, o) {
     setTimeout(() => layer.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); go(); }), 250);
   });
 }
-export const wayWords = (kind, run, next) => (kind === 'first' ? ['Your first flag', 'One for every course, up and over the top'] : [/^The /.test(run) ? run : `The ${run} is open`, next ? `Next: ${next}` : '']);
+export const openWords = run => `${/run\b/.test(run) ? 'The ' : ''}${run} ${run.includes(',') ? 'are' : 'is'} open`;
+export const wayWords = (kind, run, next) => (kind === 'first' ? ['Your first flag', 'One for every course, up and over the top'] : [/^The /.test(run) ? run : openWords(run), next ? `Next: ${next}` : '']);
 export const wayInk = r => RUN_INK[r] || '#2f6fb0';
 
 

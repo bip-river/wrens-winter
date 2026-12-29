@@ -83,7 +83,7 @@ SETTLED[31] = DOWN_TO_THE_SEA;
 export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8.4, 3.9, 0.8, -1.2] };
 SETTLED[19] = THE_GLACIER;
 
-export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 8.28, 3.78, 0.53, -0.57] };
+export const LONG_WAY_ROUND = { world: 'longway', level: 'back', ways: [[-1, 1], [1, -1]], over: [0, 18.4, 7.5, 0.53, -0.57] };
 SETTLED[25] = LONG_WAY_ROUND;
 
 export const METRONOME = { world: 'orchard', level: 'green', over: [0, 10, 5, 1.6, 0.15] };

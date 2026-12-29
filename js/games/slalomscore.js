@@ -4,8 +4,8 @@ import { REAL, PITCH_SEEDS } from './slalomreal.js';
 import { fmtNum, clamp } from '../core/util.js';
 import { store, stats } from '../core/store.js';
 import {
-  BANKS, BANKS_MORE, BERM, CHANCES, REMIX, DAILY, DLEN, FLATS, GHOST_V, ICE, ICY, LANDED, PENALTY, POND, RUNS, SETTER, SIGS,
-  SKIM, SLUSH, TIGHT, WALL, WIDE, allRuns, chancesLeft, coursesOf, dayOf, grade, inPatch, lastCourse,
+  BANKS, BANKS_MORE, BERM, CHANCES, REMIX, DAILY, DLEN, FLATS, GHOST_V, ICE, ICY, LANDED, PENALTY, POND, RUNS, RUN_LINE, SETTER, SIGS,
+  SKIM, SLUSH, TIGHT, WALL, WIDE, allRuns, chancesLeft, courseLine, coursesOf, dayOf, grade, inPatch, lastCourse, signOf,
   layoutTag, likeOf, newCourse, newDaily, onFlat, passed, runOf, sigOf, specOf, timed,
   weekdayName, remixLight, remixHarder
 } from './slalomhill.js';
@@ -502,17 +502,19 @@ export function remixWords(n) {
   return t ? t[0].toUpperCase() + t.slice(1) + '.' : 'The same course.';
 }
 export const goalsMet = s => [!!(s.allGates || s.clean), !!(s.noFalls || s.clean), (s.medal || 0) >= 3, !!s.challenge];
-const NEED = [5, 5, 4];
-export const before = r => (r >= RUNS.length ? 1 : r - 1);
+const NEED = [5, 6, 4, 2];
+const WAITS = [null, 0, 1, 2, 3, 1, 1];
+export const before = r => WAITS[r] ?? 1;
 export const needFor = r => NEED[before(r)];
 const doneBy = (s, w) => (s.medal || 0) >= 1 || (w.won || 0) > 0;
 const wasOf = n => (courseKey(n) === 'slalom-c' + n ? {} : stats.get('slalom-c' + n));
+const staysOpen = r => { const k = store.get('runs:open', []); return Array.isArray(k) && k.includes(r); };
 export function runOpen(r, get = n => stats.get(courseKey(n)), was = wasOf) {
-  if (r <= 0) return true;
+  if (r <= 0 || staysOpen(r)) return true;
   const done = n => doneBy(get(n), was(n));
   return coursesOf(before(r)).filter(done).length >= needFor(r) || coursesOf(r).some(n => (get(n).played || 0) > 0 || (was(n).played || 0) > 0);
 }
-export const lastOfLine = n => { const r = runOf(n), list = coursesOf(r); if (list[list.length - 1] !== n) return false; for (let q = r + 1; q < allRuns().length; q++) if (coursesOf(q).length) return false; return r >= RUNS.length - 1; };
+export const lastOfLine = n => courseLine().at(-1) === n;
 export function lockWhy(r, get = n => stats.get(courseKey(n)), was = wasOf) {
   const b = before(r), name = RUNS[b];
   const all = coursesOf(b).length, need = needFor(r), left = need - coursesOf(b).filter(n => doneBy(get(n), was(n))).length;
@@ -522,12 +524,11 @@ export const runWord = r => (r < RUNS.length ? 'the ' + RUNS[r] + ' run' : allRu
 export function nextCourse(n) {
   if (!(n >= 1)) return null;
   const r = runOf(n), list = coursesOf(r), i = list.indexOf(n);
-  if (r === 2 && i >= 0 && runOpen(3) && coursesOf(3).every(c => !(statsOf('course', c).played > 0))) return coursesOf(3)[0];
-  let after = i < 0 ? null : i < list.length - 1 ? list[i + 1] : r < RUNS.length - 1 ? coursesOf(r + 1)[0] : null;
-  if (after == null && r >= RUNS.length - 1) {
-    for (let q = r + 1; q < allRuns().length && after == null; q++) if (coursesOf(q).length && runOpen(q)) after = coursesOf(q)[0];
-  }
-  return after != null && after <= lastCourse() && runOpen(runOf(after)) ? after : null;
+  if (i < 0) return null;
+  if (r === 2 && runOpen(3) && coursesOf(3).every(c => !(statsOf('course', c).played > 0))) return coursesOf(3)[0];
+  if (i < list.length - 1) return runOpen(r) ? list[i + 1] : null;
+  const on = RUN_LINE.slice(RUN_LINE.indexOf(r) + 1), to = r < 3 ? on.slice(0, 1).find(q => runOpen(q)) : on.find(q => runOpen(q));
+  return to == null ? null : coursesOf(to)[0];
 }
 export function mapSigns(here = {}) {
   const out = [{ id: 'hill', run: 'hill', name: HILL_NAME, runName: 'For practice', open: true, medal: 0, goals: null, best: 'For practice', here: !!here.hill }];
@@ -538,7 +539,7 @@ export function mapSigns(here = {}) {
     ns.forEach((n, k) => {
       const s = stats.get(courseKey(n)), met = goalsMet(s);
       const x = remixOpen(n) ? stats.get(keyOf('course', n, true)) : null;
-      out.push({ id: n, run: r, k, n: ns.length, name: courseName(n), runName: r < RUNS.length ? runName + ' run' : runName, open, why,
+      out.push({ id: n, run: r, k, n: ns.length, name: courseName(n), runName: r < RUNS.length ? runName + ' run' : runName, open, why, ...(signOf(n) !== r ? { sign: signOf(n), signName: RUNS[signOf(n)] } : {}),
         medal: s.medal || 0, goals: s.won > 0 ? [met.filter(Boolean).length, met.length] : null, best: s.bestTime != null ? fmtRun(s.bestTime) : '',
         here: here.mode === 'course' && here.course === n && !here.hill,
         ...(x ? { rx: { medal: x.medal || 0, best: x.bestTime != null ? fmtRun(x.bestTime) : '' } } : {}) });
@@ -1002,6 +1003,16 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c2' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c2');
+  },
+  st => {
+    const six = a => [0, 1, 2, 3, 4, 5].map(i => a + i), RK = 'slalom:runs:open';
+    const old = [[six(13), six(7), 5, [2, 6]], [six(19), six(13), 4, [3, 4, 6]], [[25, 26, 27, 28, 32], six(7), 5, [2, 4, 5]], [[29, 30, 31], six(7), 5, [5]]];
+    const openIn = raw => { const s = n => JSON.parse(raw('slalom:stats:' + courseKey(n)) || 'null') || {};
+      return [...new Set(old.flatMap(([own, from, need, now]) => (from.filter(n => s(n).medal >= 1).length >= need || own.some(n => s(n).played > 0) ? now : [])))].sort(); };
+    const here = openIn(k => st.getItem(k)); if (here.length) st.setItem(RK, JSON.stringify(here));
+    for (const k of Array.from({ length: st.length }, (_, i) => st.key(i)).filter(k => k && k.startsWith('slalom:season:data:'))) {
+      try { const q = JSON.parse(st.getItem(k)), open = openIn(n => q.data[n.slice(7)]); if (open.length) { q.data['runs:open'] = JSON.stringify(open); st.setItem(k, JSON.stringify(q)); } } catch {  }
+    }
   },
 ];
 export const SAVES_V = UPGRADES.length;
