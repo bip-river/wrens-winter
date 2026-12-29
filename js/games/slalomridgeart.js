@@ -1,5 +1,5 @@
 import { draws } from './slalomluck.js';
-import { allAt, seenAt } from './slalomrise.js';
+import { allAt, isUp, seated, seenAt } from './slalomrise.js';
 import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play } from '../core/sfx.js';
@@ -9,14 +9,25 @@ import { lastRig } from './slalombody.js';
 import { SKIER } from './slalomskier.js';
 import { LIFE } from './slalomlife.js';
 import { PICS, LAY as G } from './slalomridgelay.js';
-import { CAIRNS, LIP, LAND, ON, OFF, RIDGE, STONES, cloudAt, crest, edges, iceAt, roof } from './slalomridge.js';
+import { CAIRNS, LIP, LAND, ON, OFF, HILLS, RIDGE, STONES, cloudAt, crest, edges, highAt, iceAt, knees, offSnow, roof } from './slalomridge.js';
 import { river, keepUp } from './slalomcloud3.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const SUN = [1.35, 1.5];
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const snd = f => { try { f(); } catch {  } };
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+const PAINTED = 1.05, level = (x, y) => (isUp() ? PAINTED * highAt(x, y) : 0);
+let mean = null; const EVERY = 8, WIDE = 46;
+const meanAt = y => { const k = clamp((y - G.Y0) / EVERY, 0, 440); if (!mean) { const L = Array.from({ length: 442 }, (_, i) => { const at = G.Y0 + i * EVERY; return PAINTED * highAt(crest(at), at); }); mean = L.map((_, i) => { let a = 0, b = 0; for (let j = -16; j <= 16; j++) { const w = Math.exp(-((j * EVERY / WIDE) ** 2)); a += w * (L[clamp(i + j, 0, 441)]); b += w; } return a / b; }); } const i = Math.floor(k); return lerp(mean[i], mean[i + 1], k - i); };
+const on = (x, y, z = 0) => { const h = level(x, y); return seenAt(x, y + h, h + z); };
+const LEVEL = [1500, ON];
+const over_ = S => { const W = S.world; return S.air > 0 ? W.up - (S.flight && W.h0 ? (W.low ? 0.4 : 1) * W.h0 * clamp(S.air / S.flight.air, 0, 1) : 0) : W.hill.up; }, high_ = seated(level, over_, true);
+export const seats = (S, o, top, bottom) => (S.world.low || (o.y > LEVEL[0] && o.y < LEVEL[1]) ? null : high_(S, o, top, bottom));
+export const carried = S => (S.air > 0 || S.down > 0 ? 0 : S.world.hill.up), nearer = S => (S.air > 0 || S.down > 0 ? null : 0.6 * S.world.hill.up), wet = S => !(S.down > 0) && offSnow(S);
+export { knees };
 
 const SOFT = {};
 function soft(name) {
@@ -44,7 +55,7 @@ const WAY = (() => {
 export const wayAt = s => { const { P, L } = WAY; let a = 0, b = L.length - 1; s = clamp(s, 0, WAY.end); while (b - a > 1) { const m = (a + b) >> 1; if (L[m] <= s) a = m; else b = m; } const q = clamp((s - L[a]) / (L[b] - L[a] || 1), 0, 1); return [lerp(P[a][0], P[b][0], q), lerp(P[a][1], P[b][1], q)]; };
 const headAt = s => { const [x0, y0] = wayAt(s - 2.5), [x1, y1] = wayAt(s + 2.5); return Math.atan2(x1 - x0, y1 - y0); };
 const meant = y => { const a = y - (WOLF.from - WOLF.wake); if (a <= 0) return 0; const m = a < 36 ? a * a / 72 : 18 + (a - 36) * 1.035, i = Math.min(m, WOLF.turn - WOLF.from); return WAY.L[Math.floor(i)] + (i % 1) * (WAY.L[Math.min(Math.floor(i) + 1, WAY.L.length - 1)] - WAY.L[Math.floor(i)]) + Math.max(0, m - i) * 1.12; };
-const DRAWS = 230, waits = (r, gates) => { for (let i = 0; r && i < 30; i++) { const a = r.near(1325, 65), far = r.near(96, 8), y = wayAt(meant(a + DRAWS + far))[1]; if (!gates.some(q => y > q.y - 17 && y < q.y + 7)) return [[a, far]]; } return []; };
+const DRAWS = 230, waits = (r, gates) => { for (let i = 0; r && i < 30; i++) { const a = r.near(1325, 65), far = r.near(96, 8), y = wayAt(meant(a + DRAWS + far))[1]; if (!gates.some(q => y > q.y - 28 && y < q.y + 7)) return [[a, far]]; } return []; };
 const ahead = (y, L) => { for (const [a, far] of L) { const e = y - a, back = DRAWS + far + 6; if (e > 0 && e < back + 40) return e < DRAWS ? far * ss(e / DRAWS) : e < back ? far + DRAWS - e : -6 * (1 - ss((e - back) / 40)); } return 0; };
 export function wolfStep(S, R) {
   const w = R.wolf || (R.wolf = { s: meant(R.y), v: 0, look: 0, was: R.y }), dt = R.dt; if (!(dt > 0)) return;
@@ -97,14 +108,16 @@ function see(S, R, o) {
   R.bits = R.bits.filter(b => R.d - b.at < b.life); if (R.bits.length > 420) R.bits.splice(0, R.bits.length - 420);
   void o; return R;
 }
-const burst = (R, x, y, n, k = 1, cold = 0) => bits(R, n, (h, h2) => { const g = 6.283 * h, q = (16 + 40 * h2) * k; return { x: x + 2.4 * Math.cos(g), y: y + 1.4 * Math.sin(g), z: 0.4, vx: Math.cos(g) * q, vy: Math.sin(g) * q * 0.7 + 22, vz: 14 * h2 + 6, r: (0.8 + 1.9 * h2) * Math.sqrt(k), life: 0.55 + 0.5 * h, g: 26, a: 0.9, cold }; });
+const burst = (R, x, y, n, k = 1, cold = 0) => bits(R, n, (h, h2) => { const g = 6.283 * h, q = (16 + 40 * h2) * k; return { skis: 1, x: x + 2.4 * Math.cos(g), y: y + 1.4 * Math.sin(g), z: 0.4, vx: Math.cos(g) * q, vy: Math.sin(g) * q * 0.7 + 22, vz: 14 * h2 + 6, r: (0.8 + 1.9 * h2) * Math.sqrt(k), life: 0.55 + 0.5 * h, g: 26, a: 0.9, cold }; });
+const W_ice = S => S.world.snow === 'ice';
 function happen(S, R, [, k, a, b, c], up) {
   const vx = S.vx || 0;
-  if (k === 'over') { R.over = (R.over || 0) + 1; bits(R, 22, (h, h2) => ({ x: b + (h - 0.5) * 4, y: c - 1 + 2 * h2, z: 0.4, vx: vx * (0.25 + 0.5 * h), vy: S.speed * 0.6 + 14 * h2, vz: 10 + 16 * h2, r: 0.5 + 1.2 * h * h2, life: 0.5 + 0.3 * h, g: 60, a: 0.95, cold: a > 0 })); snd(() => { play('silk', { gain: 0.6, rate: a > 0 ? 1.25 : 0.95, lp: 3400, pan: 0.2 * a }); bell((a > 0 ? [2, 4, 6] : [0, 3, 5])[R.over % 3], { vel: 0.34 }); }); }
+  if (k === 'over') { R.over = (R.over || 0) + 1; bits(R, S.world.hill.up > 0.3 ? 8 : 22, (h, h2) => ({ skis: 1, x: b - vx * 0.05 + (h - 0.5) * 4, y: c - 5 + 2 * h2, z: 0.4, vx: vx * (0.25 + 0.5 * h), vy: S.speed * 0.6 + 14 * h2, vz: 10 + 16 * h2, r: 0.5 + 1.2 * h * h2, life: 0.5 + 0.3 * h, g: 60, a: 0.95, cold: a > 0 })); snd(() => { play('silk', { gain: 0.6, rate: a > 0 ? 1.25 : 0.95, lp: 3400, pan: 0.2 * a }); bell((a > 0 ? [2, 4, 6] : [0, 3, 5])[R.over % 3], { vel: 0.34 }); }); }
+  else if (k === 'foot') { const hit = clamp((c - 14) / 46, 0.25, 1), ice = W_ice(S); bits(R, Math.round(18 + 34 * hit), (h, h2, j) => ({ skis: 1, x: a + (h - 0.5) * 3.6, y: b + 0.6 + h2, z: 0.2, vx: vx * 0.5 + (j % 2 ? 1 : -1) * (8 + 26 * h) * (0.5 + 0.5 * hit), vy: S.speed * (0.35 + 0.45 * h2), vz: 5 + 13 * h2 * hit, r: (ice ? 0.3 : 0.5) + (ice ? 0.6 : 1.3) * h * h2, life: 0.4 + 0.35 * h2, g: 44, a: 0.92, cold: ice })); snd(() => { play('snowfall', { gain: 0.26 + 0.4 * hit, rate: ice ? 1.1 : 0.74 }); play('land', { gain: 0.16 + 0.34 * hit, rate: 0.85 }); }); }
   else if (k === 'rim') { bits(R, 34, (h, h2) => ({ x: a + 1.5, y: b + (h - 0.5) * 6, z: 0.6, vx: 14 - 60 * h2, vy: S.speed * (0.5 + 0.4 * h), vz: 10 + 22 * h2, r: 0.6 + 1.5 * h * h2, life: 0.6 + 0.3 * h, g: 60, a: 0.95, cold: 1 })); snd(() => { play('scrape', { gain: 0.8, rate: 1.1, pan: 0.4 }); play('silk', { gain: 0.8, rate: 0.7, lp: 1800 }); }); }
   else if (k === 'deep') { burst(R, a, b, 30, 0.9); snd(() => play('silk', { gain: 0.9, rate: 0.6, lp: 1500, pan: -0.4 })); }
-  else if (k === 'leap') { burst(R, R.x, LIP, 46, 1.1); bits(R, 10, (h, h2) => puff(R.x + (h - 0.5) * 12, LIP + 2, 2, { vy: 60 * h2, vz: 12 + 10 * h2, r: 3, grow: 12, life: 1.1, a: 0.45 })); snd(() => { play('silk', { gain: 1.4, rate: 0.5, lp: 1800 }); play('mist', { gain: 0.9, delay: 0.1, rate: 1.15 }); bell(4, { vel: 0.5 }); bell(7, { vel: 0.46, after: 0.14 }); bell(9, { vel: 0.44, after: 0.3 }); }); }
-  else if (k === 'land') { burst(R, b, c, a ? 54 : 36, a ? 1.25 : 0.9); bits(R, 12, (h, h2) => puff(b + (h - 0.5) * 16, c + 2 * h2, 1.5, { vx: (h - 0.5) * 50, vy: S.speed * 0.4, vz: 8, r: 2.4, grow: 10, life: 0.9, a: 0.4 })); R.true = a ? R.t : R.true; snd(() => { play('trunk1', { gain: a ? 0.6 : 0.9, rate: 0.5, lp: 600 }); play('silk', { gain: 0.9, rate: a ? 0.8 : 0.55, lp: 1700 }); if (a) { bell(7, { vel: 0.6 }); bell(11, { vel: 0.5, after: 0.1 }); } }); }
+  else if (k === 'leap') { burst(R, R.x, LIP, 46, 1.1); bits(R, 10, (h, h2) => puff(R.x + (h - 0.5) * 12, LIP + 2, 2, { skis: 1, vy: 60 * h2, vz: 12 + 10 * h2, r: 3, grow: 12, life: 1.1, a: 0.45 })); snd(() => { play('silk', { gain: 1.4, rate: 0.5, lp: 1800 }); play('mist', { gain: 0.9, delay: 0.1, rate: 1.15 }); bell(4, { vel: 0.5 }); bell(7, { vel: 0.46, after: 0.14 }); bell(9, { vel: 0.44, after: 0.3 }); }); }
+  else if (k === 'land') { burst(R, b, c, a ? 54 : 36, a ? 1.25 : 0.9); bits(R, 12, (h, h2) => puff(b + (h - 0.5) * 16, c + 2 * h2, 1.5, { skis: 1, vx: (h - 0.5) * 50, vy: S.speed * 0.4, vz: 8, r: 2.4, grow: 10, life: 0.9, a: 0.4 })); R.true = a ? R.t : R.true; snd(() => { play('trunk1', { gain: a ? 0.6 : 0.9, rate: 0.5, lp: 600 }); play('silk', { gain: 0.9, rate: a ? 0.8 : 0.55, lp: 1700 }); if (a) { bell(7, { vel: 0.6 }); bell(11, { vel: 0.5, after: 0.1 }); } }); }
   else if (k === 'low') { bits(R, 30, (h, h2) => puff(a + 26 * (h - 0.7), b + 10 + 22 * h2, 2, { vx: (h - 0.7) * 50, vy: 40 * h2, vz: 6 * h, r: 3, grow: 11, life: 1, a: 0.3 })); snd(() => { play('snowfall', { gain: 0.9, rate: 0.8 }); play('mist', { gain: 1, rate: 0.8 }); }); }
   else if (k === 'ring') snd(() => { bell(2 + 3 * a, { vel: 0.5 }); bell(4 + 3 * a, { vel: 0.42, after: 0.09 }); if (a === 3) bell(14, { vel: 0.42, after: 0.2 }); });
   else if (k === 'crack') snd(() => play('snowfall', { gain: 0.34, rate: 1.5, pan: 0.4 }));
@@ -144,7 +157,7 @@ function drawSpindrift(g, R, top, bottom, sx, sy, u) {
   g.save(); for (let k = Math.floor((top - 20) / 5); k * 5 < bottom + 6; k++) {
     const h = hash(k), h2 = hash(k + 0.37), h3 = hash(k + 0.71), y0 = k * 5 + 15 * h2; if (h3 < 0.3 || y0 < 150 || (y0 > LIP - 2 && y0 < LAND + 8) || y0 > G.fin - 40) continue;
     const steep = roof(y0), narrow = y0 > ON && y0 < OFF ? 1.5 : 1, p = (R.d * (0.5 + 0.35 * h) + 7 * h2) % 1, far = 24 * p, x = crest(y0) + 8 * h3 - far, gust = 0.55 + 0.45 * Math.sin(R.d * 0.9 + y0 * 0.021 + 2 * h3);
-    g.globalAlpha = clamp(0.42 * steep * narrow * gust * Math.sin(Math.PI * p) ** 0.8, 0, 0.7); const r = (0.5 + 0.8 * h3) + 2.6 * p; dab(g, p < 0.24 ? b : a, sx(x), sy(y0 + 3 * Math.sin(p * 5 + h * 6) - 1.5 * p), r * 2.3 * u, r * u * 0.8);
+    g.globalAlpha = clamp(0.42 * steep * narrow * gust * Math.sin(Math.PI * p) ** 0.8, 0, 0.7); const r = (0.5 + 0.8 * h3) + 2.6 * p; const [X, Y] = on(x, y0 + 3 * Math.sin(p * 5 + h * 6) - 1.5 * p); dab(g, p < 0.24 ? b : a, sx(X), sy(Y), r * 2.3 * u, r * u * 0.8);
   }
   g.restore();
 }
@@ -168,7 +181,7 @@ function drawHaze(g, top, bottom, sx, sy, u) {
 }
 function drawStones(g, top, bottom, sx, sy, u) {
   const J = soft('shade'); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55;
-  for (const [x, y, r] of STONES) if (y > top - 8 && y < bottom + 8 && y > G.sunup && x < crest(y) && x > edges(y)[0] - r - 3 && !CAIRNS.includes(y)) { const q = r * u; dab(g, J, sx(x) + 1.5 * q, sy(y) + 0.35 * q, 2.3 * q, 1.1 * q); dab(g, J, sx(x) + 0.5 * q, sy(y) + 0.5 * q, 1.2 * q, 0.9 * q); }
+  for (const [x, y, r] of STONES) if (y > top - 8 && y < bottom + 8 && y > G.sunup && x < crest(y) && x > edges(y)[0] - r - 3 && !CAIRNS.includes(y)) { const q = r * u; const [X, Y] = on(x, y); dab(g, J, sx(X) + 1.1 * q, sy(Y) + 1.1 * q, 1.7 * q, 1.5 * q); dab(g, J, sx(X) + 0.5 * q, sy(Y) + 0.5 * q, 1.2 * q, 0.9 * q); }
   g.restore();
 }
 
@@ -179,12 +192,12 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
   if (R.wolf && R.wolf.s > 0 && bottom > WOLF.from) keep(() => {
     g.save(); g.fillStyle = 'rgba(96,84,158,.6)'; const s1 = R.wolf.s, n0 = Math.max(0, Math.floor((s1 - 150) / WOLF.stride) - 1);
     for (let n = n0; n * WOLF.stride < s1; n++) { const h = headAt(n * WOLF.stride + 5), c = Math.cos(h), s = Math.sin(h); for (const [d, q] of WOLF.prints) { const e = n * WOLF.stride + d; if (e > s1 + 0.5) continue; const [x, y] = wayAt(e); if (y < top || y > bottom) continue; g.beginPath(); g.ellipse(sx(x + q * c), sy(y - q * s), 0.30 * u, 0.40 * u, -h, 0, 7); g.fill(); } }
-    const [x, y] = wayAt(s1); g.globalAlpha = 0.5; dab(g, soft('shade'), sx(x + 1.4), sy(y + 0.2), 3.6 * u, 1.7 * u); g.restore();
+    const [x, y] = wayAt(s1); g.globalAlpha = 0.5; dab(g, soft('shade'), sx(x + 1.2), sy(y + 1), 3.4 * u, 1.9 * u); g.restore();
   }, null, []);
   if (R.cracks.size && bottom > ON && top < OFF) keep(() => drawEdge(g, R, top, bottom, sx, sy, u), null, []);
   keep(() => drawSpindrift(g, R, top, bottom, sx, sy, u), null, []);
   if (sx(PICS.x0) > 0) keep(() => drawHaze(g, top, bottom, sx, sy, u), null, []);
-  if (bottom > G.fin) keep(() => { const [x, y] = G.door; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 + 0.05 * Math.sin(R.now * 7) + 0.03 * Math.sin(R.now * 17); dab(g, soft('glow'), sx(x), sy(y), 9 * u, 7 * u); g.restore(); }, null, []);
+  if (bottom > G.fin) keep(() => { const [x, y] = on(...G.door); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 + 0.05 * Math.sin(R.now * 7) + 0.03 * Math.sin(R.now * 17); dab(g, soft('glow'), sx(x), sy(y), 9 * u, 7 * u); g.restore(); }, null, []);
   if (bottom > BAND[0] - REACH && top < BAND[1] + REACH && R.open < 0.02) keep(() => drawRiver(g, S, R, A, top, bottom, sx, sy, u), null, []);
   if (bottom > LIP && top < OFF + 60 && !W.low) keep(() => drawCast(g, S, R, sx, sy, u), null, []);
 }
@@ -209,13 +222,13 @@ export function things(S, o, u, sx, sy, top, bottom) {
 export const unseen = (S, q) => !!q.low && !S.world.low;
 
 export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
-  if (behind) return;
   const R = runOf(S, o), W = S.world;
   keep(() => {
     const a = soft('snow'), b = soft('cold'); if (!a) return; g.save(); g.imageSmoothingEnabled = true;
-    for (const q of R.bits) { const [x, y, z, p] = placeOf(q, R.d); if (p < 0 || p >= 1 || y < top - 20 || y > bottom + 30) continue; const [X, Y, K] = seenAt(x, y, z), r = K * (q.mist ? q.r + q.grow * p : q.r * (1.1 - (q.sinks ? 0.8 : 0.4) * p)); g.globalAlpha = clamp(q.a * (q.mist ? Math.min(1, p * 8) * (1 - p) ** 1.4 : 1 - p * p), 0, 1); dab(g, q.cold ? b : a, sx(X), sy(Y), r * 1.35 * u); }
+    for (const q of R.bits) { if (!!q.skis !== behind) continue; const [x, y, z, p] = placeOf(q, R.d); if (p < 0 || p >= 1 || y < top - 20 || y > bottom + 30) continue; const [X, Y, K] = on(x, y, z), r = K * (q.mist ? q.r + q.grow * p : q.r * (1.1 - (q.sinks ? 0.8 : 0.4) * p)); g.globalAlpha = clamp(q.a * (q.mist ? Math.min(1, p * 8) * (1 - p) ** 1.4 : Math.min(1, 0.35 + p * 9) * (1 - p * p)), 0, 1); dab(g, q.cold ? b : a, sx(X), sy(Y), r * 1.35 * u); }
     g.restore();
   }, null, []);
+  if (behind) return;
   if (bottom > BAND[0] - REACH && top < BAND[1] + REACH && R.open >= 0.02) keep(() => drawRiver(g, S, R, openPictures(PICS), top, bottom, sx, sy, u), null, []);
   keep(() => {
     const e = R.t - R.sun; if (R.sun > 0 && e < 2.6) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5 * ss(e / 0.5) * (1 - ss((e - 0.7) / 1.9)); dab(g, soft('day'), sx(-6), sy(lerp(top, bottom, 0.42)), 92 * u, 120 * u); g.restore(); }
@@ -223,20 +236,25 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
   }, null, []);
 }
 
-export const RISE = { cols: 4, lo: -64, hi: 0, eye: 420, down: 60, deep: 1.7 };
+export const RISE = { cols: 4, lo: -64, hi: 24, eye: 420, down: 60, deep: 1.7 };
 const FLOOR = [[LIP, 0], [LIP + 24, -18], [LIP + 56, -24], [LIP + 108, -24], [LIP + 142, -16], [LIP + 162, -14], [LIP + 180, -5], [LAND + 16, 0]];
 const floorAt = y => { let i = 1; while (i < FLOOR.length - 1 && FLOOR[i][0] < y) i++; const [y0, a] = FLOOR[i - 1], [y1, b] = FLOOR[i]; return lerp(a, b, ss((y - y0) / (y1 - y0))); };
-export const rise = (S, o) => ({ nought: S.world.low ? floorAt(o.y) : 0 });
+export const rise = (S, o) => ({ nought: S.world.low ? floorAt(o.y) : meanAt(o.y) });
 export function below(g, S, o, y, sx, sy, draw) { g.save(); allAt(g, y > LIP && y < LAND ? floorAt(y) : 0, sx, sy); draw(); g.restore(); }
-export const up = S => S.world.up, height = S => S.world.eye;
+export const up = S => S.world.up, height = S => S.world.eye, under = () => -0.03;
 const VIEWS = [[0, 1, 0.25], [1780, 1, 0.25], [1900, 0.88, 0.33], [1990, 0.84, 0.36], [2060, 0.85, 0.35], [2190, 1, 0.25], [9999, 1, 0.25]];
 export function camera(S, o) {
   if (o.calm) return { z: 1, at: 0 }; let i = 0; while (i < VIEWS.length - 2 && o.y > VIEWS[i + 1][0]) i++;
   const a = VIEWS[i], b = VIEWS[i + 1], q = ss((o.y - a[0]) / (b[0] - a[0])); return { z: lerp(a[1], b[1], q), at: lerp(a[2], b[2], q) - 0.25 };
 }
 export const shadow = S => { const at = S.y > ON - 24 && S.y < OFF + 24 ? castAt(S, S.x, S.y) : null; return at && at[2] > 0.02 ? `rgba(112,82,168,${(0.5 * (1 - at[2])).toFixed(3)})` : shade(S); };
-const shade = S => (S.world.low ? 'rgba(120,84,150,.3)' : iceAt(S.x, S.y) || S.y < G.sunup ? 'rgba(24,34,120,.32)' : 'rgba(112,82,168,.5)');
-export const falls = () => [1.5, 0.12];
+const lee = (x, y) => HILLS.some(([at, , , down, a, b]) => { const d = x - crest(y), t = y - at - (d < 0 ? a : b) * (d / 30) ** 2; return t > -1 && t < down * (d < 0 ? 1 : 1.6); });
+const TONE = new WeakMap(), shade = S => {
+  if (S.world.low) return 'rgba(120,84,150,.3)';
+  const want = iceAt(S.x, S.y) || S.y < G.sunup || lee(S.x, S.y) ? 0 : 1, was = TONE.get(S), dt = was ? S.time - was.t : -1, v = dt < 0 || dt > 0.3 ? want : was.v + clamp(want - was.v, -dt / 0.16, dt / 0.16), m = (a, b) => Math.round(lerp(a, b, v));
+  TONE.set(S, { t: S.time, v }); return `rgba(${m(24, 112)},${m(34, 82)},${m(120, 168)},${lerp(0.32, 0.5, v).toFixed(3)})`;
+};
+export const falls = () => SUN;
 export const wisp = () => ['62,66,160', 1.5];
 const over = S => { const f = S.fall; return S.down > 0 && f && f.what === 'ridge' ? { e: S.time - f.at, all: S.time - f.at + S.down } : null; };
 const GONE = [0.46, 0.72];

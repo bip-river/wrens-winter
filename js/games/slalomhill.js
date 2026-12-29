@@ -10,7 +10,7 @@ export * from './slalomnature.js';
 
 export const WIDE = 100;
 export const COURSES = 24;
-export const TOP = 23;
+export const TOP = 21;
 export const PENALTY = 3;
 export const CHANCES = 3;
 export const SKIER = 1.6;
@@ -149,7 +149,7 @@ export const SIGS = {
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
   gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
 };
-export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 7, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 8, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 2, 31: 7, 32: 2 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 const RUN_BY = new Map();
 export const runOf = course => { if (!RUN_BY.size) allRuns().forEach((_, r) => coursesOf(r).forEach(n => RUN_BY.set(n, r))); return RUN_BY.get(course) ?? 0; };
@@ -197,7 +197,7 @@ const OWN_ONLY = ['gust'];
 const thingsNow = () => Object.keys(FEATURES).filter(f => !OWN_ONLY.includes(f));
 export const lastCourse = () => Math.max(COURSES, ...AREAS.flatMap(a => a.courses));
 export const allRuns = () => [...RUNS, ...AREAS.map(a => a.name)];
-const RUN_ORDER = [[1, 2, 4, 5, 3, 6], [11, 8, 9, 7, 10, 27, 12], [16, 14, 28, 26, 15, 25], [19, 21, 23]];
+const RUN_ORDER = [[1, 2, 4, 5, 3, 6], [11, 8, 9, 7, 10, 27, 12], [16, 14, 28, 26, 23, 15, 25], [19, 21]];
 export const RUN_LINE = [0, 1, 5, 2, 3, 4, 6];
 export const coursesOf = r => (r < RUNS.length ? RUN_ORDER[r] || [] : (AREAS[r - RUNS.length] || { courses: [] }).courses);
 export const signOf = n => { const r = runOf(n), a = AREAS[r - RUNS.length]; return a && a.signs && a.signs[n] != null ? a.signs[n] : r; };
@@ -234,7 +234,7 @@ export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 16, 12: 16, 13: 46, 14: 26, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 16, 12: 16, 13: 46, 14: 26, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 40, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);

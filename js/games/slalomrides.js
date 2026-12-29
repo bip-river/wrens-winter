@@ -115,7 +115,7 @@ SETTLED[6] = FUNNEL;
 export const BIG_AIR = { world: 'train', level: 'double', over: [0, 11.7, 7.5] };
 SETTLED[21] = BIG_AIR;
 
-export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 15.2, 5.2, 0.9, 0.3] };
+export const THE_RIDGE = { world: 'ridge', level: 'double', over: [0, 9.7, 3.5, 0.4, 0.05] };
 SETTLED[23] = THE_RIDGE;
 
 export const THE_FORKS = { world: 'forks', level: 'black', over: [0, 17.7, 6, 0.85, 0.25] };

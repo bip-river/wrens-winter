@@ -502,7 +502,7 @@ export function remixWords(n) {
   return t ? t[0].toUpperCase() + t.slice(1) + '.' : 'The same course.';
 }
 export const goalsMet = s => [!!(s.allGates || s.clean), !!(s.noFalls || s.clean), (s.medal || 0) >= 3, !!s.challenge];
-const NEED = [5, 6, 4, 2];
+const NEED = [5, 6, 4, 1];
 const WAITS = [null, 0, 1, 2, 3, 1, 1];
 export const before = r => WAITS[r] ?? 1;
 export const needFor = r => NEED[before(r)];
@@ -518,7 +518,7 @@ export const lastOfLine = n => courseLine().at(-1) === n;
 export function lockWhy(r, get = n => stats.get(courseKey(n)), was = wasOf) {
   const b = before(r), name = RUNS[b];
   const all = coursesOf(b).length, need = needFor(r), left = need - coursesOf(b).filter(n => doneBy(get(n), was(n))).length;
-  return left >= need ? (need < all ? `Bronze on any ${need} ${name} courses to open` : `Bronze on every ${name} course to open`) : `Bronze on ${left} more ${name} course${left === 1 ? '' : 's'} to open`;
+  return left >= need ? (need < all ? `Bronze on any ${need === 1 ? '' : need + ' '}${name} course${need === 1 ? '' : 's'} to open` : `Bronze on every ${name} course to open`) : `Bronze on ${left} more ${name} course${left === 1 ? '' : 's'} to open`;
 }
 export const runWord = r => (r < RUNS.length ? 'the ' + RUNS[r] + ' run' : allRuns()[r]);
 export function nextCourse(n) {
@@ -1037,6 +1037,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c14' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c14');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(23) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null }));
+      st.removeItem('slalom:slalom:stretch:c23' + x + ':4');
+    }
+    st.removeItem('slalom:slalom:line:c23');
   },
 ];
 export const SAVES_V = UPGRADES.length;
