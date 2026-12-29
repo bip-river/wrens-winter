@@ -33,7 +33,7 @@ import { edgeAt } from './slalomtopo.js';
 import { MIST_WAIT, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, settleOf, tracksIn } from './slalomsetoff.js';
 import { runMarkSvg } from './slalomclear.js';
 import { StartScreen, HOUR, START_WIND } from './slalomstart.js';
-import { pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
+import { climb, pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
 import { BEAT, CLOSE, Clock, closing, coast, finBox, finLight, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish, askLine, FIN, placeOf } from './slalomfinish.js';
 import { coinFor, Held, strike, threadOf } from './slalomview.js';
 import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
@@ -44,7 +44,7 @@ import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, mea
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
 import {
-  BANKS, BANKS_MORE, CHANCES, DAILY, PENALTY, POND, RUNS, RUN_LINE, SKIM, STEER, WIDE, allRuns, coursesOf, dayOf, freeOn, freePace, FREE_RIDE, lastCourse, likeOf, newCourse, newDaily, newRun, signOf, onFlat, onSlush, onWall, courseLine,
+  BANKS, BANKS_MORE, CHANCES, DAILY, PENALTY, POND, RUNS, RUN_LINE, SKIM, STEER, WIDE, allRuns, coursesOf, dayOf, freeOn, freePace, FREE_RIDE, inGame, likeOf, newCourse, newDaily, newRun, signOf, onFlat, onSlush, onWall, courseLine,
   openScore, openStarts, passed, runOf, sigOf, timed, weekdayName
 } from './slalomhill.js';
 import { HINT, clockOf, line, rising, skied, steer, step, total } from './slalomski.js';
@@ -168,7 +168,7 @@ export default class Slalom {
     setFalling(store.get('opt:slalom:snowfall', true) !== false);
     const mode = store.get('opt:slalom:mode', 'course');
     this.mode = mode === 'open' || mode === 'daily' ? mode : 'course';
-    this.course = clamp(store.get('opt:slalom:course', 1) | 0, 1, lastCourse());
+    const kept = store.get('opt:slalom:course', 1) | 0; this.course = inGame(kept) ? kept : climb() ?? 1;
     this.remix = store.get('opt:slalom:remix', false) === true;
     this.ghostMode = paceMode();
     this.practiceAt = 0;
@@ -274,7 +274,7 @@ export default class Slalom {
   }
   backAt(was) {
     this.titled = true; COUNT_IN.ran = !was.left;
-    if (was.mode === 'course' && !(was.course >= 1 && was.course <= lastCourse())) was.course = this.course;
+    if (was.mode === 'course' && !inGame(was.course)) was.course = this.course;
     this.mode = was.mode; this.course = was.course; this.remix = was.remix; this.hillAsked = was.hill;
     if (was.ended) {
       const n = was.mode === 'course' && (statsOf('course', was.course).medal || 0) >= 1 ? nextCourse(was.course) : null;
@@ -1228,7 +1228,7 @@ export default class Slalom {
     const doneWas = this.finishedCourses();
     const rec = this.record(S);
     if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
-    const ending = this.ending = S.mode === 'course' && finOn(S) ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft(), had: !!wholeOf(localStorage) }) : null;
+    const ending = this.ending = S.mode === 'course' && finOn(S) ? endingOf({ course: S.course, first: newHere || !this.coursesLeft(), left: this.coursesLeft(), had: !!wholeOf(localStorage) }) : null;
     if (ending === 'all') keepWhole(localStorage, 0, new Date());
     const remixNew = !remixWas && remixOpen(S.course) ? `Its remix is open: ${remixWords(S.course).replace(/^./, c => c.toLowerCase())}` : '';
     const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Spring and Far Snow' : runWord(nextRun).replace(/^the /, '')) : null;

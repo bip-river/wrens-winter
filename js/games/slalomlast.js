@@ -3,7 +3,7 @@ import { play as sfx, loopAt, loopStop } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
 import { Summit } from './slalomsummit.js';
 import { places, METAL } from './slalomwinter.js';
-import { TOP, lastCourse } from './slalomhill.js';
+import { TOP, courseLine } from './slalomhill.js';
 
 const TORCHES = 84;
 
@@ -24,7 +24,7 @@ export const endWords = kind => (kind === 'all' ? ['Every course of', 'Wren’s 
 
 const sizeAt = y => 0.26 + 0.74 * clamp((y - 366) / 762, 0, 1) ** 1.15;
 export function wayDown(whole = false) {
-  const P = places(lastCourse()), stops = (whole ? [...P.slice(23).reverse(), ...P.slice(0, 23).reverse()] : P.slice(0, 24).reverse()).map(p => p.slice());
+  const P = places(courseLine().length), stops = (whole ? [...P.slice(23).reverse(), ...P.slice(0, 23).reverse()] : P.slice(0, 24).reverse()).map(p => p.slice());
   const out = [];
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[Math.max(0, i - 1)], b = stops[i], c = stops[i + 1], d = stops[Math.min(stops.length - 1, i + 2)];

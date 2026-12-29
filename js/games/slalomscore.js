@@ -1155,6 +1155,13 @@ const UPGRADES = [
     }
     st.removeItem('slalom:world:glacier:tracks');
   },
+  st => {
+    const read = k => { try { return JSON.parse(st.getItem('slalom:' + k)); } catch { return null; } }, s = n => ({ ...read('stats:slalom-c' + n), ...read('stats:' + courseKey(n)) }), won = n => s(n).medal >= 1 || (read('stats:slalom-c' + n) || {}).won > 0;
+    const had = read('runs:open'), open = new Set(Array.isArray(had) ? had : []);
+    if (s(25).played > 0) open.add(2);
+    if ([16, 14, 28, 26, 23, 15, 25].filter(won).length >= 4) open.add(3);
+    if (open.size) st.setItem('slalom:runs:open', JSON.stringify([...open].sort()));
+  },
 ];
 export const SAVES_V = UPGRADES.length;
 export function upgradeSaves(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
