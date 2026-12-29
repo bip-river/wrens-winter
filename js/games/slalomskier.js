@@ -799,7 +799,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
     if (!f && e < 5 && s.snow && s.snow.pelt) { const w = s.snow.pelt; o.snow = [[0, -w * 1.5, 0.34, 1.6], [0.98, -w * 1.45, 0.42, 2.7, 1.55], [0.9, -w * 1.7, 0.34, 2.1, 1.75], [1.0, -w * 1.1, 0.3, 1.2, 1.3], [0.98, w * 1.5, 0.26, 1.9, 1.5], [0.95, -w * 2.4, 0.34, 3.0, 1.2]].map(([a, b, c, d, far]) => [a, b, c, clamp((e - d) / 0.45, 0, 1), far]).filter(q => q[3] < 1).concat(o.snow || []); }
   }
   if (info.torch && !down) P = { ...P, hand: [[P.p[0] - 2.3 + 0.12 * Math.sin(t * 3.1), P.p[1] + 1.0, P.p[2] + 2.7 + 0.1 * Math.sin(t * 4.3)], P.hand[1]], held: [0, P.held[1]] };
-  if (info.bar && !down) P = { ...P, bar: info.bar, held: [0, 0] };
+  if (info.bar && !down) P = { ...P, bar: info.bar, held: info.bar.k < 0.3 ? P.held : [0, 0] };
   if (info.hold && !down) P = { ...P, hold: info.hold };
   const out = shape(P, o), brand = info.torch && !down ? carry(out.hands[0].hd) : null; o.braid = here ? () => s.tress.map(q => [q.x - here[0], q.y - here[1], q.z]) : null;
   const R = lastRig();

@@ -77,7 +77,7 @@ SETTLED[2] = BIRCH_GLADE;
 export const GOLDEN_LARCHES = { world: 'larches', level: 'blue', over: [0, 12, 4, 2.2, -1.8] };
 SETTLED[7] = GOLDEN_LARCHES;
 
-export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 10, 6, 1.8, -0.1] };
+export const DOWN_TO_THE_SEA = { world: 'sea', level: 'blue', over: [0, 12.6, 6, 2.95, -1.1] };
 SETTLED[31] = DOWN_TO_THE_SEA;
 
 export const THE_GLACIER = { world: 'glacier', level: 'double', over: [0, 8.4, 3.9, 0.8, -1.2] };

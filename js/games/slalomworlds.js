@@ -161,7 +161,7 @@ export const front = (g, S, ...q) => { const f = S.world && of(S).front; return 
 const STILL = { z: 1, at: 0 };
 export const camera = (S, o) => (S.world && of(S).camera ? of(S).camera(S, o) : STILL);
 export const muffled = S => !!S.world && !!of(S).muffled && of(S).muffled(S);
-export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S.world && !!of(S).ownWind, housed = S => !!S.world && !!of(S).housed, crowd = S => (S.world && of(S).crowd ? of(S).crowd(S) : 0);
+export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => { const w = S.world && of(S).ownWind; return typeof w === 'function' ? w(S) : !!w; }, housed = S => !!S.world && !!of(S).housed, crowd = S => (S.world && of(S).crowd ? of(S).crowd(S) : 0);
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = S => (S.world && of(S).carried ? of(S).carried(S) : 0) || feltUp(S), stance = part('stance', null), sheer = part('sheer'), nearer = S => { const f = S.world && of(S).nearer; return f ? f(S) : feltUp(S) > 0 ? 0.6 * feltUp(S) : null; }, wall = part('wall', null), knees = S => (S.world && of(S).knees ? of(S).knees(S) : feltKnees(S));
 export const lost = (S, x, y) => !!(S.world && of(S).lost) && of(S).lost(S, x, y);

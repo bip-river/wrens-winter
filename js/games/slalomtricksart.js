@@ -6,10 +6,10 @@ export function drawGhost(g, u, S, ask = 0) {
   const now = typeof performance !== 'undefined' ? performance.now() : 0;
   const [rx, ry] = (S.world && S.world.tap && S.world.tap.ring) || [10, 5], X = rx * u, Y = ry * u, z = 1.7, a = 0.75 * ask, cyc = (now / 700) % 1;
   g.save();
-  g.strokeStyle = `rgba(240,248,255,${a})`; g.lineWidth = 0.42 * u; g.beginPath(); g.arc(X, Y, (z + 0.2) * u, 0, 7); g.stroke(); g.globalAlpha = 1 - cyc; g.beginPath(); g.arc(X, Y, (1 + 2.2 * cyc) * z * u + 0.3 * u, 0, 7); g.stroke(); g.globalAlpha = 1;
+  g.strokeStyle = `rgba(240,248,255,${a})`; g.lineWidth = 0.42 * u; g.beginPath(); g.arc(X, Y, (z + (S.world && S.world.tap && S.world.tap.pale ? 0.75 : 0.2)) * u, 0, 7); g.stroke(); g.globalAlpha = 1 - cyc; g.beginPath(); g.arc(X, Y, (1 + 2.2 * cyc) * z * u + 0.3 * u, 0, 7); g.stroke(); g.globalAlpha = 1;
   g.strokeStyle = `rgba(22,38,58,${a * (1 - cyc)})`; g.lineWidth = Math.max(1, 0.3 * u);
   g.beginPath(); g.arc(X, Y, (1 + 2.2 * cyc) * z * u, 0, 7); g.stroke();
-  g.fillStyle = `rgba(22,38,58,${a})`; g.beginPath(); g.arc(X, Y, z * u, 0, 7); g.fill();
+  const pale = !!(S.world && S.world.tap && S.world.tap.pale); g.fillStyle = pale ? `rgba(250,253,255,${Math.min(1, a * 1.25)})` : `rgba(22,38,58,${a})`; g.beginPath(); g.arc(X, Y, z * u, 0, 7); g.fill();
   g.restore();
 }
 

@@ -15,7 +15,7 @@ export const VARIED = ['body1', 'body2', 'body3', 'tumble', 'slide', 'clatter1',
   'torch', 'fire', 'setdown', 'snowfall',
   'alight', 'feathers', 'tek',
   'brook', 'wing1', 'wing2',
-  'waves', 'swash', 'blow', 'whale', 'bark', 'puffin', 'wings', 'breach', 'fish', 'ice', 'bubbles', 'gulls',
+  'waves', 'swash', 'blow', 'bark', 'puffin', 'wings', 'breach', 'ice', 'bubbles', 'gulls',
   'barkbrush', 'barkscrape',
   'howl1', 'howl2', 'howl3',
   'boulder', 'stonebreak',
@@ -29,6 +29,7 @@ export const FROST = ['tinkle1', 'tinkle2', 'tinkle3'];
 export const WAXWINGS = ['waxwing', 'waxwings'];
 export const SNOWCAT = ['snowcat', 'toot'];
 export const MONKEYS = ['monkey1', 'monkey2', 'monkey3', 'monkey4'];
+export const BOAT = ['motor', 'buoybell', 'toot'];
 export const LOGYARD = ['chainsaw', 'diesel', 'toot'];
 export const FLOES = ['squeal1', 'squeal2', 'squeal3', 'letgo'];
 export const VARY = { range: 1, jitter: 0.02, gain: 0.8 };
@@ -41,11 +42,11 @@ export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, mis
   rush: 0.07, crowd: 0.05, cowbell: 0.035, cheer: 0.07, ohh: 0.06,
   silk: 0.11, medal: 0.075, mist: 0.075, herd: 0.13, card1: 0.075, card2: 0.075, pen: 0.05, torch: 0.075, fire: 0.045, setdown: 0.08, snowfall: 0.075, alight: 0.07, feathers: 0.075, tek: 0.04,
   brook: 0.085, wing1: 0.12, wing2: 0.12,
-  waves: 0.07, swash: 0.09, blow: 0.1, whale: 0.1, bark: 0.075, puffin: 0.055, wings: 0.09, breach: 0.14, fish: 0.08, ice: 0.08, bubbles: 0.08, gulls: 0.045,
+  waves: 0.07, swash: 0.09, blow: 0.1, bark: 0.075, puffin: 0.055, wings: 0.09, breach: 0.14, ice: 0.08, bubbles: 0.08, gulls: 0.045,
   barkbrush: 0.07, barkscrape: 0.12, howl1: 0.075, howl2: 0.06, howl3: 0.085,
   whistle: 0.085, whistlelong: 0.085, chuff: 0.09, trainroll: 0.1, steamjet: 0.1,
   marmot: 0.045, neigh1: 0.06, neigh2: 0.06, snort1: 0.09, snort2: 0.09, hoof1: 0.1, hoof2: 0.1, hoof3: 0.1, dogbark1: 0.07, dogbark2: 0.07, tinkle1: 0.04, tinkle2: 0.04, tinkle3: 0.04, waxwing: 0.03, waxwings: 0.04, monkey1: 0.028, monkey2: 0.026, monkey3: 0.028, monkey4: 0.03,
-  snowcat: 0.075, toot: 0.05, chainsaw: 0.055, diesel: 0.06, squeal1: 0.05, squeal2: 0.05, squeal3: 0.05, letgo: 0.12,
+  motor: 0.11, buoybell: 0.13, snowcat: 0.075, toot: 0.05, chainsaw: 0.055, diesel: 0.06, squeal1: 0.05, squeal2: 0.05, squeal3: 0.05, letgo: 0.12,
   song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
 export const EASE = { settle: { after: 4, over: 10, low: 0.55 }, top: 6500, most: 4, within: 0.25 };
 export const CARVE = { from: 4, full: 60, quiet: 0.12, low: 900, high: 4000, tau: 0.12 };

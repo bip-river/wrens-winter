@@ -1,5 +1,5 @@
 
-const VERSION = '0.156.0';
+const VERSION = '0.157.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -50,6 +50,7 @@ const FILES = [
   'assets/sounds/sfx/breach.mp3',
   'assets/sounds/sfx/brook.mp3',
   'assets/sounds/sfx/bubbles.mp3',
+  'assets/sounds/sfx/buoybell.mp3',
   'assets/sounds/sfx/card1.mp3',
   'assets/sounds/sfx/card2.mp3',
   'assets/sounds/sfx/carve.mp3',
@@ -95,7 +96,6 @@ const FILES = [
   'assets/sounds/sfx/fall.mp3',
   'assets/sounds/sfx/feathers.mp3',
   'assets/sounds/sfx/fire.mp3',
-  'assets/sounds/sfx/fish.mp3',
   'assets/sounds/sfx/grunt.mp3',
   'assets/sounds/sfx/gulls.mp3',
   'assets/sounds/sfx/herd.mp3',
@@ -120,6 +120,7 @@ const FILES = [
   'assets/sounds/sfx/monkey2.mp3',
   'assets/sounds/sfx/monkey3.mp3',
   'assets/sounds/sfx/monkey4.mp3',
+  'assets/sounds/sfx/motor.mp3',
   'assets/sounds/sfx/needles.mp3',
   'assets/sounds/sfx/neigh1.mp3',
   'assets/sounds/sfx/neigh2.mp3',
@@ -181,7 +182,6 @@ const FILES = [
   'assets/sounds/sfx/waves.mp3',
   'assets/sounds/sfx/waxwing.mp3',
   'assets/sounds/sfx/waxwings.mp3',
-  'assets/sounds/sfx/whale.mp3',
   'assets/sounds/sfx/whistle.mp3',
   'assets/sounds/sfx/whistlelong.mp3',
   'assets/sounds/sfx/wing1.mp3',
@@ -498,12 +498,17 @@ const FILES = [
   'js/games/slalomroofart.js',
   'js/games/slalomscore.js',
   'js/games/slalomsea.js',
+  'js/games/slalomseaboat.js',
+  'js/games/slalomseaboatart.js',
+  'js/games/slalomseafoam.js',
   'js/games/slalomseafriends.js',
   'js/games/slalomseahigh.js',
   'js/games/slalomsealand.js',
   'js/games/slalomsealay.js',
+  'js/games/slalomsealong.js',
   'js/games/slalomseamore.js',
   'js/games/slalomseamoreart.js',
+  'js/games/slalomseawave.js',
   'js/games/slalomsetoff.js',
   'js/games/slalomsfx.js',
   'js/games/slalomsharp.js',

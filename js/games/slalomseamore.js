@@ -1,6 +1,7 @@
 import { askTap, tapClock, tapSettled } from './slalomtap.js';
-import { LAY as LAYOUT } from './slalomsealay.js';
+import { LAY as LAYOUT, MORE } from './slalomsealong.js';
 import { TUNE } from './slalomhill.js';
+import { BARS, FLEET, LIP, SHELVES, TOW, barAhead, broken, clears as clearsIce, crestAhead, flung, iceIn, letGo, spring, throws, trackX } from './slalomseaboat.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -19,26 +20,25 @@ export const GULF = 5;
 const at4 = (L, x) => { const q = clamp(x / 4, 0, L.length - 1.001), i = Math.floor(q); return lerp(L[i], L[i + 1], q - i); };
 export const bed = (i, x) => { const s = STREAMS[i]; return { y: at4(s.m, x), h: at4(s.w, x) }; };
 export const SHELF = 962, OPEN = 165, SEEN = 142;
-export const BARS = [1816, 2060, 2180];
 export const CRESTS = [1112, 1230, 1281, 1428, 1477];
 export const MORE_CROWDS = [[82, 313, 6], [16, 668, 6]];
 export const FRIENDS = [
   ...[0, 1, 2, 3, 4].map(n => ({ id: 'p' + n, kind: 'puffin', n })),
   ...[[80, 1150], [16, 1236], [30, 1392], [86, 1410], [76, 1520]].map(([x, y], n) => ({ id: 'l' + n, kind: 'lion', n, x, y, reach: 21 })),
-  { id: 'd', kind: 'pod', y: 1900, reach: 17 }, { id: 'c', kind: 'calf', y: 2196, reach: 19 },
+  { id: 'd', kind: 'pod', y: 1900, reach: 17 },
 ];
 export function friendAt(f, y) {
-  if (f.kind === 'pod') return [80 + 3 * Math.sin(y * 0.02), f.y + (y - f.y) * 0.45]; if (f.kind === 'calf') return [11, f.y + (y - f.y) * 0.5];
+  if (f.kind === 'pod') return [80 + 3 * Math.sin(y * 0.02), f.y + (y - f.y) * 0.45];
   return [f.x, f.y];
 }
 export function friendStep(S, W) {
   if (S.down > 0 || W.st === 'sunk' || W.st === 'jetty') return;
   for (const f of FRIENDS) if (W.fr[f.id] == null) {
-    if (f.kind === 'puffin') { if (W.up[f.n] == null) continue; } else { if (Math.abs(S.y - f.y) > 14 || (f.kind !== 'lion' && W.st !== 'ride')) continue; const [x, y] = friendAt(f, S.y); if (Math.abs(S.x - x) > f.reach || Math.abs(S.y - y) > 14) continue; }
+    if (f.kind === 'puffin') { if (W.up[f.n] == null) continue; } else if (f.kind === 'pod' && W.st === 'ride' && W.ride.boat) { if (S.y < f.y - 80) continue; } else { if (Math.abs(S.y - f.y) > 14 || (f.kind !== 'lion' && W.st !== 'ride')) continue; const [x, y] = friendAt(f, S.y); if (Math.abs(S.x - x) > f.reach || Math.abs(S.y - y) > 14) continue; }
     W.fr[f.id] = S.time; say(W, S, 'friend', f.id);
   }
 }
-export const layMore = W => Object.assign(W, { op: {}, clear: {}, fords: 0, hops: 0, chain: 0, best: 0, hot: 0, call: 0, inS: -1, hop: null, crest: 0, fr: {} });
+export const layMore = W => Object.assign(W, { op: {}, clear: {}, fords: 0, hops: 0, chain: 0, best: 0, hot: 0, inS: -1, hop: null, boat: null, next: null, old: null, fly: null, roll: null, wave: null, meet: MEET.at, crest: 0, fr: {} });
 
 const LATE = 0.14;
 const NEAR = 13;
@@ -76,10 +76,10 @@ export function lifted(S, W, dt) {
 }
 function hop(S, W, what) {
   const v = Math.max(34, S.speed), E = edgeAhead(S), lip = LAYOUT.lip - S.y, q = (what === 'shore' ? lip < 15 : E && E.d < NEAR) ? 2 : 1;
-  if (what === 'shore') { if (lip > -1) { up(S, lip / v + (q === 2 ? 1.2 : 1.05), q, true); W.hop.shore = true; W.hop.line = toSea(S); S.speed += q === 2 ? 9 : 5; good(S, W, q, 'shore'); call(W, q); } }
+  if (what === 'shore') { if (lip > -1) { up(S, lip / v + (q === 2 ? 1.2 : 1.05), q, true); W.hop.shore = true; W.hop.line = toSea(S); S.speed += q === 2 ? 9 : 5; good(S, W, q, 'shore'); } }
   else if (E && E.i === GULF) {
     const far = reach(S, E); if (!clears(S, E)) { up(S, far / v, q, true); say(W, S, 'short'); return; }
-    S.speed += q === 2 ? 20 : 14; W.run = Math.min(1, W.run + (q === 2 ? 0.45 : 0.3)); W.wind = LONG.wind; up(S, (q === 2 ? E.over + 12 : far) / S.speed, q, true); good(S, W, q, 'gulf'); call(W, q);
+    S.speed += q === 2 ? 20 : 14; W.run = Math.min(1, W.run + (q === 2 ? 0.45 : 0.3)); W.wind = LONG.wind; up(S, (q === 2 ? E.over + 12 : far) / S.speed, q, true); good(S, W, q, 'gulf');
   } else if (E) { S.speed += q === 2 ? 7 : 3; W.run = Math.min(1, W.run + (q === 2 ? 0.2 : 0.08)); up(S, clamp((E.over + 7) / S.speed, 0.44, 1.15), q, true); good(S, W, q, 'stream'); }
 }
 export const HOT = { just: 1, good: 0.35, most: 6, k: 0.028 };
@@ -122,16 +122,15 @@ export function pitAt(S) {
   return { fall: clamp(e / PIT.drop, 0, 1), under: e > PIT.drop && e < P.down, wait: clamp((e - PIT.drop) / PIT.under, 0, 1), out: clamp((e - P.down) / PIT.out, 0, 1), x: P.x, y1: P.y1 };
 }
 
-export const crestY = (k, x, S) => { const b = CRESTS[k], t = S.time - (S.world.leapt || 0) - 0.9; return b - 5 * (t - (b - 1080) / 80) + 3 * Math.sin(x * 0.055 + k * 1.7) + 1.3 * Math.sin(x * 0.16 + k * 2.3); };
+export const crestY = (k, x, S) => { const b = CRESTS[k], t = (S.world.leapt || S.world.st !== 'snow' ? S.time - (S.world.leapt || 0) : clamp((S.y - LAYOUT.lip) / 66, -6, 0)) - 0.9;
+  return b - 5 * (t - (b - 1080) / 80) + 3 * Math.sin(x * 0.055 + k * 1.7) + 1.3 * Math.sin(x * 0.16 + k * 2.3); };
 const iceEnd = (F, x) => F[1] + F[3] * Math.sqrt(Math.max(0.05, 0.92 - ((x - F[0]) / F[2]) ** 2));
 const crestIn = (S, W) => { for (let k = W.crest; k < CRESTS.length; k++) { const d = crestY(k, W.x + W.vx * 0.05, S) - W.y; if (d > -9) return { k, d }; } return null; };
 function skip(S, W, what) {
-  if (what === 'ice') { const d = iceEnd(LAYOUT.floes[W.ice[0]], W.x) - W.y, q = d < 14 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 14 : 8)); up(S, q === 2 ? 0.86 : 0.78, q, true); W.hop.ice = true; W.fl = -1; W.ice = null; aimed(S, W.hop.line, W.x, W.y, W.v); call(W, q); good(S, W, q, 'ice'); return; }
+  if (what === 'ice') { const d = iceEnd(LAYOUT.floes[W.ice[0]], W.x) - W.y, q = d < 14 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 14 : 8)); up(S, q === 2 ? 0.86 : 0.78, q, true); W.hop.ice = true; W.fl = -1; W.ice = null; aimed(S, W.hop.line, W.x, W.y, W.v); good(S, W, q, 'ice'); return; }
   const C = crestIn(S, W); if (what !== 'swell' || !C || C.d > 32) return;
-  const q = Math.abs(C.d - 5) < 7 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 13 : 7)); W.crest = Math.max(W.crest, C.k + 1); up(S, q === 2 ? 0.68 : 0.6, q, true); aimed(S, W.hop.line, W.x, W.y, W.v); call(W, q); good(S, W, q, 'swell');
+  const q = Math.abs(C.d - 5) < 7 ? 2 : 1; W.v = Math.min(q === 2 ? 102 : 88, W.v + (q === 2 ? 13 : 7)); W.crest = Math.max(W.crest, C.k + 1); up(S, q === 2 ? 0.68 : 0.6, q, true); aimed(S, W.hop.line, W.x, W.y, W.v); good(S, W, q, 'swell');
 }
-export const CALLS = 6;
-export const call = (W, q) => { W.call += q === 2 ? 1.5 : 1; };
 export function overSea(S, W, dt) {
   if (!W.hop) {
     while (W.crest < CRESTS.length && W.fl < 0 && W.y > crestY(W.crest, W.x, S) + 9) { W.crest++; W.chain = 0; }
@@ -147,54 +146,31 @@ export function overSea(S, W, dt) {
   return false;
 }
 const LAST = LAYOUT.floes[LAYOUT.floes.length - 1];
-export const RISE = { from: LAST[1] - LAST[3], at: LAYOUT.rise - 34, near: 40, v: 86 };
-export const rising = S => { const W = S.world; return W.due == null ? 0 : W.ride ? 1 : W.dueBy; };
-export function rise(S, W) {
-  if (W.due == null) { if (W.y <= RISE.from) return; W.due = S.time; W.dueBy = 0; W.dueY = W.y; say(W, S, 'rising', r1(W.x), r1(W.y)); }
-  const down = W.hop ? W.y + W.v * Math.max(0, S.air) : 0; W.dueTo = down > RISE.at - RISE.near ? down : RISE.at;
-  W.dueBy += (1 - W.dueBy) * clamp((W.y - W.dueY) / Math.max(0.5, W.dueTo - W.dueY), 0, 1); W.dueY = W.y;
+export const MEET = { from: LAST[1] - LAST[3], at: LAYOUT.rise - 34, near: 40, v: 58 };
+export const thrown = S => { const W = S.world; return W.due == null ? 0 : W.ride ? 1 : W.dueBy; };
+export function meet(S, W) {
+  if (W.due == null) { if (W.y <= MEET.from + 40) return; W.due = S.time; W.dueBy = 0; W.dueY = W.y; }
+  const down = W.hop ? W.y + W.v * Math.max(0, S.air) : 0; W.meet = down > MEET.at - MEET.near ? down : MEET.at;
+  W.dueBy += (1 - W.dueBy) * clamp((W.y - W.dueY) / Math.max(0.5, W.meet - W.dueY), 0, 1); W.dueY = W.y; if (!(W.fl >= 0) && !W.hop) W.v = Math.max(W.v, MEET.v);
 }
-export function borne(W, dt) { if (W.due != null) { W.v += (Math.max(W.v, RISE.v) - W.v) * Math.min(1, dt * 5); W.dig = 0; } }
-const apart = (S, W, F, i) => { const L = W.apart || (W.apart = {}); if (!L[i]) L[i] = [S.time, Math.sign(F[0] - W.x) || 1]; };
 
-export const ARC = { len: 124, h: 23, lead: 30, least: 14 };
-const DOWN = [2286, 2342];
-export const arcAt = (R, y) => { if (y >= DOWN[1]) return 0; let h = 0; for (const [y0, len, H, t0] of R.arcs || []) if (y > y0 && y < y0 + len) h = Math.max(h, H * Math.sin(Math.PI * (y - y0) / len) ** 0.9 * (t0 == null ? 1 : ss((R.t - t0) / 0.24))); return h * (1 - ss((y - DOWN[0]) / (DOWN[1] - DOWN[0]))); };
-export const downAt = (y0, len) => Math.min(y0 + len, DOWN[1] - 6);
-export const share = (y0, len, H) => { let h = 0; for (let y = y0; y < y0 + len; y += 4) h = Math.max(h, arcAt({ arcs: [[y0, len, H]] }, y)); return h / H; };
-const inWay = (W, from, to) => {
-  const near = y => y > W.y + from && y < W.y + to, L = BARS.filter(near); LAYOUT.floes.forEach((F, i) => { if (!(W.apart && W.apart[i]) && near(F[1]) && Math.abs(W.x - F[0]) < F[2] + 8) L.push(F[1]); });
-  return L.length ? Math.min(...L) : null;
-};
+export const ARC = { len: 60, h: 8 }, LAST_HOP = SHELVES[0][0] - 24 - ARC.len;
+export const arcAt = (R, y) => { let h = 0; for (const [y0, len, H, t0] of R.arcs || []) if (y > y0 && y < y0 + len) h = Math.max(h, H * Math.sin(Math.PI * (y - y0) / len) ** 0.9 * (t0 == null ? 1 : ss((R.t - t0) / 0.24))); return h; };
 const cleared = (R, y) => (R.arcs || []).some(([y0, len]) => y > y0 + 12 && y < y0 + len - 12);
-function whaleLeap(S, W) {
-  const R = W.ride, L = R.arcs || (R.arcs = []), last = L[L.length - 1], bar = inWay(W, 26, 150), y0 = W.y + (bar && !cleared(R, bar) ? clamp(bar - W.y - 17, ARC.least, ARC.lead) : ARC.lead);
-  if (R.off) return false;
-  const leap = (at, len, h) => { L.push([at, len, h, S.time]); if (L.length > 4) L.shift(); (R.log = R.log || []).push([r1(at), len, h]); };
-  if (!R.whale) { if (!(R.popAt > S.time - 0.7)) { R.popAt = S.time; leap(W.y + 6, 60, 8); R.surge = Math.max(R.surge, 8); say(W, S, 'panhop', r1(W.x), r1(W.y)); } return true; }
-  if (W.y > 2286) { if (!R.fling) { R.fling = { at: S.time, y: W.y }; say(W, S, 'fling'); } return true; }
-  if (S.time - R.at < 0.7 || (last && y0 < last[0] + last[1] - 12)) { R.wantLeap = S.time; return true; }
-  leap(y0, ARC.len, ARC.h); R.leaps = (R.leaps || 0) + 1; R.surge = Math.max(R.surge, 15); say(W, S, 'breachup', r1(W.x), r1(y0), +share(y0, ARC.len, ARC.h).toFixed(2)); return true;
+const clearOf = (W, b) => W.x < b[1] - 6 || W.x > b[2] + 6 || (broken(W, b) && Math.abs(W.x - trackX(b[0], b[4])) < TOW.room - 1);
+function panHop(S, W) {
+  const R = W.ride, L = R.arcs || (R.arcs = []); if (R.off || R.popAt > S.time - 0.7) return; R.popAt = S.time;
+  L.push([W.y + 6, ARC.len, ARC.h, S.time]); if (L.length > 4) L.shift(); (R.log = R.log || []).push([r1(W.y + 6), ARC.len, ARC.h]); R.surge = Math.max(R.surge, 8); say(W, S, 'panhop', r1(W.x), r1(W.y));
 }
 export function rideMore(S, W, dt) {
-  const R = W.ride; R.t = S.time; if (R.off) return;
-  if (R.wantLeap && S.time - R.wantLeap < 0.45) { const L = R.arcs, last = L && L[L.length - 1]; if (S.time - R.at >= 0.7 && (!last || W.y + ARC.lead >= last[0] + last[1] - 12)) { R.wantLeap = 0; whaleLeap(S, W); } }
-  R.met = R.met || {};
-  const nose = W.y + (R.whale ? 27 : 8), meet = (id, y, near) => { if (R.met[id] || nose < y - 7 || W.y > y + 12) return; const h = Math.max(arcAt(R, y - 6), arcAt(R, y + 6)); if (h > (R.whale ? 7 : 3)) { R.met[id] = 1; R.over = (R.over || 0) + 1; say(W, S, 'over', id, r1(W.x), y, R.over); } else if (near && nose > y - 2) { R.met[id] = 2; W.v *= 0.5; R.surge = 0; R.bumps = (R.bumps || 0) + 1; say(W, S, 'bump', id, r1(W.x), y); } };
-  for (let i = 0; i < BARS.length; i++) meet('b' + i, BARS[i], true);
-  LAYOUT.floes.forEach((F, i) => {
-    if (F[1] + F[3] < R.y0 || (W.apart && W.apart[i])) return; const off = Math.abs(W.x - F[0]), near = off < F[2] + 5;
-    if (F[1] >= R.y0 + 80) { meet('f' + i, F[1], near); if (R.met['f' + i] === 2) return apart(S, W, F, i); }
-    if (R.met['f' + i] !== 1 && off < F[2] + 25 && (F[1] < R.y0 + 80 ? near || W.y > F[1] - F[3] - 45 : !near && nose > F[1] - F[3] - 45) && W.y < F[1] + F[3] + 10) apart(S, W, F, i);
-  });
+  const R = W.ride; R.t = S.time; if (R.off) return; R.met = R.met || {};
+  BARS.forEach((b, i) => { const y = b[0], nose = W.y + 8; if (R.met[i] || nose < y - 7 || W.y > y + 12) return; const h = Math[b[3] > 5 ? 'min' : 'max'](arcAt(R, y - 7), arcAt(R, y + 7));
+    if (h > 3) { R.met[i] = 1; R.over = (R.over || 0) + 1; say(W, S, 'over', i, r1(W.x), y, R.over); } else if (!clearOf(W, b) && nose > y - 2) { R.met[i] = 2; W.v *= 0.5; R.surge = 0; R.bumps = (R.bumps || 0) + 1; say(W, S, 'bump', i, r1(W.x), y); } });
 }
-export const FLING = { lo: 0.95, hi: 1.75 };
-export const flung = (R, dock) => (R.fling ? lerp(FLING.lo, FLING.hi, ss(1 - (dock - R.fling.y) / 92)) : 0);
-export const BELL = 2480;
+export const BELL = 2480 + MORE;
 
-const DOCKS = 2378;
 const own = (S, just, good_) => (S.tight ? just : good_);
-export const ahead = W => { const y = inWay(W, 34, 128); return y && !cleared(W.ride, y) ? y : null; };
+export const ahead = W => { const R = W.ride, b = barAhead(W.y, R.boat ? 78 : 60); return !b || (R.boat ? W.x < b[1] - 1 || W.x > b[2] + 1 : cleared(R, b[0]) || clearOf(W, b)) ? null : b; };
 function place(S, W) {
   const hand = !!S.hand;
   if (W.st === 'snow') {
@@ -208,24 +184,31 @@ function place(S, W) {
     if (F >= 0) return ['f' + F, 'ice', iceEnd(LAYOUT.floes[F], W.x), hand ? 0.5 : own(S, 0.12, 0.34), LATE];
     const C = crestIn(S, W); return C ? ['c' + C.k, 'swell', W.y + C.d, hand ? 0.36 : own(S, 0.1, 0.26), 0.15] : null;
   }
-  if (W.st !== 'ride' || W.ride.off) return null;
-  const R = W.ride, asks = W.y > 2300 ? W.y > DOCKS - 40 : ahead(W) != null;
-  return hand || (W.y > 2300 ? W.y > DOCKS - 12 && !R.fling : ahead(W) != null && ahead(W) - W.y < 80) ? ['ride', 'whale', W.y + 1, 9, 9, !asks] : null;
+  if (W.st !== 'ride' || W.ride.off) return null; const R = W.ride;
+  if (!R.boat) { if (W.y > LAST_HOP) return null; const b = ahead(W); return hand || (b && b[0] - W.y < 26) ? ['ride', 'pan', W.y + 1, 9, 9, !b] : null; }
+  if (R.free) return R.fling == null && (hand || LIP - W.y < own(S, 0.1, 0.4) * W.v) ? ['slip', 'slip', LIP, hand ? 1.2 : 9, 0, !(LIP - W.y < 0.62 * W.v)] : null;
+  if (W.fly) return null;
+  const b = ahead(W), t = crestAhead(W) ?? 9, near = iceIn(W, b);
+  return hand ? (b || t < 0.4 ? ['ride', 'wave', W.y + 1, 9, 9, !(b && !(S.air > 0) && clearsIce(W, b))] : null) : b && clearsIce(W, b) && (t < own(S, 0.02, 0.05) || near < own(S, 0.1, 0.16)) ? ['ride', 'wave', W.y + 1, 9, 9] : null;
 }
 export function taps(S, W) {
-  let q = W.tap; const P = place(S, W);
+  if (W.st === 'ride' && throws(S)) { W.line = lineOf(S); up(S, letGo(S, W), 1, true); if (S.flight) S.flight.unasked = true; W.hop = W.leap = null; }
+  let q = W.tap; const P = place(S, W); if (q && q.what === 'wave' && q.t != null && S.air > 0.3) q.t = null;
   if (q && q.t != null && !(S.air > 0) && P && P[0] === q.id) {
     W.line = W.st === 'sea' ? lineOf(S, W.x, W.vx, W.v) : lineOf(S);
-    if (P[1] === 'whale') whaleLeap(S, W); else if (W.st === 'sea') skip(S, W, P[1]); else hop(S, W, P[1]);
-    tapSettled(S); q = W.tap = null; if (P[1] !== 'whale') return;
+    if (P[1] === 'pan') panHop(S, W); else if (P[1] === 'slip') { W.ride.fling = W.y; say(W, S, 'fling'); }
+    else if (P[1] === 'wave') { up(S, spring(S, W), 1, true); W.hop = W.leap = null; } else if (W.st === 'sea') skip(S, W, P[1]); else hop(S, W, P[1]);
+    tapSettled(S); q = W.tap = null; if (P[1] !== 'wave' && P[1] !== 'pan') return;
   }
   if (q && (!P || P[0] !== q.id)) { if (q.at != null && q.t == null && !W.hop) tapSettled(S); q = W.tap = null; }
   if (!P) return;
-  if (!q) q = W.tap = { ...askTap(P[1] === 'whale' ? 'seawhale' : 'sealeap', P[2], { early: P[3], late: P[4] }), id: P[0], what: P[1] };
-  q.y = P[2]; q.quiet = !!P[5]; if (P[1] === 'whale') q.at = null;
+  if (!q) q = W.tap = { ...askTap(P[1] === 'wave' || P[1] === 'pan' ? 'seawave' : P[1] === 'slip' ? 'seaslip' : 'sealeap', P[2], { early: P[3], late: P[4], pale: W.st !== 'snow' }), id: P[0], what: P[1] };
+  q.y = P[2]; q.quiet = !!P[5]; if (P[0] === 'ride') q.at = null;
 }
 export function tapCue(S) {
   const W = S.world, q = W.tap; if (!q || q.what === 'swell' || S.ended) return null;
-  if (q.what === 'whale') { const y = W.y < 2300 && ahead(W); return y ? { kind: 'bar', y, k: ss((128 - y + W.y) / 14), now: true } : null; }
+  if (q.what === 'pan') { const b = ahead(W); return b ? { kind: 'bar', y: b[0], k: ss((60 - b[0] + W.y) / 14), now: true } : null; }
+  if (q.what === 'wave') { if (S.air > 0) return null; const b = ahead(W), t = b ? crestAhead(W) : null, c = trackX(W.y, W.boat.i), near = iceIn(W, b), over = !!b && !(S.air > 0) && clearsIce(W, b); if (t == null || t > 0.75) return near < 1.7 ? { kind: 'bar', y: b[0] - b[3] + 5, k: ss((1.7 - near) / 0.45), now: over } : null; return { kind: 'wave', x: c + Math.sign(W.vx) * (Math.sign(W.vx) * (W.x - c) > -TOW.crest ? 1 : -1) * TOW.crest, k: ss((0.75 - t) / 0.3), now: over && (t < 0.12 || near < 0.32) }; }
+  if (q.what === 'slip') { const t = (LIP - W.y) / Math.max(30, W.v); return { kind: 'slip', k: ss((1.5 - t) / 0.5), now: t < 0.4 }; }
   const t = -tapClock(S, q); return { kind: q.what, i: +q.id.slice(1), k: clamp(1 - (t - 0.2) / 0.75, 0, 1), now: t <= q.early && !q.quiet };
 }

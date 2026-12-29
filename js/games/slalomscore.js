@@ -40,7 +40,7 @@ import { NARROWS, keptLit, wentOut } from './slalommoonless.js';
 import { lasted } from './slalomflowers.js';
 import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js';
 import { planOf, tryTag } from './slalomrides.js';
-import { SHOALS } from './slalomsea.js';
+import { BELLS } from './slalomseaboat.js';
 import { LIGHTS, lightsOf } from './slalomglacier.js';
 import { distOf, distText } from './slalommeasure.js';
 import { job, need } from './slalomwork.js';
@@ -136,9 +136,9 @@ const RACE_EAGLE = {
   text: 'Beat the eagle to the finish', ok: S => !!S.world && S.world.row >= GIANTS,
   limits: { said: S => { const n = rounded(S); return !S.world || !S.world.leap ? '' : n >= GIANTS ? 'You fell, and it got away.' : n ? `You skied close by ${n} of the ${GIANTS} giants’ flags.` : 'Ski close by all five giants’ flags.'; }, slips: () => [] },
 };
-const RIDE_WHALE = {
-  text: 'Ride the whale through five shoals', ok: S => !!S.world && !!S.world.ride && S.world.ride.whale && S.world.n >= SHOALS,
-  limits: { said: S => { const W = S.world; return !W || !W.ride ? '' : !W.ride.whale ? 'It only comes if you stay dry.' : W.n < SHOALS ? `You went through ${W.n} of ${SHOALS}.` : ''; }, slips: S => (S.world ? (S.world.sinks || []).map(([x, y]) => ({ k: 'sea', x, y })) : []) },
+const EVERY_BELL = {
+  text: 'Ring all seven bells behind the fishing boats', ok: S => !!S.world && !!S.world.ride && S.world.ride.boat && !S.world.panned && S.world.n >= BELLS.length,
+  limits: { said: S => { const W = S.world; return !W || !W.ride ? '' : W.panned || !W.ride.boat ? 'The first one only takes you if you stay dry.' : W.n < BELLS.length ? `You rang ${W.n} of ${BELLS.length}.` : ''; }, slips: S => (S.world ? (S.world.sinks || []).map(([x, y]) => ({ k: 'sea', x, y })) : []) },
 };
 const WHOLE_EVENING = {
   text: 'Light ten towers and ramps', ok: S => !!S.world && lightsOf(S) >= LIGHTS.all,
@@ -263,7 +263,7 @@ export const CHALLENGES = {
   white: NEVER_THE_STONES,
   flowers: LAST_PATCH,
   monkeys: LET_SLEEP,
-  sea: RIDE_WHALE,
+  sea: EVERY_BELL,
   melt: DRY_FEET,
   bridge: EVERY_WAVE,
 };
@@ -1129,6 +1129,14 @@ const UPGRADES = [
       st.removeItem('slalom:slalom:stretch:c32' + x + ':4');
     }
     st.removeItem('slalom:slalom:line:c32');
+  },
+  st => {
+    for (const x of ['', 'r']) {
+      const k = 'slalom:stats:' + courseKey(31) + x, s = JSON.parse(st.getItem(k) || 'null');
+      if (s) st.setItem(k, JSON.stringify({ ...s, bestTime: null, ...(s.challenge ? { challenge: false } : {}), ...(s.tally ? { tally: 0 } : {}) }));
+      st.removeItem('slalom:slalom:stretch:c31' + x + ':4'); st.removeItem('slalom:world:sea:last' + (x && ':r'));
+    }
+    st.removeItem('slalom:slalom:line:c31');
   },
 ];
 export const SAVES_V = UPGRADES.length;

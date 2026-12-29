@@ -292,7 +292,7 @@ function stepOn(S, dt) {
     const glide = SKIM.grip < 1 && S.ponds && S.ponds.length && onPond(S);
     const inPipe = !!(S.pipes && S.pipes.length) && pipeTurn(S, dt, TUNE.follow, carve);
     if (!inPipe) S.vx += clamp(want - S.vx, -carve * (glide ? SKIM.grip : 1), carve * (glide ? SKIM.grip : 1));
-    if (on !== 'ice' && on !== 'powder' && !glide && !inPipe) skidStep(S, Math.abs(want - vx0), carve / dt, dt, ev);
+    if (on !== 'ice' && on !== 'powder' && !glide && !inPipe && !(S.world && S.world.kind === 'sea' && S.world.wet)) skidStep(S, Math.abs(want - vx0), carve / dt, dt, ev);
     else if (S.pivot) S.pivot = 0;
     if (glide) { const m = S.vx * (1 - SKIM.grip) * dt; S.tx = across(S, S.tx + m); S.carry = (S.carry || 0) + m; }
     if (on === 'ice' && driftOf(S)) S.slip = (S.slip || 0) - (S.vx - vx0) * driftOf(S);

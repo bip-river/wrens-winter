@@ -184,7 +184,7 @@ const MOMENTS = {
   moonless: S => { const W = S.world; return !!W.gone && S.time > W.gone + 2 && W.n * 2 > W.at && S.y < MOONLESS_LAY.gates.sky[5][2]; },
   yard: S => S.world.leapt > 0 && S.y < YARD_LAY.home[1].y,
   orchard: S => S.world.with > 11 && S.y > ORCHARD_LAY.flags.at(-1)[1] && S.y < ORCHARD_LAY.pipe.y1 + 40,
-  sea: S => { const W = S.world, Q = W.ride; return Q ? Q.whale && !Q.off : W.due != null && !W.sunk; },
+  sea: S => { const W = S.world, Q = W.ride; return Q ? Q.boat && !Q.off : W.due != null && !W.sunk; },
   braids: S => S.y > BRAIDS_LAY.surges.at(-1)[0] && S.y < BRAIDS_LAY.parts.at(-1)[2] && !(S.down > 0),
   beavers: S => { const W = S.world; return !!W.wave && (W.wave.on > 0 || !!W.hop); },
   longway: S => { const W = S.world, i = W.lit.length - 1; return (W.lit[i] && S.y > LONGWAY_LAY.fires[i][1] - 20) || (!!W.leap && !W.leap.down); },

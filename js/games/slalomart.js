@@ -1448,7 +1448,7 @@ export function drawScene(g, view, S, o) {
       g.translate(sx(it.sign.x), sy(it.sign.y));
       if (tilt) tilt(sx(it.sign.x), sy(it.sign.y));
       const a = P.poleTilt(it.hit, S.time); if (a) { const [tx, ty] = topOf(a); g.rotate(Math.atan2(tx, -ty)); g.scale(1, Math.max(0.12, Math.hypot(tx, ty))); }
-      K.drawSign(g, u, it.sign, dpr);
+      K.drawSign(g, u, it.sign, dpr, S.world ? WD.sunOn(S, it.sign.x, it.sign.y) : null);
     } else if (it.post) {
       C.post(g, u, it.post, sx, sy);
     } else if (it.edge) {
@@ -1518,7 +1518,7 @@ export function drawScene(g, view, S, o) {
     const snowing = FALLING.on ? snowAmount(S, S.time || 0) : 0;
     drawNear(g, w, H0, u, S, o.y, SY(o.y), S.time || 0, snowing, darkOf(S, o), WD.haze(S) == null);
   }
-  if (S.collect && !o.calm) drawRibbonScreen(g, u * Z, S, SX, SY);
+  if (S.collect && !o.calm) drawRibbonScreen(g, u * Z, S, SX, SY, !!wv);
 
   for (const l of S.landings || []) {
     const a = S.time - l.at - 0.16;

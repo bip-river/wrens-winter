@@ -167,7 +167,7 @@ export function trickOver(S, own) {
 export const HINT = { wait: 0.05, long: 0.44, every: 0.66 };
 const UP_AT = new WeakMap();
 export function ghostOn(S) {
-  if (!(S.air > 0) || !S.flight || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.hands)) return null;
+  if (!(S.air > 0) || !S.flight || S.flight.unasked || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.hands)) return null;
   if (seen() >= TRICKS.seen || store.get(SHOWN, 0) >= TRICKS.shown) return null;
   if (!UP_AT.has(S.flight)) UP_AT.set(S.flight, S.time);
   const t = S.time - UP_AT.get(S.flight) - HINT.wait, q = t - Math.floor(t / HINT.every) * HINT.every;

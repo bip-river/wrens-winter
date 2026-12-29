@@ -336,6 +336,13 @@ body.sl-mapped .sl-take { display: none !important; }
 .sl-starting .sl-take { visibility: hidden; }
 .sl-take-ico { position: relative; display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; }
 .sl-take-ico svg { position: relative; }
+.sl-take.row { animation: sl-take-in .5s ease-out; }
+.sl-take.row .sl-take-ico { width: auto; height: 20px; }
+.sl-take.row svg, html.sl-night .sl-take.row svg { overflow: visible; filter: drop-shadow(0 0 1px #0b1524) drop-shadow(0 0 5px #0b1524b3); }
+.sl-take.row .on { filter: drop-shadow(0 0 2px #ffb83e); }
+.sl-take.row .now > * { transform-box: fill-box; transform-origin: 50% 0; animation: sl-take-ring .7s ease-out; }
+@keyframes sl-take-in { 0% { opacity: 0; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
+@keyframes sl-take-ring { 0% { transform: rotate(0) scale(1.7); } 20% { transform: rotate(-20deg) scale(1.45); } 45% { transform: rotate(15deg) scale(1.2); } 70% { transform: rotate(-8deg) scale(1.05); } 100% { transform: none; } }
 .sl-take-ico.armed svg { filter: drop-shadow(0 0 4px #f0c35e) drop-shadow(0 0 2px #fff); animation: sl-take-glow 1.6s ease-in-out infinite; }
 @keyframes sl-take-glow { 50% { filter: drop-shadow(0 0 8px #f0c35e) drop-shadow(0 0 2px #fff); } }
 .menu-act.off, .menu-wide.off { opacity: .42; cursor: default; pointer-events: none; }

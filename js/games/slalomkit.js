@@ -117,9 +117,12 @@ function paintSign(g, left, right, n) {
   }
   snowEdge(g, bx + 0.05, bx + bw - 0.05, by, 0.5, n * 2.3);
 }
-export function drawSign(g, u, sg, dpr = 1) {
+export function drawSign(g, u, sg, dpr = 1, sun = null) {
   const n = Math.round(sg.x * 7 + sg.y), box = { x0: -5.5, x1: 5.5, y0: -9, y1: 1.6 };
-  g.fillStyle = SHADE + '.3)'; g.beginPath(); g.ellipse(1.6 * u, 0.6 * u, 4.4 * u, 1 * u, 0.06, 0, 7); g.fill();
+  if (sun) {
+    const X = 0.62 * sun.k * Math.sin(sun.a), Y = 0.62 * sun.k * Math.cos(sun.a), P = (x, h) => [(x + h * X) * u, (0.2 + h * Y) * u], quad = (x0, h0, x1, h1) => { g.moveTo(...P(x0, h0)); g.lineTo(...P(x1, h0)); g.lineTo(...P(x1, h1)); g.lineTo(...P(x0, h1)); g.closePath(); };
+    g.fillStyle = `rgba(70,95,170,${0.4 * sun.alpha})`; g.beginPath(); for (const x of [-2.6, 2.6]) quad(x - 0.27, 0, x + 0.27, 4.15); quad(-4.3, 4.1, 4.3, 7.6); g.fill();
+  } else { g.fillStyle = SHADE + '.3)'; g.beginPath(); g.ellipse(1.6 * u, 0.6 * u, 4.4 * u, 1 * u, 0.06, 0, 7); g.fill(); }
   const sp = sprite(`sign|${sg.left}|${sg.right}|${n % 5}`, u, dpr, f => paintSign(f, sg.left, sg.right, n % 5), box, 0.5);
   if (!sp) { g.save(); g.scale(u, u); paintSign(g, sg.left, sg.right, n % 5); g.restore(); return; }
   g.drawImage(sp.pic, sp.ox, sp.oy, sp.W, sp.H);

@@ -113,7 +113,7 @@ function ribbonReal(g, u, it, t, wind) {
     return;
   }
   const live = 1.3, w2 = wind * (1 - reach) + dir * 1.35 * reach, long = 7.6 * (1 + 0.35 * reach);
-  g.save(); g.translate(tx + 3.6 * u, 1.5 * u); g.scale(1, 0.55); g.globalAlpha *= 0.3; tape(g, u, long * 0.92, t * live, it.ph, CAST, w2, 1.35); g.restore();
+  const sun = sunThere && sunThere(it.x, it.y), away = sun ? 0.5 * sun.k * 6.2 * (1 - 0.45 * Math.max(0, press)) : 0; g.save(); if (sun) g.translate((Math.sin(sun.a) * away + 0.4) * u, Math.cos(sun.a) * away * u); else g.translate(tx + 3.6 * u, 1.5 * u); g.scale(1, 0.55); g.globalAlpha *= 0.3 * (sun ? sun.alpha : 1); tape(g, u, long * 0.92, t * live, it.ph, CAST, w2, 1.35); g.restore();
   g.save(); g.translate(tx, ty + 0.6 * u);
   tape(g, u, 5.0 * (1 + 0.3 * reach), t * 1.1 * live, it.ph + 3.1, cols, w2 * 0.95, 1.0, 0.13 * u);
   tape(g, u, long, t * live, it.ph, cols, w2, 1.35, 0.13 * u);
@@ -215,7 +215,7 @@ export function drawPops(g, u, S, sx, sy) {
   });
 }
 
-export function drawRibbonScreen(g, u, S, SX, SY) {
+export function drawRibbonScreen(g, u, S, SX, SY, moving = false) {
   const C = S.collect;
   if (!C) return;
   const t = S.time || 0, cols = RIBBON;
@@ -232,11 +232,12 @@ export function drawRibbonScreen(g, u, S, SX, SY) {
       if (k > 0.82) glint(g, u, countAt.x, countAt.y, 1.1 * Math.sin((k - 0.82) / 0.18 * Math.PI));
     }
     if (S.ended && !C.shower && C.held > 0 && !(S.world && S.world.lost != null)) {
-      C.shower = { at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, x: SX(S.x), y: SY(S.y) - 3 * u, n: Math.min(32, 8 + Math.round(C.held * 1.4)) };
+      C.shower = { at: (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, x: SX(S.x), y: SY(S.y) - 3 * u, hill: [S.x, S.y], n: Math.min(32, 8 + Math.round(C.held * 1.4)) };
     }
     const sh = C.shower;
     if (sh && C.goesOn) { sh.x = SX(S.x); sh.y = SY(S.y) - 3 * u; }
     if (sh) {
+      if (moving) { sh.x = SX(sh.hill[0]); sh.y = SY(sh.hill[1]) - 3 * u; }
       const a = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 - sh.at;
       if (a < 2.6) for (let i = 0; i < sh.n; i++) {
         const r = h01(i + 0.37), r2 = h01(i * 1.9 + 4.1), r3 = h01(i * 2.7 + 1.3), b = a - r2 * 0.42;

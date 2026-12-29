@@ -129,7 +129,7 @@ export function shape(P, o = {}) {
   const hands = [], bar = P.bar ? unit([Math.sin(P.bar.a) * Math.cos(P.bar.e), Math.cos(P.bar.a) * Math.cos(P.bar.e), 0.75 * Math.sin(P.bar.e) - 0.1]) : null;
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1, sh = add(add(neck, cs, sd * r(LONG.shoulder)), cu, r(-0.26)), most = r(LONG.upper + LONG.fore) * 0.985;
-    let hd = bar ? add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)) : P.hand[i], shift = null; if (P.hold) { const { a, k, z } = P.hold, to = add(add([neck[0], neck[1], z], [Math.sin(a), Math.cos(a), 0], r(2.2)), [Math.cos(a), -Math.sin(a), 0], sd * r(0.8)); shift = mul(sub(to, hd), k); hd = add(hd, shift); }
+    let hd = bar ? mixv(P.hand[i], add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)), P.bar.k == null ? 1 : P.bar.k) : P.hand[i], shift = null; if (P.hold) { const { a, k, z } = P.hold, to = add(add([neck[0], neck[1], z], [Math.sin(a), Math.cos(a), 0], r(2.2)), [Math.cos(a), -Math.sin(a), 0], sd * r(0.8)); shift = mul(sub(to, hd), k); hd = add(hd, shift); }
     const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
     const way = add(add(mul(cs, sd * P.elbow[0]), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
     R.limb(sh, el, r(0.46), r(0.37), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });

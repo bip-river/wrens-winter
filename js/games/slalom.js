@@ -1106,16 +1106,17 @@ export default class Slalom {
     const inAir = on && !own && C.ups ? C.ups.filter(f => (S.time || 0) - f.at < FLY_UP).length : 0;
     const open = on && !own && S.mode === 'open' && !S.free, n = Math.max(0, (own ? own.n : open ? C.held : on ? C.got : 0) - inAir);
     const armed = open && C.held >= COLLECT.shield;
-    const key = on ? [n, armed].join('|') : '';
+    const key = on ? [n, armed, own ? own.key || 'own' : ''].join('|') : '';
     if (key === this.takeKey) return;
-    if (on && this.takeN != null && n > this.takeN) this.takePop();
+    if (on && this.takeN != null && n > this.takeN && !(own && own.row)) this.takePop();
     this.takeN = n;
     this.takeKey = key;
     c.hidden = !on;
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-takes', on);
     if (!on) return;
     const fill = open ? Math.min(1, C.held / COLLECT.open) : 1;
-    c.innerHTML = `<span class="sl-take-ico${armed ? ' armed' : ''}">${own ? own.icon : iconOf(fill)}</span><b>${n}</b>`;
+    c.classList.toggle('row', !!(own && own.row));
+    c.innerHTML = `<span class="sl-take-ico${armed ? ' armed' : ''}"${own && own.say ? ` role="img" aria-label="${own.say}"` : ''}>${own ? own.icon : iconOf(fill)}</span>${own && own.row ? '' : `<b>${n}</b>`}`;
   }
   comboShow(S = this.S) {
     const c = this.combo;
