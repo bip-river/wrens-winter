@@ -1,4 +1,5 @@
 import { fallFrom } from './slalomimpact.js';
+import { draws } from './slalomluck.js';
 import { PICS, GATES, LAY as G } from './slalomforkslay.js';
 export { G as LAYOUT, PICS, GATES };
 
@@ -18,6 +19,10 @@ export function lay(S, P, L) {
   PARTS.forEach(([id, name, from], i) => { L.part(id, name, i ? from : undefined); const to = i + 1 < PARTS.length ? PARTS[i + 1][2] : Infinity; G.gates.forEach(([x, y, w = 14]) => { if (y >= from && y < to) L.gate(x, y - L.y, w); }); }); L.end = G.fin - 40;
 }
 export const WAIT = 2600;
+export const STOWAWAY = { chance: [0, 0.35, 0.5, 1], on: null };
+export const comes = S => { const { chance: c, on } = STOWAWAY; if (on != null) return on; const r = draws(S, 'stowaway'); return !!r && r() < c[Math.min(S.world.unseen || 0, c.length - 1)]; };
+export const meets = (S, s) => { S.world.unseen = s.unseen || 0; };
+export const keeps = (S, s) => { s.unseen = comes(S) ? 0 : (s.unseen || 0) + 1; };
 export function afresh(S) {
   const W = S.world, on = W.got.map((t, i) => [t, i]).filter(q => q[0] > 0).sort((a, b) => a[0] - b[0]).slice(0, W.load);
   Object.assign(W, { sl: null, lead: 0, slide: 0, across: 0, out: -9, q: 0, plow: 0, knock: -9, up: -9, flung: -9, fell: [], at: null, got: W.got.map(t => (t ? -9 : 0)), ev: on.map(([, i], n) => [-9, 'stone', i, n + 1]) });
@@ -66,7 +71,7 @@ function swing(S, W, dt, ax, ay, ev) {
   for (let i = 0; i < 2; i++) { const h = dt / 2, s = Math.sin(W.th), c = Math.cos(W.th); W.om += ((-out * ax * c - (ay + A) * s) / F.pole - calm * W.om - (Math.abs(W.th) > F.round[0] ? (W.th - Math.sign(W.th) * F.round[0]) * F.round[1] + W.om * F.round[2] : 0)) * h; W.th = clamp(W.th + W.om * h, -2, 2); if (Math.abs(W.th) >= 2) W.om *= -0.2; }
   const [x, y] = sledAt(S, W), e = x - middle(y), w = half(y) - 2.5 + BESIDE * (1 - near(y, Math.sign(e)));
   if (Math.abs(e) > w) { const to = middle(y) + Math.sign(e) * w, s = clamp((to - S.x) / F.pole, -1, 1); W.th = Math.asin(s) * (Math.cos(W.th) < 0 ? 1 : 1); if (W.om * e > 0) { if (Math.abs(W.om) > 1.2 && t - W.knock > 0.5) { W.knock = t; say(W, S, 'knock', r1(x), r1(y), r1(Math.abs(W.om))); if (stony(y) > 0.5) { S.speed *= F.rock; ev.push({ wobble: true }); } if (Math.abs(W.om) > F.hard && S.speed > 25) spill(S, W); } W.om *= -0.25; } }
-  for (const g of S.gates) { if (Math.abs(g.y - y) > 12 || (g.hit && t - g.hit.at < 0.5)) continue; for (const i of [0, 1]) { const px = g.x + (i ? 0.5 : -0.5) * g.w, s = Math.sin(W.th), c = -Math.cos(W.th), u = (px - x) * s + (g.y - y) * c, v = (px - x) * -c + (g.y - y) * s; if (Math.abs(u) < 6.2 && Math.abs(v) < 3) { const vx = S.vx + W.om * Math.cos(W.th) * F.pole, vy = S.speed + W.om * Math.sin(W.th) * F.pole, k = Math.hypot(vx, vy) || 1; g.hit = { i, x: px, at: t, ux: vx / k, uy: vy / k, a: 1.1, dir: Math.sign(vx) || 1, mode: 'flex' }; say(W, S, 'flag', r1(px), r1(g.y)); } } }
+  for (const g of S.gates) { if (Math.abs(g.y - y) > 20 || (g.hit && t - g.hit.at < 0.5)) continue; for (const i of [0, 1]) { const px = g.x + (i ? 0.5 : -0.5) * g.w, s = Math.sin(W.th), c = -Math.cos(W.th), u = (px - x) * s + (g.y - y) * c, v = (px - x) * -c + (g.y - y) * s; if (u > 1.2 - F.pole && u < 6.2 && Math.abs(v) < (u < -6.2 ? 1.7 : 3)) { const vx = S.vx + W.om * Math.cos(W.th) * (u + F.pole), vy = S.speed + W.om * Math.sin(W.th) * (u + F.pole), k = Math.hypot(vx, vy) || 1; g.hit = { i, x: px, at: t, ux: vx / k, uy: vy / k, a: 1.1, dir: Math.sign(vx) || 1, mode: 'flex' }; say(W, S, 'flag', r1(px), r1(g.y)); } } }
   G.stones.forEach(([bx, by], i) => { if (W.got[i] || Math.hypot(bx - S.x, by - S.y) > 3.2 || S.down > 0) return; const d = Math.sign(bx - S.x) || 1; W.got[i] = -1; W.fell.push([t, bx, by, r1(S.vx * 0.5 + 16 * d), r1(S.speed * 0.75)]); say(W, S, 'kick', i); S.speed *= F.rock; S.stumble = { at: t, side: d }; ev.push({ wobble: true }); });
   G.stones.forEach(([bx, by], i) => { if (W.got[i] || Math.abs(by - y) > 14) return; const s = Math.sin(W.th), c = -Math.cos(W.th), u = (bx - x) * s + (by - y) * c, v = (bx - x) * -c + (by - y) * s; if (Math.abs(u) < F.reach[0] && Math.abs(v) < F.reach[1]) { W.got[i] = t; W.load++; say(W, S, 'stone', i, W.load); } });
 }

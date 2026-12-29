@@ -1,5 +1,5 @@
 
-const VERSION = '0.161.0';
+const VERSION = '0.162.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -138,6 +138,8 @@ const FILES = [
   'assets/sounds/sfx/neigh2.mp3',
   'assets/sounds/sfx/ohh.mp3',
   'assets/sounds/sfx/pen.mp3',
+  'assets/sounds/sfx/peng1.mp3',
+  'assets/sounds/sfx/peng2.mp3',
   'assets/sounds/sfx/plop1.mp3',
   'assets/sounds/sfx/plop2.mp3',
   'assets/sounds/sfx/plunge1.mp3',
@@ -360,6 +362,7 @@ const FILES = [
   'js/games/slalomflowerslay.js',
   'js/games/slalomforks.js',
   'js/games/slalomforksart.js',
+  'js/games/slalomforksflags.js',
   'js/games/slalomforkslay.js',
   'js/games/slalomfunnel.js',
   'js/games/slalomfunnelart.js',
@@ -486,6 +489,9 @@ const FILES = [
   'js/games/slalomottershow.js',
   'js/games/slalompalette.js',
   'js/games/slalompaper.js',
+  'js/games/slalompenguin.js',
+  'js/games/slalompenguinbody.js',
+  'js/games/slalompenguinshow.js',
   'js/games/slalompictures.js',
   'js/games/slalompillows.js',
   'js/games/slalompillowsart.js',

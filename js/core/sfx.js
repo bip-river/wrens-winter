@@ -32,6 +32,7 @@ export const MONKEYS = ['monkey1', 'monkey2', 'monkey3', 'monkey4'];
 export const BOAT = ['motor', 'buoybell', 'toot'];
 export const LOGYARD = ['chainsaw', 'diesel', 'toot'];
 export const FLOES = ['squeal1', 'squeal2', 'squeal3', 'letgo'];
+export const PENGUIN = ['peng1', 'peng2'];
 export const VARY = { range: 1, jitter: 0.02, gain: 0.8 };
 export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, miss: 0.119, fall: 0.139, jump: 0.1, land: 0.127, tick: 0.072,
   body1: 0.139, body2: 0.139, body3: 0.139, tumble: 0.12, slide: 0.1, clatter1: 0.09, clatter2: 0.09, poletick: 0.08,
@@ -47,7 +48,7 @@ export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, mis
   whistle: 0.085, whistlelong: 0.085, chuff: 0.09, trainroll: 0.1, steamjet: 0.1,
   marmot: 0.045, neigh1: 0.06, neigh2: 0.06, snort1: 0.09, snort2: 0.09, hoof1: 0.1, hoof2: 0.1, hoof3: 0.1, dogbark1: 0.07, dogbark2: 0.07, tinkle1: 0.04, tinkle2: 0.04, tinkle3: 0.04, waxwing: 0.03, waxwings: 0.04, monkey1: 0.028, monkey2: 0.026, monkey3: 0.028, monkey4: 0.03,
   motor: 0.11, buoybell: 0.13, snowcat: 0.075, toot: 0.05, chainsaw: 0.055, diesel: 0.06, squeal1: 0.05, squeal2: 0.05, squeal3: 0.05, letgo: 0.12,
-  song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
+  peng1: 0.075, peng2: 0.05, song3: 0.17, song2: 0.17, song1: 0.18, songgo: 0.31, songgom: 0.31, songend: 0.34 };
 export const EASE = { settle: { after: 4, over: 10, low: 0.55 }, top: 6500, most: 4, within: 0.25 };
 export const CARVE = { from: 4, full: 60, quiet: 0.12, low: 900, high: 4000, tau: 0.12 };
 export const TURN = { glide: 0.15, lo: 8, hi: 120, curve: 0.8, bright: 0.4 };

@@ -1,13 +1,16 @@
 import { keep } from './slalompalette.js';
-import { play } from '../core/sfx.js';
+import { PENGUIN, play, want } from '../core/sfx.js';
 import { openPictures, inShade } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { drawGate } from './slalomgates.js';
 import { gateArt } from './slalomworlds.js';
+import { leans, press } from './slalomforksflags.js';
 import { PICS, LAY as G } from './slalomforkslay.js';
-import { FORKS, middle, half, walled } from './slalomforks.js';
+import { FORKS, middle, half, walled, comes } from './slalomforks.js';
 import { LENS, blurred, lens, seen } from './slalomlens.js';
 import { cameraOf } from './slalomdepth.js';
+import { UNITS, penguinAt, penguinMove } from './slalompenguin.js';
+import { VIEW, thePenguin } from './slalompenguinshow.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -42,8 +45,15 @@ function runOf(S, o) {
     if (R.sx != null) { const a = R.sx - R.x, b = R.sy - R.y, k = Math.hypot(a, b) || 1; if (k > FORKS.pole * 0.5) R.th = Math.atan2(a / k, -b / k); }
   } else R.th = W.th - W.om * back;
   R.sx = R.x + Math.sin(R.th) * FORKS.pole; R.sy = R.y - Math.cos(R.th) * FORKS.pole;
+  if (R.fn !== R.n) { R.fn = R.n; flagsGive(S, R); }
   see(S, R); return R;
 }
+const TALL = 13, keyOf = (q, i) => q.n * 2 + i;
+function flagsGive(S, R) {
+  const L = R.at || [R.sx, R.sy], dt = R.dt || 1 / 60, rig = { x: R.x, y: R.y, th: R.th, front: FORKS.pole - FRONT, back: FORKS.pole + FRONT, vx: (R.sx - L[0]) / dt, vy: (R.sy - L[1]) / dt }; R.at = [R.sx, R.sy]; R.over = -1e9; if (!R.posts) R.posts = new Map();
+  for (const q of S.gates) { if (Math.abs(q.y - R.y) > 45) { if (R.posts.size) for (const i of [0, 1]) R.posts.delete(keyOf(q, i)); continue; } posts(q).forEach((at, i) => { const k = keyOf(q, i); let P = R.posts.get(k); if (!P) R.posts.set(k, P = { th: 0, w: 0 }); press(P, rig, at, TALL, R.dt); if (P.on) R.over = Math.max(R.over, q.y); }); }
+}
+export const bends = (S, q, i) => { const R = RUNS.get(S); return R && R.posts ? leans(R.posts.get(keyOf(q, i))) : null; };
 const PATH = [[-999, 1], [1000, 1], [1125, 0.8], [1225, 0.8], [1350, 1], [9999, 1]];
 const FLAT = 0.5;
 const FAR = 0.95, NEARER = 0.3;
@@ -184,7 +194,7 @@ function mirrored(g, S, R, sx, sy, u, top, bottom) {
   for (const [a, b] of GLASS) {
     if (a > bottom || b < top) continue; g.save(); g.beginPath(); for (let y = a; y <= b; y += 12) g.lineTo(sx(middle(y) - half(y) + 5), sy(y)); g.lineTo(sx(middle(b) - half(b) + 5), sy(b)); g.lineTo(sx(middle(b) + half(b) - 5), sy(b)); for (let y = b; y >= a; y -= 12) g.lineTo(sx(middle(y) + half(y) - 5), sy(y)); g.closePath(); g.clip();
     const A = gateArt(S); if (A && A.im) for (const q of S.gates) { if (q.y < a || q.y > b || q.y > bottom || q.y < top - 16) continue; 
-      for (let i = 0; i < 10; i++) { g.save(); g.beginPath(); g.rect(sx(q.x - q.w / 2 - 6), sy(q.y + 1.8 * i), (q.w + 18) * u, 1.8 * u + 0.5); g.clip(); g.globalAlpha = 0.36 * (1 - i / 10) ** 1.2; g.translate((0.25 + 0.05 * i) * Math.sin(i * 2.1 + q.y + R.d * 1.7) * u, 2 * sy(q.y)); g.scale(1, -1); drawGate(g, S, q, { ...A, cast: () => 0 }, { u, sx, sy, lean: () => null }); g.restore(); } }
+      for (let i = 0; i < 10; i++) { g.save(); g.beginPath(); g.rect(sx(q.x - q.w / 2 - 6), sy(q.y + 1.8 * i), (q.w + 18) * u, 1.8 * u + 0.5); g.clip(); g.globalAlpha = 0.36 * (1 - i / 10) ** 1.2; g.translate((0.25 + 0.05 * i) * Math.sin(i * 2.1 + q.y + R.d * 1.7) * u, 2 * sy(q.y)); g.scale(1, -1); drawGate(g, S, q, { ...A, cast: () => 0 }, { u, sx, sy, lean: i => { const a = bends(S, q, i); return a && { ...a, ay: -a.ay }; } }); g.restore(); } }
     g.restore();
   }
 }
@@ -249,9 +259,11 @@ function rolled(q, t) {
   return { x, y, z: Math.max(0, z), deg: q.deg + 420 * (1 - Math.exp(-2.2 * e)), k: lerp(q.k || 1.2, 1.2, ss(e / 0.4)) };
 }
 
+const goodbye = S => (RUNS.get(S)?.peng ? 5600 : null);
+export const WAIT = S => goodbye(S) ?? 2600, WAIT_CALM = S => goodbye(S) ?? 0;
 export function ground(g, S, o, top, bottom, sx, sy, u) {
   const R = runOf(S, o), A = openPictures(PICS); if (S.world.kind !== 'forks') return;
-  sky(S, R, o, bottom); if (!S.ended) { R.top = top; R.z = cameraOf(S, o).z * (R.crane || 1); } inRelief(S, o, top, bottom); keep(() => { mirrored(g, S, R, sx, sy, u, top, bottom); glints(g, R, sx, sy, u, top, bottom); craters(g, R, A, sx, sy, u, top, bottom); }, null, []);
+  sky(S, R, o, bottom); if (!S.ended) { R.top = top; R.z = cameraOf(S, o).z * (R.crane || 1); } inRelief(S, o, top, bottom); stowaway(g, S, R, o, top, bottom, u); keep(() => { mirrored(g, S, R, sx, sy, u, top, bottom); glints(g, R, sx, sy, u, top, bottom); craters(g, R, A, sx, sy, u, top, bottom); }, null, []);
   if (top < A.M.y0) brow(g, A.M.y0, sx, sy, u, top);
   keep(() => { for (const L of R.slides) band(g, L, sx, sy, u, top, bottom); }, null, []);
   if (bottom > G.fin - 4 && top < G.fin + 12) banner(g, sx, sy);
@@ -275,6 +287,7 @@ function marks(g, S, R, top, bottom, sx, sy, u) {
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (const [st, wd, off] of [['rgba(236,247,255,.50)', 0.62, 0], ['rgba(255,255,255,.85)', 0.2, 0.1]]) { g.strokeStyle = st; g.lineWidth = wd * u; for (const e of [-2.5, 2.5]) { g.beginPath(); let up = true; for (const p of P) { if (p.y < top - 8 || p.y > bottom + 8) { up = true; continue; } if (p.cut) up = true; const X = sx(p.x + p.a * e - off), Y = sy(p.y + p.b * e - off * 0.4); up ? g.moveTo(X, Y) : g.lineTo(X, Y); up = false; } g.stroke(); } }
   }
+  if (R.peng) under(g, R.peng, R, sx, sy, u);
   g.save(); g.fillStyle = g.strokeStyle = SHADE; g.lineWidth = 0.4 * u;
   const near = R.sy > top - 14 && R.sy < bottom + 14, [F, H] = poles(R), fall = ([x, y, z]) => [sx(x + z * SUN[0]), sy(y + z * SUN[1])];
   if (near) { g.beginPath(); for (const i of [0, 1]) { g.moveTo(...fall(F[i])); g.lineTo(...fall(H[i])); } g.stroke(); }
@@ -350,13 +363,86 @@ export function things(S, o, u, sx, sy, top, bottom) {
   R.sky.forEach((q, i) => { const [x, y] = G.stones[i], e = q ? R.c - q.at : 9; if (e >= 0 && e < BURST.n * BURST.dt && y > top - 24 && y < bottom + 24) T.push({ y: y + 0.2, real: g => struck(g, R, A, i, x, y, sx, sy, u) }); });
   if (bottom > G.fin + 40) T.push({ y: G.fin + WAVER[1], real: g => camper(g, R, A, sx, sy, u) }, { y: G.fin + 120, real: g => { ropes(g, R, sx, sy, u); steam(g, R, A, sx, sy, u); } });
   for (const q of R.lost) { const p = rolled(q, R.d); if (p.y > top - 4 && p.y < bottom + 9) T.push({ y: p.y, real: g => stone(g, A, q.i, sx(p.x), sy(p.y - p.z), p.deg, u, p.k) }); }
-  const lag = o.stop ? o.stop.dy : 0, ry = R.y - lag, sy_ = R.sy - lag, near = Math.min(sy_, ry), after = Math.max(sy_, near + 0.02);
+  const lag = o.stop ? o.stop.dy : 0, ry = R.y - lag, sy_ = R.sy - lag, near = Math.min(sy_, ry), after = Math.max(sy_, near + 0.02), low = sy_ < ry ? Math.max(sy_, Math.min(R.over + 0.01, ry - 0.04)) : sy_;
   if (R.puffs.length) T.push({ y: top - 90, real: g => snowOf(g, S, R, A, sx, sy, u) });
   if (S.started || R.sy > top - 10) {
-    T.push({ y: sy_, real: g => drawSled(g, S, R, A, sx, sy, u) }, { y: Math.min(after + 0.01, Math.max(ry - 0.02, near)), real: g => drawPoles(g, R, sx, sy, u) });
+    T.push({ y: low, real: g => drawSled(g, S, R, A, sx, sy, u) }, { y: Math.min(after + 0.01, Math.max(ry - 0.02, near)), real: g => drawPoles(g, R, sx, sy, u) });
     R.load.forEach((q, i) => { if (R.d - q.at < HOP) T.push({ y: Math.max(sy_, ry - 0.01) + 0.01, real: g => { const p = hop(R, q, i); hot(g, A, q.i, sx(p.x), sy(p.y - p.z), p.deg, u, p.k, heat(R, q.i)); } }); });
   }
+  const Q = R.peng, over = R.load.some(q => R.d - q.at < HOP);
+  if (Q && Q.pic && Q.y > top - 12 && Q.y < bottom + 12) T.push({ y: Q.P.mode === 'ride' || Q.P.mode === 'hop' ? Math.max(low, over ? ry : low, Q.y - lag) + 0.03 : Q.y - lag + (Q.P.mode === 'air' ? Q.z * 0.5 : 0), real: g => drawPenguin(g, Q, R, sx, sy, u) });
   return T;
+}
+const comingDown = (S, R, y) => { let best = null; R.sky.forEach((q, i) => { const e = q ? R.c - q.at : 9, [gx, gy] = G.stones[i]; if (e < 0 && e > -1.4 && gy > y - 10 && gy < y + 110 && (!best || gy < best[1])) { const z = -e * SWIFT; best = [gx + q.sl * z, gy, z]; } }); return best; };
+function stowaway(g, S, R, o, top, bottom, u) {
+  if (R.comes === undefined) R.comes = comes(S); const H = R.comes && thePenguin(); if (!H) { R.peng = null; return; }
+  if (R.live && !R.called) { R.called = 1; snd(() => want(PENGUIN)); }
+  const Q = R.peng || (R.peng = {}), P = penguinMove(S, R, S.started ? R.d : o.idle || 0, SLOTS, at => solid(S, R, at), (what, x, y) => peng(R, what, x, y), () => comingDown(S, R, R.sy)), [x, y, z] = penguinAt(P, R);
+  Object.assign(Q, { P, x, y, z, k: UNITS * P.size, pic: null });
+  if (y < top - 24 || y > bottom + 24) return;
+  const T = g.getTransform(), aboard = P.mode === 'ride', head = P.head * DEG;
+  Q.lift = aboard ? 0 : z / Q.k; Q.head = head; Q.canvas = H.canvas; Q.mouth = null;
+  Q.pic = H.draw({ pose: P.pose, ground: P.ground, head, lift: Q.lift, fall: SUN, blink: P.blink, rim: aboard ? 0.4 : 0.1 }, u * T.a * Q.k);
+  if (R.d - P.call < 0.8) { const [mx, my, mz] = H.body.mouth(), c = Math.cos(head), s = Math.sin(head); Q.mouth = [c * mx - s * my, (s * mx + c * my) * VIEW[0] - mz * VIEW[1], c, s]; }
+}
+let MASK = null;
+const cell = (g, im, [x, y, w, h], [bx, by, bw, bh], X, Y, k) => g.drawImage(im, x, y, w, h, X + bx * k, Y + by * k, bw * k, bh * k);
+function castShadow(g, Q, X, Y, k) {
+  const [x, y, w, h] = Q.pic.dark.src, c = MASK || (MASK = document.createElement('canvas')), q = c.getContext('2d'); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+  q.globalCompositeOperation = 'copy'; q.drawImage(Q.canvas, x, y, w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = SHADE; q.fillRect(0, 0, w, h); cell(g, c, [0, 0, w, h], Q.pic.dark.box, X, Y, k);
+}
+function under(g, Q, R, sx, sy, u) {
+  groove(g, Q.P, R, sx, sy, u); if (!Q.pic || Q.P.mode === 'ride') return; const X = sx(Q.x), Y = sy(Q.y - Q.z), k = Q.k * u, lying = Q.P.pose.pitch > 0.9, high = Q.z;
+  if (Math.abs(Q.x - middle(Q.y)) < half(Q.y) - 7) { g.save(); g.globalAlpha *= lying ? 0.07 : 0.17; cell(g, Q.canvas, Q.pic.back.src, Q.pic.back.box, X, Y, k); g.restore(); }
+  g.save(); g.globalAlpha *= 1 - 0.65 * ss(high / 18); castShadow(g, Q, X, Y, k); g.restore();
+  if (high < 0.5 && !lying) contact(g, X, Y, k, 0.22, 0.2, '16,50,104');
+}
+function contact(g, X, Y, k, r, a, ink) {
+  g.save(); g.translate(X, Y); g.scale(r * k, r * k * 0.5); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${ink},${a})`); q.addColorStop(0.55, `rgba(${ink},${a * 0.6})`); q.addColorStop(1, `rgba(${ink},0)`); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 6.283); g.fill(); g.restore();
+}
+function drawPenguin(g, Q, R, sx, sy, u) {
+  const X = sx(Q.x), Y = sy(Q.y - Q.z), k = Q.k * u, P = Q.P;
+  if (P.mode === 'ride') {
+    if (R.load.length < 5) castShadow(g, Q, X, Y, k); if (P.up < 0.5) contact(g, X, Y, k, 0.17, 0.42, '12,14,30');
+  }
+  chips(g, Q, R, X, Y, k, u);
+  cell(g, Q.canvas, Q.pic.it.src, Q.pic.it.box, X, Y, k);
+  if (Q.mouth) {
+    const t = (R.d - P.call) / 0.8, [mx, my, c, s] = Q.mouth; if (t < 0 || t > 1) return; g.save();
+    for (let i = 0; i < 3; i++) { const d = t * (0.10 + 0.06 * i), px = X + (mx + c * d) * k, py = Y + (my + s * d * VIEW[0] - 0.09 * t * (0.6 + 0.3 * i)) * k, r = (0.022 + 0.07 * t + 0.012 * i) * k, f = g.createRadialGradient(px, py, 0, px, py, r); f.addColorStop(0, `rgba(255,255,255,${0.5 * (1 - t)})`); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); }
+    g.restore();
+  }
+}
+function chips(g, Q, R, X, Y, k, u) {
+  const t = (R.d - Q.P.kickAt) / 0.34; if (t < 0 || t > 1) return; const c = Math.cos(Q.head), s = Math.sin(Q.head);
+  g.save(); g.fillStyle = '#f4fbff'; g.globalAlpha *= 0.9 * (1 - t * t);
+  for (let i = 0; i < 9; i++) {
+    const n = hash(i * 7.3 + Math.floor(Q.P.kickAt * 31)), m = hash(i * 2.9 + Math.floor(Q.P.kickAt * 17)), back = 0.3 + (0.08 + 0.3 * n) * t, across = (m - 0.5) * (0.16 + 0.34 * t), up = (0.05 + 0.2 * m) * 4 * t * (1 - t);
+    g.beginPath(); g.arc(X + (-c * back - s * across) * k, Y + ((-s * back + c * across) * VIEW[0] - up) * k, (0.007 + 0.011 * n) * k, 0, 6.283); g.fill();
+  }
+  g.restore();
+}
+function groove(g, P, R, sx, sy, u) {
+  const Q = P.trail.filter(p => R.d - p[2] < 0.75 && p[3] < 0.1); if (Q.length < 3) return;
+  g.save(); g.lineCap = 'butt';
+  for (const [off, wide, a, ink] of [[0, 1.7, 0.2, '244,251,255'], [-1.9, 0.3, 0.36, '248,253,255'], [1.9, 0.3, 0.36, '248,253,255']]) {
+    for (let i = 1; i < Q.length; i++) {
+      const p = Q[i - 1], q = Q[i], dx = q[0] - p[0], dy = q[1] - p[1], m = Math.hypot(dx, dy) || 1, fade = 1 - (R.d - q[2]) / 0.75, grow = Math.min(1, (Q.length - i) / 6), nx = -dy / m * off, ny = dx / m * off; if (fade <= 0) continue;
+      g.strokeStyle = `rgba(${ink},${(a * fade * (0.3 + 0.7 * grow)).toFixed(3)})`; g.lineWidth = wide * (0.35 + 0.65 * fade) * u; g.beginPath(); g.moveTo(sx(p[0] + nx), sy(p[1] + ny)); g.lineTo(sx(q[0] + nx), sy(q[1] + ny)); g.stroke();
+    }
+  }
+  g.restore();
+}
+const solid = (S, R, at) => [...S.gates.filter(q => Math.abs(q.y - at) < 9).flatMap(q => posts(q).map(([x, y]) => [x, y, 3.6])), ...G.stones.flatMap(([x, y], i) => (Math.abs(y - at) < 9 && here(S, R, i) ? [[x, y, 5.4]] : [])), ...R.lost.map(q => rolled(q, R.d)).filter(p => Math.abs(p.y - at) < 9).map(p => [p.x, p.y, 5.4])];
+function peng(R, what, x, y) {
+  if (what === 'lands' || what === 'bumps') for (let i = 0; i < 3; i++) puff(R, x + (i - 1) * 1.4, y + 0.4 * i, i % 2 ? 1 : -1, what === 'lands' ? 0.6 + 0.1 * i : 0.45, 0.9);
+  if (what === 'flung') for (const d of [-1, 1]) puff(R, x + d * 1.2, y, d, 0.6, 0.9);
+  if (!R.live) return;
+  if (what === 'flung') snd(() => play('peng1', { gain: 1, rate: 0.96 + 0.16 * Math.random(), pan: pan(x) }));
+  else if (what === 'lands') snd(() => { play('body2', { gain: 0.4, rate: 1.5, pan: pan(x) }); play('scrape', { gain: 0.35, rate: 1.4, pan: pan(x) }); });
+  else if (what === 'aboard') snd(() => { play('rock2', { gain: 0.25, rate: 1.8, pan: pan(x) }); if (Math.random() < 0.5) play('peng2', { gain: 0.7, delay: 0.12, rate: 0.95 + 0.12 * Math.random(), pan: pan(x) }); });
+  else if (what === 'proud') snd(() => play('peng2', { gain: 0.45, rate: 0.82 + 0.06 * Math.random(), pan: pan(x) }));
+  else if (what === 'hot') snd(() => play('peng1', { gain: 0.55, rate: 1.28 + 0.1 * Math.random(), pan: pan(x) }));
 }
 const FLY = [[0, 86, 1210, 6.5], [0.35, 83, 1216, 12], [0.9, 84, 1252, 14.5], [1.5, 87, 1306, 15.5], [2.1, 84, 1364, 16], [2.7, 74, 1422, 17], [3.3, 54, 1470, 19], [4, 20, 1512, 23], [4.7, -18, 1544, 29]], LEAVE = 1070, PAIR = [[0, 0, 0, 0], [0.2, 2.6, 9.3, 0.5]];
 const flying = t => {
