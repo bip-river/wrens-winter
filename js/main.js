@@ -2,6 +2,7 @@
 import { installPalette } from './games/slalompalette.js';
 import { GAME } from './app.js';
 import { el } from './core/util.js';
+import { installCut } from './core/cut.js';
 import { haptics } from './core/haptics.js';
 import { makeBackup, backupName, readBackup, describe, restoreBackup } from './core/backup.js';
 import { sound } from './core/sound.js';
@@ -16,8 +17,9 @@ import { NAME } from './games/slalomhername.js';
 import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from './games/slalommenu.js';
 
 installPalette();
+installCut();
 
-export const VERSION = '0.148.0';
+export const VERSION = '0.149.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');

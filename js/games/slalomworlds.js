@@ -159,6 +159,7 @@ export const ownPowder = S => !!S.world && !!of(S).ownPowder, ownWind = S => !!S
 const part = (name, none = 0) => S => { const f = S.world && of(S)[name]; return f ? f(S) : none; };
 export const under = part('under', 60), over = part('over'), height = part('height'), aloft = part('aloft'), carried = S => (S.world && of(S).carried ? of(S).carried(S) : 0) || feltUp(S), stance = part('stance', null), sheer = part('sheer'), nearer = S => { const f = S.world && of(S).nearer; return f ? f(S) : feltUp(S) > 0 ? 0.6 * feltUp(S) : null; }, wall = part('wall', null), knees = S => (S.world && of(S).knees ? of(S).knees(S) : feltKnees(S));
 export const lost = (S, x, y) => !!(S.world && of(S).lost) && of(S).lost(S, x, y);
+export const holed = (S, x, y) => !!(S.world && of(S).holed) && of(S).holed(S, x, y);
 export const after = (S, e, calm) => (S.world && of(S).after ? of(S).after(S, e, calm) : null), taken = (S, y, e) => (S.world && of(S).taken ? of(S).taken(S, y, e) : 0), sweeps = (g, S, ...a) => { if (S.world && of(S).sweeps) of(S).sweeps(g, S, ...a); };
 export const ends = part('ends', false);
 export const cut = part('cut', null);

@@ -246,7 +246,7 @@ function skateCue(g, u, S) {
   g.globalAlpha = 1;
 }
 
-function pastTries(g, u, tries, alpha, sx, sy, top, bottom, low) {
+function pastTries(g, u, tries, alpha, sx, sy, top, bottom, low, bare) {
   g.save();
   g.lineCap = 'round'; g.lineJoin = 'round';
   tries.forEach((t, i) => {
@@ -262,12 +262,13 @@ function pastTries(g, u, tries, alpha, sx, sy, top, bottom, low) {
     for (let j = 0; j < t.y.length; j++) {
       const y = t.y[j];
       if (y < top - 4 || y > bottom + 4 || y < from) { on = false; continue; }
-      const yy = sy(y + low(t.x[j], y));
-      if (on) g.lineTo(sx(t.x[j]), yy); else { g.moveTo(sx(t.x[j]), yy); on = true; }
+      const put = (x, y) => { if (bare(x, y)) { on = false; return; } const yy = sy(y + low(x, y)); if (on) g.lineTo(sx(x), yy); else { g.moveTo(sx(x), yy); on = true; } };
+      const x0 = t.x[j - 1], y0 = t.y[j - 1], n = j && y0 >= from && Math.abs(y - y0) < 30 && bare(x0, y0) !== bare(t.x[j], y) ? 8 : 1;
+      for (let k = 1; k <= n; k++) put(n > 1 ? x0 + (t.x[j] - x0) * k / n : t.x[j], n > 1 ? y0 + (y - y0) * k / n : y);
     }
     g.stroke();
     for (const f of t.falls || []) {
-      if (f.y < top - 4 || f.y > bottom + 4) continue;
+      if (f.y < top - 4 || f.y > bottom + 4 || bare(f.x, f.y)) continue;
       g.fillStyle = '#5f7e98';
       g.globalAlpha = a * 0.9;
       g.beginPath(); g.ellipse(sx(f.x), sy(f.y) + 1.2 * u, 2.4 * u, 1.3 * u, 0, 0, Math.PI * 2); g.fill();
@@ -1080,7 +1081,7 @@ export function drawScene(g, view, S, o) {
   const lies = (x, y) => pipeDip(S, x, y) - roofLift(S, x, y) - WD.lifted(S, x, y) - WD.rests(S, x, y), shaped = !!SEE || WD.lifts(S) || (S.pipes && S.pipes.length) || (S.roofs && S.roofs.length);
   const lay = cine ? p => { const z = WD.lifted(S, p.x, p.y), b = WD.rests(S, p.x, p.y); if (!z && !b) return p; const [x, y] = z ? cine.lift(p.x, p.y - b, z) : [p.x, p.y - b]; return { ...p, x, y, low: y - p.y }; } : p => { if (SEE) { const q = SEE.at(p.x, p.y); return { ...p, x: q.x, y: q.y, k: q.k, ...(SEE.lost && SEE.lost(p) ? { gap: true } : null) }; }
     const d = lies(p.x, p.y); return d ? { ...p, y: p.y + d, low: d } : p; };
-  if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies);
+  if (o.tries && o.tries.length) pastTries(g, u, o.tries, o.triesAlpha || 0.3, sx, sy, top, bottom, lies, (x, y) => WD.holed(S, x, y));
   const kept = S.world && (o.trail || []).some(p => WD.lost(S, p.x, p.y)) ? o.trail.map(p => (WD.lost(S, p.x, p.y) ? { ...p, gap: true } : p)) : o.trail;
   const layAll = L => (SEE && SEE.over ? SEE.over(L.map(lay)) : L.map(lay));
   const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (kept || []).map(lay) } : kept !== o.trail ? { ...o, trail: kept } : o;

@@ -33,6 +33,7 @@ export const seated = (high, up, seen = false, over = null) => (S, o, top, botto
 export function stood(g, x, y, z, tall, u, sx, sy) { const [X0, Y0, k0] = seenAt(x, y, z), [X1, Y1, k1] = seenAt(x, y, z + tall); g.translate(sx(X0), sy(Y0)); g.transform((k0 + k1) / 2, 0, (X0 - X1) / tall, (Y0 - Y1) / tall, 0, 0); }
 export function allAt(g, z, sx, sy) { if (!now) return; const k = nearer(z), X = sx(now.x), Y = sy(now.y); g.translate(X, Y); g.scale(k, k); g.translate(-X, -Y); }
 export const eyeNow = () => now && [now.x, now.y, now.up, now.nought];
+export const boxNow = () => (now && now.box ? [now.box, now.u] : null);
 export const upright = (g, x, y, sx, sy) => { if (now) lean(g, sx(x), sy(y), 1, 1); };
 const STEP = 0.7;
 export function standUp(g, s, x, y, u, sx, sy, z = 0, high = null, most = 90) {
