@@ -159,6 +159,9 @@ SETTLED[13] = DRIFT_ICE;
 export const SNOW_MONKEYS = { world: 'monkeys', fast: -6, level: 'black', over: [0, 9, 4.5, 1.8, 0.15] };
 SETTLED[30] = SNOW_MONKEYS;
 
+export const WHITE_RIBBONS = { world: 'white', fast: 80, level: 'black', over: [0, 15, 5, 0.9, 0.2] };
+SETTLED[32] = WHITE_RIBBONS;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

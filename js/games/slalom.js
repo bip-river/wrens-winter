@@ -1003,6 +1003,7 @@ export default class Slalom {
         else if (pick === 'always' && (e.up || (e.gate && this.lineTo - passed(S) < 2))) this.showHint(true); }
       if (e.way && this.hintPath && passed(S) < this.lineTo) this.hintPath = skied(S, this.lineTo - passed(S));
       if (((e.gate && !e.made) || e.fall) && S.started && !S.ended && !onHill(S)) { this.retryShow(S); this.teachSlip(S); }
+      if (e.tell) this.say(e.tell, 'lost', { x: S.x, y: S.y + 24 });
       if (e.gate) {
         if (this.lead) this.lead.gate(!!e.made);
         if (!e.made) {
@@ -1153,7 +1154,7 @@ export default class Slalom {
   refresh() {
     const S = this.S;
     if (S.world && darkOf(S) !== !!this.wasDark) { this.wasDark = darkOf(S); warmFinish(S, nameOf(S.mode, S.course, S.remix)); }
-    if (typeof document !== 'undefined') { document.documentElement.classList.toggle('sl-night', darkOf(S)); document.documentElement.dataset.light = S.light || ''; document.documentElement.classList.remove('sl-sea'); }
+    if (typeof document !== 'undefined') { document.documentElement.classList.toggle('sl-night', darkOf(S)); document.documentElement.dataset.light = S.light || ''; document.documentElement.classList.remove('sl-sea', 'sl-rock'); }
     this.shownTenth = Math.round(S.time * 10);
     this.clockShow(S);
   }
@@ -1946,7 +1947,7 @@ export default class Slalom {
         ['Goals met', `${sum(s => goalsMet(s).filter(Boolean).length)} of ${sum(s => goalsMet(s).length)}`],
         ['Medals won', `${count(1)} of ${all.length}`],
         ['Gold or better', `${count(3)} of ${all.length}`],
-        ...(quick > 0 ? [['Quick lines found', `${quick} of ${quickTotal(all.length)}`]] : []),
+        ...(quick > 0 && quickTotal(all.length) > 0 ? [['Quick lines found', `${quick} of ${quickTotal(all.length)}`]] : []),
         ...(count(4) > 0 ? [[LINE.name + 's beaten', `${lines} of ${all.length}`]] : []),
         ['Finishes', fmtNum(sum(s => s.won))],
         ['Open hill, times skied', fmtNum(open.played)],

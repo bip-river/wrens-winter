@@ -1,5 +1,5 @@
 
-const VERSION = '0.151.0';
+const VERSION = '0.152.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -534,6 +534,11 @@ const FILES = [
   'js/games/slalomweek.js',
   'js/games/slalomweight.js',
   'js/games/slalomwhere.js',
+  'js/games/slalomwhite.js',
+  'js/games/slalomwhiteart.js',
+  'js/games/slalomwhiteland.js',
+  'js/games/slalomwhitelay.js',
+  'js/games/slalomwhitepics.js',
   'js/games/slalomwideopen.js',
   'js/games/slalomwideopenart.js',
   'js/games/slalomwideopenclears.js',

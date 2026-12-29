@@ -32,7 +32,7 @@ export const WEATHER_OF = {
   larches: 'clear', deep: 'dust', lake: 'clear', tight: 'flurries', yard: 'clear', dawn: 'clear',
   field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', floe: 'clear', cornice: 'clear',
   narrows: 'clear', kickers: 'clear', moonless: 'clear', ridge: 'blowing', glacier: 'clear', melt: 'clear',
-  delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', monkeys: 'clear', sea: 'clear', gust: 'blowing',
+  delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', monkeys: 'clear', sea: 'clear', white: 'clear',
 };
 const KINDS = ['clear', 'clear', 'dust', 'light', 'flurries', 'flurries', 'steady', 'heavy', 'powder', 'blowing', 'graupel'];
 const OPEN_KINDS = ['light', 'flurries', 'steady', 'powder', 'flurries', 'blowing', 'graupel', 'heavy'];
@@ -234,7 +234,7 @@ export const snowCount = S => { const st = SNOW.get(S); return st ? st.flakes.le
 
 const BREATH = new WeakMap();
 const breathOf = S => { let b = BREATH.get(S); if (!b) BREATH.set(S, (b = { ph: Math.random(), puffs: [], pant: 0, t: null, out: 0 })); return b; };
-const coldOf = S => (S.light === 'night' || S.light === 'nightfall' ? 1.2 : S.light === 'dusk' || S.light === 'dawn' ? 1.1 : ['flowers', 'monkeys', 'sea'].includes(S.sig) ? 0.45 : 1);
+const coldOf = S => (S.light === 'night' || S.light === 'nightfall' ? 1.2 : S.light === 'dusk' || S.light === 'dawn' ? 1.1 : ['flowers', 'monkeys', 'sea', 'white'].includes(S.sig) ? 0.45 : 1);
 export function breathStep(S, mouth, ux, uy, effort, tt) {
   const B = LIFE.breath;
   if (!B.show || !S) return null;

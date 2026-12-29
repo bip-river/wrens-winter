@@ -147,9 +147,9 @@ export const SIGS = {
   flowers: { name: 'First Flowers', how: 'The last snow of the winter, down a hill of flowers. Tap at the edge of each patch to leap to the next. The last one slides off with you on it: ride it home before it melts, and gather the snow left in the shade.' },
   monkeys: { name: 'Snow Monkeys', how: 'Snow monkeys lie asleep in heaps on the warm ground. Turn in the open snow, never beside them, or they wake and get up to mischief. Follow the one who took her scarf from rock to rock to win it back, then push a snowball through the last gates, down to their hot pool.' },
   sea: { name: 'Down to the Sea', how: 'Ski down through the thaw, tapping to leap each stream as it opens, then skim across the sea from floe to floe. Turn on snow, hold still on water. Leap well and a whale comes sooner. Stay dry, and it takes you in to the harbor.' },
-  gust: { name: 'Squall', how: 'Gusts sweep across an open ridge. Watch the blowing snow, and aim into the wind.' },
+  white: { name: 'Ribbons of Snow', how: 'High summer, and the snow lies in ribbons between bare hills. Where it splits, take the white one: the gray one runs out. Where it winds and there are no flags, turn as it turns. Then cross each bare top where it’s shortest, and you float over.' },
 };
-export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 8, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 3, 31: 7, 32: 2 };
+export const GHOST_V = { 1: 4, 2: 5, 3: 4, 4: 5, 5: 5, 6: 6, 7: 6, 8: 6, 9: 5, 10: 3, 11: 4, 12: 8, 13: 5, 14: 4, 15: 5, 16: 6, 17: 6, 18: 11, 19: 8, 20: 5, 21: 6, 22: 6, 23: 8, 24: 13, 25: 3, 26: 4, 27: 4, 28: 4, 29: 4, 30: 3, 31: 7, 32: 3 };
 export const RUNS = ['Green', 'Blue', 'Black', 'Double black'];
 const RUN_BY = new Map();
 export const runOf = course => { if (!RUN_BY.size) allRuns().forEach((_, r) => coursesOf(r).forEach(n => RUN_BY.set(n, r))); return RUN_BY.get(course) ?? 0; };
@@ -187,11 +187,11 @@ SPECS[28] = { t: 0.85, gates: 24, feat: ['wall'], sig: 'wall', p: 0.6 };
 SPECS[29] = { t: 0.8, gates: 22, feat: ['flat'], sig: 'flowers', p: 0.6 };
 SPECS[30] = { t: 0.85, gates: 22, feat: ['slush'], sig: 'monkeys', p: 0.6 };
 SPECS[31] = { t: 0.35, gates: 7, feat: ['single'], sig: 'sea' };
-SPECS[32] = { t: 0.85, gates: 22, feat: ['gust'], sig: 'gust', p: 0.6 };
+SPECS[32] = { t: 0.85, gates: 22, feat: ['gust'], sig: 'white', p: 0.6 };
 export const AREAS = [
   { name: 'Backcountry', courses: [20, 22] },
-  { name: 'Spring', courses: [29, 31, 32, 30], signs: { 29: 1, 30: 2, 31: 1, 32: 1 } },
-  { name: 'Out in the world', courses: [17, 24, 13, 18], signs: { 17: 2, 24: 3, 13: 3, 18: 3 } },
+  { name: 'Spring', courses: [29, 31, 30], signs: { 29: 1, 30: 2, 31: 1 } },
+  { name: 'Out in the world', courses: [17, 32, 24, 13, 18], signs: { 17: 2, 32: 2, 24: 3, 13: 3, 18: 3 } },
 ];
 const OWN_ONLY = ['gust'];
 const thingsNow = () => Object.keys(FEATURES).filter(f => !OWN_ONLY.includes(f));
@@ -234,7 +234,7 @@ export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
-export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 16, 12: 16, 13: 46, 14: 26, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 40, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 23, 31: 9, 32: 22 };
+export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 16, 12: 16, 13: 46, 14: 26, 15: 22, 16: 31, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 40, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 23, 31: 9, 32: 33 };
 export const sourceOf = course => CLIMB[course] || course;
 export function specOf(course) {
   const src = sourceOf(course);
