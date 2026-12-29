@@ -2,12 +2,12 @@ import { WolfBody, FLAT } from './slalomwolfbody.js';
 import { openWolves } from './slalomwolfshow.js';
 import { noChip } from './slalomheadshow.js';
 import { LAYOUT as G, WALLS, driftAt } from './slalomwideopen.js';
-import { ALL, OVER, HAY, lineX } from './slalomhorses.js';
+import { ALL, OVER, lineX } from './slalomhorses.js';
 import { goes, passes } from './slalomsolid.js';
 import { dice } from './slalomhorseways.js';
 import { resting } from './slalomrest.js';
 
-const { sin, cos, abs, min, max, sign, hypot, atan2, sqrt, PI } = Math, TAU = PI * 2;
+const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, spin = a => ((a + PI) % TAU + TAU) % TAU - PI;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 

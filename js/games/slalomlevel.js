@@ -6,7 +6,6 @@ export const LEVELS = {
   back: { back: 0.2, carve: 0.6, from: 0.6, skid: 2, pole: 0.14, land: 0.2, crash: true, sunk: 0.55 },
 };
 export const CARVE = { lo: 40, hi: 120 };
-export const setLevel = (id, o) => Object.assign(LEVELS[id], o);
 export const levelOf = S => LEVELS[S.level] || null;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

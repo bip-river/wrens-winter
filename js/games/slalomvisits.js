@@ -1,8 +1,8 @@
 
 import { clamp } from '../core/util.js';
-import { lightOpen, dayN, FREE_RIDE } from './slalomhill.js';
-import { IMPACT, hitAnimal } from './slalomimpact.js';
-import { memberAt, setRare } from './slalomwildlife.js';
+import { lightOpen, dayN } from './slalomhill.js';
+import { hitAnimal } from './slalomimpact.js';
+import { memberAt, setVisitGaps } from './slalomwildlife.js';
 import { foxArrive, foxLife, keepClear as keepBodyClear } from './slalomcompany.js';
 import { standing } from './slalomground.js';
 import { goes, wayRound } from './slalomsolid.js';
@@ -11,7 +11,7 @@ const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v
 const r1 = v => Math.round(v * 10) / 10;
 
 export const VISITS = {
-  on: true, force: '',
+  force: '',
   birds: { on: true, from: 12, gap: 50, chance: 0.5, near: 12 },
   fox: { on: true, from: 80, gap: 300, chance: 0.4, streak: 8, gates: 5 },
   moose: { on: true, from: 50, gap: 240, chance: 0.6, walk: 7, herd: 0.35 },
@@ -20,12 +20,11 @@ export const VISITS = {
   stash: { on: true, from: 80, gap: 400, chance: 0.6, fast: 1.1, bonus: 2 },
   band: { on: true, from: 40, gap: 1000, chance: 1, n: 8, gates: 5, dark: 0.35 },
 };
-setRare(null, VISITS);
+setVisitGaps(VISITS);
 export const CAT_SIZE = 1.8;
 export const HUT_SIZE = 1.85, YARD = { rx: 7.5, ry: 6.5 };
 export const KINDS = ['birds', 'fox', 'moose', 'cat', 'hut', 'stash', 'band'];
 const dials = k => (VISITS.force === k ? { ...VISITS[k], on: true, from: 0, gap: 8, chance: 1, streak: 0 } : VISITS[k]);
-export const setVisits = o => { for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && VISITS[k]) Object.assign(VISITS[k], v); else VISITS[k] = v; } };
 
 
 const gateNo = S => (S.gates[S.next] ? S.gates[S.next].n : 0);
@@ -267,7 +266,7 @@ function scoutOn(J, sim) {
 
 export function visitStep(S, dt, ev, sim) {
   S.lifeTop = 1;
-  if (S.mode !== 'open' || S.planner || !VISITS.on) return null;
+  if (S.mode !== 'open' || S.planner) return null;
   const V = S.visits || (S.visits = { next: {}, want: [], items: [] });
   const at = gateNo(S);
   KINDS.forEach((k, i) => {
@@ -293,7 +292,7 @@ export function visitStep(S, dt, ev, sim) {
     }
   }
   const fx = dials('fox');
-  if (fx.on && !(S.free && FREE_RIDE.fox !== 'none') && !V.items.some(v => v.kind === 'fox') && !S.bear && S.down === 0) {
+  if (fx.on && !S.free && !V.items.some(v => v.kind === 'fox') && !S.bear && S.down === 0) {
     if (V.next.fox == null || V.next.fox > at + fx.gap * 2) V.next.fox = Math.max(at, fx.from) + Math.floor(hash(S.seed * 0.77) * fx.gap);
     if (at >= V.next.fox && (S.streak || 0) >= fx.streak) {
       if (hash(S.seed * 2.7 + at) < fx.chance) {
@@ -313,7 +312,6 @@ export function visitStep(S, dt, ev, sim) {
 }
 
 export const FOX_ROOM = { room: 2.5, ahead: 0.35 };
-export const setFoxRoom = o => Object.assign(FOX_ROOM, o);
 const FOX_LEN = { back: 0.94, front: 0.64, half: 0.16 };
 const SKIS = { back: 4.6, front: 5.5, half: 2.2 };
 export function foxLine(it) {
@@ -411,7 +409,6 @@ const STEP = {
       const m = list[i];
       if (!onDeer(it, m, S.x, S.y, 0) || (it.react && it.react[i] && it.react[i].hit)) continue;
       const kind = it.elk ? 'elk' : 'moose';
-      if (!IMPACT.animals.on) return { knock: { x: m.x, y: m.y }, kind };
       const k = FAUNA.m, c = m.h != null ? Math.cos(m.h) : it.dir, mid = { x: m.x + c * 0.45 * k, y: m.y + (m.h != null ? Math.sin(m.h) * 0.45 * k : 0) };
       const r = hitAnimal(S, kind, mid, ev, { vx: m.react ? 0 : m.vx != null ? m.vx : it.dir * it.walk, vy: m.vy != null ? m.vy : 0.7, dir: it.dir, len: 1.7 * k });
       startReact(S, it, i, m, r.animal);

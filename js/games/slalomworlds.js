@@ -115,7 +115,7 @@ export const castOf = S => { const W = of(S); return W.castFor ? W.castFor(S) : 
 export function gateArt(S) {
   const W = S.world && of(S), s = W && W.GATES && openPictures(pics(S)).s;
   if (W && W.gate) return { draw: W.gate };
-  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, onto: W.onto, lies: W.lies, posts: W.posts, air: (W.flagLight || W.light || (() => null))(S), shade: W.shade ? W.shade(S) : null, cast: castOf(S), slant: W.SLANT || null, mix: W.MIX || null } : null;
+  return s && s.gates ? { ...W.GATES, im: s.gates.im, sunIm: s.gatesun && s.gatesun.im, bare: W.bare, caught: W.CAUGHT, onto: W.onto, lies: W.lies, posts: W.posts, air: (W.flagLight || W.light || (() => null))(S), shade: W.shade ? W.shade(S) : null, cast: castOf(S), slant: W.SLANT || null, mix: W.MIX || null } : null;
 }
 
 export function ground(g, S, o, top, bottom, sx, sy, u, see = null) {

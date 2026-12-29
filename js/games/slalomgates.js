@@ -65,7 +65,7 @@ const lit = im => once(im, () => over(im, (x, c) => { flat(x, c, 'color-dodge', 
 export const fate = now => (now.gone == null ? [0, 0] : now.made ? [0, ease(now.gone / 0.09) * (1 - ease((now.gone - 0.22) / 0.5))] : [0.6 * ease((now.gone - 0.5) / 0.6), 0]);
 let SCRAP = null;
 const DRAINED = x => { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.42; x.fillStyle = '#b4bdcb'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.globalAlpha = 1; };
-const CAUGHT = x => { x.globalCompositeOperation = 'color-dodge'; x.fillStyle = '#6e5f34'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); };
+const CAUGHT = ([how, color] = ['color-dodge', '#6e5f34']) => x => { x.globalCompositeOperation = how; x.fillStyle = color; x.fillRect(0, 0, x.canvas.width, x.canvas.height); };
 function redone(im, [x, y, w, h], paint) {
   const c = SCRAP || (SCRAP = document.createElement('canvas')), g = c.getContext('2d'); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
   g.globalCompositeOperation = 'copy'; g.drawImage(im, x, y, w, h, 0, 0, w, h); paint(g); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, x, y, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over';
@@ -108,7 +108,7 @@ function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
     if (a && a.open && !A.wide) opened(g, a.open);
     cloth(m, was, CLOTH, A.p);
     if (lost) { g.save(); g.globalAlpha *= lost; cloth(m, was, CLOTH, A.p, A.im, DRAINED); g.restore(); }
-    if (A.sun && now.w * (1 - lost) > 0.01) { g.globalAlpha *= now.w * (1 - lost); cloth(m, was, CLOTH, A.p, lit(A.im)); } else if (won > 0.01) { g.globalAlpha *= won * 0.8; cloth(m, was, CLOTH, A.p, A.im, CAUGHT); }
+    if (A.sun && now.w * (1 - lost) > 0.01) { g.globalAlpha *= now.w * (1 - lost); cloth(m, was, CLOTH, A.p, lit(A.im)); } else if (won > 0.01) { g.globalAlpha *= won * 0.8; cloth(m, was, CLOTH, A.p, A.im, CAUGHT(A.caught)); }
     g.restore();
   }
   g.restore();

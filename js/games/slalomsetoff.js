@@ -1,18 +1,10 @@
 import { WAITS } from './slalomwaits.js';
 
-export const SETOFF = { look: 'real', ready: true, line: true, tracks: true, settle: 1, sound: true };
-export function setSetoff(o = {}) { for (const k of Object.keys(SETOFF)) if (typeof o[k] === typeof SETOFF[k]) SETOFF[k] = o[k]; return SETOFF; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]setoff=(\{[^}]*\})/);
-  if (m) setSetoff(JSON.parse(m[1]));
-} catch {  }
-export const setoffOn = () => SETOFF.look === 'real';
-
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const hump = (e, a, b, c, d) => ease((e - a) / (b - a)) * (1 - ease((e - c) / (d - c)));
 
-export const phaseOf = (c, now) => { const e = now - c.at; return clamp(e < c.first ? e / c.first : 1 + (e - c.first) / c.each, 0, 3); };
+export const phaseOf = (c, now) => clamp((now - c.at) / c.each, 0, 3);
 export const MIST_WAIT = 0.42;
 
 const of = (name, long) => (q, d) => WAITS[name][1](q * long, d);
@@ -42,13 +34,12 @@ export function nextReady(last, rnd = Math.random()) { const pool = READY_KINDS.
 export const readySounds = (kind, p0, p1) => (READY[kind] ? READY[kind].sounds : []).filter(([q]) => { const p = FROM + q * (TO - FROM); return p > p0 && p <= p1; });
 
 export const PUSH = { long: 0.7, steps: [0.5, 0.97, 1.44] };
-export const headFloor = (S, floor = 20) => (setoffOn() && S.started && S.time < 1.6 ? floor + 62 * (1 - ease(S.time / 1.6)) : floor);
+export const headFloor = (S, floor = 20) => S.started && S.time < 1.6 ? floor + 62 * (1 - ease(S.time / 1.6)) : floor;
 
 export const LINE_IN = { from: 0.25, over: 2.1 };
-export const lineShare = p => (setoffOn() && SETOFF.line ? ease((p - LINE_IN.from) / LINE_IN.over) : 1);
+export const lineShare = p => ease((p - LINE_IN.from) / LINE_IN.over);
 
 export function tracksIn(S, side = 1) {
-  if (!setoffOn() || !SETOFF.tracks) return [];
   const out = [];
   for (let y = -58; y <= -1; y += 3) { const k = -y / 58; out.push({ x: S.x + side * 9 * Math.sin(k * Math.PI * 0.85) * k ** 0.7, y: S.y + y }); }
   out.push({ x: S.x, y: S.y + 0.4 }, { gap: true, set: true, x: S.x, y: S.y + 0.4 });
@@ -56,4 +47,4 @@ export function tracksIn(S, side = 1) {
 }
 export const ghostIn = t => ease((t - 0.9) / 0.8);
 
-export const settleOf = t => (setoffOn() && SETOFF.settle > 0 && t < 1.5 ? 1 + 0.05 * SETOFF.settle * (1 - clamp(t / 1.5, 0, 1)) ** 3 : 1);
+export const settleOf = t => t < 1.5 ? 1 + 0.05 * (1 - clamp(t / 1.5, 0, 1)) ** 3 : 1;

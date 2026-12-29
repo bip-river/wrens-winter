@@ -4,17 +4,14 @@ import { decorIn, drawDecor } from './slalomdecor.js';
 import { FREE_RIDE, inPatch } from './slalomhill.js';
 import { gapTo, goes, setClear, wayRound } from './slalomsolid.js';
 import { shore, standing, water } from './slalomground.js';
-import { setRare, vn } from './slalomwildlife.js';
+import { companyEvery, vn } from './slalomwildlife.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const rand = (a, b) => a + Math.random() * (b - a);
 
-export const COMPANY = { size: 1.5, clear: 4.5, room: 2, fox: { visits: { first: [12, 30], stay: [25, 45], gone: [50, 90] }, stays: { first: [3, 6], stay: [70, 140], gone: [14, 26] } },
-  gap: { often: [10, 22], some: [35, 70], none: [1e9, 1e9] }, firstAt: 10, every: null, foxEvery: 1800 };
-setRare(null, null, COMPANY);
-const OFTEN = { often: 1 / 3, some: 1, none: Infinity };
+export const COMPANY = { size: 1.5, clear: 4.5, room: 2, ...companyEvery() };
 
 export const companyOn = S => !!(S && S.mode === 'open' && S.free);
 const nightOf = S => (S.light === 'cycle' ? clamp(((S.dark || 0) - 0.3) / 0.5, 0, 1) : 0);
@@ -23,9 +20,7 @@ const WORLDS = new WeakMap();
 function worldOf(S) {
   let W = WORLDS.get(S);
   if (!W) {
-    const F = COMPANY.fox[FREE_RIDE.fox];
-    W = { t: 0, fox: null, foxAt: F ? rand(...F.first) : Infinity, awayAt: 0, list: [], nextAt: COMPANY.firstAt, dust: [], shown: [], view: null, px: S.x, py: S.y, vx: 0, vy: 0, at: {} };
-    if (F) W.foxAt = COMPANY.foxEvery * rand(0.25, 1.4);
+    W = { t: 0, fox: null, foxAt: COMPANY.foxEvery * rand(0.25, 1.4), list: [], dust: [], shown: [], view: null, px: S.x, py: S.y, vx: 0, vy: 0, at: {} };
     WORLDS.set(S, W);
   }
   return W;
@@ -162,30 +157,17 @@ export function companyStep(S, dt) {
   if (Math.abs(W.vx) > 200 || Math.abs(W.vy) > 200) W.vx = W.vy = 0;
   const v = W.view;
   if (!v) return ev;
-  const F = COMPANY.fox[FREE_RIDE.fox];
-  if (F) {
-    if (!W.fox && W.t > W.foxAt) {
-      W.fox = foxArrive(W, S, 'fox');
-      if (W.fox) { W.foxAt = Infinity; ev.push({ tick: 'fox' }); } else W.foxAt = W.t + 0.5;
-    }
-    if (W.fox) {
-      foxLife(W, W.fox, S, dt, { x: W.vx, y: W.vy }, { chase: 0.7 });
-      if (W.fox.gone) { W.fox = null; W.foxAt = W.t + COMPANY.foxEvery * rand(0.5, 1.5) * (FREE_RIDE.fox === 'stays' ? 1 / 30 : 1); }
-    }
-  } else if (F) {
-    if (!W.fox && W.t > W.foxAt) {
-      const side = Math.random() < 0.5 ? -1 : 1;
-      W.fox = makeQuad('fox', side < 0 ? -6 : 106, S.y + 18, side < 0 ? 1.2 : -1.2);
-      Object.assign(W.fox, { mode: 'join', side, modeT: 0, dx: 16, dy: 2 });
-      W.awayAt = W.t + rand(...F.stay);
-      ev.push({ tick: 'fox' });
-    }
-    if (W.fox) foxStep(W, W.fox, S, F, dt, ev);
+  if (!W.fox && W.t > W.foxAt) {
+    W.fox = foxArrive(W, S, 'fox');
+    if (W.fox) { W.foxAt = Infinity; ev.push({ tick: 'fox' }); } else W.foxAt = W.t + 0.5;
   }
-  const kinds = (FREE_RIDE.animals || []).filter(k => BEASTS[k] || BIRDS[k]);
-  const f = OFTEN[FREE_RIDE.company] ?? 1;
+  if (W.fox) {
+    foxLife(W, W.fox, S, dt, { x: W.vx, y: W.vy }, { chase: 0.7 });
+    if (W.fox.gone) { W.fox = null; W.foxAt = W.t + COMPANY.foxEvery * rand(0.5, 1.5); }
+  }
+  const kinds = FREE_RIDE.animals;
   for (const k of kinds) {
-    const every = ((COMPANY.every && COMPANY.every[k]) || 600) * f;
+    const every = COMPANY.every[k] || 600;
     if (W.at[k] == null) W.at[k] = every * rand(0.3, 1.3);
     if ((W.t > W.at[k] || W.want === k) && W.list.length < 3) {
       spawn(W, S, k); ev.push({ tick: 'animals', kind: k });
@@ -206,61 +188,6 @@ export function companyStep(S, dt) {
   return ev;
 }
 
-function foxStep(W, f, S, F, dt, ev) {
-  f.modeT += dt;
-  const vS = { x: W.vx, y: W.vy };
-  let tx, ty, sp = null;
-  const want = (mode, dur) => { f.mode = mode; f.modeT = 0; f.dur = dur; };
-  if (f.mode === 'beside' && W.t > W.awayAt) { want('away', 0); f.awayFor = rand(...F.gone); }
-  if (f.mode === 'away') {
-    tx = f.side < 0 ? -14 : 114; ty = S.y + 6;
-    if (f.modeT > f.awayFor) {
-      want('join', 0); W.awayAt = W.t + rand(...F.stay);
-      f.x = f.side < 0 ? -8 : 108; f.y = S.y + 20; for (const p of [...f.spine, ...f.tail]) { p.x = f.x; p.y = f.y; }
-      f.prints.length = 0;
-      ev.push({ tick: 'fox' });
-    }
-  } else if (f.mode === 'join') {
-    if (S.x + f.side * f.dx > 94 || S.x + f.side * f.dx < 6) f.side = -f.side;
-    tx = S.x + f.side * f.dx; ty = S.y + f.dy;
-    if (Math.hypot(f.x - tx, f.y - ty) < 4) want('beside', rand(6, 12));
-  } else if (f.mode === 'beside') {
-    f.dx = 13 + 5 * Math.sin(W.t * 0.23); f.dy = 3 * Math.sin(W.t * 0.17 + 1);
-    tx = S.x + f.side * f.dx; ty = S.y + f.dy;
-    if ((tx < 6 || tx > 94) && f.modeT > 0.5) { want('cross', 0); f.crossTo = -f.side; }
-    else if (f.modeT > f.dur) {
-      const r = Math.random();
-      if (r < 0.3) want('ahead', rand(4, 7));
-      else if (r < 0.55) want('mouse', 0);
-      else if (r < 0.75) { want('cross', 0); f.crossTo = -f.side; }
-      else want('beside', rand(5, 11));
-    }
-  } else if (f.mode === 'ahead') {
-    tx = S.x + f.side * 7; ty = S.y + 16; f.lookTo = f.side * 1.2;
-    if (f.modeT > f.dur) want('beside', rand(5, 10));
-  } else if (f.mode === 'cross') {
-    tx = clamp(S.x + f.crossTo * 14, 4, 96); ty = S.y + 12;
-    if (f.modeT > 5 || Math.abs(f.x - tx) < 3) { f.side = f.crossTo; want('beside', rand(4, 10)); }
-  } else if (f.mode === 'mouse') {
-    const t = f.modeT;
-    if (Math.hypot(f.x - S.x, f.y - S.y) < 10 && t < 2.7) { f.sitting = 0; f.leap = 0; f.z = 0; want('join', 0); f.dx = 14; f.dy = 0; }
-    else if (t < 0.6) { tx = f.x + Math.sin(f.heading) * 3; ty = f.y + Math.cos(f.heading) * 3; sp = Math.max(0, f.speed * (1 - t / 0.6)); }
-    else if (t < 1.9) { tx = f.x + Math.sin(f.heading); ty = f.y + Math.cos(f.heading); sp = 0; f.speed *= 0.85; f.lookT = 1; f.lookTo = t < 1.25 ? 0.45 : t < 1.6 ? -0.4 : 0; f.sitting = t > 1.6 ? 0.8 : 0.4; }
-    else if (t < 2.7) { f.sitting = 0; tx = f.x + Math.sin(f.heading) * 4; ty = f.y + Math.cos(f.heading) * 4; sp = 9; if (f.speed < 6) f.speed = 7; f.z = Math.sin((t - 1.9) / 0.8 * Math.PI) * 3.2; f.leap = 1; }
-    else if (t < 4.3) { if (!f.dive) { f.dive = 1; f.z = 0; f.leap = 0; burst(W, f.x, f.y, 26); } sp = 0; tx = f.x; ty = f.y + 1; }
-    else { f.dive = 0; burst(W, f.x, f.y, 10); want('join', 0); f.dx = 14; f.dy = 0; }
-    if (tx == null) { tx = S.x + f.side * 14; ty = S.y; }
-  }
-  const dx = tx - f.x, dy = ty - f.y;
-  const vx = vS.x * 0.4 + dx * 1.4, vy = vS.y + dy * 1.4;
-  const heading = Math.atan2(vx, vy), speed = sp != null ? sp : clamp(Math.hypot(vx, vy), 0, Math.max(vS.y * 1.6, 30));
-  const L = about(f, S, 7); if (!f.dive) stepQuad(f, dt, f.mode === 'mouse' ? heading : avoid(f, L, heading), speed, f.mode === 'cross' ? 2.2 : 2.6, L);
-  else { f.t += dt; f.time = f.t; }
-  f.alpha = Math.min(1, f.alpha + dt * 2);
-  if (f.mode !== 'mouse') f.sitting = 0;
-  if (f.mode !== 'away') keepClear(f, S, L);
-  if (f.y < S.y - 40 && f.mode !== 'away') { const d = S.y - 30 - f.y; f.y += d; for (const p of [...f.spine, ...f.tail]) p.y += d; }
-}
 export const FOX_LIFE = { max: 72, near: 40, chase: [5, 10] };
 export function foxArrive(H, S, kind = 'fox', o = {}) {
   const v = H.view;
@@ -354,11 +281,6 @@ function spawn(W, S, kind) {
       Object.assign(a, { side: -far, lead, first: !lead, walkSp: rand(4.2, 6.6), gap: rand(6.5, 10), off: rand(-3.5, 3.5), slope, bull: i === 0 && Math.random() < 0.6, stopT: 0, nextStop: rand(1.5, 6), seed: Math.random() * 100 });
       W.list.push(a); lead = a;
     }
-  }
-  else if (kind === 'caribou') {
-    const n = 2 + Math.floor(Math.random() * 3), x0 = 50 + far * rand(14, 26);
-    let lead = null;
-    for (let i = 0; i < n; i++) { const a = makeQuad('caribou', x0 - far * i * 5.5, below + i * 2.5, far * 1.25); Object.assign(a, { side: -far, lead, walkSp: rand(5, 6), bull: i === 0 }); W.list.push(a); lead = a; }
   } else if (kind === 'owl') { const b = makeBird('owl', side < 0 ? -10 : 110, ahead - 4, side < 0 ? 1.6 : -1.6, 8); b.side = side; b.plan = 'glide'; W.list.push(b); }
 }
 function visitorStep(W, c, S, dt) {
@@ -379,11 +301,6 @@ function visitorStep(W, c, S, dt) {
       stepQuad(c, dt, sp ? avoid(c, L, h, 9) : h, sp, 4, L);
     } else if (c.kind === 'caribou') {
       caribouStep(c, S, dt, L);
-    } else if (c.kind === 'caribou') {
-      const close = Math.hypot(c.x - S.x, c.y - S.y) < 18;
-      if (c.lead && !c.lead.gone) { const L = c.lead.spine[c.lead.spine.length - 1]; h = Math.atan2(L.x - c.x, L.y - c.y); sp = Math.hypot(L.x - c.x, L.y - c.y) > 2.5 ? c.lead.speed * 1.05 : c.lead.speed * 0.6; }
-      else { h = (c.side < 0 ? 1.35 : -1.35) + Math.sin(c.t * 0.3) * 0.15; sp = close ? 19 : c.walkSp; }
-      stepQuad(c, dt, c.lead ? h : avoid(c, L, h, 9), sp, 1.6, L);
     }
     keepClear(c, S, L);
     if (c.x < -20 || c.x > 120 || c.y < top - 40) c.gone = true;
@@ -426,10 +343,8 @@ export function drawGround(g, S, sx, sy, u, top, bottom, calm) {
   const W = worldOf(S);
   W.view = { top, bottom };
   const T = calm ? 0 : S.time, night = nightOf(S);
-  if (FREE_RIDE.decor && FREE_RIDE.decor !== 'none' && (FREE_RIDE.kinds || []).length) {
-    W.shown = decorIn(S, top, bottom, { density: FREE_RIDE.decor, kinds: FREE_RIDE.kinds, clear: FREE_RIDE.clear, inPatch });
-    for (const it of W.shown) drawDecor(g, it, sx(it.x), sy(it.y), u, T, calm ? 0 : Math.max(0, 1 - (S.time - it.hit) / 0.8));
-  } else W.shown = [];
+  W.shown = decorIn(S, top, bottom, { kinds: FREE_RIDE.kinds, clear: FREE_RIDE.clear, inPatch });
+  for (const it of W.shown) drawDecor(g, it, sx(it.x), sy(it.y), u, T, calm ? 0 : Math.max(0, 1 - (S.time - it.hit) / 0.8));
   for (const a of [W.fox, ...W.list]) if (a && a.prints && a.prints.length) drawPrints(g, a, sx, sy, u * a.sc, { night: night > 0.5 });
 }
 const inView = (a, top, bottom) => a && a.y > top - 15 && a.y < bottom + 15 && a.alpha > 0.01;
@@ -463,7 +378,7 @@ function placeBird(g, b, sx, sy, u, light) {
 }
 export function drawMoon(g, S, sx, sy, u, top, bottom) {
   const W = WORLDS.get(S), night = nightOf(S);
-  if (!W || !(night > 0) || !(FREE_RIDE.moon > 0)) return;
+  if (!W || !(night > 0)) return;
   g.save(); g.globalAlpha = FREE_RIDE.moon * night;
   const light = { night, T: S.time, noShadow: 1 };
   for (const a of [W.fox, ...W.list]) if (a && !a.bird && inView(a, top, bottom)) { g.save(); drawQuad(g, a, sx, sy, u * a.sc, light); g.restore(); }

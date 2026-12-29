@@ -6,17 +6,14 @@ import { goes, wayRound } from './slalomsolid.js';
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export const WILD = {
-  on: true, from: 90, gap: 200, chance: 0.6, near: 3.6, wake: 1.3, pace: 1.7, min: 38, max: 130, grip: 60,
+  from: 90, gap: 200, chance: 0.6, near: 3.6, wake: 1.3, pace: 1.7, min: 38, max: 130, grip: 60,
   spring: 15, gather: 0.56, fly: 0.24, room: 0.3, reach: 2.6, miss: 2.2, lane: 8, clear: 14, tries: 1, chase: 6, track: 4,
   force: false, look: 1, view: 0.2,
 };
-export const setWild = o => Object.assign(WILD, o);
 
-export const SKY = { on: true, sky: 0.25, force: '', kinds: { arc: 0.4, band: 0.3, curtains: 0.2, storm: 0.1 } };
-export const setSky = o => Object.assign(SKY, o);
+export const SKY = { sky: 0.25, force: '', kinds: { arc: 0.4, band: 0.3, curtains: 0.2, storm: 0.1 } };
 const DAY = 250, DARK0 = 132, DARK1 = 232;
 export function auroraOf(S, n) {
-  if (!SKY.on) return null;
   const night = Math.floor(n / DAY), p = n - night * DAY, r = i => hash(S.seed * 0.31 + night * 7.1 + i * 1.37);
   if (SKY.force) return { kind: SKY.force, k: 1, act: SKY.force === 'storm' ? 0.8 : SKY.force === 'arc' ? 0 : 0.3 + 0.3 * Math.sin(n * 0.2), night, seed: Math.floor(r(4) * 97) };
   if (hash(S.seed * 0.17 + night * 3.3) >= SKY.sky) return null;
@@ -106,7 +103,6 @@ export function wildStep(S, dt, ev, sim) {
   if (S.mode !== 'open' || S.planner) return null;
   const W = S.wild || (S.wild = { next: WILD.from + Math.floor(hash(S.seed * 0.31) * WILD.gap) });
   clearOut(S);
-  if (!WILD.on) return null;
   S.dens = S.dens || [];
   const at = gateNo(S);
   if (WILD.force && !W.forced && S.started && !S.bear && !W.ask && !S.dens.some(d => d.state === 'sleep')) { W.next = at; W.forced = true; }

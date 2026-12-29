@@ -2,7 +2,7 @@ import { keep } from './slalompalette.js';
 import { loopAt, play } from '../core/sfx.js';
 import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalomavalanchelay.js';
-import { SNOW3, pace, realWall } from './slalomavalanchewall.js';
+import { pace, realWall } from './slalomavalanchewall.js';
 import { realSlab, slabPace } from './slalomavalancheslab.js';
 import { RUN, SET, blockAt, ranFor, slidFor, snoutAt, upAt, wayAt } from './slalomavalanche.js';
 import { resting, restPics } from './slalomrest.js';

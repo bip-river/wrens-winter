@@ -12,7 +12,6 @@ export const RIDGE = {
 const read = (A, y) => { const q = clamp((y - G.Y0) / G.DS, 0, A.length - 1), a = Math.floor(q); return lerp(A[a], A[Math.min(a + 1, A.length - 1)], q - a); };
 export const crest = y => read(G.cx, y), toMorning = y => read(G.wl, y), toNight = y => read(G.wr, y), roof = y => read(G.roof, y);
 export const [LIPX, LIP] = G.lip, [LANDX, LAND] = G.land, [ON, OFF] = G.bal;
-const FLATS = Object.values(G.gates).flat();
 export const iceAt = (x, y) => (y > G.ice[0] && y < G.ice[1]) || (y > G.ice[2] && y < G.ice[3]) ? x - crest(y) > 1 : false;
 export const kick = y => (y > LIP - 44 && y <= LIP ? 5 * ((y - LIP + 44) / 44) ** 2 : 0);
 export const pullAt = (x, y, v = 80) => { const d = x - crest(y), k = roof(y) * clamp(Math.abs(d) / RIDGE.soft, 0, 1) * Math.min(1.15, v / 80); return Math.sign(d) * k * (iceAt(x, y) ? RIDGE.pull[1] : RIDGE.pull[0]); };

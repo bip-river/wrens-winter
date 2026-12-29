@@ -101,8 +101,6 @@ export async function makeHead(canvas, buf, opt = {}) {
   const SN0 = new Float32Array(S.n * 3); normals(rest, S.quads, SN0);
   const held = ['strap2', 'buckle'].map(k => { const o = st[k], n = o.p.length / 3, at = new Uint16Array(n * 6), w = new Float32Array(n); for (let i = 0; i < n; i++) { const [x, y, z] = o.p.subarray(i * 3, i * 3 + 3), d = []; for (let j = 0; j < S.n; j++) { if (rest[j * 3 + 1] > 6.2 || rest[j * 3 + 1] < 5.4) continue; const q = (rest[j * 3] - x) ** 2 + (rest[j * 3 + 1] - y) ** 2 + (rest[j * 3 + 2] - z) ** 2; if (d.length < 6 || q < d[5][0]) { d.push([q, j]); d.sort((a, b) => a[0] - b[0]); d.length = Math.min(6, d.length); } } d.forEach((e, k) => { at[i * 6 + k] = e[1]; }); w[i] = 1 - smooth(0.42, 0.80, Math.abs(x)); } return Object.assign(o, { at, w }); });
   await breathe();
-  const ball = (() => { const a = 40, b = 28, p = [], f = []; for (let i = 0; i <= b; i++) for (let j = 0; j <= a; j++) { const v = i / b * Math.PI * 0.62, u = j / a * Math.PI * 2; p.push(Math.sin(v) * Math.cos(u), Math.sin(v) * Math.sin(u), Math.cos(v)); } for (let i = 0; i < b; i++) for (let j = 0; j < a; j++) { const k = i * (a + 1) + j; f.push(k, k + a + 1, k + a + 2, k, k + a + 2, k + 1); } return { p: new Float32Array(p), f: new Uint16Array(f) }; })();
-  const nb = ball.p.length / 3, balls = [0, 1].map(e => { const [x, y, z, r] = h.eyes[e], q = Float32Array.from(ball.p, (v, i) => v * r + [x, y, z][i % 3]); return mesh('eye' + e, 13, nb, ball.f, { aP: q, aN: ball.p, aR: ball.p, aA: one(nb, [1, 1, e, 0]) }, true); });
   const strips = (name, mat, k, seg, along) => { const n = k * (seg + 1) * 2, f = []; for (let i = 0; i < k; i++) for (let j = 0; j < seg; j++) { const a = (i * (seg + 1) + j) * 2; f.push(a, a + 1, a + 3, a, a + 3, a + 2); } const aA = one(n, [1, 1, 0, 0]); for (let i = 0; i < k; i++) for (let j = 0; j <= seg; j++) for (const s of [0, 1]) { aA[((i * (seg + 1) + j) * 2 + s) * 4 + 2] = j / seg; aA[((i * (seg + 1) + j) * 2 + s) * 4 + 3] = (i * 0.618) % 1; } const aU = new Float32Array(n * 2); if (along) for (let i = 0; i < n; i++) aU[i * 2] = along(Math.floor(i / ((seg + 1) * 2))); return { g: mesh(name, mat, n, new Uint16Array(f), { aA, aU }, true), p: new Float32Array(n * 3), n: new Float32Array(n * 3), t: new Float32Array(n * 3), k, seg }; };
   const NL = 17, NLo = 7, lash = strips('lash', 14, (NL + NLo) * 2, 5), nBrow = A['brow.i'].length / 12, browG = strips('brow', 15, nBrow, 3, i => (i % (nBrow / 2)) / (nBrow / 2)), linerG = strips('liner', 14, 2, 27), loose = strips('loose', 8, 3, 9);
   { const B = lash.g, a = one(lash.p.length / 3, [1, 1, 0, 0]); for (let i = 0; i < (NL + NLo) * 2; i++) if (i % (NL + NLo) >= NL) for (let j = 0; j < 12; j++) a[(i * 12 + j) * 4] = 0; B.set('aA', a); }
@@ -125,7 +123,6 @@ export async function makeHead(canvas, buf, opt = {}) {
   const see = src => { gl.deleteTexture(scene); scene = tex(src, gl.CLAMP_TO_EDGE); };
   await breathe(); for (let i = 0; ext && i < 200 && asked.some(q => !gl.getProgramParameter(q.p, ext.COMPLETION_STATUS_KHR)); i++) await breathe();
   const [main, shad, post, last, dust] = asked.map(made);
-  const G = { w: {}, lids: [0, 0], glad: 0, low: 0, gaze: [[0, 0], [0, 0]], tm: {} };
   function shape(s) {
     P.set(P0); const w = s.w;
     for (const k in M) { const a = w[k]; if (!a) continue; const [I, d] = M[k], q = a * MS; for (let i = 0; i < I.length; i++) { const j = I[i] * 3; P[j] += d[i * 3] * q; P[j + 1] += d[i * 3 + 1] * q; P[j + 2] += d[i * 3 + 2] * q; } }
@@ -142,7 +139,7 @@ export async function makeHead(canvas, buf, opt = {}) {
     const eye = s.eyeAt, put = (B, i, j, p, t, wd, nn) => { const v = V3.norm(V3.sub(eye, p)), sd = V3.norm(V3.cross(t, v)), k = (i * (B.seg + 1) + j) * 6; for (let c = 0; c < 3; c++) { B.p[k + c] = p[c] - sd[c] * wd; B.p[k + 3 + c] = p[c] + sd[c] * wd; B.n[k + c] = B.n[k + 3 + c] = nn[c]; B.t[k + c] = B.t[k + 3 + c] = t[c]; } };
     { const I = A['brow.i'], Wt = A['brow.w'], pts = [[], [], [], []].map(() => [0, 0, 0]); for (let b = 0; b < nBrow; b++) { for (let j = 0; j < 4; j++) { const q = pts[j]; q[0] = q[1] = q[2] = 0; for (let c = 0; c < 3; c++) { const i = I[(b * 4 + j) * 3 + c] * 3, ww = Wt[(b * 4 + j) * 3 + c] / 16384; q[0] += P[i] * ww; q[1] += P[i + 1] * ww; q[2] += P[i + 2] * ww; } q[2] += 0.004 + 0.012 * Math.sin(j / 3 * 2.4); } for (let j = 0; j < 4; j++) { const t = V3.norm(V3.sub(pts[Math.min(3, j + 1)], pts[Math.max(0, j - 1)])); put(browG, b, j, pts[j], t, [0.0020, 0.0042, 0.0036, 0.0008][j], [0, 0.25, 0.97]); } } flush(browG); }
     for (let e = 0; e < 2; e++) {
-      const [cx, cy, cz, r] = h.eyes[e], C = [cx, cy, cz], sgn = e ? -1 : 1;
+      const [cx, cy, cz] = h.eyes[e], C = [cx, cy, cz];
       for (const lo of [0, 1]) {
         const R = rims[e][lo], N = lo ? NLo : NL, base = e * (NL + NLo) + (lo ? NL : 0), at = u => { const f = clamp(u, 0, 1) * (R.length - 1), i = Math.min(R.length - 2, Math.floor(f)), k = f - i, a = R[i] * 3, b = R[i + 1] * 3; return [0, 1, 2].map(c => SP[a + c] * (1 - k) + SP[b + c] * k); };
         for (let i = 0; i < N; i++) {

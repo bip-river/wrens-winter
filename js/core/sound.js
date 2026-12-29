@@ -25,8 +25,6 @@ const RING_OUT = 8;
 let touched = 0, played = 0, ticker = null;
 const nowS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 let dead = false, seenWall = 0, seenClock = 0, askedAt = 0;
-const FRESH = false;
-const IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 function watch() {
   if (!ctx || gone()) { seenWall = 0; return; }
   const w = nowS(), t = ctx.currentTime;
@@ -126,7 +124,7 @@ export const sound = {
     if (readLevel() === 'off') return;
     away = false;
     const stuck = ctx && ctx.state !== 'running' && askedAt && nowS() - askedAt > 0.5;
-    if (ctx && (dead || ctx.state === 'closed' || ctx.state === 'interrupted' || stuck || (stale && ((IOS && FRESH) || ctx.state !== 'running')))) {
+    if (ctx && (dead || ctx.state === 'closed' || ctx.state === 'interrupted' || stuck || (stale && ctx.state !== 'running'))) {
       try { ctx.close(); } catch {  }
       ctx = null; dead = false; askedAt = 0;
     }
@@ -150,7 +148,6 @@ export const sound = {
   focus() {
     if (!away) return;
     away = false;
-    if (IOS && FRESH && stale) return;
     if (!ctx || !resumeOnReturn || readLevel() === 'off') return;
     const p = (() => { try { return ctx.resume(); } catch { return null; } })();
     const after = () => { if (away || !ctx) return; if (ctx.state === 'running') stale = false; fadeTo(1, FADE_IN); };
@@ -167,10 +164,6 @@ export const sound = {
     return { ac: ctx, out: ctx.fader || ctx.destination };
   },
   awake() {
-    if (!ctx || readLevel() === 'off' || gone()) return;
-    wake();
-  },
-  flow() {
     if (!ctx || readLevel() === 'off' || gone()) return;
     wake();
   },

@@ -8,7 +8,7 @@ export const DECOR = {
   tracks: { label: 'Animal tracks', about: 'A hare’s bounds or a fox’s neat line crossing the slope.', w: 0.5 },
 };
 export const DECOR_KEYS = Object.keys(DECOR);
-const DENS = { sparse: [0.22, 0, 0], few: [0.35, 0, 0], some: [0.75, 0.3, 0], lush: [0.95, 0.7, 0.35] };
+const DENSITY = 0.22;
 const ROW = 6;
 const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -33,9 +33,7 @@ let forS = null;
 export function decorIn(S, top, bottom, o = {}) {
   if (S !== forS) { cache.clear(); forS = S; }
   const kinds = (o.kinds || DECOR_KEYS).filter(k => DECOR[k]);
-  const dens = DENS[o.density || 'some'] || DENS.some;
   const out = [];
-  if (!kinds.length || o.density === 'none') return out;
   const tw = kinds.reduce((a, k) => a + DECOR[k].w, 0), laid = S.gen ? S.gen.y : Infinity;
   for (let r = Math.floor((top - 16) / ROW); r <= Math.floor((bottom + 8) / ROW); r++) {
     let list = cache.get(r);
@@ -43,14 +41,12 @@ export function decorIn(S, top, bottom, o = {}) {
       if ((r + 1) * ROW + 40 > laid) continue;
       list = [];
       const seed = (S.seed || 1) * 0.013 + r * 1.618;
-      for (let j = 0; j < 3; j++) {
-        if (rnd(seed + j * 7.7) > dens[j]) continue;
-        const x = 5 + rnd(seed + j * 3.3 + 1) * 90, y = r * ROW + rnd(seed + j * 5.1 + 2) * ROW;
-        let pickW = rnd(seed + j * 9.9 + 3) * tw, kind = kinds[0];
+      if (rnd(seed) <= DENSITY) {
+        const x = 5 + rnd(seed + 1) * 90, y = r * ROW + rnd(seed + 2) * ROW;
+        let pickW = rnd(seed + 3) * tw, kind = kinds[0];
         for (const k of kinds) { pickW -= DECOR[k].w; if (pickW <= 0) { kind = k; break; } }
-        const it = { kind, x, y, s: 1.05 + rnd(seed + j * 2.2 + 4) * 0.55, n: seed * 10 + j, dir: rnd(seed + j + 5) < 0.5 ? -1 : 1, passed: false, hit: -9 };
-        if (o.inPatch && !offLine(S, it, o.clear ?? 9, o.inPatch)) continue;
-        list.push(it);
+        const it = { kind, x, y, s: 1.05 + rnd(seed + 4) * 0.55, n: seed * 10, dir: rnd(seed + 5) < 0.5 ? -1 : 1, passed: false, hit: -9 };
+        if (!o.inPatch || offLine(S, it, o.clear, o.inPatch)) list.push(it);
       }
       cache.set(r, list);
       for (const k of cache.keys()) if (k < r - 80) cache.delete(k);

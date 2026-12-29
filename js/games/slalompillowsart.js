@@ -254,13 +254,13 @@ export const wisp = () => ['28,96,168', 1.4];
 export const shadow = S => { const k = lit(S.x, S.y, sunEdge(S, S.time)); return `rgba(${Math.round(lerp(72, 52, k))},${Math.round(lerp(94, 82, k))},${Math.round(lerp(160, 172, k))},${lerp(0.36, 0.56, k).toFixed(2)})`; };
 export const falls = () => SUN;
 export function ground(g, S, o, top, bottom, sx, sy, u) {
-  const R = runOf(S, o), W = S.world, A = openPictures(PICS), edge = R.edge = sunEdge(S, R.t - R.back);
+  const R = runOf(S, o), A = openPictures(PICS), edge = R.edge = sunEdge(S, R.t - R.back);
   SPRAY.amount = R.y > Y.powder[0][0] && R.y < Y.powder[1][1] ? 0.45 : 1;
   keep(() => {
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
     if (!isUp()) { pillows(g, S, R, A, top, bottom, sx, sy, u); sunUp(g, S, R, A, edge, top, bottom, sx, sy, u); }
     snowGlints(g, A, R.now, sx, sy, u, Math.max(top, Math.min(edge, 1820)), bottom, (x, y) => { const h = moguls(x, y); return seenAt(x, y + h, h); });
-    const t = S.time, z = (x, y) => (y > P[0].y - 40 && y < GREAT.y + 40 ? snowAt(S, x, y, t) : 0); let run = []; const T = R.trail, heights = new Map();
+    const t = S.time; let run = []; const T = R.trail, heights = new Map();
     const mark = (x, y, f) => { const [up, h] = lay(S, x, y, t), v = y - up, l = run[run.length - 1]; if (!l || v > l.y + 0.5) { run.push({ x, y: v, f }); heights.set(v, h); } };
     const flush = () => { if (run.length > 3) trench(g, run, sx, sy, u, top - 30, bottom, 1, 1.15, (x, v) => { const h = heights.get(v) || 0; return seenAt(x, v + h, h); }); run = []; };
     for (const q of T) { if (q.y < top - 26) continue; if (q.air || q.hard) flush(); else mark(q.x, q.y, q.f); } if (run.length && !(S.air > 0) && !(S.down > 0) && o.y < Y.powder[1][1]) mark(o.x, o.y + 0.5, S.float || 0); flush();

@@ -60,7 +60,7 @@ function shoals(g, S, R, top, bottom, sx, sy, u) {
       let x = s.x + f.dx + 1.6 * Math.sin(t * 0.5 + f.r1 * 9), y = s.y + f.dy + 1.2 * Math.cos(t * 0.43 + f.r2 * 9), dir = s.dir + 0.35 * Math.sin(t * 0.6 + f.r3 * 7), sw = 0.5, p = t * 6 + f.r1 * 9, a = 1; const w = e - 0.16 * f.r2;
       if (w > 0) { const out = Math.atan2(x - cx + 6 * (f.r3 - 0.5), y - s.y + 9 + 5 * f.r1), D = 19 + 26 * f.r2, go = D * (1 - Math.exp(-3.1 * w)) + 3.5 * w; x += Math.sin(out) * go; y += Math.cos(out) * go; dir = turnTo(dir, out + 0.3 * Math.sin(w * 3 + f.r1 * 6), ss(w / 0.13)); sw = 0.5 + 1.5 * Math.exp(-1.8 * w); p += 20 * (1 - Math.exp(-2.2 * w)); a = 1 - ss((w - 1.6) / 1.4); }
       if (a < 0.02 || y < top - 4 || y > bottom + 4) continue; const X = sx(x), Y = sy(y);
-      { g.globalAlpha = 0.24 * a; g.fillStyle = '#081416'; g.save(); g.translate(X + cast * u, Y + 0.7 * cast * u); g.rotate(-dir); g.beginPath(); g.ellipse(0, 0, 0.13 * f.L * u, 0.46 * f.L * u, 0, 0, TAU); g.fill(); g.restore(); }
+      g.globalAlpha = 0.24 * a; g.fillStyle = '#081416'; g.save(); g.translate(X + cast * u, Y + 0.7 * cast * u); g.rotate(-dir); g.beginPath(); g.ellipse(0, 0, 0.13 * f.L * u, 0.46 * f.L * u, 0, 0, TAU); g.fill(); g.restore();
       fish(g, X, Y, dir, f.L * u, p, sw, CHAR, 0.86 * a);
     }
   });

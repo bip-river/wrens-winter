@@ -4,7 +4,7 @@ import { BULL, COW, WAYS, YOUNG } from './slalombisonbody.js';
 import { SHOW, SUN, pace, theBison } from './slalombisonshow.js';
 import { drawPlain } from './slalomhorseplain.js';
 import { riseAt } from './slalombasins.js';
-import { ASIDE, CHARGE, CHEWS, FEEDS, HOME, IDLE, LIES, LOOKS, METER as K, RUSH, SHAKES, STOPS, WARNS, herdStep } from './slalombison.js';
+import { ASIDE, CHARGE, CHEWS, FEEDS, IDLE, LIES, LOOKS, METER as K, RUSH, SHAKES, STOPS, WARNS, herdStep } from './slalombison.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const spin = a => ((a + PI) % TAU + TAU) % TAU - PI, snd = f => { try { f(); } catch {  } };

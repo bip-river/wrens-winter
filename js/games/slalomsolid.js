@@ -1,5 +1,5 @@
 export const FLAT = 0.72;
-const { min, max, hypot, floor, abs } = Math;
+const { min, max, hypot, floor } = Math;
 
 export class Solids {
   constructor(list, cell = 40) { this.list = list; this.cell = cell; this.rows = new Map(); for (const s of list) { const r = s[s.length - 1], a = min(s[1], s.length > 3 ? s[3] : s[1]) - r, b = max(s[1], s.length > 3 ? s[3] : s[1]) + r; for (let i = floor(a / cell); i <= floor(b / cell); i++) (this.rows.get(i) || this.rows.set(i, []).get(i)).push(s); } }

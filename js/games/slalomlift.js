@@ -346,4 +346,3 @@ export function drawStation(g, u, k, end, look, work, dpr = 1) {
   g.drawImage(sp.pic, sp.ox, sp.oy, sp.W, sp.H);
 }
 export const wheelUp = 7.2 * 1.3;
-export { paintStation };

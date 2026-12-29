@@ -1,27 +1,12 @@
 import { coachThumb } from './slalomflow.js';
 import { store } from '../core/store.js';
-import { NAME, titleLines, appName } from './slalomhername.js';
+import { NAME, titleLines } from './slalomhername.js';
 import { Summit, lightFor, shadePic } from './slalomsummit.js';
 import { drawGuide, guideGone, guideLook } from './slalomguide.js';
 import { Waiting } from './slalomwaits.js';
-import { slopeHidden, menusOn } from './slalommenu.js';
+import { slopeHidden } from './slalommenu.js';
 import { mapped } from './slalompalette.js';
-import { Flags, backOn } from './slalomback.js';
-
-export const START = { look: 'painted', often: 'day', extra: 'all', go: 'touch', when: 'hour', pace: 'even', skip: 'name', powder: 'slow' };
-export const START_KEYS = {
-  look: ['flat', 'painted'], often: ['day', 'full', 'short'],
-  extra: ['none', 'course', 'links', 'all'], go: ['touch', 'count', 'auto'], when: ['open', 'hour'],
-  pace: ['quick', 'even', 'slow'], powder: ['quick', 'slow', 'slower'], skip: ['wait', 'go', 'name'],
-};
-export function setStart(o = {}) {
-  for (const k of Object.keys(START_KEYS)) if (START_KEYS[k].includes(o[k])) START[k] = o[k];
-  return START;
-}
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '';
-  const m = /^#start=(\{[^}]*\})/.exec(h); if (m) setStart(JSON.parse(m[1]));
-} catch {  }
+import { Flags } from './slalomback.js';
 
 export const HOUR = 60 * 60 * 1000;
 
@@ -50,20 +35,15 @@ export const START_WIND = { gain: 0.09, lp: 650, tau: 0.6 };
 export const ZOOMS = { slope: 0.08, name: 0.45 };
 export const OPEN = { shade: 0.42, zoom: 0.3, land: 0.6, drop: 0.4 };
 export const POWDER = { front: 1.3, life: 2.3, grains: 1500, curl: 10 };
-const PW = { quick: 0.55, slow: 1, slower: 1.35 }, pw = () => PW[START.powder] || 1;
-export const PACE = { quick: 0.95, even: 1.25, slow: 1.6 };
+const PACE = 1.25;
 export const FADE_IN = 1.4;
-export function planOf(calm = false, pace = 'even', look = 'flat', short = false) {
+export function planOf(calm = false, painted = true, short = false) {
   if (calm) return { nameAt: 0, len: 0 };
-  const f = PACE[pace] || 1, at = q => q.map(x => x * f);
-  if (look === 'painted') {
-    const P = { painted: true, light: at([0.35, 2.15]), swoop: at([1.35, 3.3]), cloud: at([2.05, 3.55]), sweep: at([2.85, 4.15]), nameAt: f * 3.45, bold: true, f, from: 0 };
-    if (short) { P.from = f * 2.62; P.short = true; }
-    P.len = Math.max(P.nameAt, P.sweep[1]);
-    return P;
-  }
-  const P = { sun: at([0.3, 1.5]), swoop: at([1.0, 3.0]), sweep: at([2.35, 3.45]), nameAt: f * 3.05, bold: true };
-  P.len = Math.max(P.nameAt, ...[P.sun, P.swoop, P.sweep].filter(Boolean).map(a => a[1]));
+  const f = PACE, at = q => q.map(x => x * f);
+  const P = painted ? { painted: true, light: at([0.35, 2.15]), swoop: at([1.35, 3.3]), cloud: at([2.05, 3.55]), sweep: at([2.85, 4.15]), nameAt: f * 3.45, bold: true, f, from: 0 }
+    : { sun: at([0.3, 1.5]), swoop: at([1.0, 3.0]), sweep: at([2.35, 3.45]), nameAt: f * 3.05, bold: true };
+  if (painted && short) { P.from = f * 2.62; P.short = true; }
+  P.len = Math.max(P.nameAt, P.sweep[1]);
   return P;
 }
 const span = (q, x) => Math.max(0, Math.min(1, (x - q[0]) / (q[1] - q[0])));
@@ -80,8 +60,7 @@ export function freshly() {
 const unstyle = game => { if (game && game.canvas) { game.canvas.style.filter = ''; game.canvas.style.transform = ''; } };
 
 function wordOf(W, dpr, night, bold = false, painted = false) {
-  const own = NAME.name, [big, small] = titleLines();
-  const word = own ? big : 'SLALOM', fk = bold ? 'bold' : 'carve';
+  const [word, sub] = titleLines(), fk = bold ? 'bold' : 'carve';
   const [share, most] = WIDTH[fk], room = Math.min(W * share, most);
   const probe = canvas(4, 4).getContext('2d');
   const track = bold ? 0.3 : 0.44;
@@ -90,8 +69,7 @@ function wordOf(W, dpr, night, bold = false, painted = false) {
   const wide = t => probe.measureText(t).width - (('letterSpacing' in probe) ? 100 * track : 0) + (('letterSpacing' in probe) ? 0 : 100 * track * (t.length - 1));
   const px = Math.min(100 * room / Math.max(1, wide(word)), 100 * room / Math.max(1, wide('SLALOM')) * 1.12);
   const want = Math.min(room, wide(word) * px / 100);
-  const sub = own && small ? small : '';
-  const subPx = Math.max(10, px * (sub === 'SLALOM' ? 0.26 : painted ? 0.44 : 0.32));
+  const subPx = Math.max(10, px * (painted ? 0.44 : 0.32));
   const m = Math.ceil(px * 0.5), w = want + m * 2, h = px * 1.5 + m * 2 + px * 1.1 + (sub ? subPx * 2.2 : 0);
   const c = canvas(w * dpr, h * dpr), g = c.getContext('2d');
   g.scale(dpr, dpr);
@@ -217,33 +195,31 @@ export class StartScreen {
     this.game = game; this.o = o;
     this.calm = !!game.calm;
     this.night = !!o.night;
-    this.painted = START.look === 'painted' && !this.calm;
+    this.painted = !this.calm;
     if (this.painted) this.summit = new Summit(lightFor(game.S, o.name));
     this.launch = this.painted ? this.summit.L.veil : this.night ? '#0a1422' : '#e6ecf1';
     store.set('launch', mapped(this.launch));
     this.fresh = freshly();
-    const short = !(this.fresh && this.fresh.full) && (START.often === 'short' || (START.often === 'day' && seenToday()));
-    this.plan = planOf(this.calm, START.pace, this.painted ? 'painted' : 'flat', short);
+    const short = !(this.fresh && this.fresh.full) && seenToday();
+    this.plan = planOf(this.calm, this.painted, short);
     this.waits = new Waiting();
-    if (this.painted && !short && o.courses && backOn('flags')) this.flags = new Flags(o.courses);
+    if (this.painted && !short && o.courses) this.flags = new Flags(o.courses);
     const root = this.root = document.createElement('div');
     root.className = 'sl-opening' + (this.night ? ' night' : '') + (this.painted ? ' painted' : '');
     root.setAttribute('role', 'button');
-    root.setAttribute('aria-label', `${appName()}. Touch to ski.`);
+    root.setAttribute('aria-label', `${NAME.title}. Touch to ski.`);
     this.c = document.createElement('canvas');
     this.c.className = 'sl-start-c';
     root.append(this.c);
-    if ((START.extra === 'course' || START.extra === 'all') && o.name) {
+    if (o.name) {
       const n = document.createElement('div'); n.className = 'sl-start-name'; n.style.opacity = '0'; n.textContent = o.name; if (this.painted && o.mark) n.insertAdjacentHTML('afterbegin', o.mark); root.append(n); this.nameEl = n;
     }
-    if (START.extra === 'links' || START.extra === 'all') {
-      const b = this.coursesBtn = document.createElement('button');
-      b.type = 'button'; b.className = 'sl-start-courses';
-      b.innerHTML = COURSES_ICON + '<span>Courses</span>';
-      for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
-      b.addEventListener('click', e => { e.stopPropagation(); if (this.outAt == null && game.pickRun) game.pickRun(); });
-      game.wrap.append(b);
-    }
+    const b = this.coursesBtn = document.createElement('button');
+    b.type = 'button'; b.className = 'sl-start-courses';
+    b.innerHTML = COURSES_ICON + '<span>Courses</span>';
+    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    b.addEventListener('click', e => { e.stopPropagation(); if (this.outAt == null && game.pickRun) game.pickRun(); });
+    game.wrap.append(b);
     if (o.wren) { root.append(o.wren); this.wren = o.wren; }
     root.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
     root.addEventListener('pointermove', e => {
@@ -269,7 +245,7 @@ export class StartScreen {
     this.ready = false;
     const asked = performance.now(), fonts = typeof document !== 'undefined' && document.fonts;
     Promise.all(fonts ? [fonts.load('400 40px Jost'), this.plan.bold ? fonts.load('500 40px Jost') : null].map(p => p && p.catch(() => null)) : []).then(() => (this.summit ? this.summit.loading : null)).then(() => {
-      if (this.summit && this.summit.failed) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, START.pace); this.word = null; }
+      if (this.summit && this.summit.failed) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, false); this.word = null; }
       this.ready = true;
     });
     this.asked = asked;
@@ -292,10 +268,9 @@ export class StartScreen {
   touch(e) {
     e.stopPropagation();
     if (this.outAt != null) { if (!this.game.dead) this.game.down(e); return; }
-    if (START.skip === 'wait' && (this.readyAt == null || this.tv < this.readyAt)) return;
-    if (START.skip === 'name' && this.settleAt != null && this.tv < this.settleAt) { this.hurry = true; this.press = copy(e); return; }
+    if (this.settleAt != null && this.tv < this.settleAt) { this.hurry = true; this.press = copy(e); return; }
     const r = this.root.getBoundingClientRect();
-    this.leave(e.clientX - r.left, START.go === 'touch' ? e : null);
+    this.leave(e.clientX - r.left, e);
   }
 
   leave(x = this.W / 2, e = null) {
@@ -311,7 +286,7 @@ export class StartScreen {
   }
 
   dur() {
-    return this.calm ? 0.55 : POWDER.front * pw() + POWDER.life * pw() * 0.85;
+    return this.calm ? 0.55 : POWDER.front + POWDER.life * 0.85;
   }
 
   frame(now) {
@@ -323,7 +298,7 @@ export class StartScreen {
     const first = this.t0 == null || this.tv === 0;
     if (this.t0 == null) { document.documentElement.classList.toggle('sl-short', !!this.plan.short); document.documentElement.classList.add('sl-lit'); this.t0 = now; this.tv = this.plan.from || 0; this.tPrev = now; if (this.fresh && this.fresh.clear) this.fresh.clear(); }
     this.tv += Math.min(0.1, Math.max(0, now - this.tPrev)) * (this.hurry ? 6 : 1); this.tPrev = now;
-    if (this.summit && !this.summit.ready && first) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, START.pace); }
+    if (this.summit && !this.summit.ready && first) { this.summit = null; this.painted = false; this.root.classList.remove('painted'); this.plan = planOf(this.calm, false); }
     const t = this.tv, P = this.plan;
     const arrive = P.bold ? 'land' : 'still';
     const inFor = arrive === 'land' ? 1.4 : 0.6;
@@ -342,18 +317,17 @@ export class StartScreen {
     if (this.press && this.outAt == null && t >= this.settleAt) {
       const p = this.press; this.press = null;
       const r = this.root.getBoundingClientRect();
-      this.leave(p.clientX - r.left, START.go === 'touch' ? p : null);
+      this.leave(p.clientX - r.left, p);
     }
-    if (!this.buttons && (START.extra === 'links' || START.extra === 'all') && t >= this.settleAt + BUTTONS.after) {
+    if (!this.buttons && t >= this.settleAt + BUTTONS.after) {
       this.buttons = true;
       this.game.wrap.classList.add('sl-start-ui');
     }
-    if (START.go === 'auto' && this.outAt == null && tn > inFor + 2.6) this.leave();
     const out = this.outAt != null ? now - this.outAt : -1, D = this.dur();
     const L = this.calm ? 'fade' : 'powder';
     if (out >= D) { this.done(); return; }
     if (out > 1 && this.game.wrap.classList.contains('sl-starting')) this.game.wrap.classList.remove('sl-starting', 'sl-start-coach');
-    if (out > 1.25 && this.goAfter === 'count' && menusOn()) { this.goAfter = null; const G = this.game; if (G.loop && G.loop.held && G.S && !G.S.started && !G.counting) G.countIn(); }
+    if (out > 1.25 && this.goAfter === 'count') { this.goAfter = null; const G = this.game; if (G.loop && G.loop.held && G.S && !G.S.started && !G.counting) G.countIn(); }
     const part = q => (q ? span(q, t) : 1);
     const swK = part(P.swoop), sunK = part(P.sun), swpK = part(P.sweep);
     const cut = out < 0 ? 1 : 1 - ease(out / 0.35);
@@ -439,7 +413,7 @@ export class StartScreen {
     s.drawImage(Wd.c, 0, 0);
     const alpha = ease(k), down = t - OPEN.land * 0.7;
     if (this.painted && arrive === 'land' && down > 0 && down < 1.7 && !blow) this.landPuff(g, Wd, X, Y, down / 1.7);
-    const cx = blow ? this.outX - X : 0, reach = Wd.w * 0.75, rad = blow ? out / (POWDER.front * pw()) * reach : 0;
+    const cx = blow ? this.outX - X : 0, reach = Wd.w * 0.75, rad = blow ? out / (POWDER.front) * reach : 0;
     if (blow) {
       s.globalCompositeOperation = 'destination-out';
       const R0 = Math.max(0, rad - Wd.w * 0.14) * dpr, R1 = Math.max(1, rad * dpr);
@@ -458,7 +432,7 @@ export class StartScreen {
     g.restore();
     if (Wd.tr) {
       const tk = arrive === 'land' ? ease((t - OPEN.land * 0.8) / (inFor - OPEN.land * 0.8)) : 1;
-      const ta = (arrive === 'land' ? 1 : ease(k)) * (blow ? Math.max(0, 1 - out / (POWDER.front * pw() * 0.9)) : 1);
+      const ta = (arrive === 'land' ? 1 : ease(k)) * (blow ? Math.max(0, 1 - out / (POWDER.front * 0.9)) : 1);
       if (ta > 0.01) {
         g.save();
         g.translate(X, Y);
@@ -487,13 +461,13 @@ export class StartScreen {
       }
     }
     if (!blow || !Wd.pts.length) return;
-    const L0 = POWDER.life * pw(), grain = night ? [215, 228, 246] : this.painted ? [96, 122, 160] : [60, 80, 106];
+    const L0 = POWDER.life, grain = night ? [215, 228, 246] : this.painted ? [96, 122, 160] : [60, 80, 106];
     if (this.painted) for (let i = 0; i < 16; i++) {
-      const q = (i * 0.618) % 1, x0 = Wd.w * (0.1 + 0.8 * i / 15), st = Math.abs(x0 - cx) / reach * POWDER.front * pw(), f = (out - st) / (L0 * (0.6 + 0.4 * q));
+      const q = (i * 0.618) % 1, x0 = Wd.w * (0.1 + 0.8 * i / 15), st = Math.abs(x0 - cx) / reach * POWDER.front, f = (out - st) / (L0 * (0.6 + 0.4 * q));
       if (f > 0 && f < 1) this.summit.puff(g, X + x0 + (Math.sign(x0 - cx) || 1) * (20 + 50 * q) * easeOut(f) + 26 * f, Y + Wd.cy + Wd.px * (q - 0.5) * 0.9 + (q * 74 - 58) * easeOut(f), Wd.px * (0.9 + q * 0.7 + 2 * easeOut(f)), 0.5 * Math.sin(Math.PI * f ** 0.5) * (1 - 0.3 * f), i);
     }
     for (const [x0, y0, a, b, c] of Wd.pts) {
-      const start = Math.hypot(x0 - cx, (y0 - Wd.cy) * 0.6) / reach * POWDER.front * pw(), age = out - start;
+      const start = Math.hypot(x0 - cx, (y0 - Wd.cy) * 0.6) / reach * POWDER.front, age = out - start;
       if (age <= 0 || age > L0) continue;
       const f = age / L0, dir = Math.sign(x0 - cx) || 1;
       const curl = Math.sin(age * (2.2 + a * 2) + b * 6.3) * POWDER.curl * Math.min(1, age);

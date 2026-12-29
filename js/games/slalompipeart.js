@@ -8,7 +8,6 @@ const blind = () => typeof OffscreenCanvas !== 'function' && typeof document ===
 const canvas = (w, h) => (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 
 export const PIPE_LOOK = { sun: [-0.52, -0.62, 0.86], far: 2.2, groom: 0.13, blue: 1 };
-export const setPipeLook = o => Object.assign(PIPE_LOOK, o);
 const TILE = 56, SIDE = 8;
 const lump = (x, y, nx, ny, s) => {
   const X = x * nx, Y = y * ny, i = Math.floor(X), j = Math.floor(Y), u = ss(X - i), v = ss(Y - j), at = (a, b) => hash(a * 17.3 + (((b % ny) + ny) % ny) * 5.71 + s);

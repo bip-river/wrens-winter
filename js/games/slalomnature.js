@@ -8,15 +8,6 @@ export const NATURE = {
   creekLean: 26,
   pondEnd: 0.5,
 };
-export const NATURE_READ = JSON.parse(JSON.stringify(NATURE));
-export const setNature = o => {
-  for (const [k, v] of Object.entries(o || {})) {
-    if (v && typeof v === 'object' && NATURE[k] && typeof NATURE[k] === 'object') Object.assign(NATURE[k], v);
-    else NATURE[k] = v;
-  }
-  SHAPES.clear();
-  GEN.n++;
-};
 export const GEN = { n: 0 };
 
 const fract = v => v - Math.floor(v);
@@ -161,7 +152,6 @@ export function mogulFade(p, x, y) {
 }
 
 export const GROOM = {
-  on: true,
   courses: {
     1: 'groomed', 2: 'groomed', 3: 'groomed', 4: 'groomed', 5: 'groomed', 6: 'groomed',
     7: 'groomed', 8: 'natural', 9: 'natural', 10: 'groomed', 11: 'groomed', 12: 'groomed',
@@ -176,8 +166,6 @@ export const GROOM = {
   marks: 0.5,
   follow: 0.6, bend: 7,
 };
-export const GROOM_READ = JSON.parse(JSON.stringify(GROOM));
-export const setGroom = o => Object.assign(GROOM, o);
 const LEVEL = { groomed: 1, mixed: 0.5, natural: 0 };
 const MIDS = new WeakMap();
 const gateX = (gs, y) => {
@@ -198,7 +186,6 @@ export function pisteMid(S, y) {
 }
 export function groomEnd(S) { const h = S.mode === 'course' && (S.herds || []).find(q => !q.band); return h ? [h.come - 34, h.come + 44] : null; }
 export function groomAt(S, y, like = 1) {
-  if (!GROOM.on) return 1;
   if (S.mode === 'course') {
     const v = LEVEL[GROOM.courses[S.course] || 'groomed'], end = groomEnd(S), w = S.powders && S.powders[S.powders.length - 1];
     return end && y > (end[0] + end[1]) / 2 && !(w && y > w.y0 + 80) ? 0 : v;

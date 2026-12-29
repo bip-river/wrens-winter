@@ -15,7 +15,6 @@ export const PENALTY = 3;
 export const CHANCES = 3;
 export const SKIER = 1.6;
 export const GRACE = 0.6;
-export const FLAG_HIT = { mode: 'flex', cost: { down: 0.12 } };
 export function polesAt(gate, x, near = TUNE.pole) {
   if (gate.stand) return [];
   const xs = gate.kind === 'single' ? [gate.pole] : gate.kind === 'closed' ? [gate.x] : [gate, gate.alt, gate.alt2].filter(Boolean).flatMap(a => [a.x - a.w / 2, a.x + a.w / 2]);
@@ -27,12 +26,9 @@ export const TUNE = {
   pole: 2.2, flap: 4.4, hitCost: 0.04, nudge: 0.08,
   iceCarve: 0.45, iceFast: 1.16, bermFast: 1.06,
 };
-export const TUNED = { ...TUNE };
-export const STEER = { mode: 'move', ratio: 1.4, gain: 1.6 };
-export const STEERED = { ...STEER };
+export const STEER = { ratio: 1.4 };
 export const FALL = { slide: 1, stumble: 0.8 };
 export const RISE_JUMP = { back: 0.9 };
-export const setRiseJump = o => Object.assign(RISE_JUMP, o);
 export const HIT = { tower: 2 };
 export const rOf = o => o.kind === 'tower' ? HIT.tower : ((o.kind === 'tree' || o.kind === 'rock' || o.kind === 'birch') && !o.big ? o.r * drawnSize(o.kind, o.x * 3 + o.y) / (o.kind === 'rock' ? 1.075 : 1.05) : o.r);
 export { rOf as hitRadius };
@@ -45,18 +41,11 @@ const TAKEOFF = 0.95;
 export const BONUS = 0.3;
 export const BANK = { ride: 6 };
 export const MOGULS = { size: 14, turn: 0.35, push: 400, jolt: 18, flow: 0.12, offline: 3, wobble: 0.12, build: 0.5 };
-export const setMoguls = o => Object.assign(MOGULS, o);
 export const BERM = { bank: 60, sling: 0.5 };
 export const BANKS_MORE = { chop: 0.82, chopGrip: 0.75, carry: 1.2, fade: 0.05, clear: 6, spray: true };
-export const BANKS_MORE_READ = { chop: 0.82, chopGrip: 0.75, carry: 1.2, fade: 0.05, clear: 6, spray: true };
-export const BERM_READ = { bank: 60, sling: 0.5 };
-export const setBanksMore = o => Object.assign(BANKS_MORE, o);
-export const setBerm = o => Object.assign(BERM, o);
 export const BANKS = { gap: 1, swing: 1.15, band: 0.25, lip: 0.8, bend: 0 };
-export const setBanks = o => Object.assign(BANKS, o);
 export const JUMPS = { knuckle: 0.12, runin: 24, rise: 3 };
 export const ANGLED = { most: 25, least: 12, straight: 4, from: 1, off: 0.15, turn: 0.4 };
-export const setAngled = o => Object.assign(ANGLED, o);
 const zoneUV = (z, x, y) => {
   const dx = x - z.x, dy = y - z.y, t = z.tan || 0, c = 1 / Math.hypot(1, t);
   return { u: (dx - dy * t) * c / z.rx, v: (dy + dx * t) * c / z.ry };
@@ -65,31 +54,20 @@ export const logHit = (o, S) => { const dx = S.x - o.x, dy = S.y - o.y, c = 1 / 
 export const zoneBy = (z, x, y) => { const q = zoneUV(z, x, y); return Math.hypot(q.u, q.v); };
 export const inZoneAt = (z, x, y) => { const q = zoneUV(z, x, y); return q.u * q.u + q.v * q.v <= 1; };
 export const LANDED = { size: 0.8 };
-export const setLanded = o => Object.assign(LANDED, o);
 export const landHow = (z, S, inZone) => { const q = zoneUV(z, S.x, S.y); return inZone ? 'in'
   : Math.abs(q.u) > Math.abs(q.v) ? 'wide'
   : q.v < 0 ? 'short' : 'long'; };
 export const ICE = { grip: 1, drift: 0.35, lake: 0.15, hold: 0.4, scrape: 0, skid: 0, slide: 9, loss: 0.12, turns: 1.4 };
 export const driftOf = S => (S.sig === 'lake' || (S.lakes && S.lakes.some(l => S.y >= l.y0 && S.y <= l.y1)) ? ICE.lake ?? ICE.drift : expertIce(S));
 const expertIce = S => { const x = S.mode === 'open' && S.gates && S.gates[S.next] ? expertOf(S, S.gates[S.next].n) : 0; return x ? ICE.drift + (EXPERT.drift - ICE.drift) * x : ICE.drift; };
-export const setIce = o => Object.assign(ICE, o);
 export const PATCH = { size: 1.5, at: 0.5, swing: 1, from: 1 };
 export const ICY = { place: 'gate', size: 1.8, fork: 2.2, from: 0.5 };
-export const ICY_READ = { place: 'gate', size: 1.35, fork: 1.6, from: 0.5 };
-export const setIcy = o => Object.assign(ICY, o);
-export const setPatch = o => Object.assign(PATCH, o);
 export const ICE_AIM = { look: 0.16, counter: 1 };
-export const setJumps = o => Object.assign(JUMPS, o);
 export const FORKS = { narrow: 0.85, top: 1.5 };
-export const setForks = o => Object.assign(FORKS, o);
 export const CHUTE = { exit: 8, from: 0.3, soft: 0.4, bow: 6 };
-export const setChute = o => Object.assign(CHUTE, o);
 export const CORNICE = { size: 1.3 };
-export const setCornice = o => Object.assign(CORNICE, o);
 export const CRESTS = { light: 0.6, hop: 0.45, place: 0.4, from: 0.6 };
-export const setCrests = o => Object.assign(CRESTS, o);
 export const RIDGES = { half: 4.5, taper: 0.3, bow: 0, edge: 1.2 };
-export const setRidges = o => Object.assign(RIDGES, o);
 export function ridgeAt(r, y) {
   const u = Math.min(1, Math.max(0, (y - r.y0) / ((r.y1 - r.y0) || 1)));
   const half = r.half * (1 - (r.taper || 0) * u), sd = ridgeSides(r, y, half);
@@ -219,30 +197,21 @@ const RUN_ORDER = { 2: [16, 14, 15, 17, 13, 18] };
 export const coursesOf = r => (r < RUNS.length ? RUN_ORDER[r] || Array.from({ length: 6 }, (_, i) => r * 6 + i + 1) : (AREAS[r - RUNS.length] || { courses: [] }).courses);
 export const courseLine = () => allRuns().flatMap((_, r) => coursesOf(r));
 export const POWDERS = { gates: 3, under: 2, beat: 1.5, across: 24, wide: 20, land: 0.75, out: 1.5, rest: 5 };
-export const setPowders = o => Object.assign(POWDERS, o);
 export const DELAY = { across: 1.8, gap: 1.15 };
 export const BRIDGE = { count: 2, narrow: 2, wide: 4.5, off: 16, soft: 0.4 };
-export const setBridge = o => Object.assign(BRIDGE, o);
 export const CAMBER = { slip: 50, grip: 0.6, size: 1, width: 0.75 };
-export const setCamber = o => Object.assign(CAMBER, o);
 export const WALL = { steep: 1.6, scrub: 0.5, swing: 1.4, width: 0.9, gap: 1, wind: 1 };
-export const setWall = o => Object.assign(WALL, o);
 export const onWall = (S, y = S.y, x = S.x) => !!inRun(S.walls || [], 'wall', x, y);
 export const FLATS = { slow: 0, bleed: 6, drag: 0.15, scrub: 0.6, line: 0.35, kick: 7, cap: 0.85, flick: 3.5 };
-export const setFlats = o => Object.assign(FLATS, o);
 export const onFlat = (S, y = S.y, x = S.x) => !!inRun(S.flats || [], 'flat', x, y);
 export const SLUSH = { drag: 0.85, push: 0.35, grab: 40, fall: 1.2, again: 1.2, loss: 0.35, swing: 1.1 };
-export const setSlush = o => Object.assign(SLUSH, o);
 export const SLUSH_CALM = 0.8;
 export const SLUSH_FLOW = 1;
 export const SLUSH_AIM = { look: 0.35, lean: 0.3, tau: 0.15 };
 export const onSlush = (S, y = S.y, x = S.x) => !!inRun(S.slush || [], 'slush', x, y);
 export const POND = { len: 0.55, drag: 30, edge: 0.4, sink: 28, wade: 1.2, line: 0.25, help: 2 };
 export const SKIM = { mix: 0.5, angle: 0.6, from: 0.6, grip: 0 };
-export const SKIM_READ = { mix: 0.5, angle: 0.6, from: 0.6, grip: 0 };
-export const setSkim = o => Object.assign(SKIM, o);
 export const GUST = { push: 45, len: 0.6, at: 0.75 };
-export const setGust = o => Object.assign(GUST, o);
 export function gustAt(S, y = S.y) {
   for (const b of S.gusts || []) {
     if (y < b.y0 || y >= b.y1) continue;
@@ -252,16 +221,12 @@ export function gustAt(S, y = S.y) {
   return 0;
 }
 export const SETTER = { gap: 7, across: 1.3, stack: 32, h: 20, o: 7, look: 0.16, lean: 0.6, pondswing: 1.2, sink: null, after: 1.3, pondgap: 0.85, dpos: 0.5, dshare: 0.015, dunder: 0.3, dfloor: 0.15, setedge: 4.5 };
-export const setSetter = o => Object.assign(SETTER, o);
-export const setPond = o => Object.assign(POND, o);
 export const TIGHT = { edge: 2.2, lean: 0.6 };
-export const POND_AIM = { on: true };
 export const POND_REF = 65;
 export const pondAt = (S, y = S.y, x = S.x) => (S.ponds || []).find(w => y >= w.y0 && y < w.y1 && inBand(w, 'pond', x, y)) || null;
 export const onPond = (S, y = S.y, x = S.x) => !!pondAt(S, y, x);
 export const creekY = (c, x) => c.y + c.amp * (Math.sin(x * 0.07 + c.ph) - Math.sin(c.x * 0.07 + c.ph)) + creekBend(c, x);
 export const bridgeAt = (c, x) => c.bridges.find(b => Math.abs(x - b.x) <= b.half) || null;
-export const CTUNE = {};
 const CLIMB = { 13: 17, 14: 14, 15: 16, 16: 13, 17: 15, 18: 18, 19: 23, 20: 19, 21: 20, 22: 21, 23: 22, 24: 24 };
 export const LENGTH = { 1: 14, 2: 14, 3: 21, 4: 19, 5: 23, 6: 19, 7: 31, 8: 23, 9: 14, 10: 22, 11: 19, 12: 16, 13: 46, 14: 30, 15: 22, 16: 26, 17: 23, 18: 44, 19: 41, 20: 52, 21: 39, 22: 56, 23: 42, 24: 41, 25: 21, 26: 38, 27: 20, 28: 24, 29: 21, 30: 22, 31: 9, 32: 22 };
 export const sourceOf = course => CLIMB[course] || course;
@@ -269,12 +234,9 @@ export function specOf(course) {
   const src = sourceOf(course);
   let sp = src === course ? SPECS[course] : { ...SPECS[src], t: SPECS[course].t };
   if (LENGTH[course]) sp = { ...sp, gates: LENGTH[course] };
-  if (CTUNE[course]) sp = { ...sp, ...CTUNE[course] };
   return sp;
 }
 export const layoutTag = course => (course > 12 ? 'o' : '') + 'l' + ((SPECS[course].feat || []).length ? 's' : '') + 'q';
-export const gatesIn = course => specOf(course).gates;
-export const featuresOf = course => specOf(course).feat;
 export const lightOf = course => specOf(course).light || null;
 export const sigOf = course => specOf(course).sig;
 const OPEN_ORDER = ['single', 'tight', 'flush', 'moguls', 'deep', 'berm', 'fork', 'crest', 'ice', 'chute', 'jump', 'landing', 'cornice', 'ridge'];
@@ -284,7 +246,6 @@ export const openFeatures = n => {
   return all.slice(0, Math.max(0, Math.floor((n - 10) / STRETCH.pace)));
 };
 export const STRETCH = { from: 40, every: 28, pace: 10, lake: 58 };
-export const setStretch = o => Object.assign(STRETCH, o);
 export const STRETCHES = {
   open: { t: 0, len: 6, name: 'Wide open' },
   birch: { t: 0, len: 7, name: 'A birch glade' },
@@ -327,10 +288,7 @@ export const freeKey = () => 'opt:slalom:freeTo';
 export const freePace = () => { const d = FREE_CLIMB.pick, v = store.get(freeKey(), d) | 0; return FREE.paces.some(([n]) => n === v) ? v : d; };
 export const capOf = S => S.cap || FREE.cap;
 export const FREE_CLIMB = { pick: 160, rate: 1 };
-export const setFreeClimb = o => Object.assign(FREE_CLIMB, o);
-export const FREE_RIDE = { decor: 'sparse', kinds: ['berries', 'grass', 'frost', 'rosehips', 'ripples', 'tracks'], clear: 9,
-  fox: 'visits', company: 'some', animals: ['hare', 'caribou', 'owl'], moon: 0.42, clock: true, ticks: ['animals', 'fox'] };
-export const setFreeRide = o => Object.assign(FREE_RIDE, o);
+export const FREE_RIDE = { kinds: ['berries', 'grass', 'frost', 'rosehips', 'ripples', 'tracks'], clear: 9, animals: ['hare', 'caribou', 'owl'], moon: 0.42, ticks: ['animals', 'fox'] };
 export function clockGate(date = new Date()) {
   const D = OPEN_DAY, at = [[7, 0], [8.5, D.glow], [16, D.glow + D.day], [18, D.glow + D.day + D.dusk], [29.5, D.glow + D.day + D.dusk + D.night], [31, D.glow + D.day + D.dusk + D.night + D.predawn]];
   let h = date.getHours() + date.getMinutes() / 60; if (h < 7) h += 24;
@@ -343,13 +301,11 @@ export const openStarts = best => OPEN_START.at.filter(([n]) => n === 0 || (best
 export const openScore = S => (S.from || 0) + S.made + (S.stash || 0);
 const hardness = S => (S.t != null ? S.t : (S.course - 1) / 5);
 
-export const OPEN_CLIMB = { top: 1.5, to: 350, wide: 0.74, fast: 9, share: 0.85, rest: false, trees: 1.3 };
+export const OPEN_CLIMB = { top: 1.5, to: 350, wide: 0.74, fast: 9, share: 0.85, trees: 1.3 };
 export const EXPERT = { from: 350, to: 1500, fast: 12, wide: 0.9, gusts: 2, push: 1.15, drift: 0.42, exit: 7, kick: 1, least: 15, most: 30, straight: 3, off: 0.2, turn: 0.55 };
-export const setExpert = o => Object.assign(EXPERT, o);
 export const expertOf = (S, n) => (S.mode === 'open' ? clamp(((S.free ? freeN(S, n) : n) - EXPERT.from) / Math.max(1, EXPERT.to - EXPERT.from), 0, 1) : 0);
 const mixX = (a, b, x) => a + (b - a) * x;
 export const OPEN_DAY = { glow: 25, day: 85, dusk: 45, night: 60, predawn: 35 };
-export const setOpenDay = o => Object.assign(OPEN_DAY, o);
 export const dayN = S => (S.from || 0) + (S.dayAt || 0) + S.made + S.missed;
 export const lightOf2 = S => { const l = lightOpen(dayN(S)); return { dawn: l.dawn, dark: l.dark }; };
 export const lightOpen = n => {
@@ -361,7 +317,6 @@ export const lightOpen = n => {
   p -= D.dusk; if (p < D.night) return { dawn: 0, dark: 1 };
   p -= D.night; return { dawn: Math.max(0, 2 * p / D.predawn - 1), dark: 1 - p / D.predawn };
 };
-export const setOpenClimb = o => Object.assign(OPEN_CLIMB, o);
 export const climbOf = (S, n) => (S.mode === 'open' ? clamp(((S.free ? freeN(S, n) : n) - 90) / (OPEN_CLIMB.to - 90), 0, 1) : 0);
 
 export function grade(S, n) {
@@ -430,7 +385,6 @@ function rampTan(S, G, g, a, c, rx, gate) {
 }
 
 export const STATIONS = { up: 48, room: 40, down: 42, gap: 44, by: 26, lane: 22 };
-export const setStations = o => Object.assign(STATIONS, o);
 export const LIFT_KINDS = ['double', 'triple', 'quad', 'six'];
 export const liftLook = (S, id) => {
   const h = k => hash01(S.seed * 0.013 + id * 7.31 + k * 3.7);
@@ -462,7 +416,7 @@ export function addGate(S) {
     const narrow = sig === 'narrowing' ? 1.15 - 0.4 * Math.min(1, sn / Math.max(1, st.len - 1)) : 1;
     g = { ...g, width: g.width * (d.wide || 1) * narrow, dy: g.dy * (d.dyx || 1), swing: g.swing * (d.swingx || 1) };
     feat = st.feat || [];
-    if (!feat.length && !OPEN_CLIMB.rest && climbOf(S, G.n) > 0.25) { feat = openFeatures(G.n); st.p = st.p || OPEN_CLIMB.share * 0.7; }
+    if (!feat.length && climbOf(S, G.n) > 0.25) { feat = openFeatures(G.n); st.p = st.p || OPEN_CLIMB.share * 0.7; }
   }
   if (g.x && feat.length) feat = feat.concat(feat.includes('gust') ? Array(Math.round(g.x * EXPERT.gusts)).fill('gust') : [], feat.includes('landing') ? Array(Math.round(g.x * EXPERT.kick)).fill('landing') : []);
   const plain = G.plain > 0;
@@ -660,8 +614,8 @@ export function addGate(S) {
     G.powder = POWDERS.gates - 1;
   } else if (what === 'ice') {
     const big = g.t >= (ICY.from ?? PATCH.from), k = (big ? PATCH.size : 1) * ICY.size, rx = (11 + 4 * rnd(S)) * k, ry = (9 + 3 * rnd(S)) * k;
-    const p = ICY.place === 'gate' ? { x: gate.x, y: gate.y + 4 - ry } : at((big && PATCH.at) || 0.42);
-    S.patches.push({ kind: 'ice', x: r1(p.x), y: r1(p.y), rx: r1(rx), ry: r1(ry), ...(ICY.place === 'gate' ? { at: 'gate' } : {}) });
+    const p = { x: gate.x, y: gate.y + 4 - ry };
+    S.patches.push({ kind: 'ice', x: r1(p.x), y: r1(p.y), rx: r1(rx), ry: r1(ry), at: 'gate' });
   } else if (what === 'jump') {
     const a = at(14 / (gate.y - G.y)), b = at(31 / (gate.y - G.y));
     S.ramps.push({ x: r1(a.x), y: r1(a.y), half: 5 });
@@ -901,13 +855,12 @@ export function newRun(mode, course, seed, spec = null) {
     if (spec && spec.free) { S.free = true; S.cap = spec.cap || FREE.cap; spec = { ...spec, from: spec.from || 0 }; }
     const from = spec && spec.from > 0 ? spec.from | 0 : 0;
     if (from) { S.from = from; S.gen.n = from; S.gen.y = START - grade(S, from).dy; }
-    if (S.free && FREE_RIDE.clock) { S.dayAt = clockGate(spec.now ? new Date(spec.now) : undefined) - (S.from || 0); Object.assign(S, lightOf2(S)); }
+    if (S.free) { S.dayAt = clockGate(spec.now ? new Date(spec.now) : undefined) - (S.from || 0); Object.assign(S, lightOf2(S)); }
     lookFeed(S);
   }
   return S;
 }
 export const LOOK = { chunk: 4, lead: 2, tries: 12, back: 3, ahead: 900, steps: 30, catchUp: 0.15, plain: 3, see: 60, rush: 200, room: 220 };
-export const setLook = o => Object.assign(LOOK, o);
 const WORLD = ['gates', 'obs', 'powders', 'patches', 'ramps', 'crests', 'chutes', 'cornices', 'ridges', 'creeks', 'walls', 'flats', 'slush', 'ponds', 'gusts', 'lakes', 'lifts'];
 const startOf = q => (q.y0 != null ? q.y0 : q.y);
 const endOf = q => (q.y1 != null ? q.y1 : q.y + (q.ry || 0));
@@ -1027,7 +980,6 @@ export const REMIX = {
   cap: { 21: 1.25, 24: 2 },
 };
 export const setRemix = o => Object.assign(REMIX, o);
-export const REMIX_AT = { bronze: 1, silver: 2, gold: 3, diamond: 4 };
 const runNameOf = n => allRuns()[runOf(n)];
 export function remixLight(n) {
   if ((planOf({ mode: 'course', course: n }) || {}).world) return specOf(n).light || null;
@@ -1044,11 +996,11 @@ export function remixSpec(n) {
   return { ...sp, wide: (sp.wide || 1) * h.wide, fast: (sp.fast || 0) + h.fast, light: light || undefined };
 }
 export const newCourse = (n, remix = false) => {
-  const rx = !!remix, fresh = rx && REMIX.layout === 'new';
+  const rx = !!remix, fresh = rx && false;
   const S = fresh ? newRun('course', n, 7919 * n + 101 + 4099, remixSpec(n)) : newRun('course', n, 7919 * n + 101);
   if (rx) {
     S.remix = true;
-    if (REMIX.mirror) S.mirror = true;
+    S.mirror = true;
     if (!fresh) {
       const h = remixHarder(n), light = remixLight(n);
       if (light) S.light = light; else delete S.light;
@@ -1070,7 +1022,6 @@ export const DAILY = { v: 3 };
 const DECK = [...EASY, 'delay'];
 export const DLEN_READ = { secs: [60, 35, 38, 41, 44, 48, 53], things: [4, 2, 2, 3, 3, 3, 4], legs: true, fit: 0.06, grow: 1, ref: 27 };
 export const DLEN = structuredClone(DLEN_READ);
-export const setDlen = o => Object.assign(DLEN, structuredClone(o));
 const PICKED = new Map();
 const PER_GATE = [1.0, 1.3, 1.3, 1.3, 1.15, 1.2, 0.95];
 const LIKE = [3, 0, 0, 1, 1, 1, 2];
@@ -1107,7 +1058,7 @@ export function newDaily(day) {
   let gates = Math.round(want / PER_GATE[wd]) - 2 + Math.floor(rnd(h) * 5), fits = 0;
   const tries = 40;
   const make = (k, g, order, bare = false, path = null) => {
-    const S = newRun('daily', 0, (day * 31 + 7 + k * 977) | 0, { ...dials, gates: g, feat: order, mix: n > 2, day, ...(DLEN.legs && order.length > 1 ? { legs: order } : {}), ...(bare ? { bare } : {}), ...(path ? { path } : {}) });
+    const S = newRun('daily', 0, (day * 31 + 7 + k * 977) | 0, { ...dials, gates: g, feat: order, mix: n > 2, day, ...order.length > 1 ? { legs: order } : {}, ...(bare ? { bare } : {}), ...(path ? { path } : {}) });
     S.day = day;
     return S;
   };

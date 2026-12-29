@@ -29,10 +29,8 @@ const FRECKLES = (() => {
   return out;
 })();
 export const FINISH = { light: true, shadow: true, face: true, braid: true, cloth: true, texture: true };
-export const FINISH_OFF = { light: false, shadow: false, face: false, braid: false, cloth: false, texture: false };
 const BARE = { helmet: false, goggles: false, jacket: false, gloves: false, pants: false, scarf: false, poles: false, boots: false, lamp: false, knees: false, race: false };
 export const KIT = { helmet: true, goggles: true, jacket: true, gloves: true, pants: true, poles: true, boots: true, classic: true };
-export const FULL = { helmet: true, goggles: true, jacket: true, gloves: true, pants: true, scarf: true, poles: true, boots: true, lamp: true, knees: true, race: true };
 
 const f1 = v => Math.round(v * 100) / 100;
 const f2 = v => Math.round(v * 100) / 100;
@@ -96,7 +94,7 @@ const BUILD = {
 };
 
 function posesOf(B, g) {
-  const { sL, sR, shY, hipY, T, skiX, headCY } = g;
+  const { sL, sR, shY, hipY, T, skiX } = g;
   const cx = s => g.cx + s * (B.hw * 0.25);
   return {
     skis:     { turn: 0.35, hip: [5, -5], sh: 3, lean: -1.5, head: [-4, 0.3], feet: [[-7, 6], [1, 0]], skis: 'up', poles: 'hang',
@@ -211,7 +209,7 @@ export function wrenSvg(o = {}) {
     const yy = y * (Tk / T), xx = X(x);
     return [pelvis[0] + up[0] * yy + ax[0] * xx, pelvis[1] + up[1] * yy + ax[1] * xx];
   };
-  const shC = J(0, T), neck = J(0, T + B.neck);
+  const neck = J(0, T + B.neck);
   const sU = (M.shrug || 0) * 1.35;
   const shoulder = s => J(s * (B.sw / 2 - 6), T - 6 + sU);
   const hipJ = s => J(s * B.hw * 0.25, -8);

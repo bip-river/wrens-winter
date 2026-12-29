@@ -1,13 +1,13 @@
-import { say } from './slalomtidy.js';
-import { IMPACT, feelOfHit } from './slalomimpact.js';
+import { say } from './slalomwords.js';
+import { feelOfHit } from './slalomimpact.js';
 import { REAL, PITCH_SEEDS } from './slalomreal.js';
 import { fmtNum, clamp } from '../core/util.js';
 import { store, stats } from '../core/store.js';
 import {
-  BANKS, BANKS_MORE, BERM, CHANCES, REMIX, CTUNE, DAILY, DLEN, FLATS, GHOST_V, ICE, ICY, LANDED, PENALTY, POND, RUNS, SETTER, SIGS,
+  BANKS, BANKS_MORE, BERM, CHANCES, REMIX, DAILY, DLEN, FLATS, GHOST_V, ICE, ICY, LANDED, PENALTY, POND, RUNS, SETTER, SIGS,
   SKIM, SLUSH, TIGHT, WALL, WIDE, allRuns, chancesLeft, coursesOf, dayOf, grade, inPatch, lastCourse,
-  layoutTag, likeOf, newCourse, newDaily, onFlat, openScore, passed, runOf, sigOf, specOf, timed,
-  weekdayName, REMIX_AT, remixLight, remixHarder
+  layoutTag, likeOf, newCourse, newDaily, onFlat, passed, runOf, sigOf, specOf, timed,
+  weekdayName, remixLight, remixHarder
 } from './slalomhill.js';
 import { follow, steer, step, total, under } from './slalomski.js';
 import { GREATS, heldRound, footAt } from './slalomrace.js';
@@ -39,6 +39,7 @@ import { worldAfresh, worldFrom, worldSpot, worldTape } from './slalomworlds.js'
 import { planOf, tryTag } from './slalomrides.js';
 import { SHOALS } from './slalomsea.js';
 import { LIGHTS, lightsOf } from './slalomglacier.js';
+import { distOf, distText } from './slalommeasure.js';
 import { job, need } from './slalomwork.js';
 import { LAID } from './slalomlaid.js';
 
@@ -251,31 +252,16 @@ export const CHALLENGES = {
   melt: DRY_FEET,
   bridge: EVERY_WAVE,
 };
-export const challengeOf = S => (S.mode === 'course' && (!S.remix || REMIX.chal) ? CHALLENGES[S.sig] || null : null);
-export const BANK_COUNT_BANKS = { tick: 'banks', until: 'always', card: true, practice: true, which: 'banks', cue: ['badge'] };
-export const BANK_COUNT_EVERY = { tick: 'every', until: 'won', card: true, practice: true, which: 'all', cue: ['badge'] };
-export const BANK_COUNT_READ = { tick: 'banks', until: 'won', card: true, practice: true, which: 'all', cue: ['spray'] };
-export const BANK_COUNT = { ...BANK_COUNT_READ, cue: [...BANK_COUNT_READ.cue] };
-export const setBankCount = o => Object.assign(BANK_COUNT, o);
-const counts = c => !!c && BANK_COUNT.which === 'all';
-export function ticksOn(S, k) {
-  if (BANK_COUNT.tick === 'off') return false;
-  if (S.goalBanks && k === 'bank') return true;
-  if (BANK_COUNT.tick === 'banks') return false;
-  const c = challengeOf(S);
-  if (!c || !c.every || c.every.tick !== k) return false;
-  return !(BANK_COUNT.until === 'won' && S.chalWon);
-}
-export const ticksBanks = S => ticksOn(S, 'bank');
+export const challengeOf = S => S.mode === 'course' && !S.remix ? CHALLENGES[S.sig] || null : null;
 export function challengeSlips(S) {
-  if (!BANK_COUNT.practice || S.practice || S.chalWon) return [];
+  if (S.practice || S.chalWon) return [];
   const c = challengeOf(S), T = S.tally || { berms: [] };
-  if (!counts(c) || c.ok(S, T)) return [];
+  if (!c || c.ok(S, T)) return [];
   const part = c.every || c.limits;
   return part ? part.slips(S, T).sort((a, b) => a.y - b.y) : [];
 }
 const counted = (S, c) => {
-  if (!BANK_COUNT.card || !counts(c)) return '';
+  if (!c) return '';
   const T = S.tally || { berms: [] };
   if (c.every) { const [n, of] = c.every.count(S, T); return n < of ? ' ' + c.every.said(n, of, S) : ''; }
   if (c.limits) { const w = c.limits.said(S, T); return w ? ' ' + w : ''; }
@@ -320,8 +306,8 @@ export const openGoalAt = (S, id, level) => { const g = OPEN_GOALS.find(q => q.i
 export const openGoalMet = (S, id, level) => openGoalAt(S, id, level) >= 1;
 
 const pars = new Map();
-export const remixTag = S => (S && S.remix ? 'r' + JSON.stringify([REMIX.mirror, REMIX.layout, REMIX.wide, REMIX.fast, REMIX.by, REMIX.cap, REMIX.light, REMIX.byRun]) : '');
-const parKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
+export const remixTag = S => S && S.remix ? 'r' + JSON.stringify([true, 'same', REMIX.wide, REMIX.fast, REMIX.by, REMIX.cap, REMIX.light, REMIX.byRun]) : '';
+const parKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([WALL, FLATS, SLUSH, POND, SETTER, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
 const PIECE = 40;
 export const again = S => (S.mode === 'daily' ? newDaily(S.day) : newCourse(S.course, !!S.remix));
 const freshOf = again;
@@ -358,7 +344,7 @@ export function stillAim(S) {
   return st.at;
 }
 const fasts = new Map();
-const fastKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([CTUNE[S.course] || 0, WALL, FLATS, SLUSH, POND, SETTER, TIGHT, STILLS, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
+const fastKey = S => S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + tryTag(S) + JSON.stringify([WALL, FLATS, SLUSH, POND, SETTER, TIGHT, STILLS, ICE, BANKS, LANDED, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid, PITCH_SEEDS[S.course] || 0]);
 function* fastSteps(S) {
   const key = fastKey(S);
   if (fasts.has(key)) return fasts.get(key);
@@ -412,10 +398,8 @@ export const medalTime = (S, m) => Math.round((m === 4 ? diamondAt(S) : par(S) +
 const dirty = S => !!(S.missed || S.falls);
 export const CLEAN = { gates: 3 };
 export const missedOut = (S, m) => m >= CLEAN.gates && S.missed > 0;
-export const medal = (S, time) => (time == null ? 0 : [4, 3, 2, 1].filter(m => m <= topMedal() && !(m === 4 && (dirty(S) || slowed(S) || helped(S))) && !missedOut(S, m)).find(m => time <= medalTime(S, m)) || 0);
+export const medal = (S, time) => time == null ? 0 : [4, 3, 2, 1].filter(m => m <= topMedal() && !(m === 4 && (dirty(S) || slowed(S))) && !missedOut(S, m)).find(m => time <= medalTime(S, m)) || 0;
 
-export const progress = S => clamp(timed(S) ? S.y / S.finish : openScore(S) / 40, 0, 1);
-export const flowOf = v => clamp((v - 8) / 74, 0, 1);
 
 export function valid(S) {
   return !!S && (S.mode === 'open' || (S.mode === 'daily' && S.day > 0 && S.finish > 0) || (S.mode === 'course' && S.course >= 1 && S.course <= lastCourse() && S.finish > 0)) &&
@@ -424,66 +408,23 @@ export function valid(S) {
 
 export const FLASH_FOR = 1.2;
 export const MISS_FOR = 1.5;
-export function topItems(S, s = {}, missAt = null, best = 0) {
-  if (!timed(S) && S.free) {
-    const m = Math.floor(S.time / 60), sec = Math.floor(S.time % 60);
-    return [['Free ride', ''], ['Time', `${m}:${String(sec).padStart(2, '0')}`], ['Gates', fmtNum(S.made)]];
-  }
-  if (!timed(S)) {
-    const left = chancesLeft(S);
-    return [['Gates', fmtNum(openScore(S))], ['Chances', '\u25cf'.repeat(left) + '\u25cb'.repeat(Math.max(0, CHANCES - left))], ['Best', fmtNum(Math.max(openScore(S), best || 0))]];
-  }
-  const gate = ['Gate', `${Math.min(passed(S) + (S.ended ? 0 : 1), S.gates.length)} of ${S.gates.length}`];
-  const t = total(S);
-  let time = fmtRun(Math.floor(t * 10) / 10).slice(0, -1);
-  const flash = missAt != null && !S.ended && S.time - missAt < FLASH_FOR;
-  if (flash) time = `+${PENALTY} s`;
-  const clock = flash ? ['Time', time, 'sl-miss'] : ['Time', time];
-  if (S.practice) return [gate, clock, ['Practice', 'no medal']];
-  const have = (s && s.medal) || 0;
-  const goal = have < topMedal() ? [`For ${have + 1 === 4 ? MEDALS[4] : MEDALS[have + 1].toLowerCase()}`, fmtRun(medalTime(S, have + 1)).slice(0, -1)] : ['Best', s && s.bestTime != null ? fmtRun(s.bestTime).slice(0, -1) : '\u2013'];
-  return [gate, clock, goal];
-}
-export function stripOf(S, paceY = null) {
-  if (!timed(S) || !(S.finish > 0)) return null;
-  return {
-    at: clamp(S.y / S.finish, 0, 1), gates: S.gates.map(g => [g.y / S.finish, g.state || 0]), pace: paceY != null ? clamp(paceY / S.finish, 0, 1) : null,
-  };
-}
-export function ladderOf(S, s) {
-  const t = total(S), have = s.medal || 0, top = topMedal(), next = have < top ? have + 1 : 0;
-  const gap = m => Math.max(0.01, Math.round((t - medalTime(S, m)) * 100) / 100);
-  const need = m => {
-    const slow = t > medalTime(S, m), clean = m === 4 && dirty(S), gates = m < 4 && missedOut(S, m);
-    if (!slow && m === 4 && !clean && slowed(S)) return say('fastEnoughSpeed');
-    if (!slow) return clean ? say('fastEnoughClean') : gates ? say('fastEnough') : '';
-    return say('away', gap(m).toFixed(2)) + (m === 4 ? ', with every gate and no falls' : m >= CLEAN.gates && S.missed ? ', with every gate' : '');
-  };
-  const rungs = [];
-  for (let m = top; m >= 1; m--) rungs.push({ m, time: medalTime(S, m), held: have >= m, next: m === next, need: m === next ? need(m) : '', note: '' });
-  const slips = [S.missed ? `${S.missed} missed` + (S.missed - (S.caught || 0) > 0 ? ` (+${(S.missed - (S.caught || 0)) * PENALTY} s)` : ' (caught by your ribbons)') : '', S.falls ? `${S.falls} fall${S.falls === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
-  let at = rungs.findIndex(q => q.time >= t);
-  if (at < 0) at = rungs.length;
-  return { rungs, you: { time: t, note: slips, at } };
+export const missShows = (S, missAt) => timed(S) && missAt != null && !S.ended && S.time - missAt < FLASH_FOR;
+export function clockText(S, missAt = null) {
+  if (timed(S)) return missShows(S, missAt) ? `+${PENALTY} s` : fmtRun(Math.floor(total(S) * 10) / 10).slice(0, -1);
+  if (S.free) return `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`;
+  const left = chancesLeft(S);
+  return distText(distOf(S)) + '  ' + '\u25cf'.repeat(left) + '\u25cb'.repeat(Math.max(0, CHANCES - left));
 }
 export const MAP = { text: 13 };
-export const CEREMONY_AT = { medal: 0.36, chips: 1.5, gap: 0.3 };
-export const atOf = m => {
-  if (!m) return CEREMONY_AT;
-  return { medal: m === 4 ? 0.95 : [0, 0.36, 0.4, 0.46, 0.5][m], chips: [0, 1.6, 2.2, 2.8, 3.9][m], gap: m >= 3 ? 0.34 : 0.3 };
-};
 export const VIBE = { wait: 0.15 };
-export const setVibe = o => Object.assign(VIBE, o);
 export function feelsOf(events) {
   const out = [];
-  if (IMPACT.feel === 'scaled') {
-    const hits = events.filter(e => e.hit);
-    if (hits.length) {
-      const rankOf = h => ['fall', 'stumble', 'wobble', 'bend', 'glance'].indexOf(h.outcome);
-      const h = hits.map(e => e.hit).sort((a, b) => rankOf(a) - rankOf(b))[0];
-      const pattern = feelOfHit(h);
-      if (pattern) return [{ feel: h.outcome === 'fall' ? 'heavy' : h.outcome === 'stumble' ? 'rigid' : h.outcome === 'wobble' ? 'medium' : 'light', pattern }];
-    }
+  const hits = events.filter(e => e.hit);
+  if (hits.length) {
+    const rankOf = h => ['fall', 'stumble', 'wobble', 'bend', 'glance'].indexOf(h.outcome);
+    const h = hits.map(e => e.hit).sort((a, b) => rankOf(a) - rankOf(b))[0];
+    const pattern = feelOfHit(h);
+    if (pattern) return [{ feel: h.outcome === 'fall' ? 'heavy' : h.outcome === 'stumble' ? 'rigid' : h.outcome === 'wobble' ? 'medium' : 'light', pattern }];
   }
   for (const e of events) {
     if (e.gate && e.made) out.push(e.last ? 'success' : e.streak && e.streak % 5 === 0 ? 'medium' : 'light');
@@ -499,14 +440,6 @@ export function feelsOf(events) {
   }
   const rank = ['heavy', 'success', 'rigid', 'medium', 'warning', 'light', 'soft', 'select'];
   return out.sort((a, b) => rank.indexOf(a.feel || a) - rank.indexOf(b.feel || b));
-}
-export function goalChips(S, s = {}) {
-  if (!timed(S)) return [];
-  const met = goalsMet(s), gold = fmtRun(medalTime(S, 3)).slice(0, -1);
-  const out = [{ text: 'Every gate', done: met[0] }, { text: 'No falls', done: met[1] }, { text: 'Gold ' + gold, done: met[2] }];
-  const c = challengeOf(S);
-  if (c) out.push({ text: 'Challenge', done: !!met[3], long: c.text });
-  return out;
 }
 export function thingY(S) {
   if (S.world) return worldSpot(S);
@@ -556,21 +489,13 @@ export function dailyStats(day = dayOf()) {
   return { played: 0, won: 0, streak: 0, bestStreak: 0, bestTime: null, bestScore: null, day, v: DAILY.v, days: s.days || 0, medals: s.medals || 0,
     ...(prev ? { prev } : {}), ...(Object.keys(week).length ? { week } : {}), ...(same && s.bestTime != null ? { counted: true } : {}), ...(same && s.medal ? { medaled: true } : {}) };
 }
-export const dailyStatsOf = dailyStats;
-const dayBefore = day => { const d = new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100); d.setDate(d.getDate() - 1); return dayOf(d); };
-export function dailyLine(s, day = dayOf()) {
-  const y = s.prev && s.prev.day === dayBefore(day) ? `Yesterday: ${fmtRun(s.prev.time).slice(0, -1)}${s.prev.medal ? ', ' + MEDALS[s.prev.medal].toLowerCase() : ''}.` : '';
-  const d = (s.days || 0) >= 2 ? `Days skied: ${fmtNum(s.days)}.` : '';
-  return [y, d].filter(Boolean).join(' ');
-}
 export const statsOf = (mode, course, remix = false) => (mode === 'daily' ? dailyStats() : stats.get(keyOf(mode, course, remix)));
-export const remixOpen = n => n >= 1 && n <= lastCourse() && (REMIX.unlock === 'open' || (stats.get(courseKey(n)).medal || 0) >= (REMIX_AT[REMIX.unlock] || 3));
+export const remixOpen = n => n >= 1 && n <= lastCourse() && (stats.get(courseKey(n)).medal || 0) >= 3;
 const LIGHT_WORDS = { night: 'at night', dusk: 'at dusk', dawn: 'at first light', nightfall: 'into the night' };
 export function remixWords(n) {
   const own = specOf(n).light || null, light = remixLight(n), h = remixHarder(n), out = [];
-  if (REMIX.mirror) out.push('mirrored');
+  out.push('mirrored');
   if (light !== own) out.push(light ? LIGHT_WORDS[light] || 'in other light' : 'by day');
-  if (REMIX.layout === 'new') out.push('new gates');
   if (h.wide < 0.97) out.push('tighter gates'); else if (h.wide > 1.03) out.push('wider gates');
   if (h.fast >= 0.5) out.push('a touch faster');
   const t = listOf(out);
@@ -582,9 +507,8 @@ export const before = r => (r >= RUNS.length ? 1 : r - 1);
 export const needFor = r => NEED[before(r)];
 const doneBy = (s, w) => (s.medal || 0) >= 1 || (w.won || 0) > 0;
 const wasOf = n => (courseKey(n) === 'slalom-c' + n ? {} : stats.get('slalom-c' + n));
-const seasonKeeps = r => { const k = store.get('season:runs', []); return Array.isArray(k) && k.includes(r); };
 export function runOpen(r, get = n => stats.get(courseKey(n)), was = wasOf) {
-  if (r <= 0 || seasonKeeps(r)) return true;
+  if (r <= 0) return true;
   const done = n => doneBy(get(n), was(n));
   return coursesOf(before(r)).filter(done).length >= needFor(r) || coursesOf(r).some(n => (get(n).played || 0) > 0 || (was(n).played || 0) > 0);
 }
@@ -632,33 +556,7 @@ export const GHOST_STEP = 0.1;
 export const GHOST_NEAR = 20;
 const GHOST_FADE = 8;
 export const GHOST_TAIL = 0.7;
-export const HOME_TIP = 'Tip: add Wren’s Winter to your Home Screen for a bigger slope. Tap Share, then Add to Home Screen.';
-export const QUICK = { each: 0.75, least: 0.55, go: 0.28 };
-
-export function countPace(beat) {
-  if (!beat || !(beat.eighth > 0)) return { each: QUICK.each, first: QUICK.each };
-  const q = beat.eighth * 2;
-  let n = Math.max(1, Math.round(QUICK.each / q));
-  if (n * q < QUICK.least) n++;
-  const into = (((beat.count % 2) + 2) % 2) * beat.eighth + beat.since;
-  let wait = q - into;
-  if (wait >= q - 0.005 || wait < 0) wait = 0;
-  return { each: n * q, first: wait >= QUICK.least ? wait : wait + n * q };
-}
-
-export function countBeep(last) {
-  const f = last ? 1320 : 880, dur = last ? 0.42 : 0.14;
-  return rate => {
-    const n = Math.ceil((dur + 0.02) * rate), out = new Float32Array(n), a = 0.008;
-    for (let i = 0; i < n; i++) {
-      const t = i / rate, ph = (t * f) % 1;
-      const tri = 4 * Math.abs(((ph + 0.75) % 1) - 0.5) - 1;
-      const env = t < a ? t / a : Math.max(0, Math.exp(Math.log(0.0036) * (t - a) / (dur - a)));
-      out[i] = tri * env;
-    }
-    return out;
-  };
-}
+export const QUICK = { each: 0.75, go: 0.28 };
 export const TRIES = { count: 3, alpha: 0.3 };
 export const ASSIST = { speeds: [1, 0.9, 0.8, 0.7] };
 export const assistSpeed = () => { const v = +store.get('opt:slalom:speed', 1); return ASSIST.speeds.includes(v) ? v : 1; };
@@ -674,13 +572,9 @@ export function setSlower(n, v) {
 export const asksSlower = (S, s) => S.mode === 'course' && !S.remix && !S.practice && !slowed(S) && !(s.medal > 0) && (s.tries || 0) >= SLOWER.after && !saidNo().includes(S.course);
 export const triedAt = (S, s) => (S.ended || S.made >= S.gates.length * SLOWER.part ? (s.tries ?? s.won ?? 0) + 1 : s.tries ?? s.won ?? 0);
 export const speedOn = (mode, n, remix = false) => (mode === 'course' && !remix && slowerOn(n)) || assistSpeed();
-export const HINTS = { line: 'slip', button: 'hold', card: true, diamond: false };
-export const setHints = o => Object.assign(HINTS, o);
 export const HINT_LINES = ['off', 'slip', 'always'];
-export const hintLine = () => { const v = store.get('opt:slalom:hint', HINTS.line); return HINT_LINES.includes(v) ? v : HINTS.line; };
-export const helped = S => !!(HINTS.diamond && S && S.helped);
+export const hintLine = () => { const v = store.get('opt:slalom:hint', 'slip'); return HINT_LINES.includes(v) ? v : 'slip'; };
 export const VIEW = { ahead: 0.06, ease: 3, streaks: 0.6 };
-export const setView = o => Object.assign(VIEW, o);
 export const speedShare = S => { const gr = S && S.gates && S.gates.length ? grade(S, S.mode === 'open' ? (S.from || 0) + passed(S) : Math.min(passed(S), S.gates.length - 1)) : null; return gr && gr.speed ? clamp(S.speed / gr.speed, 0, 1.2) : 0; };
 export const GAPS = { flip: 3, hold: 2.2 };
 export function gapShows(i, n, v, last, was, G = GAPS) {
@@ -698,7 +592,7 @@ export const paceMode = () => {
 };
 const paces = new Map();
 export function paceGhost(S, m = 3) {
-  const key = S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + ':' + m + JSON.stringify([CTUNE[S.course] || 0, BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid]);
+  const key = S.mode + ':' + (S.mode === 'daily' ? S.day + JSON.stringify(DLEN) : S.course) + remixTag(S) + ':' + m + JSON.stringify([BANKS_MORE, BERM, ICY, SKIM, REAL.pitch, REAL.skid]);
   if (!paces.has(key)) {
     const T = again(S), xs = [], ys = [];
     for (let i = 0; i < 60 * 300 && !T.ended; i++) { if (i % 3 === 0) { xs.push(T.x); ys.push(T.y); } steer(T, follow(T)); step(T, 1 / 60); }
@@ -713,7 +607,6 @@ export function paceGhost(S, m = 3) {
   return paces.get(key);
 }
 export const PRACTICE_START = { lead: 1.2, roll: 1 };
-export const setPracticeStart = o => Object.assign(PRACTICE_START, o);
 export function practiceRun(S0, k) {
   const T = again(S0);
   k = clamp(k | 0, 1, T.gates.length); if (T.world) k = worldFrom(T, k);
@@ -750,7 +643,6 @@ export function spotsOf(S, falls = []) {
   if (lastStretch(S)) add('The last stretch', from(n - SPOTS.last + 1), 'last');
   return out.slice(0, SPOTS.most);
 }
-export const troubleGate = (S, falls = []) => (spotsOf(S, falls)[0] || { k: clamp(Math.ceil(S.gates.length / 2), 1, S.gates.length) }).k;
 
 export function ghostPlace(G, time) {
   if (!G || !G.x || !G.x.length || time < 0) return null;

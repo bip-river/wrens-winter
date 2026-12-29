@@ -6,7 +6,7 @@ import { Solids, gapTo, passes } from './slalomsolid.js';
 import { makeLand, sheet } from './slalomweight.js';
 export { G as LAYOUT, PICS, GATES };
 
-const { abs, min, max, sign, hypot, PI, exp } = Math, TAU = PI * 2;
+const { abs, min, max, sign, hypot, PI } = Math, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
@@ -21,7 +21,7 @@ export const FLIGHT = { high: [58, 80], lift: 44, full: 14, hurry: 0.16, from: [
 export const ROLL = { level: 0, pull: 16, run: 0.45, back: 0.58, push: 40, most: [-0.2, 0.3], fall: 165, hop: 5, light: 0.55, heavy: 1.3, thump: 22, thud: 1.8 };
 
 const raw = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; };
-const HILL = G.hill, HB = raw(HILL.b), DB = raw(BIG.b), DEEP = 128;
+const HILL = G.hill, HB = raw(HILL.b), DB = raw(BIG.b);
 export const wayX = y => { const u = clamp(y / 4, 0, G.way.length - 1.001), k = Math.floor(u); return lerp(G.way[k], G.way[k + 1], u - k); };
 export const chX = y => { const u = clamp((y - BIG.ch0) / 8, 0, BIG.ch.length - 1.001), k = Math.floor(u); return lerp(BIG.ch[k], BIG.ch[k + 1], u - k); };
 const four = (A, q, x, y, f) => { const u = clamp((x - q.x0) / q.st, 0, q.w - 1.001), v = clamp((y - q.y) / q.st, 0, q.h - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * q.w + i; return lerp(lerp(f(A[k]), f(A[k + 1]), a), lerp(f(A[k + q.w]), f(A[k + q.w + 1]), a), b); };
@@ -35,7 +35,6 @@ export const VENTS = G.vents.map(([x, y, side]) => ({ x, y, side }));
 export const inAt = (x, y) => (y < BIG.y || y > BIG.y + (BIG.h - 1) * BIG.st ? -9 : four(DB, BIG, x, y, v => v - 64));
 const RQ = G.rolls, ROWS = Math.round(2368 / RQ.d), PTS = new Float32Array(ROWS * RQ.n), HILLS = RQ.b.map(([y, n, b]) => { const A = raw(b), k = Math.round((y - RQ.y0) / RQ.d) * RQ.n; for (let i = 0; i < A.length; i++) PTS[k + i] = A[i] / RQ.q; return [y - 2 * RQ.d, y + (n + 1) * RQ.d]; });
 const rolled = sheet({ P: PTS, n: RQ.n, x0: RQ.x0, y0: RQ.y0, d: RQ.d });
-export const HILL_AT = y => HILLS.some(([a, b]) => y > a && y < b);
 export const riseAt = (x, y) => (HILLS.some(([a, b]) => y > a && y < b) ? rolled(x, y) : 0);
 const ALLSW = [...SWELLS, GEYSER];
 export const lieAt = (x, y) => { for (const q of BOWLS) if (abs(y - q.y) < q.R) { const r = swR(q, x, y); if (r < 1) return bowlAt(q, r); } return riseAt(x, y); };
@@ -44,7 +43,6 @@ export const swellAt = (W, i, x, y) => { const q = ALLSW[i], r = swR(q, x, y); r
 export const groundAt = (W, x, y) => { for (let i = 0; i < ALLSW.length; i++) { const q = ALLSW[i]; if (abs(y - q.y) < q.R && (W.u[i] > 0 || q.H < 0)) return swellAt(W, i, x, y); } return 0; };
 
 let here = null; const land = makeLand({ high: (x, y) => riseAt(x, y) + (here ? groundAt(here, x, y) : 0), slope: (x, y) => [(riseAt(x + 1.5, y) - riseAt(x - 1.5, y)) / 3, (riseAt(x, y + 1.5) - riseAt(x, y - 1.5)) / 3], ...ROLL });
-export const rollPull = land.pull;
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 0);

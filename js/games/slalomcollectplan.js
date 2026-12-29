@@ -4,14 +4,13 @@ import { blobReach } from './slalomnature.js';
 import { follow, steer, step } from './slalomski.js';
 import { job, need, pending } from './slalomwork.js';
 import { worldGaps, worldHole, worldHoles } from './slalomworlds.js';
-import { COLLECT, h01, reachOf } from './slalomcollect.js';
+import { h01, reachOf } from './slalomcollect.js';
 
 export const THUMB = {
   ribbon: { look: 1.5, rate: 80, reach: 0.5, lead: 1, wob: 0 },
 };
-export const setThumb = o => { for (const k in o) Object.assign(THUMB[k], o[k]); };
 const BUDGET = 90;
-const OFF = { line: [0, 0.6], easy: [1, 3], some: [3.5, 6.5], daring: [7, 11] };
+const OFF = { line: [0, 0.6], some: [3.5, 6.5] };
 const SHAPES = ['arc', 'diagonal', 'ess', 'fall'];
 const PIECE = 40;
 
@@ -132,7 +131,7 @@ function layString(S, path, a, b, k, o0, o1, n, tweak = 0) {
   return pts.map((p, j) => ({ x: p.x, y: p.y, x0: p.x, kind: 'ribbon', s: n, j, ph: h01(k + j) * 6.28, seed: h01(k * 3 + j), shape }));
 }
 const plans = new Map();
-export const planKey = S => [S.mode, S.mode === 'daily' ? S.day : S.course, S.remix ? 'r' : '', JSON.stringify([COLLECT.many, COLLECT.reach, COLLECT.layout, THUMB]), S.collect ? S.collect.key : 0].join(':');
+export const planKey = S => [S.mode, S.mode === 'daily' ? S.day : S.course, S.remix ? 'r' : '', JSON.stringify(['some', 'some', 'course', THUMB]), S.collect ? S.collect.key : 0].join(':');
 export const planned = key => plans.get(key);
 export const forgetPlans = () => plans.clear();
 export const keepPlan = (key, plan) => plans.set(key, plan);
@@ -154,8 +153,8 @@ export function* planSteps(S0, key, seed) {
   };
   const aloft = (a, b) => !!S0.world && worldGaps(S0, a.y, b.y);
   const gaps = G.map((g, i) => i).filter(i => i > 0 && G[i].y - G[i - 1].y >= 14 && snaps[i] && !aloft(G[i - 1], G[i]));
-  const want = Math.round(({ few: 10, some: 15, plenty: 20 }[COLLECT.many] || 15) * (0.7 + 0.3 * h01(seed + 0.37)));
-  const [o0, o1] = OFF[COLLECT.reach] || OFF.some;
+  const want = Math.round(({ few: 10, some: 15, plenty: 20 }['some'] || 15) * (0.7 + 0.3 * h01(seed + 0.37)));
+  const [o0, o1] = OFF.some;
   const order = gaps.slice();
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(h01(seed + i * 0.91) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const strGaps = new Set(), turns = S0.world && worldHoles(S0) ? 16 : 4;
@@ -197,7 +196,7 @@ export function warmPlan(S, key, seed, pri = 0) {
   job('collect:' + key, () => planSteps(S0, key, seed), pri);
 }
 export function warmCourse(course, remix, seedOf, pri = 2e7) {
-  const fake = { mode: 'course', course, remix, collect: { key: seedOf(course, remix) } };
+  const fake = { mode: 'course', course, remix, collect: { key: seedOf({ mode: 'course', course, remix }) } };
   const key = planKey(fake);
   if (plans.has(key) || pending('collect:' + key)) return;
   job('collect:' + key, () => (function* () { const S = newCourse(course, remix); yield; return yield* planSteps(bare(S), key, fake.collect.key); })(), pri);
@@ -209,7 +208,7 @@ export function planNow(S, key, seed) {
   return finish(planSteps(bare(S), key, seed));
 }
 
-const GAPS = { few: 0.1, some: 0.15, plenty: 0.21 };
+const GAP = 0.15;
 export function* openSteps(S, bn, C) {
   if (C.tried.has(bn)) return;
   C.tried.add(bn);
@@ -217,7 +216,7 @@ export function* openSteps(S, bn, C) {
   if (gi < 1 || S.next >= gi) return;
   const a = G[gi - 1], b = G[gi];
   if (b.y - a.y < 14) return;
-  const k = C.key + bn * 1.37, chance = GAPS[COLLECT.many] || GAPS.some;
+  const k = C.key + bn * 1.37, chance = GAP;
   const wantStr = h01(k + 0.13) < chance && !C.strGaps.has(bn - 1) && !C.strGaps.has(bn - 2);
   if (!wantStr) return;
   const T = bare(S), at = () => (T.gates[T.next] ? T.gates[T.next].n : Infinity);
@@ -225,7 +224,7 @@ export function* openSteps(S, bn, C) {
   if (T.ended || at() !== bn) return;
   const ti = T.next, path = [{ x: T.x, y: T.y }];
   { const R = structuredClone(T); for (let i = 0; i < 60 * 6 && !R.ended && (R.gates[R.next] ? R.gates[R.next].n : 1e9) <= bn + 1; i++) { steer(R, follow(R)); step(R, 1 / 60); if (i % 3 === 0) path.push({ x: R.x, y: R.y }); } }
-  const [o0, o1] = OFF[COLLECT.reach] || OFF.some;
+  const [o0, o1] = OFF.some;
   for (let tw = 0; tw < 3; tw++) {
     const str = layString(S, path, a, b, k, o0, o1, bn, tw);
     if (!str) continue;
@@ -244,4 +243,3 @@ export function openPlan(S, C) {
     if (near) finish(openSteps(S, bn, C)); else job(jk, () => openSteps(S, bn, C), 0);
   }
 }
-export const _plan = { layString, trySteps, rideSteps };

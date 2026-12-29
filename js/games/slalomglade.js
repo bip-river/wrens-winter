@@ -47,7 +47,7 @@ export const WAIT = 3400;
 export const spot = S => S.gates.filter(g => g.y < G.ride.y0 - 30).at(-1).y + 1;
 export function afresh(S) { const W = S.world; if (W.tap.at != null) W.tap.at = -99; for (const k of ['set', 'hop', 'on', 'off', 'leap', 'land', 'heap']) if (W[k]) W[k] = -99; W.at = {}; for (const k of Object.keys(W.sp)) W.sp[k] = -99; }
 export function words(S, g) {
-  const y = S.y, R = G.ride, W = S.world, l = G.lane;
+  const y = S.y, R = G.ride, W = S.world;
   if (y < R.y1 && g.y > R.y1 && !W.off) return [W.on ? 'It bends under you all the way to its tip, and then it throws you. Stay near the middle.' : 'A fallen birch. Tap as you come to it and you jump up on it. Without a tap you ski on beside it.', { x: axisAt(Math.max(y, R.y0)), y: Math.max(y + 10, R.y0) }];
   if (W.leap && !W.land) return ['Lean as you fly, and come down in the leaves.', { x: HEAP.x, y: HEAP.y }];
   const b = BIRCHES.find(q => q.y1 > y + 4 && q.y1 < g.y + 6 && !W.sp[q.i] && q.k !== 'arch'); if (!b) return null;

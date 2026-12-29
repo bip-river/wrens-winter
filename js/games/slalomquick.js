@@ -2,14 +2,12 @@ import { store } from '../core/store.js';
 import { trying } from './slalomrides.js';
 import { QUICKS } from './slalomquicks.js';
 
-export const QLINE = { top: 1.12, half: 1.3, count: 3, look: 'rut', show: 0.6, found: true, line: true };
-export const QLINE_READ = { ...QLINE };
-export const setQline = o => Object.assign(QLINE, o);
+export const QLINE = { top: 1.12, half: 1.3, count: 3, show: 0.6 };
 export const STRIP_DY = 1;
 
 export function stripsOf(c) {
   const list = QUICKS[c] || [];
-  return list.slice(0, QLINE.count).map((q, i) => ({ i, y0: q.y0, y1: q.y0 + q.xs.length - 1, xs: q.xs, half: QLINE.half, top: QLINE.look === 'ice' ? 1 : QLINE.top, look: QLINE.look, rode: 0, seen: 0 }));
+  return list.slice(0, QLINE.count).map((q, i) => ({ i, y0: q.y0, y1: q.y0 + q.xs.length - 1, xs: q.xs, half: QLINE.half, top: QLINE.top, look: 'rut', rode: 0, seen: 0 }));
 }
 export function attachQuick(S) {
   if (!S || S.mode !== 'course' || S.remix || trying(S)) { if (S) delete S.quick; return S; }

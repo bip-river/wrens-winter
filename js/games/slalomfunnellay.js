@@ -62,7 +62,7 @@ export const PICS = {
     ["stone","stone-d0d4cb.webp",-10,-20,20,20],
     ["flag","flag-6cc263.webp",-0.5,-11.75,9.58,12.5],
     ["rams","rams-72a31a.webp",0,0,0,0],
-    ["gates","gates-d4d936.webp",0,0,0,0],
+    ["gates","gates-056a5d.webp",0,0,0,0],
     ["arch_0","arch_0-80b991.webp",-35.25,-24.12,22.75,33.12],
     ["arch_1","arch_1-2dfb65.webp",12,-19.75,14.5,26.88],
     ["arch_2","arch_2-d929cd.webp",-25.12,-31.5,13.75,17],

@@ -8,7 +8,7 @@ export { G as LAYOUT, PICS, GATES };
 const SEEN = [0, 592, 1037, 1286, 1502, 1720, 1933, 2088];
 Object.assign(PICS, { from: Object.fromEntries(PICS.spr.flatMap(([k]) => { const y = /^solid/.test(k) ? SEEN[k.slice(5)] : /^ramp/.test(k) ? G.flume.y1 - 140 : 0; return y ? [[k, y]] : []; })) });
 
-const { abs, min, max, sign, sin, cos, PI, exp } = Math;
+const { abs, min, max, sign, exp } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;

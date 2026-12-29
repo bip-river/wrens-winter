@@ -41,7 +41,7 @@ export const PICS = {
     ["marmots","marmots-4fd339.webp",-3.4,-5.6,6.786,8.214],
     ["marmotshade","marmotshade-dff42e.webp",-3,-2,12,9],
     ["high","high-4506f3.webp",0,0,0,0],
-    ["gates","gates-d98745.webp",0,0,0,0],
+    ["gates","gates-7ad3f1.webp",0,0,0,0],
   ],
 };
 export const LAY = {

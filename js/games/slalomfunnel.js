@@ -66,7 +66,7 @@ const STEP = 4, T0 = G.wake[0] - 80;
 export const trackAt = (S, y) => { const T = S.world.tr, i = (y - T0) / STEP; if (i <= 0) return T[0] ?? S.x; if (i >= T.length - 1) return S.x; const k = Math.floor(i); return T[k] == null || T[k + 1] == null ? S.x : lerp(T[k], T[k + 1], i - k); };
 
 export function step(S, dt, ev = []) {
-  const W = S.world, b = W.b; if (!S.started) return;
+  const W = S.world; if (!S.started) return;
   const down = S.down > 0;
   for (let i = W.tr.length; T0 + i * STEP <= S.y; i++) W.tr.push(r1(S.x));
   if (!S.ended && !down) { if (!(S.air > 0)) touch(S, W, dt, ev); fly(S, W, dt, ev); }
@@ -178,7 +178,7 @@ function boulder(S, W, dt, ev) {
   const near = S.y - b.y; if (S.y > G.wake[1] && !(S.down > 0)) W.near = Math.min(W.near, r1(near - R));
   const slot = S.y > 1188;
   if (near < ROCK.near + (S.down > 0 ? 3 : 0) && Math.abs(b.x - S.x) < R + 3) {
-    if (slot || !ROCK.catches) {
+    if (slot) {
       b.v = Math.min(b.v, Math.max(S.speed, 30)); if (S.speed < pace) S.speed += 90 * dt; if (!(W.push > S.time - 0.8)) { W.push = S.time; say(W, S, 'push'); }
       b.y = Math.min(b.y, S.y - ROCK.near + 0.6);
     } else {

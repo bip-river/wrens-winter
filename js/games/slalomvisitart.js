@@ -204,7 +204,7 @@ function deerOnWay(g, u, S, it, i, m, calm) {
   drawQuad(g, a, X, Y, u * M);
 }
 function herdPrints(g, u, S, it, sx, sy, top, bottom, calm) {
-  if (!WILDLIFE.prints || it.t0 == null || calm) return;
+  if (it.t0 == null || calm) return;
   const t = S.time - it.t0, night = !!(S.dark > 0.55);
   for (let i = 0; i < it.n; i++) {
     if (it.react && it.react[i]) continue;

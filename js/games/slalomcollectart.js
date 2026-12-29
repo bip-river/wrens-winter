@@ -1,16 +1,10 @@
-import { CAME, COLLECT, plucks } from './slalomcollect.js';
-import { setoffOn } from './slalomsetoff.js';
+import { CAME, plucks } from './slalomcollect.js';
 import { keep } from './slalompalette.js';
 
-export const COLLECT_LOOK = { bright: true, ribbon: "saffron", look: 'real' };
-export const setCollectLook = o => Object.assign(COLLECT_LOOK, o);
 let countAt = null;
 export const setCountAt = p => { countAt = p; };
 export const FLY_UP = 0.5;
-export const RIBBONS = {
-  saffron: ['#e0a23a', '#c9822a', '#f0c35e'],
-};
-const ribbonCols = () => RIBBONS[COLLECT_LOOK.ribbon] || RIBBONS.saffron;
+export const RIBBON = ['#e0a23a', '#c9822a', '#f0c35e'];
 const h01 = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 
 function silk(g, u, len, t, ph, col, wind = 1, w = 0.55) {
@@ -42,37 +36,11 @@ function bow(g, u, t, ph, cols, wind = 1, k = 1) {
   }
   g.fillStyle = cols[1]; g.beginPath(); g.ellipse(0, 0, L * 0.27, L * 0.33, 0, 0, 7); g.fill(); g.strokeStyle = RIM; g.lineWidth = Math.max(0.4, 0.09 * u); g.stroke();
 }
-function shadow(g, u, r, lift) {
-  const k = 1 - Math.min(0.35, lift * 0.06);
-  g.fillStyle = `rgba(70,95,125,${0.2 * k})`;
-  g.beginPath(); g.ellipse(0.3 * u, 0.2 * u, r * k * u, r * 0.3 * k * u, 0, 0, 7); g.fill();
-}
-const bobOf = (t, ph, h, amp = 0.35, rate = 2.1) => h + Math.sin(t * rate + ph) * amp;
-function sheen(g, u, t, ph, r, every = 3.2) {
-  const p = ((t + ph * 0.8) % every) / every;
-  if (p > 0.16) return;
-  const a = Math.sin(p / 0.16 * Math.PI), x = (p / 0.16 - 0.5) * r * 1.2 * u, y = -(p / 0.16 - 0.5) * r * 0.6 * u;
-  g.save(); g.globalAlpha = a;
-  g.fillStyle = '#fff3d6';
-  const d = (0.7 + 0.5 * a) * u;
-  g.beginPath(); g.moveTo(x, y - d); g.quadraticCurveTo(x, y, x + d, y); g.quadraticCurveTo(x, y, x, y + d); g.quadraticCurveTo(x, y, x - d, y); g.quadraticCurveTo(x, y, x, y - d); g.fill();
-  if (COLLECT_LOOK.look !== 'real') { g.fillStyle = 'rgba(240,195,94,.55)'; g.beginPath(); g.arc(x, y, d * 0.55, 0, 7); g.fill(); }
-  g.restore();
-}
-function ribbonItem(g, u, it, t, wind) {
-  const hov = bobOf(t, it.ph, 2.6);
-  if (COLLECT_LOOK.look === 'one') shadow(g, u, 2.4, hov); else { g.fillStyle = 'rgba(70,95,125,.16)'; g.beginPath(); g.ellipse(0, 0.2 * u, 2.6 * u, 0.7 * u, 0, 0, 7); g.fill(); }
-  g.save(); g.translate(0, -hov * u); g.rotate(Math.sin(t * 1.3 + it.ph) * 0.12);
-  bow(g, u, t, it.ph, ribbonCols(), wind, 1.45);
-  if (COLLECT_LOOK.look === 'one') sheen(g, u, t, it.ph + it.j * 0.18, 2.2, 3.6);
-  g.restore();
-}
 function glint(g, u, x, y, d) {
   if (d <= 0) return;
   g.fillStyle = 'rgba(255,255,255,.95)';
   g.beginPath(); g.moveTo(x, y - d * u); g.quadraticCurveTo(x, y, x + d * u, y); g.quadraticCurveTo(x, y, x, y + d * u); g.quadraticCurveTo(x, y, x - d * u, y); g.quadraticCurveTo(x, y, x, y - d * u); g.fill();
 }
-const real = () => COLLECT_LOOK.look === 'real';
 const BAMBOO = ['#b8955a', '#7d5d2e', '#ead9ae'];
 const CAST = ['#46608f', '#46608f'];
 function wand(g, u, h, lean, w = 0.3, sun = null) {
@@ -127,7 +95,7 @@ const AWAY = new WeakMap();
 let sunThere = null;
 let her = null, others = null, knotsNow = [];
 function ribbonReal(g, u, it, t, wind) {
-  const cols = ribbonCols(), lean0 = (it.seed - 0.5) * 0.14;
+  const cols = RIBBON, lean0 = (it.seed - 0.5) * 0.14;
   const e = it.got ? Math.max(0, t - it.at) : 9; let press = 0, side = 1; if (!it.got) AWAY.delete(it); else if (!AWAY.has(it)) AWAY.set(it, her && her.x > it.x ? -1 : 1);
   if (it.got && e < 2) { press = sprung(e); side = AWAY.get(it); } else for (const q of [!it.got && her, ...(others || [])]) if (q && Math.abs(q.x - it.x) < 5.2) { const d = it.y - q.y, v = d > 13 || d < -90 ? 0 : d > 0 ? soft((13 - d) / 8) : sprung(-d / 48); if (Math.abs(v) > Math.abs(press)) { press = v; side = q.x > it.x ? -1 : 1; } }
   let reach = 0, dir = 0;
@@ -156,14 +124,13 @@ function ribbonReal(g, u, it, t, wind) {
   g.restore();
 }
 function drawItem(g, u, it, t, wind) {
-  if (real()) ribbonReal(g, u, it, t, wind);
-  else ribbonItem(g, u, it, t, wind);
+  ribbonReal(g, u, it, t, wind);
 }
-const paintRaw = (fn) => (COLLECT_LOOK.bright ? keep(fn, null, []) : fn());
+const paintRaw = (fn) => keep(fn, null, []);
 
 function came(C, S, it) {
   if (it.turn != null) { const k = Math.max(0, Math.min(1, ((S.time || 0) - it.turn) / 0.35)), up = 1 - (1 - k) ** 3; return it.off ? 1 - up : up; }
-  const at = setoffOn() ? CAME.get(C) : null;
+  const at = CAME.get(C);
   if (at == null || it.y > 170 || S.time > 2) return 1;
   const k = Math.max(0, Math.min(1, (performance.now() / 1000 - at - (S.started ? 0 : 0.7) - (S.started ? it.y * 0.002 : it.y * 0.006)) / 0.35));
   return 1 - (1 - k) ** 3;
@@ -177,7 +144,6 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, r
   her = S.started && !(S.down > 0) ? { x: S.x, y: S.y } : null; knotsNow = C.knots || [];
   for (const it of C.items) {
     if (it.under || it.y < top - 8 || it.y > bottom + 8) continue;
-    if (it.got && !real()) continue;
     const up = came(C, S, it);
     if (up <= 0.01) continue;
     out.push({ x: it.x, y: it.y, real: g => paintRaw(() => {
@@ -197,7 +163,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, r
       g.translate(sx(x), sy(y) - (hop - 16 * down * down) * u); g.globalAlpha = blink * (1 - down); if (down) g.scale(1 - 0.5 * down, 1 - 0.5 * down);
       g.translate(0, -1 * u);
       const rot = (q.seed - 0.5) * 5 + (1 - k) * (1 - k) * (q.seed > 0.5 ? 1 : -1) * 10 + (k >= 1 ? Math.sin(t * 3 + q.ph) * 0.18 : 0);
-      g.rotate(rot); bow(g, u, t, q.ph, ribbonCols(), 1, 1);
+      g.rotate(rot); bow(g, u, t, q.ph, RIBBON, 1, 1);
       if (k >= 1) { const p = ((t + q.ph * 0.7) % 1.4) / 1.4; if (p < 0.18) glint(g, u, 0.6 * u, -0.8 * u, 1.1 * Math.sin(p / 0.18 * Math.PI)); }
       g.globalAlpha = 1;
     }) });
@@ -207,7 +173,7 @@ export function collectThings(S, sx, sy, u, top, bottom, wind = 1, sun = null, r
 export function drawPops(g, u, S, sx, sy) {
   const C = S.collect;
   if (!C || !C.pops.length) return;
-  const t = S.time || 0, cols = ribbonCols();
+  const t = S.time || 0, cols = RIBBON;
   paintRaw(() => {
     for (const p of C.pops) {
       const e = t - p.at, k = e / 0.9;
@@ -235,7 +201,7 @@ export function drawPops(g, u, S, sx, sy) {
       }
       g.restore();
     }
-    if (real() && C.flies) {
+    if (C.flies) {
       for (const f of C.flies) {
         const k = Math.min(1, (t - f.at) / 0.42);
         if (k >= 1) continue;
@@ -252,7 +218,7 @@ export function drawPops(g, u, S, sx, sy) {
 export function drawRibbonScreen(g, u, S, SX, SY) {
   const C = S.collect;
   if (!C) return;
-  const t = S.time || 0, cols = ribbonCols();
+  const t = S.time || 0, cols = RIBBON;
   paintRaw(() => {
     if (countAt && C.ups) for (const f of C.ups) {
       const k = (t - f.at) / FLY_UP;
@@ -290,9 +256,7 @@ export function drawTail(g, u, S, o, sx, sy) {
   const fell = S.fall && S.fall.at != null ? (S.time || 0) - S.fall.at : 9, rose = S.down > 0 ? (C.up = null, 0) : ((C.up ??= fell < 9 ? S.time : -9), Math.min(1, (S.time - C.up) / 1.1));
   const out1 = S.down > 0 ? Math.max(0, 1 - fell / 0.22) : 0.12 + 0.88 * rose * (2 - rose); if (out1 <= 0) return;
   const tr = o.way || o.trail || [];
-  const cap = COLLECT.open || 25, one = COLLECT_LOOK.look === 'one';
-  const t = S.time || 0, n = one ? Math.min(5, 1 + Math.floor(C.held * 5 / (cap + 1))) : Math.min(5, 1 + Math.floor(C.held / 3)), L = out1 * (o.long || 1) * (1 - 0.85 * (o.deep || 0)) * (one ? 4 + Math.min(C.held, cap) / cap * 19 : 6.5 + Math.min(C.held, 24) * 0.72);
-  const armed = one && S.mode === 'open' && !S.free && COLLECT.shield && C.held >= COLLECT.shield;
+  const t = S.time || 0, n = Math.min(5, 1 + Math.floor(C.held / 3)), L = out1 * (o.long || 1) * (1 - 0.85 * (o.deep || 0)) * (6.5 + Math.min(C.held, 24) * 0.72);
   const pts = [{ x: o.x, y: o.y - 0.9 }];
   for (let i = tr.length - 1; i >= 0 && pts.length < 40; i--) { const p = tr[i]; if (p.gap) break; if (p.y < o.y - 0.9) pts.push({ x: p.x, y: p.y }); }
   if (pts.length < 2) pts.push({ x: o.x - (S.vx || 0) * 0.05, y: o.y - 4 });
@@ -307,16 +271,10 @@ export function drawTail(g, u, S, o, sx, sy) {
     return { x: b.x + (b.x - a.x) / seg * (d - acc), y: b.y + (b.y - a.y) / seg * (d - acc), nx: -(b.y - a.y) / seg, ny: (b.x - a.x) / seg };
   };
   const Z = o.tie ? [o.x + o.tie.x - pts[0].x, o.y + o.tie.y - pts[0].y + 2.6] : [0, 0];
-  const cols = ribbonCols();
+  const cols = RIBBON;
   const flut = 1 + Math.min(1, (S.speed || 0) / 50) * 0.7;
   paintRaw(() => {
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (armed) {
-      g.strokeStyle = 'rgba(240,195,94,.4)'; g.lineWidth = Math.max(7, (3 + 0.5 * Math.sin(t * 4)) * u);
-      g.beginPath();
-      for (let i = 0; i <= 12; i++) { const d = (i / 12) * L * 0.85, p = along(d); const X = sx(p.x), Y = sy(p.y) - 2.6 * u * (1 - Math.min(1, d / (L * 0.8)) * 0.75); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }
-      g.stroke();
-    }
     const tips = [];
     for (let s = 0; s < n; s++) {
       const len = L * (s ? 0.62 + 0.3 * h01(s * 1.7 + 1) : 1), order = n > 1 ? (s % 2 ? (s + 1) / 2 : -s / 2) : 0, N = 26, path = [];
@@ -347,7 +305,7 @@ export function drawTail(g, u, S, o, sx, sy) {
 export function drawTies(g, u, S, o, sx, sy) {
   const C = S.collect;
   if (!C) return;
-  const t = S.time || 0, cols = ribbonCols();
+  const t = S.time || 0, cols = RIBBON;
   if (C.knots && C.knots.length && !(S.down > 0)) paintRaw(() => {
     for (const b of C.knots) {
       const k = (t - b.at) / 1.1;
@@ -376,7 +334,7 @@ export function drawTies(g, u, S, o, sx, sy) {
 }
 let iconN = 0;
 export function iconOf(fill = 1) {
-  const c = ribbonCols();
+  const c = RIBBON;
   const loops = 'M11 10C8 5.5 2.5 5 2.5 9C2.5 12.6 7.5 12.2 11 10ZM11 10C14 5.5 19.5 5 19.5 9C19.5 12.6 14.5 12.2 11 10Z';
   const tails = 'M10.2 10.8L6.8 18.6L9.3 18.1L11 12.2ZM11.8 10.8L15.2 18.6L12.7 18.1L11 12.2Z';
   const shine = '<path d="M4.4 8.2C5.6 6.9 7.6 7.2 8.8 8.6" stroke="' + c[2] + '" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
@@ -406,4 +364,3 @@ export function drawNightGlints(g, u, S, sx, sy, top, bottom, dark) {
   });
 }
 
-export function drawOne(g, u, it, t = 1, wind = 1) { paintRaw(() => drawItem(g, u, { ph: 0.7, seed: 0.37, ...it }, t, wind)); }

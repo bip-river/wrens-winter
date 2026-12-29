@@ -10,7 +10,6 @@ export const LENS = {
   soon: 0.34,
   most: [-26, 17],
 };
-try { Object.assign(LENS, JSON.parse(localStorage.getItem('slalom:dev:lens') || '{}')); } catch {  }
 
 const H = G.high;
 const PIL = H && H.pil || [], STANDS = PIL.map(() => 1); let DIPS = null;

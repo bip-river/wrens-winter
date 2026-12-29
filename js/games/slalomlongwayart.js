@@ -7,11 +7,11 @@ import { gateNow, postsOf, snowUp, topOf } from './slalomgates.js';
 import { PICS, LAY as Y } from './slalomlongwaylay.js';
 import { FIRES, FORKS, PACK, SNOWS, STAR as FALLS, heaped, inSnow, level, which } from './slalomlongway.js';
 import { RISE as HILL, floorAt, isUp, lampFoot, leaned, litTree, lying, seat, seatsOf, sunk, tarnAt, torchFoot, tree, treeFoot } from './slalomlongwayhigh.js';
-import { BONES, FLAT, NOSE, WolfBody } from './slalomwolfbody.js';
+import { FLAT, NOSE } from './slalomwolfbody.js';
 import { COATS, SHOW, pace, theWolves } from './slalomwolfshow.js';
 import { SPRAY } from './slalomspray.js';
 import { NIGHT, deepSnow } from './slalomlongwaysnow.js';
-import { COME, FALL, GO, RISE, newWolf, packStep, placed } from './slalomlongwaypack.js';
+import { FALL, GO, RISE, newWolf, packStep, placed } from './slalomlongwaypack.js';
 import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;

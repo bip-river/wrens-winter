@@ -1,6 +1,5 @@
-import { SKIER } from './slalomhill.js';
 import { ROOF, roofHigh, roofTall } from './slalomroof.js';
-import { bamboo, hash, hex, post, snowEdge } from './slalomkit.js';
+import { hash, hex, post, snowEdge } from './slalomkit.js';
 import { person } from './slalomrealart.js';
 import { job, need, pending } from './slalomwork.js';
 

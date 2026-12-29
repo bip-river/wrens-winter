@@ -1,5 +1,4 @@
 export const GROUND = { light: 0.5, sparkle: 0.3, depth: 0.6, relief: 1 };
-export const setGround = o => Object.assign(GROUND, o);
 import { job, need, pending } from './slalomwork.js';
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -211,22 +210,20 @@ function oldTracks(g, top, bottom, sx, sy, u, wild) {
 }
 
 function sparkles(g, top, bottom, sx, sy, u, t, lit, G) {
-  {
-    const cell = 7;
-    for (let k = Math.floor(top / cell) - 1; k <= Math.floor(bottom / cell) + 1; k++) {
-      for (let c = 0; c < 100 / cell; c++) {
-        const n = k * 31 + c;
-        if (hash(n) > G.sparkle * 0.55) continue;
-        const x = (c + hash(n + 0.3)) * cell, y = (k + hash(n + 0.5)) * cell;
-        const on = Math.max(0, Math.sin(t * (1.2 + hash(n + 0.7) * 1.6) + hash(n + 0.9) * 40));
-        if (on < 0.6) continue;
-        const seen = lit ? lit(x, y) : 1;
-        if (seen < 0.05) continue;
-        const a = (on - 0.6) / 0.4 * seen, r = (0.35 + hash(n + 0.1) * 0.35) * a * u, X = sx(x), Y = sy(y);
-        g.strokeStyle = `rgba(255,255,255,${0.95 * a})`; g.lineWidth = 0.12 * u;
-        g.beginPath(); g.moveTo(X - r * 2, Y); g.lineTo(X + r * 2, Y); g.moveTo(X, Y - r * 2); g.lineTo(X, Y + r * 2); g.stroke();
-        g.fillStyle = `rgba(255,252,240,${a})`; g.beginPath(); g.arc(X, Y, r * 0.5, 0, 7); g.fill();
-      }
+  const cell = 7;
+  for (let k = Math.floor(top / cell) - 1; k <= Math.floor(bottom / cell) + 1; k++) {
+    for (let c = 0; c < 100 / cell; c++) {
+      const n = k * 31 + c;
+      if (hash(n) > G.sparkle * 0.55) continue;
+      const x = (c + hash(n + 0.3)) * cell, y = (k + hash(n + 0.5)) * cell;
+      const on = Math.max(0, Math.sin(t * (1.2 + hash(n + 0.7) * 1.6) + hash(n + 0.9) * 40));
+      if (on < 0.6) continue;
+      const seen = lit ? lit(x, y) : 1;
+      if (seen < 0.05) continue;
+      const a = (on - 0.6) / 0.4 * seen, r = (0.35 + hash(n + 0.1) * 0.35) * a * u, X = sx(x), Y = sy(y);
+      g.strokeStyle = `rgba(255,255,255,${0.95 * a})`; g.lineWidth = 0.12 * u;
+      g.beginPath(); g.moveTo(X - r * 2, Y); g.lineTo(X + r * 2, Y); g.moveTo(X, Y - r * 2); g.lineTo(X, Y + r * 2); g.stroke();
+      g.fillStyle = `rgba(255,252,240,${a})`; g.beginPath(); g.arc(X, Y, r * 0.5, 0, 7); g.fill();
     }
   }
 }

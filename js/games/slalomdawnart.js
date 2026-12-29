@@ -75,7 +75,6 @@ function runOf(S, o) {
   if (S.ended && R.end == null) R.end = t; else if (!S.ended) { R.end = null; R.home = null; }
   return see(S, R);
 }
-export const herdOf = S => (RUNS.get(S) || { herd: [] }).herd;
 const bit = (R, b) => R.bits.push({ at: R.clock, ...b });
 const puffs = (R, n, f) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j)); };
 function bitAt(b, t) { const e = t - b.at, dr = b.drag ?? 1.6, q = (1 - Math.exp(-dr * e)) / dr, gr = b.g ?? 16; return [b.x + b.vx * q + (b.rime ? 0.9 * sin(e * 3 + b.r * 40) : 0), b.y + b.vy * q, max(0, b.z + b.vz * e - 0.5 * gr * e * e), e / b.life]; }

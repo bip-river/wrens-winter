@@ -7,7 +7,7 @@ import { PICS, LAY as G } from './slalombasinslay.js';
 import { herdGround, herdHear, herdSee, herdThings } from './slalombisonart.js';
 import { VIEW, fineOf, lay as put, paintAir, paintGround, plainPuffs, pond, seen, slabs } from './slalombasinsview.js';
 import { M_PER_UNIT, distText } from './slalommeasure.js';
-import { depthAt, BIG, FIRST, GEYSER, MOST, power, stored, SWELL, SWELLS, POOLS_END, VENTS, bisonLand, highUp, inAt, lieAt, lifted, poolAt, riseAt, shoreAt, swR } from './slalombasins.js';
+import { depthAt, BIG, GEYSER, MOST, power, stored, SWELLS, POOLS_END, VENTS, bisonLand, highUp, inAt, lieAt, lifted, poolAt, riseAt, shoreAt, swR } from './slalombasins.js';
 import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
@@ -344,7 +344,6 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   return out;
 }
 const boughs = (s, k, p, o, up) => { if (!s) return 1; const f = (p.y - o.y + 2.5 + up) / (-s.y * k * p.k); if (f <= 0 || f > 1.1) return 1; const half = 0.5 * s.w * k * p.k * (1.08 - f) + 2, d = Math.abs(o.x - p.x) / half; return lerp(0.34, 1, ss((d - 0.75) / 0.5)); };
-const W_ = S => ((RUNS.get(S) || {}).high || 0);
 
 function tells(g, S, o, R, sx, sy, u) {
   const W = S.world, t = W.t; if (W.mode !== 'fly' || !(t > 0.25) || t > 3.1 || S.down > 0) { R.told_ = 0; return; } if (!R.told_) R.told_ = o.x < 50 ? 1 : -1;
@@ -374,7 +373,7 @@ export const shadow = S => (S.world.mode === 'fly' && S.world.t < 0.5 ? `rgba(8,
 export const nearer = S => { const W = S.world; return S.air > 0 && W.mode === 'fly' ? W.up * 0.22 : (W.up || 0) * (W.toss ? 0.8 : 0.22) + 0.5 * (riseAt(S.x, S.y) + W.land.up); };
 export const lies = riseAt, ownWind = true;
 export const view = (S, o, tall) => { const R = runOf(S, o); R.tall = tall; const near = moves(S, o) ? LOW ** -NEARER : 1, cam = R.z ? 1 / (R.q * R.z) : 1, up = ss(R.high / 0.3), far = lerp(0.812, 0.548, R.y > 1300 ? up : 0) / Math.max(0.5, cam), z = 0.9 * lerp(near, 1, up) * (1 - 0.34 * R.high); R.z = Math.min(1.04, softly(z, far, 0.06)); return { e: 0, z: o.calm && !o.live ? 1 : R.z, top: 0 }; };
-export const camera = (S, o) => { const R = runOf(S, o); return { z: 1, at: o.calm && !o.live ? 0 : 0.075 }; };
+export const camera = (S, o) => { runOf(S, o); return { z: 1, at: o.calm && !o.live ? 0 : 0.075 }; };
 const true_ = S => highUp(S) / ((RUNS.get(S) || {}).q || 1);
 export const up = S => (S.air > 0 ? true_(S) : 0), carried = S => (S.air > 0 ? 0 : true_(S));
 export const wisp = (S, p) => ([(p.y > BIG.y0 && p.y < BIG.y1) || poolAt(p.x, p.y) ? '226,242,255' : '34,112,196', S.down > 0 ? 0 : 1.15]);

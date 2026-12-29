@@ -10,7 +10,7 @@ export const HAY = { skis: 3.8, room: 1.7, cost: 0.18, held: 0.35, back: 15, spa
 export const SIDES = { net: 5.6, rope: 13.8, soon: 46, back: 80, room: 2.6, long: 15 };
 const IN = [1, -1].map(s => G.trees.map(([x, y]) => [s > 0 ? x : 100 - x, y]).filter(([x, y]) => x > SIDES.net - SIDES.room && x < 40 && y > 0 && y < G.fin));
 export const edges = y => IN.map((L, i) => { const a = L.reduce((q, t) => Math.max(q, t[0] + SIDES.room - 6 * ss((Math.abs(y - t[1]) - 3) / SIDES.long)), lerp(SIDES.net, SIDES.rope, ss((y - G.fin + 92 + SIDES.soon) / SIDES.soon))); return i ? 100 - a : a; });
-export const BODY = 1.6, LENGTH = 9;
+export const LENGTH = 9;
 
 export const BANKS = G.banks;
 const row = (a, i) => { const n = a.length - 1, q = clamp(i, 0, n), k = Math.min(Math.floor(q), n - 1), t = q - k, p = a[k], r = a[k + 1], m = k ? (r - a[k - 1]) / 2 : r - p, w = k < n - 1 ? (a[k + 2] - p) / 2 : r - p; return p + t * (m + t * (3 * (r - p) - 2 * m - w + t * (m + w - 2 * (r - p)))); };

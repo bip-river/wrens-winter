@@ -1,7 +1,7 @@
 import { PLATES, PLATE, seamAt } from './slalomfloe.js';
 import { MAP } from './slalomfloesea.js';
 
-const { min, max, abs, floor } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const { max, abs, floor } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SEA = [16, 30, 42], JADE = [38, 124, 122], SUN = [250, 236, 226], DIM = [150, 164, 208], ROCK = [92, 84, 88], LIT = new WeakMap();
 function lit(im) {
   let c = LIT.get(im); if (c) return c; const w = MAP.w * 4, h = MAP.strip * 4, P = MAP.pad, tall = MAP.strip * 8 + 2 * P, half = h + 2 * P; if (im.width < 2 * w || im.height < tall + 2 * half) return null;

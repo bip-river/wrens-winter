@@ -8,7 +8,6 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, q) => a + (
 const TAU = Math.PI * 2, hash = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 
 export const HERD_LOOK = { size: 5.3, stride: 29, dust: 1, prints: 1 };
-export const setHerdLook = o => Object.assign(HERD_LOOK, o);
 
 const COATS = [
   { body: 0xc3aa82, dark: 0x8b6a47, mane: 0x3f291b, k: ELK_SIZE[0], bull: 1 },
@@ -32,7 +31,7 @@ function build(R, C, step, way) {
   const nod = run ? 0.06 * Math.sin(th + 0.9) : 0, H = 1.06 + bob, big = C.bull ? 1.1 : 1, thin = C.calf ? 0.9 : 1;
   const body = [[-1.0, 0.1, 0.05, 0.08], [-0.95, 0.06, 0.16, 0.2], [-0.8, 0.03, 0.262, 0.3], [-0.58, 0.02, 0.292, 0.34], [-0.3, -0.01, 0.25, 0.325], [0, -0.03, 0.272, 0.345], [0.28, -0.02, 0.29, 0.37], [0.5, 0.02, 0.268, 0.37], [0.68, 0.08, 0.215, 0.31]]
     .map(([y, z, w, d]) => { const q = y < 0 ? -y : 0; y += bunch * q; return [y, H + z + y * rock + (run ? 0.05 * Math.cos(th - 0.35) * (1 - Math.abs(y) * 1.6) : 0), w * thin, d * thin]; });
-  const ny = 0.72 + 0, nz = H + 0.72 * rock;
+  const nz = H + 0.72 * rock;
   const neck = graze ? [[0.9, -0.16, 0.165, 0.2], [1.06, -0.42, 0.13, 0.155], [1.16, -0.66, 0.105, 0.125], [1.24, -0.78, 0.098, 0.105], [1.34, -0.9, 0.07, 0.075], [1.4, -0.97, 0.045, 0.04]]
     : still ? [[0.86, 0.3, 0.17, 0.21], [1.0, 0.5, 0.135, 0.165], [1.11, 0.63, 0.114, 0.135], [1.25, 0.66, 0.104, 0.108], [1.46, 0.58, 0.068, 0.076], [1.6, 0.52, 0.042, 0.042]]
       : [[0.88, 0.24, 0.175, 0.225], [1.06, 0.38, 0.14, 0.175], [1.2, 0.47, 0.116, 0.14], [1.36, 0.46, 0.106, 0.11], [1.56, 0.36, 0.07, 0.078], [1.7, 0.29, 0.045, 0.045]];
@@ -180,7 +179,6 @@ function move(S, h, F) {
 function burst(F, S, e, n) { for (let i = 0; i < n * DUST; i++) { const a = Math.random() * TAU, v = 5 + 11 * Math.random(); F.puffs.push({ x: e.x + Math.cos(a) * 1.5, y: e.y + Math.sin(a) * 1.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 + 18, z: 0.4, vz: 6 + 9 * Math.random(), r: 1 + 1.3 * Math.random(), at: S.time, life: 0.6 + 0.4 * Math.random() }); } }
 
 export const FAREWELL = { n: 9, from: 176, below: 46, fall: 34, speed: 46 };
-export const setFarewell = o => Object.assign(FAREWELL, o);
 function farewell(S, t) {
   let F = FLOCK.get(S);
   if (!F || F.h !== 'last') { F = { h: 'last', t, t0: t, L: [], puffs: [], early: [] }; for (let i = 0; i < FAREWELL.n; i++) F.L.push({ i, coat: i === 2 ? 0 : i === 5 || i === 6 ? 3 : 1 + i % 2, ph: hash(i + 4), trail: [], x: null, y: 0, vx: 0, vy: 0, sp: 0, z: 0, u: 0, go: true, lead: i === FAREWELL.n - 1 }); F.L[FAREWELL.n - 1].coat = 0; FLOCK.set(S, F); }
@@ -257,5 +255,3 @@ function drawPuffs(g, u, time, puffs, sx, sy) {
   }
   g.globalAlpha = ga;
 }
-export const herdOf = S => FLOCK.get(S) || null;
-export function drawElk(g, u, dpr, coat, step, head, z = 0) { stamp(g, u, dpr, coat, step, head, z, 's'); stamp(g, u, dpr, coat, step, head, z, 'c'); }

@@ -23,7 +23,6 @@ export const PIPE = {
   ends: 38,
   more: { air: 0.5, pace: 0.2, out: 0.3 },
 };
-export const setPipe = o => Object.assign(PIPE, o);
 export const pipeTall = (p, y) => smooth((y - p.y0) / PIPE.ends) * smooth((p.y1 - y) / PIPE.ends);
 export const pipeAt = (S, y = S.y) => (S.pipes || []).find(p => y > p.y0 && y < p.y1) || null;
 
@@ -52,8 +51,6 @@ function hold(S, p) {
   const to = c + Math.sign(at - c) * most;
   S.carry = (S.carry || 0) + to - at; S.tx = S.raw = to;
 }
-export function pipeHeld(S, side) { const p = S.pipes && pipeAt(S); if (!p) return false; return (S.tx - pipeMid(p, S.y)) * side * reachOf(p) >= pipeFloor(p, S.y) + round(p, S.y) * Math.sin(PIPE.steep * PIPE.go); }
-export const pipeBack = (S, side) => { const p = S.pipes && pipeAt(S); return !p || (S.tx - pipeMid(p, S.y)) * side <= 0; };
 export const pipeTouch = S => { const p = S.pipes && S.pipes.length ? pipeAt(S) : null; if (!p) return S.x; const c = pipeMid(p, S.y); return c + (S.x - c) / mix(1, reachOf(p), pipeTall(p, S.y)); };
 export function pipeRound(S) {
   const p = S.pipes && S.pipes.length ? pipeAt(S) : null;

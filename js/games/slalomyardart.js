@@ -19,7 +19,7 @@ const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s
 const drawSpr = (g, s, u, k = 1) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
 let HUSH = false;
 const snd = f => { if (!HUSH) try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6);
-const F = G.flume, H = F.half, LIP = F.y1, FLOOR = F.high, MILL = G.mill, SUN = G.sun, RACKS = G.racks, LOGGED = G.gates.map((q, i) => (q.log ? i : -1)).filter(i => i >= 0);
+const F = G.flume, H = F.half, LIP = F.y1, FLOOR = F.high, SUN = G.sun, RACKS = G.racks, LOGGED = G.gates.map((q, i) => (q.log ? i : -1)).filter(i => i >= 0);
 const DEEP = -1.9;
 export const SNOW = '#c9bfe0', WAIT = 3000;
 
@@ -237,7 +237,7 @@ function trough(g, R, sx, sy, u, top, bottom) {
   }
 }
 export function things(S, o, u, sx, sy, top, bottom, w, h) {
-  const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm, t = R.now;
+  const R = runOf(S, o), A = openPictures(PICS), out = [], live = !o.calm;
   trees(out, A, R, S, o, u, sx, sy, top, bottom, live);
   for (const i of LOGGED) { const q = wedgeAt(R, i); if (q.y > top - 6 && q.y < bottom + 8) out.push({ y: q.y + (q.p ? -1.5 : -0.4), real: g => { g.translate(sx(q.x), sy(q.y - q.z - landAt(q.x, q.y))); g.rotate(q.a); drawSpr(g, A.s.wedge, u, 1.15); } }); }
   if (!R.show) for (const q of R.rolls || []) out.push({ y: q.at, real: g => log(g, A, R.C, { ...q, turn: q.turn / 1.5, k: q.log.k }, sx, sy, u) });

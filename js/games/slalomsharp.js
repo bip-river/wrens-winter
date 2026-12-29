@@ -1,7 +1,6 @@
 import { store } from '../core/store.js';
 
 export const SHARP = {
-  on: true,
   low: 2,
   top: 3,
   late: 0.08,
@@ -20,9 +19,9 @@ const save = () => store.set(KEY, state());
 const screen = () => (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
 export function sharpness(dev = screen()) {
   const full = Math.min(SHARP.top, dev);
-  return SHARP.on && state().low && full > SHARP.low ? SHARP.low : full;
+  return state().low && full > SHARP.low ? SHARP.low : full;
 }
-export const lowered = () => SHARP.on && !!state().low && Math.min(SHARP.top, screen()) > SHARP.low;
+export const lowered = () => !!state().low && Math.min(SHARP.top, screen()) > SHARP.low;
 
 let gaps = [], draws = [], lastT = 0;
 export function frame(now, draw = 0) {
@@ -40,7 +39,7 @@ export function settle(dev = screen()) {
   const g = gaps, d = draws;
   gaps = []; draws = []; lastT = 0;
   if (g.length) judged = { frames: g.length, late: Math.round(lateShare(g) * 100) / 100, quick: Math.round(at(g, 0.1)), usual: Math.round(at(g, 0.5)), draw: d.length ? Math.round(at(d, 0.5)) : 0 };
-  if (!SHARP.on || Math.min(SHARP.top, dev) <= SHARP.low || g.length < SHARP.frames) return false;
+  if (Math.min(SHARP.top, dev) <= SHARP.low || g.length < SHARP.frames) return false;
   const st = state(), late = lateShare(g);
   if (!st.low) {
     if (late < SHARP.late) return false;

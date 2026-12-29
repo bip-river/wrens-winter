@@ -1,7 +1,6 @@
 import { play, ready, want } from '../core/sfx.js';
 import { REGIONS, regionOf } from './slalomsong.js';
 
-export const COUNT = { own: true };
 export const countFiles = region => { const r = REGIONS[region]; return r && r.lead && r.lead !== 'piano' ? ['3', '2', '1', 'go', 'end'].map(n => `count-${region}-${n}`) : []; };
 export function countPlays(n, region = 'blue', own = true) {
   const r = REGIONS[region] || {};
@@ -11,7 +10,7 @@ export function countPlays(n, region = 'blue', own = true) {
 export const countAhead = S => want(countFiles(regionOf(S)));
 let own = false;
 export function countSound(S, n) {
-  const r = regionOf(S); if (n === 3 || n === 'end') own = COUNT.own && ready(countFiles(r));
+  const r = regionOf(S); if (n === 3 || n === 'end') own = ready(countFiles(r));
   play(...countPlays(n, r, own));
 }
 export const lineSound = S => countSound(S, 'end');

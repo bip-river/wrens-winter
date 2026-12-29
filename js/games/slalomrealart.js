@@ -1,7 +1,4 @@
-import { layer, SNOW, LIFE, FLAG, BLOW } from './slalompaper.js';
-import * as K from './slalomkit.js';
-import { RACE } from './slalomflow.js';
-export { RACE };
+import { layer, SNOW, FLAG, BLOW } from './slalompaper.js';
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -28,7 +25,7 @@ export function drawPanel(g, u, color, side, fade, t = 0, n = 0, tilt = null, fl
     g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 0.12 * u;
     g.beginPath(); g.moveTo(a[0] - 0.12 * u, a[1] - 1.2 * u); g.lineTo(b[0] - 0.12 * u, b[1] + 0.2 * u); g.stroke();
   }
-  const bl = BLOW.x, wind = (LIFE.wind ? FLAG.wind * (bl == null ? 1 : 0.45 + 0.65 * Math.min(1.6, Math.abs(bl))) : 0) * (1 - limp);
+  const bl = BLOW.x, wind = FLAG.wind * (bl == null ? 1 : 0.45 + 0.65 * Math.min(1.6, Math.abs(bl))) * (1 - limp);
   const bil = (wind * Math.sin(t * (bl == null ? 5 : 4 + 3 * Math.min(1.6, Math.abs(bl))) + n) * 0.22 + flap * Math.sin(t * 22) * 0.7) * u;
   const ftop = 1 - P.top / H, fbot = 1 - P.bottom / H;
   let a = inner(ftop), b = outer(ftop), c = outer(fbot), d = inner(fbot);
@@ -69,50 +66,7 @@ export function drawPitch(g, w, h, S, top, bottom, sy, at) {
   }
 }
 
-export function drawStart(g, u, sx, sy, x, S, t, font, colors) {
-  const { red, ink } = colors, X = sx(x);
-  g.fillStyle = 'rgba(150,170,195,.16)';
-  g.beginPath(); g.moveTo(X - 5 * u, sy(-12)); g.lineTo(X + 5 * u, sy(-12)); g.lineTo(X + 6.5 * u, sy(10)); g.lineTo(X - 6.5 * u, sy(10)); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(150,170,195,.22)'; g.lineWidth = 0.18 * u;
-  g.beginPath(); for (let i = -2; i <= 2; i++) { g.moveTo(X + i * 1.6 * u, sy(-11)); g.lineTo(X + i * 2.1 * u, sy(10)); } g.stroke();
-  for (const s of [-1, 1]) K.ropeLine(g, u, [2, 8, 14, 20].map(y => [X + s * (12 + y * 0.12) * u, sy(y)]), 40 + s * 7);
-  const H = 7, L = X - 11 * u, R = X + 11 * u, back = sy(-12), front = sy(-4);
-  for (const px of [L + 0.6 * u, R - 0.6 * u]) {
-    g.save(); g.translate(px, front); g.scale(u, u); K.seat(g, 1.1, px, 1); K.post(g, 0, 0.2, -H, 0.9, [110, 84, 58], [64, 46, 30]); g.restore();
-  }
-  const rb = back - H * u, rf = front - H * u, mid = (rb + rf) / 2;
-  g.save(); g.shadowColor = 'rgba(30,50,80,.25)'; g.shadowOffsetX = 1.4 * u; g.shadowOffsetY = 2.4 * u;
-  g.fillStyle = '#24364f'; g.fillRect(L - 0.8 * u, rb, R - L + 1.6 * u, rf - rb + 0.6 * u); g.restore();
-  g.fillStyle = '#34507a'; g.fillRect(L - 0.8 * u, rb, R - L + 1.6 * u, mid - rb);
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(L - 0.8 * u, mid - 0.25 * u, R - L + 1.6 * u, 0.5 * u);
-  K.snowEdge(g, L - 0.8 * u, R + 0.8 * u, rb + 0.2 * u, 0.7 * u, 11);
-  const bt = rf + 0.4 * u, bb = rf + 3 * u;
-  g.save(); g.shadowColor = 'rgba(30,50,80,.22)'; g.shadowOffsetX = 0.7 * u; g.shadowOffsetY = 0.9 * u;
-  g.fillStyle = red; g.beginPath(); g.moveTo(L, bt); g.lineTo(R, bt);
-  g.lineTo(R, bb); g.quadraticCurveTo(X, bb + 0.5 * u + Math.sin(t * 2) * 0.1 * u, L, bb); g.closePath(); g.fill(); g.restore();
-  g.strokeStyle = 'rgba(255,250,240,.9)'; g.lineWidth = 0.25 * u;
-  g.beginPath(); g.moveTo(L, bt + 0.2 * u); g.lineTo(R, bt + 0.2 * u); g.stroke();
-  g.fillStyle = '#fbf6e8'; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const word = RACE.start ? RACE.start.name.toUpperCase() : 'START';
-  if (RACE.start) { let px = 2.1 * u; g.font = font.replace(/[\d.]+px/, px + 'px'); while (g.measureText(word).width > R - L - 2 * u && px > 1.2 * u) { px -= 0.1 * u; g.font = font.replace(/[\d.]+px/, px + 'px'); } }
-  g.fillText(word, X, (bt + bb) / 2 + 0.2 * u);
-  g.font = font;
-  startBoard(g, u, R + 19 * u, sy(-3), t);
-  const y = S.started ? S.y : 0;
-  const open = !S.started ? 0 : y < 3 ? Math.min(1, Math.max(0, (y - 0.4) / 1.4)) : Math.max(0, Math.exp(-(y - 3) / 9) * Math.cos((y - 3) / 5));
-  const hx = X - 5 * u, hy = sy(2.4), ang = open * 1.25, len = 8.5 * u, lift = 1.6 * u;
-  g.save(); g.translate(hx, hy); g.scale(u, u); K.seat(g, 0.9, 3, 1); K.post(g, 0, 0.2, -2.6, 0.8, [70, 96, 130], [22, 38, 58]); g.restore();
-  g.lineCap = 'round';
-  g.strokeStyle = 'rgba(110,135,165,.28)'; g.lineWidth = 0.35 * u;
-  g.beginPath(); g.moveTo(hx + 0.6 * u, hy + 0.3 * u); g.lineTo(hx + 0.6 * u + Math.cos(ang) * len, hy + 0.3 * u + Math.sin(ang) * len); g.stroke();
-  g.strokeStyle = ink; g.lineWidth = 0.32 * u;
-  g.beginPath(); g.moveTo(hx, hy - lift); g.lineTo(hx + Math.cos(ang) * len, hy - lift + Math.sin(ang) * len * 0.8); g.stroke();
-  g.strokeStyle = '#e8c23a'; g.lineWidth = 0.16 * u; g.setLineDash([0.6 * u, 0.6 * u]);
-  g.beginPath(); g.moveTo(hx, hy - lift); g.lineTo(hx + Math.cos(ang) * len, hy - lift + Math.sin(ang) * len * 0.8); g.stroke(); g.setLineDash([]);
-  person(g, u, X - 9 * u, sy(1.2), { coat: '#24364f', hat: red, face: 1 }, t, 3);
-}
 
-export function startBoard(g, u, x, y, t) { if (RACE.start && RACE.start.lines.length) drawBoard(g, u, x, y, RACE.start.lines.map((q, i) => ({ text: q, size: i ? 1.9 : 2.4, color: i ? '#cfe0f2' : '#ffd54a' })), { w: 30, t }); }
 
 export function person(g, u, x, y, look, t = 0, n = 0, scale = 1) {
   const s = u * scale, sway = Math.sin(t * 1.3 + n) * 0.08 * s;
@@ -225,100 +179,3 @@ export function drawClouds(g, w, h, u, S, top, bottom, sx, sy, t, every, wx) {
   }
 }
 
-const MEDAL_FILL = { 1: ['#e7b48a', '#a8683a'], 2: ['#f3f5f7', '#9aa3ab'], 3: ['#ffe28a', '#c99a1e'], 4: ['#e9f6ff', '#7fb5d8'], 5: ['#ffb4a8', '#c8322a'] };
-export function drawTimer(g, u, x, y, lines, o = {}) {
-  const pad = 2.4 * u, medal = o.medal ? 7.2 * u : 0, mg = medal ? 2.2 * u : 0, gap = 1.1 * u;
-  const LS = 'letterSpacing' in g;
-  const sizeOf = l => (l.kind === 'time' ? 7.4 * u : 2.2 * u);
-  const set = (l, px) => { g.font = `${l.kind === 'time' ? 500 : 600} ${px}px Jost, system-ui, sans-serif`; if (LS) g.letterSpacing = l.kind === 'time' ? '0px' : `${(0.32 * u).toFixed(2)}px`; };
-  const parts = l => { const i = l.text.lastIndexOf('.'); return l.kind === 'time' && i > 0 ? [l.text.slice(0, i), l.text.slice(i)] : [l.text, '']; };
-  const widthOf = (l, px) => { const [a, b] = parts(l); set(l, px); let w = g.measureText(a).width; if (b) { set(l, px * 0.62); w += g.measureText(b).width; } return w; };
-  const maxW = (o.max || 72) * u, room = maxW - 2 * pad - medal - mg;
-  const sizes = lines.map(l => { let px = sizeOf(l); while (widthOf(l, px) > room && px > 1.2 * u) px -= 0.1 * u; return px; });
-  const cw = Math.max(...lines.map((l, i) => widthOf(l, sizes[i])));
-  const W = Math.min(maxW, Math.max((o.min || 30) * u, cw + 2 * pad + medal + mg));
-  const hs = lines.map((l, i) => (l.kind === 'time' ? sizes[i] * 0.86 : sizes[i]));
-  const H = Math.max(2 * pad + hs.reduce((a, b) => a + b, 0) + gap * (lines.length - 1), medal + 2 * pad);
-  const L = x - W / 2, T = y - 3.4 * u - H;
-  for (const px of [L + 4 * u, L + W - 4 * u]) {
-    g.save(); g.translate(px, y); g.scale(u, u); K.seat(g, 1, px, 1); K.post(g, 0, 0.2, -3.6, 0.5, [64, 80, 102], [20, 32, 48]); g.restore();
-  }
-  const r = 2 * u;
-  const path = () => { g.beginPath(); if (g.roundRect) g.roundRect(L, T, W, H, r); else g.rect(L, T, W, H); };
-  g.save(); g.shadowColor = 'rgba(16,32,56,.30)'; g.shadowOffsetX = 0.8 * u; g.shadowOffsetY = 1.6 * u; g.shadowBlur = 2.2 * u;
-  const gr = g.createLinearGradient(0, T, 0, T + H); gr.addColorStop(0, '#22385a'); gr.addColorStop(1, '#101c2d');
-  g.fillStyle = gr; path(); g.fill(); g.restore();
-  g.save(); path(); g.clip();
-  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 0.4 * u; path(); g.stroke();
-  const sh = g.createLinearGradient(0, T, 0, T + H * 0.5); sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = sh; g.fillRect(L, T, W, H * 0.5);
-  g.restore();
-  K.snowEdge(g, L + r * 0.6, L + W - r * 0.6, T, 0.35 * u, Math.round(x));
-  let cx = x;
-  if (medal) {
-    const p = o.pop == null ? 1 : o.pop, mx = L + pad + medal / 2, my = T + H / 2;
-    const k = p < 1 ? 1 + 0.6 * Math.sin(Math.PI * p) * (1 - p) : 1, rr = medal / 2 * Math.min(1, p * 1.6) * k;
-    if (rr > 0.2) {
-      const [a, b] = MEDAL_FILL[o.medal] || MEDAL_FILL[1], mg2 = g.createRadialGradient(mx - rr * 0.3, my - rr * 0.35, rr * 0.1, mx, my, rr);
-      mg2.addColorStop(0, a); mg2.addColorStop(1, b);
-      g.fillStyle = mg2; g.beginPath(); g.arc(mx, my, rr, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.22 * u; g.beginPath(); g.arc(mx, my, rr * 0.78, 0, 7); g.stroke();
-    }
-    cx = L + pad + medal + mg + (W - 2 * pad - medal - mg) / 2;
-  }
-  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  let ty = T + (H - (hs.reduce((a, b) => a + b, 0) + gap * (lines.length - 1))) / 2;
-  lines.forEach((l, i) => {
-    const px = sizes[i], [a, b] = parts(l), w = widthOf(l, px);
-    let lx = cx - w / 2;
-    const base = ty + (l.kind === 'time' ? hs[i] : px * 0.82);
-    set(l, px); g.fillStyle = l.color || (l.kind === 'time' ? '#ffffff' : '#f2c14e');
-    g.fillText(a, lx, base); lx += g.measureText(a).width;
-    if (b) { set(l, px * 0.62); g.fillStyle = 'rgba(207,224,242,.85)'; g.fillText(b, lx, base); }
-    ty += hs[i] + gap;
-  });
-  if (LS) g.letterSpacing = '0px';
-  g.textAlign = 'center'; g.textBaseline = 'top';
-  return { x: L, y: T, w: W, h: H };
-}
-export function drawBoard(g, u, x, y, lines, o = {}) {
-  const wood = o.wood;
-  const pad = 1.6 * u, gap = 0.7 * u;
-  const hs = lines.map(l => l.size * u);
-  const medal = o.medal ? 9 * u : 0;
-  const H = pad * 2 + hs.reduce((a, b) => a + b, 0) + gap * (lines.length - 1);
-  const W = (o.w || 34) * u, L = x - W / 2, T = y - 3.2 * u - Math.max(H, medal + 2 * pad);
-  const bh = Math.max(H, medal + 2 * pad);
-  for (const px of [L + 3 * u, L + W - 3 * u]) {
-    g.save(); g.translate(px, y); g.scale(u, u); K.seat(g, 1, px, 1); K.post(g, 0, 0.2, -3.4, 0.7, wood ? [130, 96, 62] : [70, 96, 130], wood ? [70, 50, 32] : [22, 38, 58]); g.restore();
-  }
-  g.save(); g.shadowColor = 'rgba(20,40,70,.32)'; g.shadowOffsetX = 1.1 * u; g.shadowOffsetY = 1.8 * u; g.shadowBlur = 1.2 * u;
-  g.fillStyle = wood ? '#6b4a2e' : '#16263a'; if (g.roundRect) { g.beginPath(); g.roundRect(L, T, W, bh, 0.9 * u); g.fill(); } else g.fillRect(L, T, W, bh); g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 0.25 * u; g.strokeRect(L + 0.5 * u, T + 0.5 * u, W - u, bh - u);
-  K.snowEdge(g, L, L + W, T, 0.5 * u, Math.round(x));
-  let cx = x;
-  if (medal) {
-    const p = o.pop == null ? 1 : o.pop, mx = L + pad + medal / 2, my = T + bh / 2;
-    const k = p < 1 ? 1 + 0.6 * Math.sin(Math.PI * p) * (1 - p) : 1, r = medal / 2 * Math.min(1, p * 1.6) * k;
-    if (r > 0.2) {
-      const [a, b] = MEDAL_FILL[o.medal] || MEDAL_FILL[1], gr = g.createRadialGradient(mx - r * 0.3, my - r * 0.35, r * 0.1, mx, my, r);
-      gr.addColorStop(0, a); gr.addColorStop(1, b);
-      g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.25 * u; g.stroke();
-    }
-    cx = x + (pad + medal) / 2;
-  }
-  g.textAlign = 'center'; g.textBaseline = 'top';
-  let ty = T + (bh - H) / 2 + pad;
-  const room = W - 2 * pad - (medal ? medal + pad : 0);
-  lines.forEach((l, i) => {
-    let px = hs[i];
-    g.font = `${l.weight || 700} ${px}px Jost, system-ui, sans-serif`;
-    while (g.measureText(l.text).width > room && px > 0.9 * u) { px -= 0.1 * u; g.font = `${l.weight || 700} ${px}px Jost, system-ui, sans-serif`; }
-    g.fillStyle = l.color || '#fff';
-    g.fillText(l.text, cx, ty + (hs[i] - px) / 2);
-    ty += hs[i] + gap;
-  });
-  if (wood) { g.strokeStyle = 'rgba(40,24,12,.35)'; g.lineWidth = 0.15 * u; g.beginPath(); for (let k = 1; k < 4; k++) { const yy = T + bh * k / 4; g.moveTo(L + 0.6 * u, yy); g.lineTo(L + W - 0.6 * u, yy); } g.stroke(); }
-  return { x: L, y: T, w: W, h: bh };
-}

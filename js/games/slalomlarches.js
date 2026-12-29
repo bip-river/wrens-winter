@@ -28,9 +28,9 @@ const TALL = v => Math.max(0, -0.9 * v);
 const TALL0 = v => Math.max(0, -0.8 * v);
 export const rise = (S, o) => { const n = o.calm ? 0 : height(S); return { nought: n, down: RISE.down - n }; };
 export function below(g, S, o, y, sx, sy, draw) { g.save(); allAt(g, 0, sx, sy); draw(); g.restore(); }
-export const LARCH = { zone: 1, run: 'turn', gust: 'harder', soft: 47, stag: [138, 98] };
+export const LARCH = { zone: 1, soft: 47, stag: [138, 98] };
 export const STREAM = { wide: 4.6, up: 4.3, down: 0.8, cap: 19, top: 0.18, push: 26, gold: 0.25, hop: 0.4, settle: 2.4 };
-export const GUSTS = { was: null, harder: { k: 1.47, past: 12, pk: 0.86 }, hardest: { k: 2.13, past: 12, pk: 0.86 } };
+const GUSTS = { k: 1.47, past: 12, pk: 0.86 };
 const NEAR3 = 7, YOUNG = 0.95, BENT = [1.5, 0.72, 16], CLOSE = 0.62, FULL3 = 24, ZONE = [2.4, 5.4], SHORT = 0.74, FORD = 14, TIPPED = [30, 1.3], LIFT = [0.8, 1.9, 15, 12];
 export const FLY = { air: 1.5, v: 74, turn: 12, grip: 560, maxv: 130, burn: 5, comb: 3, body: 12.8, long: [24, 40], reach: 30, surge: 9, skew: 0.3, high: 34, glide: 110, lane: 18.6, gap: 85, early: 0, more: 12, ask: 2, on: 4, count: 0 };
 const MEADOW = 1.24;
@@ -83,8 +83,7 @@ export function lay(S, P, L) {
   L.part('meadow', 'The giants'); Y.mead.forEach(single); pair(Y.home);
   for (const c of Y.creeks) S.creeks.push({ ...c, bridges: c.bridges.map(b => ({ ...b })) });
   S.creekCount = Y.creeks.length;
-  const GU = GUSTS[LARCH.gust];
-  Y.gusts.forEach(([y0, y1, dir, k, pk = 0.5], i) => S.gusts.push(GU && FLAGS.wind[i] ? { y0, y1: FLAGS.wind[i][2] + GU.past, pk: GU.pk, dir, k: GU.k } : { y0, y1, pk, dir, k }));
+  Y.gusts.forEach(([y0, y1, dir, k, pk = 0.5], i) => S.gusts.push(FLAGS.wind[i] ? { y0, y1: FLAGS.wind[i][2] + GUSTS.past, pk: GUSTS.pk, dir, k: GUSTS.k } : { y0, y1, pk, dir, k }));
   S.ramps.push({ x: Y.small[0], y: Y.small[1], half: Y.small[2], air: 0.55, roll: true });
   S.ramps.push({ x: Y.hop[0], y: Y.hop[1], half: Y.hop[2], air: STREAM.hop, roll: true, hop: true });
   S.ramps.push({ x: 50, y: Y.lip, half: Y.ramp, air: SHORT, roll: true, lip: true });
@@ -381,7 +380,7 @@ function gustAir(g, S, R, sx, sy, u, top, bottom) {
       if (more) for (let i = 0; i < 44; i++) {
         const h = hash(i * 2.3 + y0 * 0.7), v = 70 + 50 * hash(i * 4.1), q = ((R.t * v / 170 + hash(i * 9.1 + y0)) % 1 + 1) % 1, x = dir > 0 ? -30 + 160 * q : 130 - 160 * q, mid = Math.sin(Math.PI * h);
         const y = y0 + 4 + (y1 - y0 - 8) * h + (x - 50) * 0.16 * dir + 2 * Math.sin(q * 7 + i), l = 8 + 11 * hash(i * 1.9), a = Math.sin(Math.PI * q) * (0.2 + 0.8 * mid) * 0.6;
-        const x0 = sx(x - l * dir), yA = sy(y - 0.16 * l - 0.6), x1 = sx(x + l * 0.3 * dir), yB = sy(y + 0.05 * l - 0.6), gr = g.createLinearGradient(x0, yA, x1, yB);
+        const x0 = sx(x - l * dir), yA = sy(y - 0.16 * l - 0.6), x1 = sx(x + l * 0.3 * dir), yB = sy(y + 0.05 * l - 0.6);
         const w = (0.9 + 1.3 * hash(i * 6.7)) * u, bend = 1.2 * Math.sin(q * 11 + i), ds = 2.4 * u;
         for (const lit of [0, 1]) {
           const o = lit ? 0 : ds, G = g.createLinearGradient(x0 + o, yA + o * 0.7, x1 + o, yB + o * 0.7), col = lit ? '255,255,255' : '58,84,150', k = lit ? a : a * 0.34;
@@ -637,7 +636,7 @@ function wingsGround(g, S, R, sx, sy, u, top, bottom) {
   wingsStep(S, R); if (R.y < S.world.lip) realBird(art().s.skin);
   if (away(S)) R.shows = null;
   if (!R.lift.size || away(S)) return;
-  const B = R.B = wingsPose(S, R), go = R.broke != null ? R.t - R.broke : 0, low = ss((R.y - (S.world.lip - 60)) / 60);
+  const B = R.B = wingsPose(S, R), go = R.broke != null ? R.t - R.broke : 0;
   let here = 0; for (const n of NEEDLES) { const at = R.lift.get(n.tree); if (at != null && R.t - at - n.late >= n.dur) here++; }
   const q = here / NEEDLES.length, gone = R.broke != null ? 1 - ss(go / (S.world.fly && S.world.fly.all ? 0.5 : R.bkw > 1 ? 1.1 : 0.42)) : 1;
   R.shows = [ss((q - 0.12) / 0.3) * gone, ss((q - 0.36) / 0.34) * gone, ss((q - 0.62) / 0.34) * gone];

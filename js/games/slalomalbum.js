@@ -5,30 +5,21 @@ import { CARDS, cardOf, CardArt, still, SHAPE } from './slalomcardart.js';
 import { X_ICON } from './slalommenu.js';
 import { past } from './slalomseason.js';
 
-export const ALBUM = { look: 'painted', stats: 'winter', back: 'gran', shut: 'frost', arrive: 'flutter', six: true, keep: true, live: true, sound: true };
-export function setAlbum(o = {}) { for (const k of Object.keys(ALBUM)) if (typeof o[k] === typeof ALBUM[k]) ALBUM[k] = o[k]; return ALBUM; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]album=(\{[^}]*\})/);
-  if (m) setAlbum(JSON.parse(m[1]));
-} catch {  }
-export const albumOn = () => ALBUM.look === 'painted';
-
 const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-const say = (n, o) => { if (ALBUM.sound) sfx(n, o); };
+const say = (n, o) => { sfx(n, o); };
 
 
 const KEY = 'slalom:cards';
 const readKept = st => { try { const o = JSON.parse(st.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
-export const deck = () => CARDS.filter(c => ALBUM.six || !['chair', 'last'].includes(c.id));
 const day = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export function earned(st, before = 0, after = 0) {
-  const has = ALBUM.keep ? readKept(st) : {}, c = deck().find(q => before < q.at && after >= q.at && !has[q.id]);
+  const has = readKept(st), c = CARDS.find(q => before < q.at && after >= q.at && !has[q.id]);
   return c ? c.id : null;
 }
 export function keepCard(st, id, course = 0, now = new Date()) {
-  const o = readKept(st); if (o[id] && ALBUM.keep) return o[id];
+  const o = readKept(st); if (o[id]) return o[id];
   o[id] = { d: day(now), c: course, n: 1 };
   try { st.setItem(KEY, JSON.stringify(o)); } catch {  }
   return o[id];
@@ -43,7 +34,7 @@ export function settleCards(st, won = 0) {
 export function seenCard(st, id) { const o = readKept(st); if (!o[id] || !o[id].n) return; delete o[id].n; try { st.setItem(KEY, JSON.stringify(o)); } catch {  } }
 export function album(st, won = 0) {
   const has = readKept(st);
-  return deck().map(c => ({ ...c, got: (ALBUM.keep && !!has[c.id]) || won >= c.at, left: Math.max(0, c.at - won), when: has[c.id] || null, fresh: !!(has[c.id] && has[c.id].n) }));
+  return CARDS.map(c => ({ ...c, got: !!has[c.id] || won >= c.at, left: Math.max(0, c.at - won), when: has[c.id] || null, fresh: !!(has[c.id] && has[c.id].n) }));
 }
 
 export const wonOn = (c, nameOf) => (c.when && c.when.c ? nameOf(c.when.c) : '');
@@ -91,10 +82,9 @@ function postmark(g, x, y, r, name, when) {
 }
 function drawBack(g, W, H, c, pic, name, k) {
   paper(g, W, H);
-  const gran = c.from === 'gran', words = ALBUM.back === 'gran', m = W * 0.075, sw = W * 0.23, sh = sw * 1.24;
+  const gran = c.from === 'gran', m = W * 0.075, sw = W * 0.23, sh = sw * 1.24;
   stamp(g, W - m - sw, m * 0.9, sw, sh, pic, gran);
   postmark(g, W * 0.40, m + sh * 0.44, W * 0.135, name, c.when && c.when.d);
-  if (!words) return;
   const hand = gran ? '"Gran hand"' : '"Wren hand"', size = W * (gran ? 0.082 : 0.079), lead = W * 0.128, y0 = H * 0.40;
   const lines = [...c.text, gran ? 'Gran' : 'W.'], len = lines.reduce((n, l) => n + l.length + 3, 0); let at = k * len;
   g.fillStyle = INK[c.from]; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -136,13 +126,13 @@ async function underFrost(id, w, near) {
 
 
 export function cardRow(st, won, nameOf = () => '') {
-  const row = el('div', { class: 'pc-row' }), all = album(st, won), W = 138, first = all.find(c => !c.got);
+  const row = el('div', { class: 'pc-row' }), all = album(st, won), W = 138;
   for (const c of all) {
     const near = c.got ? 1 : clamp(1 - c.left / 8, 0, 1), shut = !c.got;
     const b = el('button', { class: 'pc-card pc-small' + (shut ? ' shut' : ''), type: 'button', style: `width:${W}px;height:${cardHeight(W).toFixed(1)}px;--tip:${((rnd(c.at) - 0.5) * 3.4).toFixed(2)}deg`, 'aria-label': shut ? `A postcard still to come: ${c.left} more ${c.left === 1 ? 'course' : 'courses'}` : c.name });
-    const F = frame(shut ? { name: ALBUM.shut === 'frost' || c === first ? `${c.left} more ${c.left === 1 ? 'course' : 'courses'}` : '' } : c, W);
+    const F = frame(shut ? { name: `${c.left} more ${c.left === 1 ? 'course' : 'courses'}` } : c, W);
     b.append(F.f);
-    (shut ? (ALBUM.shut === 'frost' ? underFrost(c.id, F.pw, near) : Promise.resolve(null)) : stillOf(c.id, F.pw)).then(n => { if (n) { F.hole.append(n); F.hole.classList.add('in'); } });
+    (shut ? underFrost(c.id, F.pw, near) : stillOf(c.id, F.pw)).then(n => { if (n) { F.hole.append(n); F.hole.classList.add('in'); } });
     if (c.fresh) b.append(el('span', { class: 'pc-fresh', text: 'New' }));
     if (shut) b.disabled = true; else b.addEventListener('click', () => { const n = b.querySelector('.pc-fresh'); if (n) n.remove(); openCard(c.id, { from: b, st, won, nameOf }); });
     row.append(b);
@@ -166,23 +156,21 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
   body.append(turn); over.append(body, x, tip, ...(mine.length > 1 ? [dots] : []));
   mine.forEach(() => dots.append(el('i')));
   const V = view = { over, body, turn, t: 0, last: 0, tx: 0, ty: 0, vx: 0, vy: 0, want: [0, 0], side: 0, flip: 0, wrote: 0, art: null, off: false };
-  const canTurn = ALBUM.back !== 'none';
   function show(k, dir = 0) {
     const c = mine[k]; i = k; seenCard(st, c.id); V.c = c; V.t = 0; V.side = 0; V.flip = 0; V.wrote = 0; V.backed = false; over.setAttribute('aria-label', c.name);
     turn.replaceChildren(); const F = frame(c, w), cv = el('canvas'); cv.width = Math.round(F.pw * px); cv.height = Math.round(F.ph * px); F.hole.append(cv); const shine = el('div', { class: 'pc-shine' }); F.f.append(shine);
     const bk = el('div', { class: 'pc-back pc-face' }), bc = el('canvas'); bc.width = Math.round(w * px); bc.height = Math.round(h * px); bk.append(bc); turn.append(F.f, bk);
-    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', c.name); if (ALBUM.back === 'gran') { bc.setAttribute('role', 'img'); bc.setAttribute('aria-label', 'On the back: ' + [...c.text, c.from === 'gran' ? 'Gran' : 'W.'].join(' ')); }
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', c.name); bc.setAttribute('role', 'img'); bc.setAttribute('aria-label', 'On the back: ' + [...c.text, c.from === 'gran' ? 'Gran' : 'W.'].join(' '));
     Object.assign(V, { F, bk, back: null, g: cv.getContext('2d'), b: bc.getContext('2d'), art: null, pic: null });
     stillOf(c.id, from && k === mine.findIndex(q => q.id === id) ? 138 * (1 - 2 * LAY.side) : 138 * (1 - 2 * LAY.side)).then(s => { V.pic = s; if (s && V.c === c && !V.art) { V.g.imageSmoothingQuality = 'high'; V.g.drawImage(s, 0, 0, cv.width, cv.height); F.hole.classList.add('in'); } });
     new CardArt(c.id).loading.then(a => { if (V.c === c) { V.art = a; V.t = 0; F.hole.classList.add('in'); } }, () => {});
     hands();
     [...dots.children].forEach((n, q) => n.classList.toggle('on', q === k));
     let seen = false; try { seen = !!localStorage.getItem('slalom:cards:turned'); } catch {  }
-    tip.textContent = canTurn && !seen ? 'Tap to turn it over' : '';
+    tip.textContent = !seen ? 'Tap to turn it over' : '';
     if (dir) { body.animate(still_ ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${dir * W * 0.9}px) rotate(${dir * 9}deg)` }, { transform: 'none' }], { duration: still_ ? 160 : 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); say('card2', { gain: 0.8, rate: 1.06 }); }
   }
   function turnOver() {
-    if (!canTurn) return;
     V.side = V.side ? 0 : 1; say('card1', { gain: 0.7, rate: V.side ? 1 : 1.08, lp: 7000 });
     try { localStorage.setItem('slalom:cards:turned', '1'); } catch {  }
     tip.classList.add('gone'); over.classList.toggle('turned', !!V.side);
@@ -218,12 +206,12 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
     const spring = (a, v, to) => { v += ((to - a) * 90 - v * 13) * dt; return [a + v * dt, v]; };
     [V.tx, V.vx] = spring(V.tx, V.vx, V.want[0]); [V.ty, V.vy] = spring(V.ty, V.vy, V.want[1]);
     V.flip = clamp(V.flip + (V.side ? 1 : -1) * real / (still_ ? 0.001 : 0.62), 0, 1);
-    const f = ease(V.flip), lift = Math.sin(Math.PI * f), sway = still_ || !ALBUM.live ? 0 : 1;
+    const f = ease(V.flip), lift = Math.sin(Math.PI * f), sway = still_ ? 0 : 1;
     turn.style.transform = `perspective(1100px) translateZ(${(lift * 60).toFixed(1)}px) rotateY(${(f * 180 + V.tx * 11 + sway * 0.8 * Math.sin(ms / 1900)).toFixed(2)}deg) rotateX(${(-V.ty * 9 + sway * 0.6 * Math.cos(ms / 2300)).toFixed(2)}deg)`;
     const back = f >= 0.5; if (V.back !== back) { V.back = back; V.F.f.style.visibility = back ? 'hidden' : 'visible'; V.bk.style.visibility = back ? 'visible' : 'hidden'; }
     turn.style.setProperty('--sx', (50 + V.tx * 60).toFixed(1) + '%'); turn.style.setProperty('--so', (0.10 + 0.5 * Math.min(1, Math.hypot(V.tx, V.ty))).toFixed(3));
-    if (V.art && (f < 0.52)) { if (ALBUM.live && !still_) V.t += dt; else V.t = 5.4; if (ALBUM.live && !still_ || !V.drawn) { V.g.setTransform(px, 0, 0, px, 0, 0); V.art.draw(V.g, V.F.pw, V.F.ph, V.t, { x: V.tx, y: V.ty }, px); V.drawn = still_; } }
-    if (f > 0.02) { const was = V.wrote; if (f > 0.7) { if (!V.wrote && ALBUM.back === 'gran' && !still_) say('pen', { gain: 0.8 }); V.wrote = clamp(V.wrote + dt / (still_ ? 0.001 : 1.5), 0, 1); } if (!V.backed || was !== V.wrote) { V.backed = true; V.b.setTransform(px, 0, 0, px, 0, 0); keep(() => drawBack(V.b, w, h, V.c, V.pic, wonOn(V.c, nameOf), V.wrote), null, []); } }
+    if (V.art && (f < 0.52)) { if (!still_) V.t += dt; else V.t = 5.4; if (!still_ || !V.drawn) { V.g.setTransform(px, 0, 0, px, 0, 0); V.art.draw(V.g, V.F.pw, V.F.ph, V.t, { x: V.tx, y: V.ty }, px); V.drawn = still_; } }
+    if (f > 0.02) { const was = V.wrote; if (f > 0.7) { if (!V.wrote && !still_) say('pen', { gain: 0.8 }); V.wrote = clamp(V.wrote + dt / (still_ ? 0.001 : 1.5), 0, 1); } if (!V.backed || was !== V.wrote) { V.backed = true; V.b.setTransform(px, 0, 0, px, 0, 0); keep(() => drawBack(V.b, w, h, V.c, V.pic, wonOn(V.c, nameOf), V.wrote), null, []); } }
     requestAnimationFrame(step);
   });
   return shut;
@@ -232,7 +220,7 @@ export function openCard(id, { from = null, st = localStorage, won = 0, nameOf =
 
 export function arriveCard(box, id, { st = localStorage, course = 0, nameOf = () => '', at = 2.6 } = {}) {
   keepCard(st, id, course);
-  const c = cardOf(id), w = 86, B = Math.round(Math.min(250, innerWidth * 0.62, innerHeight * 0.36)), big = B / w, F = frame({ name: '' }, B), still_ = calm() || ALBUM.arrive !== 'flutter';
+  const c = cardOf(id), w = 86, B = Math.round(Math.min(250, innerWidth * 0.62, innerHeight * 0.36)), big = B / w, F = frame({ name: '' }, B), still_ = calm();
   const b = el('button', { class: 'pc-card pc-new', type: 'button', 'aria-label': `A new postcard: ${c.name}. Open it`, style: `width:${B}px;height:${cardHeight(B).toFixed(1)}px` });
   F.f.querySelector('.pc-name').textContent = c.name; b.append(F.f);
   const spot = el('div', { class: 'pc-spot', style: `width:${w}px;height:${cardHeight(w).toFixed(1)}px` }, b), word = el('p', { class: 'pc-word', role: 'status', text: 'A new postcard' });

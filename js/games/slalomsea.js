@@ -30,7 +30,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const r1 = v => Math.round(v * 10) / 10;
-const HER = 26, WHALE = 68.9, BACK = 5.2;
+const BACK = 5.2;
 const DOCK = 2386, SLIDE = 2300;
 export const CROWDS = [[77, 806, 6], [90, 858, 7], [76, 908, 6], ...MORE_CROWDS];
 const ICE = [[80, 1150, 'fs0', 'up'], [16, 1236, 'fs2', 'rest'], [88, 1262, 'fs1', null], [27, 1330, 'fs3', null], [30, 1392, 'fs0', 'bark'], [86, 1410, 'fs2', 'up'], [66, 1466, 'fs1', null], [76, 1520, 'fs1', 'rest'], [90, 1575, 'fs3', null], [10, 1660, 'fs0', null], [92, 1760, 'fs1', null], [8, 1900, 'fs3', null], [94, 2030, 'fs0', null], [9, 2150, 'fs1', null]];
@@ -526,7 +526,7 @@ function wake(g, S, R, sx, sy, u) {
     g.restore();
   }, null, []);
 }
-export const lit = (dry, asked = false) => (SEA.light === 'dry' ? !dry || asked : !!SEA.light);
+export const lit = (dry, asked = false) => !dry || asked;
 function lightWay(g, S, R, L_, W_, asked) {
   const W = S.world; if (!lit(R.dry, asked) || W.due != null || S.ended || !S.started || !(W.st === 'sea' || (W.st === 'snow' && W.leapt))) { R.lit = 0; return; }
   const A = ahead(S), L = A.L, t = R.now, k = R.lit = (R.lit || 0) + ((A.hit ? 1 : 0) - (R.lit || 0)) * Math.min(1, R.dt * 9), gap = LAYOUT.floes.indexOf(nextFloe(A.y - 24));

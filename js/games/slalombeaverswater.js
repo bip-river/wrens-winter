@@ -1,4 +1,4 @@
-const { sin, cos, min, max, abs, sqrt, PI } = Math;
+const { sin, cos, min, max, sqrt, PI } = Math;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 const NOISE = `
@@ -9,15 +9,6 @@ float f2(vec2 p){ return .67 * ns(p) + .33 * ns(p * 2.1 + 7.7); }
 
 float gd(vec2 i, vec2 f){ return dot(vec2(h1(i), h1(i + 57.3)) - .5, f); }
 float gn(vec2 x){ vec2 i = floor(x), f = x - i, w = f * f * f * (f * (f * 6. - 15.) + 10.); return .5 + 1.1 * mix(mix(gd(i, f), gd(i + vec2(1,0), f - vec2(1,0)), w.x), mix(gd(i + vec2(0,1), f - vec2(0,1)), gd(i + vec2(1,1), f - vec2(1,1)), w.x), w.y); }
-`;
-const LOOK = `
-const vec3 DEEP = vec3(.055,.155,.195), MID = vec3(.105,.275,.325), LIGHT = vec3(.32,.53,.57), SKY = vec3(.70,.78,.86), FOAM = vec3(.965,.985,1.), SHADE = vec3(.56,.69,.79);
-
-vec3 white(vec2 p, float l){ float e = .35, a = fb(p), b = fb(p + vec2(-e, -e)); return mix(SHADE, FOAM, clamp(.62 + (a - b) * 2.6 + l * .35, 0., 1.)); }
-
-float puff(vec2 p){ vec2 c = floor(p), f = p - c; float m = 0.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(i, j), h = vec2(h1(c + g), h1(c + g + 37.3)), d = g + .15 + .7 * h - f; float q = 1. - dot(d, d) * (1.05 + .5 * h.x); m = max(m, q) + .10 * max(0., min(m, q)); } return sqrt(clamp(m, 0., 1.2)); }
-vec3 heaps(vec2 p, float l){ vec2 e = vec2(-.20, -.26); p += 1.5 * (vec2(f2(p * .55), f2(p * .55 + 9.)) - .5) + .55 * (vec2(f2(p * 1.9 + 3.), f2(p * 1.9 + 21.)) - .5); float big = puff(p * .34 + 2.), bb = puff((p + e * 1.6) * .34 + 2.), A = puff(p * .80), B = puff((p + e) * .80), a = puff(p * 1.9 + 4.), b = puff((p + e * .5) * 1.9 + 4.);
-  float v = .52 + (big - bb) * 1.25 + (A - B) * .62 + (a - b) * .30 + (A - .8) * .25 + l * .4, deep = smoothstep(.62, .30, big * .72 + A * .28); vec3 c = mix(vec3(.60,.69,.78), vec3(.86,.91,.95), smoothstep(-.02, .52, v)); c = mix(c, vec3(.995,1.,1.), smoothstep(.40, .82, v)); return mix(c, vec3(.36,.55,.60), deep * .7); }
 `;
 const HEAD = `#version 300 es
 precision highp float; uniform vec4 box; uniform float t;`;

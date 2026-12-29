@@ -7,24 +7,12 @@ import { planKey, planned, warmPlan, planNow, openPlan, warmCourse, keepPlan } f
 import { LAID } from './slalomlaid.js';
 import { worldStrings } from './slalomworlds.js';
 
-export const COLLECT = {
-  on: true, many: 'some', reach: 'some', fall: 'half',
-  open: 25, shield: 10, catch: 5, reachR: 2.6, laidR: 1.7, climb: true, layout: 'course',
-  modes: { course: true, daily: true, open: true, free: true },
-};
-export const COLLECT_V1 = JSON.parse(JSON.stringify(COLLECT));
-export const setCollect = o => { for (const k in o) { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && COLLECT[k] && typeof COLLECT[k] === 'object') Object.assign(COLLECT[k], o[k]); else COLLECT[k] = o[k]; } };
+export const COLLECT = { open: 25, shield: 10, catch: 5, reachR: 2.6, laidR: 1.7 };
 
-const dayNo = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5);
 export const h01 = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 
-export function collectOn(S) {
-  if (!COLLECT.on || !S || S.practice || S.planner) return false;
-  const m = S.mode === 'open' ? (S.free ? 'free' : 'open') : S.mode;
-  return !!COLLECT.modes[m];
-}
-export const seedOf = (S, fresh = true) => (S.mode === 'course' ? S.course * 101 + (S.remix ? 7 : 0) : S.mode === 'daily' ? (S.day || 3) * 13 : (S.seed || 1)) * 0.0137
-  + (COLLECT.layout === 'run' && fresh ? Math.floor(Math.random() * 1e5) * 0.731 : COLLECT.layout === 'day' ? dayNo() * 0.917 : 0);
+export const collectOn = S => !!S && !S.practice && !S.planner;
+export const seedOf = S => (S.mode === 'course' ? S.course * 101 + (S.remix ? 7 : 0) : S.mode === 'daily' ? (S.day || 3) * 13 : (S.seed || 1)) * 0.0137;
 const browser = () => typeof document !== 'undefined';
 export function laidRibbons() { for (const [k, q] of Object.entries(LAID)) if (q.plan) { const S = { mode: 'course', course: parseInt(k, 10), remix: k.endsWith('r') }; keepPlan(planKey({ ...S, collect: { key: seedOf(S, false) } }), q.plan); } }
 export function attachCollect(S) {
@@ -79,8 +67,7 @@ export function collectReady(S) {
   use(C, planNow(S, C.pkey, C.key), S);
 }
 export function warmCollect(course, remix = false) {
-  if (!COLLECT.on || !COLLECT.modes.course || COLLECT.layout === 'run') return;
-  warmCourse(course, remix, (c, r) => seedOf({ mode: 'course', course: c, remix: r }, false));
+  warmCourse(course, remix, seedOf);
 }
 
 export function collectStep(S, ev, dt) {
@@ -129,7 +116,7 @@ function take(S, it, ev) {
 const scoredOpen = S => S.mode === 'open' && !S.free && !S.planner;
 function bowCheck(S, ev) {
   const C = S.collect;
-  if (!scoredOpen(S) || !COLLECT.open || C.held < COLLECT.open) return;
+  if (!scoredOpen(S) || C.held < COLLECT.open) return;
   C.held -= COLLECT.open; C.bows++;
   C.ties.push({ at: S.time || 0, x: S.x, y: S.y });
   S.warm = (S.warm || 0) + 1;
@@ -138,7 +125,7 @@ function bowCheck(S, ev) {
 export function collectGuard(S, ev) {
   const C = S.collect;
   if (!C) return;
-  if ((S.mode === 'course' || S.mode === 'daily') && !S.planner && COLLECT.catch > 0) {
+  if ((S.mode === 'course' || S.mode === 'daily') && !S.planner) {
     for (const e of ev.slice()) {
       if (!(e.gate && !e.made) || C.held < COLLECT.catch) continue;
       const n = C.held;
@@ -152,7 +139,7 @@ export function collectGuard(S, ev) {
   for (const e of ev.slice()) {
     const fell = !!e.fall, missed = !!(e.gate && !e.made);
     if (!fell && !missed) continue;
-    if (!COLLECT.shield || C.held < COLLECT.shield) continue;
+    if (C.held < COLLECT.shield) continue;
     const n = C.held;
     throwOff(S, n, missed ? 0.6 : 1);
     S.warm = (S.warm || 0) + 1;
@@ -174,7 +161,7 @@ export function collectFall(S) {
   const C = S.collect;
   if (!C) return null;
   C.chain = 0;
-  const n = COLLECT.fall === 'all' ? C.held : COLLECT.fall === 'half' ? Math.ceil(C.held / 2) : 0;
+  const n = Math.ceil(C.held / 2);
   if (!n) return null;
   throwOff(S, n);
   return { lost: n };

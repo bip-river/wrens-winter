@@ -46,8 +46,8 @@ const FUR = high(HAIR).replace('out float vO;', 'out float vO; out vec3 vN;').re
 
 const h1 = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function woolAt(f, u, r, nf, nu) {
-  const side = Math.abs(r), hump = ss(1.03, 1.14, u) * ss(0.24, 0.12, Math.abs(f)), neck = ss(0.40, 0.52, f) * ss(1.14, 1.02, u), throat = neck * ss(0.15, 0.75, nf * ss(0.6, 0.95, u) - nu * ss(1.0, 0.7, u)), crest = neck * ss(0.4, 0.9, nu * ss(1.0, 0.7, u) - nf * ss(0.6, 0.95, u));
-  const shoulder = Math.exp(-(((f - 0.325) / 0.085) ** 2) - (((u - 0.80) / 0.13) ** 2)) * ss(0.02, 0.07, side), thigh = Math.exp(-(((f + 0.36) / 0.10) ** 2) - (((u - 0.72) / 0.10) ** 2)) * ss(0.03, 0.08, side), crown = ss(1.20, 1.235, u) * ss(0.98, 0.93, f) * ss(0.86, 0.90, f), tuft = f < -0.53 && u < 0.53 ? 1 : 0;
+  const hump = ss(1.03, 1.14, u) * ss(0.24, 0.12, Math.abs(f)), neck = ss(0.40, 0.52, f) * ss(1.14, 1.02, u), throat = neck * ss(0.15, 0.75, nf * ss(0.6, 0.95, u) - nu * ss(1.0, 0.7, u)), crest = neck * ss(0.4, 0.9, nu * ss(1.0, 0.7, u) - nf * ss(0.6, 0.95, u));
+  const crown = ss(1.20, 1.235, u) * ss(0.98, 0.93, f) * ss(0.86, 0.90, f), tuft = f < -0.53 && u < 0.53 ? 1 : 0;
   const dark = [0, 0.082 * throat * ss(0.95, 0.88, f) * mix(0.5, 1, ss(0.74, 0.95, u)), 0, 0, 0], own = [0, 0], L = Math.max(...dark, ...own); return [L, L ? Math.max(...dark) / L * ss(0.1, 0.6, Math.max(hump, throat, crest, crown, tuft)) : 0];
 }
 function wool(A, tall, many) {

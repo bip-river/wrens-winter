@@ -1,14 +1,8 @@
 import { el } from '../core/util.js';
 
-export const FLOW_V1 = { start: 'card', finish: 'card', after: 'same', cue: 'off', cueRuns: 3, details: 'tap', look: 'hud', teach: 'off', teachIn: 'all', coach: false, chrome: 'bars', lead: 0, point: 'none', pin: 'clock', ui: 'glass', house: 'on', board: 'on', medals: 'on', talk: 'all', season: 'off' };
-export const FLOW_HUD = { start: 'hud', finish: 'hud', after: 'none', cue: 'ahead', cueRuns: 3, details: 'score', look: 'race', teach: 'show', teachIn: 'courses', coach: true, chrome: 'full', lead: 1.2, point: 'spot', pin: 'snow', ui: 'bare', house: 'off', board: 'off', medals: 'off', talk: 'special', season: 'stats' };
-export const RACE = { start: null, fin: null, open: null };
-export const TEACH = { look: 'thread', words: 'none', ring: false, draw: 0.6, past: 12, gates: 2, lead: 0.8, again: true, off: 7 };
-export const TEACH_LOOKS = ['thread', 'glow', 'tracks', 'ghost', 'arrows'];
-export function setTeach(o = {}) { for (const k of Object.keys(o)) if (k in TEACH) TEACH[k] = o[k]; }
+export const CUE_RUNS = 3, LEAD = 1.2;
+export const TEACH = { draw: 0.6, past: 12, gates: 2, off: 7 };
 export const readSecs = text => 1.4 + 0.3 * String(text).split(/\s+/).length;
-export const FLOW = { ...FLOW_HUD };
-export function setFlow(o = {}) { for (const k of Object.keys(o)) if (k in FLOW_V1) FLOW[k] = o[k]; }
 
 const CUES = [
   [/^A snow bridge/, () => 'Snow bridge: cross it in the middle'],
@@ -135,67 +129,35 @@ export function makeHud(parent) {
   const root = el('div', { class: 'sl-hud', 'aria-live': 'polite' });
   const cue = el('div', { class: 'sl-hud-cue' });
   const mid = el('div', { class: 'sl-hud-mid' });
-  const pills = el('div', { class: 'sl-hud-pills' });
   const notes = el('div', { class: 'sl-hud-notes' });
   const pinLayer = el('div', { class: 'sl-hud-pins' });
-  root.append(cue, mid, pills, notes, pinLayer);
+  root.append(cue, mid, notes, pinLayer);
   let pinned = [];
   parent.append(root);
   let cueT = 0, cueUntil = 0;
-  const pill = (p, i) => {
-    const b = el('button', { type: 'button', class: 'sl-hud-pill' + (p.primary ? ' primary' : '') + (p.quiet ? ' quiet' : '') }, p.label);
-    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) b.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    b.addEventListener('click', () => p.onTap());
-    b.style.setProperty('--i', i);
-    return b;
-  };
   return {
     root,
-    start({ name, goal, note, how, race, coach }) {
-      root.className = 'sl-hud on start' + (race ? ' race' : '');
-      const bits = name ? [el('div', { class: 'sl-hud-name', text: name })] : [];
-      if (goal) bits.push(el('div', { class: 'sl-hud-goal', text: goal }));
-      if (note) bits.push(el('div', { class: 'sl-hud-note', text: note }));
-      if (how) bits.push(el('div', { class: 'sl-hud-how', text: how }));
-      if (coach) bits.push(coachThumb());
-      mid.replaceChildren(...bits);
-      pills.replaceChildren();
+    start(coach) {
+      root.className = 'sl-hud on start';
+      mid.replaceChildren(...(coach ? [coachThumb()] : []));
     },
-    finish({ time, vs, vsCls, medal, head, next, how, list, onTime, race }) {
-      root.className = 'sl-hud on finish' + (race ? ' race' : '');
+    finish() {
+      root.className = 'sl-hud on finish';
       for (const n of notes.children) n.classList.add('out');
       for (const p of pinned) p.until = 0;
-      if (race) { mid.replaceChildren(...(how ? [el('div', { class: 'sl-hud-how', text: how })] : [])); pills.replaceChildren(...list.map(pill)); return; }
-      const t = el(onTime ? 'button' : 'div', { class: 'sl-hud-time', text: time });
-      if (onTime) {
-        t.type = 'button';
-        t.setAttribute('aria-label', `${time}. Details`);
-        for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) t.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-        t.addEventListener('click', onTime);
-      }
-      const bits = [];
-      if (medal) bits.push(el('div', { class: 'sl-hud-medal' }, el('span', { class: 'sl-ldisc m' + medal })));
-      if (head) bits.push(el('div', { class: 'sl-hud-head', text: head }));
-      bits.push(t);
-      if (vs) bits.push(el('div', { class: 'sl-hud-vs ' + (vsCls || ''), text: vs }));
-      if (next) bits.push(el('div', { class: 'sl-hud-next', text: next }));
-      if (how) bits.push(el('div', { class: 'sl-hud-how', text: how }));
-      mid.replaceChildren(...bits);
-      pills.replaceChildren(...list.map(pill));
+      mid.replaceChildren();
     },
-    cue(text, secs = 2.8, slow = false) {
+    cue(text, secs = 2.8) {
       clearTimeout(cueT);
       for (const n of notes.children) n.classList.add('out');
       cueUntil = Date.now() + secs * 1000;
       cue.textContent = text;
-      cue.classList.toggle('slow', slow);
       cue.classList.remove('on'); void cue.offsetWidth; cue.classList.add('on');
       cueT = setTimeout(() => cue.classList.remove('on'), secs * 1000);
     },
     clear(keepCue = false) {
       root.className = 'sl-hud';
       mid.replaceChildren();
-      pills.replaceChildren();
       if (!keepCue) { clearTimeout(cueT); cue.classList.remove('on'); cueUntil = 0; }
     },
     note(text, tone = 'good', secs = 2.6) {

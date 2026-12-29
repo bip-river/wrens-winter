@@ -4,7 +4,6 @@ import { levelSunk } from './slalomlevel.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const FLOAT = { sunk: 0.76, high: 1.4, lo: 7, hi: 37, width: 26, even: 0.7, rise: 0.8, fall: 0.9, grip: 0.8, carry: 1.6, start: 0.35, ghost: 0.8, land: 0.3 };
-export const setFloat = o => Object.assign(FLOAT, o);
 
 export const powderAt = (S, y = S.y) => (S.powders && S.powders.find(w => y >= w.y0 && y < w.y1)) || null;
 

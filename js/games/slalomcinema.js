@@ -1,5 +1,5 @@
 import { resting } from './slalomrest.js';
-export const CINE = { on: true, far: 480, zoom: 0.93, at: 0.225, from: 26, wide: 0.92, soon: 2.3, deep: 0.72, air: 1 };
+export const CINE = { far: 480, zoom: 0.93, at: 0.225, from: 26, wide: 0.92, soon: 2.3, deep: 0.72, air: 1 };
 export const LENS = { off: false, level: 0, n: 0, late: 0, last: 0 };
 const paced = dpr => { const now = performance.now(), gap = now - LENS.last; LENS.last = now; if (gap > 400 || dpr > 2) return; LENS.n++; if (gap > 38) LENS.late++; };
 const judged = () => { if (LENS.n > 240 && LENS.late > 0.3 * LENS.n && LENS.level < 2) LENS.level++; LENS.n = LENS.late = 0; };
@@ -17,7 +17,7 @@ function moved(S, o) {
   for (let left = dt; left > 1e-6; left -= 1 / 60) { const h = Math.min(left, 1 / 60); M.v += (w * w * (to - M.x) - 2 * w * M.v) * h; M.x += M.v * h; } return M;
 }
 export function shot(S, o, view, q, at = 0) {
-  const { w, h, unit: u } = view, M = moved(S, o), e = Math.max(0, q.e || 0), lens = CINE.on && canDo(), zoom = CINE.zoom * (o.far || 1), far = CINE.far, c = far / 2, H = c + e, z = zoom * c / H;
+  const { w, h, unit: u } = view, M = moved(S, o), e = Math.max(0, q.e || 0), lens = canDo(), zoom = CINE.zoom * (o.far || 1), far = CINE.far, c = far / 2, H = c + e, z = zoom * c / H;
   const Y0 = h * (CINE.at - (S.started ? 0 : at)), A = lens ? far * u * zoom : 1e9, back = Y => Y / (1 + Y / A);
   const y0 = back(-Y0) - 6, y1 = back(h - Y0) + 6, half = w / 2 / (1 - Y0 / A) + 6, Wf = lens ? Math.ceil(2 * half) : w, Hf = lens ? Math.ceil(y1 - y0) : h, row = o.y - e;
   const C = { soft: LENS.level ? 0 : CINE.deep * ss((e - 12) / 44), cx: M.x, H, c, z, zoom, e, row, w: Wf, h: Hf, Y0, lens, A, u, top: row - (lens ? -y0 : Y0) / (z * u), ox: Wf / 2 / z - M.x * u, at0: lens ? -y0 : Y0 };

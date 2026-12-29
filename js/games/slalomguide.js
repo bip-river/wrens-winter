@@ -1,5 +1,5 @@
 import { keep } from './slalompalette.js';
-import { RIBBONS } from './slalomcollectart.js';
+import { RIBBON } from './slalomcollectart.js';
 
 export const GUIDE = [
   [0.35, 1.1, 0.06, 0.1], [0.7, 0.86, 0.13, 0.11], [1.0, 0.48, 0.17, 0.13], [1.25, 0.2, 0.25, 0.16], [1.45, 0.22, 0.36, 0.2],
@@ -43,7 +43,7 @@ function paint(g, W, H, s, { a = 1, light = 1, snow = 0, rise = null }) {
     const px = x + nx * wave, py = y + ny * wave, ex = nx * w * c0, ey = ny * w * c0;
     return { px, py, ex, ey, w, c0, turn, nx, ny, end: Math.min(1, k * 7, (1 - k) * 7) };
   });
-  const [mid, low, high] = RIBBONS.saffron.map(hex), dim = 0.62 + 0.38 * light;
+  const [mid, low, high] = RIBBON.map(hex), dim = 0.62 + 0.38 * light;
   g.save(); g.lineJoin = g.lineCap = 'round';
   if (snow > 0.01) {
     g.fillStyle = `rgba(52,76,116,${(0.03 * a * snow * (0.4 + 0.6 * light)).toFixed(4)})`;

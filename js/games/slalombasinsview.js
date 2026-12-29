@@ -1,5 +1,4 @@
 import { noChip, pictures } from './slalomheadshow.js';
-import { DEPTH } from './slalomdepth.js';
 import { resting } from './slalomrest.js';
 
 export const VIEW = { across: 140, down: 330, low: 12, focus: 1, moves: 1, any: false, skip: false, off: false, why: null, mist: 3 };
@@ -261,4 +260,3 @@ export function paintAir(F) {
 export const lay = (g, im, q, fine = 1) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(im, ...q.slice(0, 4), ...q.slice(4).map(v => v / fine)); g.restore(); };
 const FINE = { most: 2.4e6, steps: [1, 0.82, 0.68, 0.55] }; let step = 0; const rate = pictures({ over: 1500 });
 export const fineOf = (w, h, now) => { const r = now ? rate(now) : 0; if (!VIEW.any && r > 0 && (r < 26 || (r > 33 && r < 48)) && step < FINE.steps.length - 1) step++; return Math.min(1, Math.sqrt(FINE.most / (w * h))) * FINE.steps[step]; };
-export const letGo = () => { if (!G) return; const { gl } = G; for (const q of G.strips.values()) gl.deleteTexture(q.t); G.strips.clear(); if (G.maps) gl.deleteTexture(G.maps); G.maps = null; };

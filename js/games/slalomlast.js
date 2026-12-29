@@ -5,13 +5,7 @@ import { Summit } from './slalomsummit.js';
 import { places, METAL } from './slalomwinter.js';
 import { TOP } from './slalomhill.js';
 
-export const LAST = { look: 'night', when: 'both', pace: 'slow', torches: 84, flags: true, aurora: true, words: true, sound: true };
-export function setLast(o = {}) { for (const k of Object.keys(LAST)) if (typeof o[k] === typeof LAST[k]) LAST[k] = o[k]; return LAST; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]last=(\{[^}]*\})/);
-  if (m) setLast(JSON.parse(m[1]));
-} catch {  }
-export const lastOn = () => LAST.look === 'night';
+const TORCHES = 84;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -20,13 +14,12 @@ const mix = (a, b, k) => a + (b - a) * k;
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const PIC = { w: 920, h: 1300 }, PEAK = 358;
 
-export function endingOf({ course, first, left, look = LAST.look, when = LAST.when }) {
-  if (look !== 'night' || !first) return null;
-  if (left === 0 && when !== 'summit') return 'all';
-  return course === TOP && when !== 'all' ? 'summit' : null;
+export function endingOf({ course, first, left }) {
+  if (!first) return null;
+  return left === 0 ? 'all' : course === TOP ? 'summit' : null;
 }
 
-export const endWords = (kind, n, when = LAST.when) => [kind === 'all' || when === 'summit' ? 'The last run of' : 'The top of the mountain,', `Season ${n}`];
+export const endWords = (kind, n) => [kind === 'all' ? 'The last run of' : 'The top of the mountain,', `Season ${n}`];
 
 
 const sizeAt = y => 0.26 + 0.74 * clamp((y - 366) / 762, 0, 1) ** 1.15;
@@ -66,7 +59,7 @@ export class Evening {
     this.list = courses; this.season = season; this.whole = whole; this.calm = calm; this.kind = 'dusk';
     this.c = el('canvas', { class: 'fin-sky last', 'aria-hidden': 'true' });
     this.M = new Summit('dusk'); this.way = wayDown(whole); this.P = places(Math.max(24, courses.length));
-    this.n = clamp(Math.round(LAST.torches), 6, 140); this.off = false; this.t = 0; this.jump = 0; this.said = {};
+    this.n = TORCHES; this.off = false; this.t = 0; this.jump = 0; this.said = {};
     let r = 77; const R = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646; R();
     this.who = Array.from({ length: this.n }, (_, i) => ({ i, ph: R() * 9, w: (R() - 0.5) * 17, f: 9 + R() * 9, tone: R(), g: (R() - 0.5) * 0.7 }));
     const near = this.ring = clamp(Math.round(this.n / 6), 2, 15);
@@ -74,7 +67,7 @@ export class Evening {
       const k = i % 2 ? near - 1 - (i - 1) / 2 : i / 2, a = Math.PI * (-0.09 + 1.18 * k / (near - 1)), r = (k % 2 ? 0.74 : 1) + (R() - 0.5) * 0.12;
       this.who[i].slot = [Math.cos(a) * 92 * r, 10 - Math.sin(a) * 40 * r + (R() - 0.5) * 4];
     }
-    if (words && LAST.words) this.words = el('div', { class: 'last-words' + (LAST.pace === 'quick' ? ' quick' : '') }, el('span', { text: words[0].replace(/,$/, '') }), el('b', { text: words[1] }));
+    if (words) this.words = el('div', { class: 'last-words' + '' }, el('span', { text: words[0].replace(/,$/, '') }), el('b', { text: words[1] }));
   }
   start(o = {}) {
     this.then = o.then || (() => {});
@@ -84,7 +77,7 @@ export class Evening {
       if (this.calm) { this.t = 99; this.draw(99); this.done(); return; }
       const frame = () => {
         if (this.off || !this.c.isConnected) return;
-        const past = (performance.now() - this.t0) / 1000, k = LAST.pace === 'quick' ? 1.7 : 1, all = EVE.sink[1] / k;
+        const past = (performance.now() - this.t0) / 1000, k = 1, all = EVE.sink[1] / k;
         this.t = (past < all ? past * k : EVE.sink[1] + past - all) + this.jump;
         const turned = this.c.clientWidth !== this.W || this.c.clientHeight !== this.H, rest = this.t > EVE.score + 26;
         if (turned) this.size();
@@ -136,7 +129,7 @@ export class Evening {
       keep(() => this.M.draw(b, PIC.w, PIC.h, this.K, 0, 0, lit, 1), null, []);
       if (lit >= 1) {
         this.still = true;
-        if (this.whole && LAST.aurora) { const r = this.rock = sheet(PIC.w * this.K, PIC.h * this.K), x = r.getContext('2d'); x.setTransform(this.K, 0, 0, this.K, 0, 0); x.imageSmoothingQuality = 'high'; for (const n of ['far', 'mid', 'near']) this.M.layer(x, n, false, PIC.w, PIC.h, 0, 0); }
+        if (this.whole) { const r = this.rock = sheet(PIC.w * this.K, PIC.h * this.K), x = r.getContext('2d'); x.setTransform(this.K, 0, 0, this.K, 0, 0); x.imageSmoothingQuality = 'high'; for (const n of ['far', 'mid', 'near']) this.M.layer(x, n, false, PIC.w, PIC.h, 0, 0); }
       }
     }
     g.setTransform(q, 0, 0, q, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
@@ -158,7 +151,7 @@ export class Evening {
     for (const p of [...T, ...(up > 0 ? [hers] : [])]) { const r = (p.q.slot || p.her ? 48 : 30 + 34 * p.z ** 0.8) * (p.q.slot || p.her ? p.z : 0.42 + 0.58 * p.z) * s, b = burn(p) * p.on; g.globalAlpha = clamp((p.q.slot ? 0.34 : 0.5) * b, 0, 1); g.drawImage(G.pool, X(p.x) - r * 1.25, Y(p.y) - r * 0.62, r * 2.5, r * 1.3); }
     const come = this.calm ? 1 : ease(span(EVE.down - 0.9, EVE.hers + 0.8, t)); if (come > 0) { const r = 250 * s; g.globalAlpha = 0.3 * come; g.drawImage(G.pool, X(FOOT[0]) - r, Y(FOOT[1]) - r * 0.42, r * 2, r * 0.84); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    if (LAST.flags) this.flags(g, t, X, Y, s, T, burn);
+    this.flags(g, t, X, Y, s, T, burn);
     const all = [...T, hers].sort((a, b) => a.y - b.y);
     for (const p of all) this.person(g, X(p.x), Y(p.y), p.z * s, p, t, up);
     g.globalCompositeOperation = 'lighter';
@@ -206,7 +199,7 @@ export class Evening {
   night(t) { return this.calm ? 1 : mix(0.4, 1, ease(span(0.2, 2.8, t))); }
 
   hear(t) {
-    if (!LAST.sound || this.calm) return;
+    if (this.calm) return;
     const once = (k, at, f) => { if (t >= at && !this.said[k]) { this.said[k] = true; if (!this.hurried) f(); } };
     once('catch', EVE.lit - 0.05, () => sfx('torch', { gain: 0.65 }));
     if (t > EVE.off && t < EVE.score + 12) { this.fire = true; loopAt('fire', (0.25 + 0.75 * ease(span(EVE.off, EVE.down, t))) * (1 - 0.72 * ease(span(...EVE.sink, t))) * (1 - ease(span(EVE.score + 4, EVE.score + 11, t))), mix(1500, 5200, ease(span(EVE.off, EVE.down, t))), 0.4); }

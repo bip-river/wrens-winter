@@ -118,4 +118,3 @@ export function paintRiver(g, F) {
 const FINE = { most: 2.2e6, steps: [1, 0.82, 0.68, 0.55] }; let step = 0; const rate = pictures({ over: 1500 });
 export const fineOf = (w, h, now) => { const r = now ? rate(now) : 0; if (!VIEW.any && r > 0 && (r < 26 || (r > 33 && r < 48)) && step < FINE.steps.length - 1) step++; return Math.min(1, Math.sqrt(FINE.most / (w * h))) * FINE.steps[step]; };
 export const wetFor = STAYS;
-export const letGo = () => { if (!C) return; for (const q of C.strips.values()) C.gl.deleteTexture(q.t); C.strips.clear(); };

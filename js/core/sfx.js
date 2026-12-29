@@ -30,8 +30,7 @@ export const WAXWINGS = ['waxwing', 'waxwings'];
 export const SNOWCAT = ['snowcat', 'toot'];
 export const LOGYARD = ['chainsaw', 'diesel', 'toot'];
 export const FLOES = ['squeal1', 'squeal2', 'squeal3', 'letgo'];
-export const VARY = { mode: 'layers', range: 1, jitter: 0.02, gain: 0.8 };
-export function setVary(o = {}) { Object.assign(VARY, o); }
+export const VARY = { range: 1, jitter: 0.02, gain: 0.8 };
 export const LEVEL = { carve: 0.1, edge: 0.062, swish: 0.056, thwack: 0.119, miss: 0.119, fall: 0.139, jump: 0.1, land: 0.127, tick: 0.072,
   body1: 0.139, body2: 0.139, body3: 0.139, tumble: 0.12, slide: 0.1, clatter1: 0.09, clatter2: 0.09, poletick: 0.08,
   trunk1: 0.12, trunk2: 0.12, trunk3: 0.12, treehit: 0.11, needles: 0.09, shake: 0.09, twigs: 0.08, snap: 0.09, plop1: 0.1, plop2: 0.1,
@@ -59,7 +58,6 @@ export const SURFACE = {
   slush: { carve: 0.35, lp: 0.6, layer: 'carveslush', mix: 0.9, turn: 0.3 },
   water: { carve: 0, lp: 1, layer: 'carvewater', mix: 0.9, turn: 0.2 },
 };
-export function setSurface(o = {}) { for (const k in o) { if (SURFACE[k] && typeof o[k] === 'object') Object.assign(SURFACE[k], o[k]); else SURFACE[k] = o[k]; } }
 export const NAMES = { gate: 'swish', gatemiss: 'miss', brush: 'thwack', spill: 'fall', skijump: 'jump', tap: 'tick', select: 'tick' };
 
 const URL_OF = name => { try { return new URL('../../assets/sounds/sfx/' + name + '.mp3', import.meta.url).href; } catch { return 'assets/sounds/sfx/' + name + '.mp3'; } };
@@ -151,7 +149,7 @@ export function carveAt(speed, onSnow, turn = TURN.hi, surf = null) {
   }
   const x = onSnow ? Math.max(0, Math.min(1, (speed - CARVE.from) / (CARVE.full - CARVE.from))) : 0;
   const u = Math.pow(Math.max(0, Math.min(1, (turn - TURN.lo) / (TURN.hi - TURN.lo))), TURN.curve);
-  const on = onSnow && speed > CARVE.from, sf = (SURFACE.on && surf && SURFACE[surf]) || null;
+  const on = onSnow && speed > CARVE.from, sf = surf && SURFACE[surf] || null;
   const t = carve.ac.currentTime, level = on ? LEVEL.carve * (CARVE.quiet + (1 - CARVE.quiet) * x) * (TURN.glide + (1 - TURN.glide) * u) : 0;
   const tau = sf || carve.sf ? Math.max(CARVE.tau, SURFACE.tau) : CARVE.tau;
   carve.g.gain.setTargetAtTime(level * (sf ? sf.carve ?? 1 : 1), t, tau);

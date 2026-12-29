@@ -2,7 +2,6 @@ import { layer } from './slalompaper.js';
 import { drawCrestSign } from './slalomkit.js';
 
 export const CREST = { reveal: 15 };
-export const setCrest = o => Object.assign(CREST, o);
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 

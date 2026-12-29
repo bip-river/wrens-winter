@@ -5,7 +5,7 @@ import { LOOK, lean } from './slalomdepth.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomburnlay.js';
-import { BODIES, BURN, GIANT, STANDS, TREES, by, moving, pose, rimAt, side } from './slalomburn.js';
+import { BODIES, BURN, STANDS, by, moving, pose, rimAt, side } from './slalomburn.js';
 import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;

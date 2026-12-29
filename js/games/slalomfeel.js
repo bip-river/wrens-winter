@@ -2,7 +2,6 @@ import { makeLand, sheet } from './slalomweight.js';
 import { play } from '../core/sfx.js';
 import { resting, restPics } from './slalomrest.js';
 
-export const FEELS = { on: true };
 const MADE = new Map(), RUNS = new WeakMap();
 resting(() => restPics(MADE));
 function landOf(W, A) {
@@ -16,7 +15,7 @@ function landOf(W, A) {
   MADE.set(s.im, q); return q;
 }
 export function feel(W, S, A) {
-  const land = FEELS.on && S.started ? landOf(W, A) : null; if (!land) { RUNS.delete(S); return; }
+  const land = S.started ? landOf(W, A) : null; if (!land) { RUNS.delete(S); return; }
   const t = S.time || 0; let F = RUNS.get(S); if (!F || t < F.t) { RUNS.set(S, F = land.fresh({ t, land })); return; } const dt = Math.min(0.05, t - F.t); F.t = t; if (dt <= 0) return;
   if (S.ended || S.down > 0 || S.air > 0 || (W.FEEL.level && W.FEEL.level(S))) { land.fresh(F); return; }
   const ev = [], n = Math.max(1, Math.round(dt * 60)), x = S.x, y = S.y, x0 = F.x ?? x, y0 = F.y ?? y; for (let i = 1; i <= n; i++) land.weigh({ x: x0 + (x - x0) * i / n, y: y0 + (y - y0) * i / n }, F, dt / n, ev); F.x = x; F.y = y;

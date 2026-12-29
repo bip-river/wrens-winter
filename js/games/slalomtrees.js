@@ -2,8 +2,6 @@
 import { GHOST_BOX, paintGhost } from './slalomfloatart.js';
 export const TREES = { load: 3, variety: 3 };
 export const VARIETY = { tint: 1, spread: 1.6, snow: 0.3, variants: 8 };
-export const setVariety = o => { Object.assign(VARIETY, o); SPR.clear(); GEN.n++; };
-export const setTrees = o => { Object.assign(TREES, o); SPR.clear(); GEN.n++; };
 const GEN = { n: 0 };
 
 const fract = v => v - Math.floor(v);
@@ -320,7 +318,7 @@ const variantOf = n => Math.floor(hash(n * 1.913 + 2.1) * VARIETY.variants);
 const KNOWN = new WeakMap();
 export function standOf(S, t) {
   const n = t.x * 3 + t.y, p = placeOf(S);
-  const dense = !!t.edge || (S.chutes && S.chutes.some(c => t.y > c.y0 - 4 && t.y < c.y1 + 4)) || false;
+  const dense = !!t.edge || (S.chutes && S.chutes.some(c => t.y > c.y0 - 4 && t.y < c.y1 + 4));
   const kind = t.kind === 'birch' ? 'birch' : t.ghost ? 'spruce' : kindOf(n, p, dense);
   const s = 1 + (hash(n + 0.37) - 0.5) * 0.3 * (0.5 + TREES.variety * 0.17) * VARIETY.spread;
   return { n, p, kind, s, tall: (TALL[kind] || 11) * s * (t.big ? 1.75 : 1.3) };

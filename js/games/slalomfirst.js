@@ -6,13 +6,6 @@ import { steer, follow } from './slalomski.js';
 import { Climb } from './slalomwinter.js';
 import { keep } from './slalompalette.js';
 
-export const FIRST = { look: 'led', lead: 'thumb', score: 'grow', words: 'later', way: 'once', help: 'line', back: 'place', pause: 'pill', keep: 'card', sound: true };
-export function setFirst(o = {}) { for (const k of Object.keys(FIRST)) if (typeof o[k] === typeof FIRST[k]) FIRST[k] = o[k]; return FIRST; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]first=(\{[^}]*\})/);
-  if (m) setFirst(JSON.parse(m[1]));
-} catch {  }
-export const firstOn = k => FIRST.look === 'led' && !['none', 'all', 'now', 'snow', 'bare', false].includes(FIRST[k]);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -20,12 +13,12 @@ const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 export const LEAD = { gates: 2, again: 2, slide: 14, own: 3, in: 0.3, ease: 7 };
 const KEY = 'first:slid';
-export const leadWanted = (finished = 0) => firstOn('lead') && STEER.mode === 'move' && !store.get(KEY, store.get('flow:coached', false) || finished > 0);
+export const leadWanted = (finished = 0) => !store.get(KEY, store.get('flow:coached', false) || finished > 0);
 export const leadBegins = () => { if (store.get(KEY, null) == null) store.set(KEY, false); };
 
 export class Lead {
   constructor(game, S) {
-    this.game = game; this.S = S; this.on = FIRST.lead !== 'missed'; this.left = LEAD.gates; this.miss = 0; this.own = 0; this.slid = -9; this.aim = null; this.v = 0; this.gone = false; this.seen = false; this.owed = null;
+    this.game = game; this.S = S; this.on = true; this.left = LEAD.gates; this.miss = 0; this.own = 0; this.slid = -9; this.aim = null; this.v = 0; this.gone = false; this.seen = false; this.owed = null;
     leadBegins();
     this.dot = el('div', { class: 'slf-dot' }, el('i', { class: 'slf-tail' }), el('div', { class: 'slc-dot' }, el('span', { class: 'slc-ring' })));
     this.n = el('div', { class: 'slf-lead', role: 'img', 'aria-label': 'Slide your thumb left and right to steer' }, el('div', { class: 'slc-track' }), el('i', { class: 'slc-chev l' }), el('i', { class: 'slc-chev r' }), this.dot);
@@ -82,7 +75,7 @@ export class Lead {
 export const GROW = { stats: 2, next: 3, words: 3, all: 10 };
 const MEANS = { clean: 'Clean: every gate, and no falls', smooth: 'Smooth: no big skid, and no flag hit hard', style: 'Style: a trick off every jump' };
 export function growth(n, got, { old = false, met = store.get('first:met', []), save = true } = {}) {
-  if (!firstOn('score') || old || n >= GROW.all) return null;
+  if (old || n >= GROW.all) return null;
   const known = new Set(Array.isArray(met) ? met : []);
   let fresh = null;
   if (n >= 2) fresh = ['clean', 'smooth', 'style', 'ribbons'].find(id => got.includes(id) && !known.has(id)) || null;
@@ -152,7 +145,7 @@ export function wayUp(box, o) {
     if (way.size()) cap.style.top = `${way.H + way.low - 6}px`;
     void layer.offsetWidth; box.classList.add('way'); layer.classList.add('on');
   });
-  if (firstOn('sound') && !o.calm) {
+  if (!o.calm) {
     if (o.plant >= 0) { sfx('poletick', { delay: WAY.plant + 0.12, gain: 1.1, rate: 0.72, lp: 3600 }); sfx('plop1', { delay: WAY.plant + 0.16, gain: 0.5, rate: 0.8, lp: 1500 }); }
     o.stretch.forEach((_, i) => sfx('poletick', { delay: WAY.run.draw + 0.1 + i * 0.13, gain: 0.5, rate: 1 + 0.05 * i, lp: 5200 }));
   }

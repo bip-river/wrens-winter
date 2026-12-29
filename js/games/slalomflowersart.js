@@ -186,7 +186,7 @@ const strip = (g, P, sx, sy, top, bottom, k) => {
   flush();
 };
 export function ground(g, S, o, top, bottom, sx, sy, u) {
-  const R = runOf(S, o), W = S.world, A = openPictures(PICS), P = W.p, J = soft('shade');
+  const R = runOf(S, o), W = S.world, A = openPictures(PICS), J = soft('shade');
   snowGlints(g, A, R.now, sx, sy, u, top, bottom);
   if (G.brook.y0 - 14 < bottom && G.brook.y1 + 14 > top) keep(() => {
     g.save(); g.fillStyle = '#fbffff';

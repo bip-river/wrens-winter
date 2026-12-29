@@ -60,7 +60,7 @@ export function settingsShow() {
     if (!W) return;
     const hint = hintLine(), way = hint === 'always' || (hint === 'slip' && came - helped < SHOW.help && S.missed > 0), u = W / WIDE;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    drawScene(g, { w: W, h: H, dpr, unit: u }, S, { x: S.x, y: S.y, trail, at: -0.03, far: SHOW.far, glass: true, bare: true, pins: true, line: way ? line(S, 4) : null, calm: still() });
+    drawScene(g, { w: W, h: H, dpr, unit: u }, S, { x: S.x, y: S.y, trail, at: -0.03, far: SHOW.far, pins: true, line: way ? line(S, 4) : null, calm: still() });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const m = Math.max(first ? 0 : 1 - came / SHOW.fade, end == null ? 0 : clamp(end / SHOW.fade, 0, 1));
     if (m > 0) { g.fillStyle = `rgba(240,245,250,${m.toFixed(3)})`; g.fillRect(0, 0, W, H); }

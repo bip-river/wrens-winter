@@ -7,7 +7,6 @@ export const SNOW = '#fbfaf5';
 let dpr = 1;
 export const setDpr = d => { dpr = d || 1; };
 export const LIFE = { wind: true, shake: true, spray: true, chairs: true, spill: true, puff: 0.7, sprayAmt: 1 };
-export const setLife = o => Object.assign(LIFE, o);
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -20,7 +19,7 @@ export function layer(g, u, make, kind, color, lift = 1) {
 }
 
 export const WOODS = { spread: 1.5 };
-export const sizeOf = (kind, n) => (kind === 'rock' ? 1.075 + (hash(n) - 0.5) * 0.45 : kind === 'birch' ? 1.05 + (hash(n) - 0.5) * 0.3 : 1.05 + (hash(n) - 0.5) * 0.4) * 1;
+export const sizeOf = (kind, n) => (kind === 'rock' ? 1.075 + (hash(n) - 0.5) * 0.45 : 1.05 + (hash(n) - 0.5) * (kind === 'birch' ? 0.3 : 0.4));
 export const drawnSize = (kind, n) => { const s = sizeOf(kind, n), mid = kind === 'rock' ? 1.075 : 1.05; return mid + (s - mid) * WOODS.spread; };
 export const SUN = { a: 0.55, k: 1, alpha: 1 };
 export function foot(g, u, r, tall, sh = SUN) {
@@ -70,7 +69,7 @@ export function pole(g, u, color, dir, fade, t = 0, n = 0, tilt = null, tall = f
     g.restore();
   };
   const bl = BLOW.x, bk = bl == null ? 1 : 0.45 + 0.65 * Math.min(1.6, Math.abs(bl)), fq = bl == null ? 7 : 5 + 3.5 * Math.min(1.6, Math.abs(bl));
-  const wind = (LIFE.wind ? FLAG.wind * bk : 0) * (1 - limp), wave = wind * Math.sin(t * fq + n) * 0.45 + flap * Math.sin(t * 24) * 1.3, wave2 = wind * Math.sin(t * fq + n + 1.7) * 0.35 + flap * Math.sin(t * 24 + 1.4) * 1.1;
+  const wind = FLAG.wind * bk * (1 - limp), wave = wind * Math.sin(t * fq + n) * 0.45 + flap * Math.sin(t * 24) * 1.3, wave2 = wind * Math.sin(t * fq + n + 1.7) * 0.35 + flap * Math.sin(t * 24 + 1.4) * 1.1;
   const reach = (1 - limp * 0.8) * (bl == null ? 1 : 1 + 0.14 * Math.max(-1.2, Math.min(1.2, bl * dir)) * (1 - limp)), sag = limp * 3.2;
   const cloth = () => {
     g.moveTo(0, -H * u);
@@ -85,10 +84,6 @@ export function pole(g, u, color, dir, fade, t = 0, n = 0, tilt = null, tall = f
 }
 
 export const LIFT = { riders: 0.72, gap: 70, speed: 4, pad: '#d9822b', scale: 2.8, high: 15 };
-const shade = (hex, k) => {
-  const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k)));
-  return '#' + ((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0');
-};
 function* chairsAt(y0, y1, t, xs, kind) {
   const gap = LIFT.gap, seats = kind ? kind.seats : 2;
   for (const [x, d] of kind && kind.up > 0 ? [[xs[1], -1], [xs[0], 1]] : [[xs[0], -1], [xs[1], 1]]) for (let y = Math.floor(y0 / gap) * gap - gap; y < y1 + gap; y += gap) {
@@ -100,14 +95,14 @@ export function chairShadows(g, u, sx, sy, top, bottom, t, xs, kind, sun, dpr = 
   const s = sun || SUN, hi = LIFT.high * 0.62 * (s.k || 1), dx = Math.sin(s.a) * hi, dy = Math.cos(s.a) * hi * 0.8, al = s.alpha ?? 1;
   g.strokeStyle = `rgba(104,132,180,${0.2 * al})`; g.lineWidth = 0.2 * u;
   g.beginPath(); for (const x of xs) { g.moveTo(sx(x + dx), sy(top - 10)); g.lineTo(sx(x + dx), sy(bottom + 10)); } g.stroke();
-  if (LIFE.chairs) for (const c of chairsAt(top - dy - 24, bottom - dy, t, xs, kind)) drawChairShadow(g, sx(c.x + dx), sy(c.y + dy + 6), u * LIFT.scale, dpr, c.down, c.who, c.seats, 0.42 * al);
+  for (const c of chairsAt(top - dy - 24, bottom - dy, t, xs, kind)) drawChairShadow(g, sx(c.x + dx), sy(c.y + dy + 6), u * LIFT.scale, dpr, c.down, c.who, c.seats, 0.42 * al);
 }
 export function chairs(g, u, sx, sy, top, bottom, t, xs, kind, dpr = 1, joy = null, clear = []) {
   g.strokeStyle = 'rgba(58,64,74,.72)'; g.lineWidth = 0.2 * u;
   g.beginPath(); for (const x of xs) { g.moveTo(sx(x), sy(top - 10)); g.lineTo(sx(x), sy(bottom + 10)); } g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 0.06 * u;
   g.beginPath(); for (const x of xs) { g.moveTo(sx(x - 0.07), sy(top - 10)); g.lineTo(sx(x - 0.07), sy(bottom + 10)); } g.stroke();
-  if (LIFE.chairs) for (const c of chairsAt(top - 24, bottom, t, xs, kind)) {
+  for (const c of chairsAt(top - 24, bottom, t, xs, kind)) {
     let see = 1;
     for (const w of clear) { const q = Math.max(0, Math.min(1, (Math.max(Math.abs(c.x - w.x) / w.rx, Math.abs(c.y + 8 - w.y) / w.ry) - 0.75) / 0.6)); see = Math.min(see, 1 - 0.72 * (w.k ?? 1) * (1 - q * q * (3 - 2 * q))); }
     g.globalAlpha = see;
@@ -144,27 +139,25 @@ export function lifeStep(S, near, on = null) {
     }
   }
   if (!dt || S.down > 0 || S.air > 0 || S.ended) return;
-  if (LIFE.spray && !bodyOn() && on !== 'powder' && !(S.pipes || []).some(p => S.y > p.y0 && S.y < p.y1) && Math.abs(S.vx) > 14 && S.speed > 12) {
+  if (!bodyOn() && on !== 'powder' && !(S.pipes || []).some(p => S.y > p.y0 && S.y < p.y1) && Math.abs(S.vx) > 14 && S.speed > 12) {
     const k = Math.round(Math.min(3, Math.floor(Math.abs(S.vx) / 12)) * LIFE.sprayAmt);
     for (let i = 0; i < k; i++) bits.push({ x: S.x - Math.sign(S.vx) * 1.2 + (Math.random() - 0.5), y: S.y + 1.5, vx: -S.vx * (0.25 + Math.random() * 0.25), vy: S.speed * 0.55, z: 0.3, vz: 6 + Math.random() * 5, life: 0.45 + Math.random() * 0.25, r: 0.25 + Math.random() * 0.3 });
   }
-  if (LIFE.spill) {
-    for (const r of S.ridges || []) {
-      if (S.y < r.y0 + 2 || S.y > r.y1 - 2) continue;
-      const { x: cx, half } = ridgeAt(r, S.y), off = S.x - cx;
-      if (Math.abs(off) > half - (r.edge || 1.6) && S.speed > 6 && Math.random() < 0.55) {
-        const sd = Math.sign(off) || 1;
-        bits.push({ x: cx + sd * (half + 0.3), y: S.y + Math.random() * 1.5, vx: sd * (2 + Math.random() * 3), vy: S.speed * 0.15, z: 0, vz: 0, drop: 0, vd: 4 + Math.random() * 4, life: 0.7 + Math.random() * 0.4, r: 0.2 + Math.random() * 0.3 });
-      }
-      break;
+  for (const r of S.ridges || []) {
+    if (S.y < r.y0 + 2 || S.y > r.y1 - 2) continue;
+    const { x: cx, half } = ridgeAt(r, S.y), off = S.x - cx;
+    if (Math.abs(off) > half - (r.edge || 1.6) && S.speed > 6 && Math.random() < 0.55) {
+      const sd = Math.sign(off) || 1;
+      bits.push({ x: cx + sd * (half + 0.3), y: S.y + Math.random() * 1.5, vx: sd * (2 + Math.random() * 3), vy: S.speed * 0.15, z: 0, vz: 0, drop: 0, vd: 4 + Math.random() * 4, life: 0.7 + Math.random() * 0.4, r: 0.2 + Math.random() * 0.3 });
     }
-    for (const c of S.cornices || []) {
-      if (c.spilt || S.y < c.y - 0.5 || S.y > c.y + 3) continue;
-      c.spilt = true;
-      for (let i = 0; i < 16; i++) bits.push({ x: S.x + (Math.random() - 0.5) * 6, y: c.y + Math.random(), vx: (Math.random() - 0.5) * 4, vy: S.speed * 0.2, z: 0, vz: 0, drop: 0, vd: 5 + Math.random() * 6, life: 0.8 + Math.random() * 0.5, r: 0.25 + Math.random() * 0.4 });
-    }
+    break;
   }
-  if (LIFE.shake) for (const o of near) {
+  for (const c of S.cornices || []) {
+    if (c.spilt || S.y < c.y - 0.5 || S.y > c.y + 3) continue;
+    c.spilt = true;
+    for (let i = 0; i < 16; i++) bits.push({ x: S.x + (Math.random() - 0.5) * 6, y: c.y + Math.random(), vx: (Math.random() - 0.5) * 4, vy: S.speed * 0.2, z: 0, vz: 0, drop: 0, vd: 5 + Math.random() * 6, life: 0.8 + Math.random() * 0.5, r: 0.25 + Math.random() * 0.4 });
+  }
+  for (const o of near) {
     if (o.shook || o.bare || (o.kind && o.kind !== 'tree')) continue;
     if (Math.abs(o.y - S.y) < 2 && Math.abs(o.x - S.x) < 7) {
       o.shook = S.time;

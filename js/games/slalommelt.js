@@ -52,7 +52,6 @@ export function flowAt(x, y, calm = 0) {
   }
   return null;
 }
-function swept(S, y1, v) { let m = 0; const n = Math.max(1, Math.ceil((y1 - S.y) / 6)), h = (y1 - S.y) / n; for (let i = 0; i < n; i++) { const f = flowAt(S.x + m, S.y + (i + 0.5) * h); if (f) m += f.x * h / v; } return m; }
 
 export function lay(S, P, L) {
   S.fast = (S.fast || 0) + (P.fast ?? 0);

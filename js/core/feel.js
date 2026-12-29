@@ -1,4 +1,3 @@
-const tap = f => [f, 'tap'];
 const app = f => [f, 'app'];
 
 const ENDS = { win: app('success'), over: app('error'), invalid: app('warning') };

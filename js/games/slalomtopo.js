@@ -1,7 +1,6 @@
 
 
 export const EDGES = { margin: 9, wander: 14, deep: 26, rows: 6, birch: 1, rocks: 1, floor: 1, soft: 1 };
-export const setEdges = o => { Object.assign(EDGES, o); GEN.n++; return EDGES; };
 export const GEN = { n: 0 };
 
 const WIDE = 100;

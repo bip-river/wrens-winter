@@ -1,4 +1,4 @@
-import { FINS, CRACK, LIP, FAR, CRESTS, crestX, crestNear } from './slalomcliff.js';
+import { FINS, CRACK, LIP, CRESTS, crestX, crestNear } from './slalomcliff.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };

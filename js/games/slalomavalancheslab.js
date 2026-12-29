@@ -1,5 +1,4 @@
 import { N, SNOW3, noise } from './slalomavalanchewall.js';
-import { RUN } from './slalomavalanche.js';
 import { lateness, noChip } from './slalomheadshow.js';
 import { resting } from './slalomrest.js';
 

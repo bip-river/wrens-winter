@@ -4,7 +4,6 @@ import { TUNE } from './slalomhill.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const r1 = v => Math.round(v * 10) / 10;
 const say = (W, S, k, ...a) => W.ev.push([S.time, k, ...a]);
 

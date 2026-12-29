@@ -2,10 +2,8 @@
 import { Rig, rgb, mixc, canDraw } from './slalomrig.js';
 import { keep } from './slalompalette.js';
 
-export const BODY = { look: 'real', tilt: 0.42, build: 1.14, lean: 1, sound: true };
-export const setBody = o => { for (const k in BODY) if (typeof o[k] === typeof BODY[k]) BODY[k] = o[k]; return BODY; };
-if (typeof location !== 'undefined') { try { const m = /[#&]body=(\{[^}]*\})/.exec(decodeURIComponent('')); if (m) { const o = JSON.parse(m[1]); for (const k in BODY) if (typeof o[k] === typeof BODY[k]) BODY[k] = o[k]; } } catch {  } }
-export const bodyOn = () => BODY.look !== 'flat' && canDraw();
+export const BODY = { tilt: 0.42, build: 1.14, lean: 1 };
+export const bodyOn = () => canDraw();
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, q) => a + (b - a) * q;
@@ -201,7 +199,7 @@ function braid(R, K, pts, r) {
 }
 
 export function paint(g, u, light, o = {}) {
-  const R = o.rig || rig, sh = light === undefined ? { a: 0.83, k: 1, alpha: 1 } : light, up = o.up || 0;
+  const R = o.rig || rig, sh = light === undefined ? { a: 0.83, k: 1, alpha: 1 } : light;
   if (sh.alpha > 0.02) {
     const k = 0.5 * sh.k * (o.cast || 1);
     g.save(); g.globalAlpha *= Math.min(1, sh.alpha) * (o.shade ?? 1);

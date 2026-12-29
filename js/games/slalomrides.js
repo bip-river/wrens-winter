@@ -11,7 +11,6 @@ export const RIDE = {
   exit: 0.62,
   balance: false,
 };
-export const setRide = o => Object.assign(RIDE, o);
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
@@ -25,10 +24,7 @@ export function railStep(S, dt, top, ev) {
   if (!r) return false;
   const off = S.tx - S.x;
   let drop = 0;
-  if (RIDE.balance) {
-    S.tip = (S.tip || 0) + ((S.tip || 0) * 1.7 + 0.75 * Math.sin((S.time - S.railAt) * 2.3 + r.y0) + clamp(off, -14, 14) * 0.22) * dt;
-    if (Math.abs(S.tip) > 1) drop = Math.sign(S.tip);
-  } else if (Math.abs(off) > RIDE.off) drop = Math.sign(off);
+  if (Math.abs(off) > RIDE.off) drop = Math.sign(off);
   S.speed += clamp(top * RIDE.fast - S.speed, -60 * dt, 34 * dt);
   const x0 = railX(r, S.y);
   S.y += S.speed * dt;
@@ -38,7 +34,6 @@ export function railStep(S, dt, top, ev) {
   S.x += (S.tip || 0) * 1.5;
   if (drop) {
     S.rail = null; S.railOff = S.time; S.x += drop * 2.4; S.vx += drop * 9; S.tip = 0;
-    if (RIDE.balance) { S.speed *= 0.86; S.wob = { at: S.time, dur: 0.8, amp: 1, side: drop, style: 'rock', what: 'rail' }; S.stumble = { at: S.time, side: drop }; }
     ev.push({ railOff: r, side: drop });
     return false;
   }

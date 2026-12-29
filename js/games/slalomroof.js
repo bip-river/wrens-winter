@@ -10,7 +10,6 @@ export const ROOF = {
   carry: 1.05,
   up: 7,
 };
-export const setRoof = o => Object.assign(ROOF, o);
 export const roofTall = r => (r.tall || 1) * (ROOF.wall + ROOF.peak);
 
 export function roofHigh(r, x, y) {

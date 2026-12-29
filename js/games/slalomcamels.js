@@ -2,7 +2,7 @@ import { LAY as G } from './slalomduneslay.js';
 import { Solids, goes } from './slalomsolid.js';
 import { hitAnimal } from './slalomimpact.js';
 
-const { sin, cos, abs, min, max, sign, atan2, hypot, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const { sin, cos, abs, min, max, sign, hypot, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const spin = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 export const K = 7, FLAT = 0.8;
 const VALLEY = G.sheets[0][1], DOWN = VALLEY - 200;
@@ -18,7 +18,7 @@ export const WHO = [
   { x: 25, home: 80, a: -1.45, v: 0, coat: 0, halter: 1 },
   { x: 77, home: 86, a: 1.36, v: 0, coat: 1 },
 ];
-export const MANY = WHO.length, ON = 0, STOPS = 1, HURRIES = 2, SHIES = 3, BOLTS = 4;
+export const ON = 0, STOPS = 1, HURRIES = 2, SHIES = 3, BOLTS = 4;
 export const CAMEL = { turn: 2.1, up: 4.6, down: 5.2, sees: [66, 27], startled: 0.75, wide: 0.33, back: 0.98, fore: 1.06, her: 1.25, skis: 1.8, rump: 0.78, brush: 1.7, knock: 46, pace: 3.5, bolt: 4.7, step: 9 };
 const POST = 0.7, STANDS = new Solids(G.gates.filter(g => g.y > VALLEY - 60 && g.y < VALLEY + 260).flatMap(g => [[g.x - g.w / 2, g.y, POST], [g.x + g.w / 2, g.y, POST]]));
 const size = i => (WHO[i].calf ? 0.62 : 1), long = i => K * size(i);

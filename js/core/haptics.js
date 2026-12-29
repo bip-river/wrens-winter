@@ -181,7 +181,6 @@ export const haptics = {
     if (mode() === 'buzz') { try { navigator.vibrate(BUZZ[feel] ?? 10); } catch {  } count++; return true; }
     return surface ? surface.tick() : false;
   },
-  get dragCount() { return surface ? surface.count : 0; },
 
   feel(name) { return feelOf(game, name); },
 

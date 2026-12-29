@@ -1,5 +1,5 @@
 
-const VERSION = '0.134.0';
+const VERSION = '0.135.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -195,8 +195,6 @@ const FILES = [
   'assets/sounds/wild/moose.mp3',
   'assets/sounds/wild/roar.mp3',
   'assets/sounds/wild/stash.mp3',
-  'assets/worklets/LICENSE-signalsmith-stretch.txt',
-  'assets/worklets/signalsmith-worklet.js',
   'assets/wren/head.bin',
   'audio/notes/notes.json',
   'credits.html',
@@ -214,14 +212,11 @@ const FILES = [
   'js/core/feel.js',
   'js/core/framemeter.js',
   'js/core/haptics.js',
-  'js/core/music.js',
-  'js/core/musicsets.js',
   'js/core/realtime.js',
   'js/core/settings.js',
   'js/core/sfx.js',
   'js/core/sound.js',
   'js/core/store.js',
-  'js/core/stretch/signalsmith.mjs',
   'js/core/switches.js',
   'js/core/topcolor.js',
   'js/core/turn.js',
@@ -359,7 +354,6 @@ const FILES = [
   'js/games/slalomheadlight.js',
   'js/games/slalomheadmove.js',
   'js/games/slalomheadshow.js',
-  'js/games/slalomheart.js',
   'js/games/slalomherd.js',
   'js/games/slalomherdart.js',
   'js/games/slalomhername.js',
@@ -422,7 +416,6 @@ const FILES = [
   'js/games/slalommoonlesshigh.js',
   'js/games/slalommoonlessland.js',
   'js/games/slalommoonlesslay.js',
-  'js/games/slalommusic.js',
   'js/games/slalomnames.js',
   'js/games/slalomnature.js',
   'js/games/slalomopen.js',
@@ -487,7 +480,6 @@ const FILES = [
   'js/games/slalomtap.js',
   'js/games/slalomterrain.js',
   'js/games/slalomthings.js',
-  'js/games/slalomtidy.js',
   'js/games/slalomtopo.js',
   'js/games/slalomtopoart.js',
   'js/games/slalomtracks.js',
@@ -525,6 +517,7 @@ const FILES = [
   'js/games/slalomwinter.js',
   'js/games/slalomwolfbody.js',
   'js/games/slalomwolfshow.js',
+  'js/games/slalomwords.js',
   'js/games/slalomwork.js',
   'js/games/slalomworlds.js',
   'js/games/slalomwren.js',
@@ -532,7 +525,6 @@ const FILES = [
   'js/games/slalomwrenface.js',
   'js/games/slalomwrengrain.js',
   'js/games/slalomwrenlive.js',
-  'js/games/slalomwrenpost.js',
   'js/games/slalomyard.js',
   'js/games/slalomyard3.js',
   'js/games/slalomyardart.js',
@@ -596,5 +588,5 @@ self.addEventListener('fetch', event => {
   const req = event.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (/\/courses\//.test(url.pathname)) return;
-  event.respondWith(/\/audio\/.+\.(m4a|mp4)$/.test(url.pathname) ? recording(req) : respond(req));
+  event.respondWith(/\/audio\/.+\.mp4$/.test(url.pathname) ? recording(req) : respond(req));
 });

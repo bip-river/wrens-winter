@@ -1,23 +1,14 @@
 
 import { windOf } from './slalomreal.js';
-import { setoffOn } from './slalomsetoff.js';
 import { puffs } from './slalomspray.js';
 
-export const LIFE_READ = {
+export const LIFE = {
   look: { arms: 1, skis: 1, legs: 1, head: 0.8, shadow: 1, build: 0.6, size: 1.1 },
   move: { lean: 0.8, stance: 1, skid: 1, skate: 1, air: 1 },
-  act: { wait: 1, glance: 1, snowy: 1, stop: 0 },
-  breath: { show: 0.7, pace: 'effort' },
-  snow: { weather: 'course', most: 0.8, ebb: 22, size: 1, wind: 1, veil: 0.11, night: 'lamp' },
+  act: { wait: 1, glance: 1, snowy: 1, stop: 1 },
+  breath: { show: 0.7 },
+  snow: { most: 0.8, ebb: 22, size: 1, wind: 1, veil: 0.11 },
 };
-export const LIFE_PICK = { ...structuredClone(LIFE_READ), act: { ...LIFE_READ.act, stop: 1 } };
-export const LIFE = structuredClone(LIFE_PICK);
-export function setLife(o) {
-  for (const k of Object.keys(o || {})) {
-    if (o[k] && typeof o[k] === 'object' && LIFE[k] && typeof LIFE[k] === 'object') Object.assign(LIFE[k], o[k]);
-  }
-  return LIFE;
-}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = q => q * q * (3 - 2 * q);
@@ -46,11 +37,8 @@ export const WEATHER_OF = {
 const KINDS = ['clear', 'clear', 'dust', 'light', 'flurries', 'flurries', 'steady', 'heavy', 'powder', 'blowing', 'graupel'];
 const OPEN_KINDS = ['light', 'flurries', 'steady', 'powder', 'flurries', 'blowing', 'graupel', 'heavy'];
 export function weatherOf(S) {
-  const W = LIFE.snow.weather;
-  if (W === 'off' || !S) return 'clear';
+  if (!S) return 'clear';
   if (S.weather) return S.weather;
-  if (W === 'always') return S.mode === 'open' ? 'flurries' : (WEATHER_OF[S.sig] && WEATHER_OF[S.sig] !== 'clear' ? WEATHER_OF[S.sig] : 'flurries');
-  if (W === 'random') return KINDS[Math.floor(hash((S.seed || 1) * 0.37 + (S.course || 0)) * KINDS.length)];
   if (S.mode === 'open') return 'open';
   if (S.mode === 'daily') return KINDS[Math.floor(hash((S.seed || 1) * 0.11) * KINDS.length)];
   return WEATHER_OF[S.sig] || 'clear';
@@ -261,7 +249,7 @@ export function breathStep(S, mouth, ux, uy, effort, tt) {
   b.ph = (b.ph + dt / period) % 1;
   if (b.ph < 0.3) {
     b.out += dt;
-    const fine = setoffOn(), every = (0.07 + 0.05 * (1 - e)) * (fine ? 1.3 : 1), stray = fine ? (Math.random() - 0.5) * 3.2 : 0;
+    const every = (0.07 + 0.05 * (1 - e)) * 1.3, stray = (Math.random() - 0.5) * 3.2;
     while (b.out > every) {
       b.out -= every;
       const v = 7 + 5 * e, q = b.ph / 0.3;
@@ -269,7 +257,7 @@ export function breathStep(S, mouth, ux, uy, effort, tt) {
     }
   } else b.out = 0;
   if (was > b.ph) b.out = 0;
-  const W = windOf(S, tt), wind = (LIFE.snow.weather === 'off' ? 0.6 : 1.2) * (W ? W.x * 1.4 : 1);
+  const W = windOf(S, tt), wind = 1.2 * (W ? W.x * 1.4 : 1);
   for (const p of b.puffs) {
     const k = Math.exp(-dt * 3.2);
     p.vx *= k; p.vy *= k;
@@ -302,7 +290,7 @@ export function drawBreath(g, u, S, o, tt, dpr = 1) {
   if (!B.show || !S) return;
   const b = BREATH.get(S);
   if (!b || !b.puffs.length) return;
-  const cloud = setoffOn() ? puffs() : null, img = cloud ? null : puffSprite(dpr), cold = coldOf(S);
+  const cloud = puffs(), img = cloud ? null : puffSprite(dpr), cold = coldOf(S);
   g.save();
   for (const p of b.puffs) {
     const q = clamp((tt - p.t) / p.life, 0, 1);

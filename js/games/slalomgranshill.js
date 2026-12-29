@@ -5,7 +5,7 @@ const shared = f => `../${OPEN.dir}/${f}`;
 export const HILL_PICS = { ...PICS, g: [...PICS.g, ...OPEN.g.slice(PICS.g.length - (OPEN.y0 - PICS.y0) / PICS.strip).map(shared)], spr: [...PICS.spr, ...OPEN.spr.filter(s => s[0] !== 'high').map(([n, f, ...at]) => [n, shared(f), ...at])], from: Object.fromEntries(OPEN.spr.map(s => [s[0], /^(high|gate)/.test(s[0]) ? -1e9 : -60])) };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export const TOP = G.start[1], BLOCK = G.block, TIMES = 3;
+export const BLOCK = G.block, TIMES = 3;
 export const TREES = Array.from({ length: TIMES }, (_, i) => ({ y: G.first + BLOCK * i + G.log.q, h: G.log.h, d: G.log.d, up: G.log.up, a: G.log.a, b: 999, gap: [999, 999] }));
 export const TAPS = { early: 1.35, late: 0.17 }, TRIPS = 5;
 export const SET = 20;

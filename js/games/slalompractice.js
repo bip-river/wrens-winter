@@ -1,11 +1,8 @@
 import { el, clamp, reducedMotion } from '../core/util.js';
 import { TUNE, WIDE, sigOf } from './slalomhill.js';
-import { SPOTS, SPOT_THING, gateIndexAt, lastStretch, ghostPlace, ghostTimeAt, challengeSlips, spotsOf, thingY } from './slalomscore.js';
+import { SPOTS, SPOT_THING, gateIndexAt, lastStretch, ghostPlace, ghostTimeAt, challengeSlips, thingY } from './slalomscore.js';
 import { drawScene, SKIER_AT } from './slalomart.js';
 
-export const PICK_READ = { spots: 'each', pic: 'replay', layout: 'cards', bar: 'scrub', place: 'shown', order: 'course', words: 'slipped' };
-export const PICK = { ...PICK_READ };
-export const setPick = o => Object.assign(PICK, o);
 export const MERGE = { gates: 2, span: 3, most: 5 };
 export const PIC = { hold: 0.8, lead: 1.2, after: 1.3, ratio: 0.56 };
 
@@ -77,13 +74,6 @@ export function slipSpots(S, falls = []) {
 
 export function pickSpots(S, falls = []) {
   const n = S.gates.length, sig = S.mode === 'course' ? sigOf(S.course) : null, ty = sig && SPOT_THING[sig] ? thingY(S) : null;
-  if (PICK.spots === 'named') {
-    return spotsOf(S, falls).map(q => {
-      const miss = S.gates.find(g => g.state === 2);
-      const y = q.why === 'miss' && miss ? miss.y : q.why === 'fall' && falls[0] ? falls[0].y : q.why === 'thing' && ty != null ? ty : (S.gates[q.k] || S.gates[n - 1]).y;
-      return { ...q, y, y1: y, where: whereWord(S, y) };
-    });
-  }
   const out = slipSpots(S, falls);
   if (ty != null && !out.some(q => Math.abs(q.y - ty) < 30) && !out.some(q => q.c && Object.keys(q.c).length)) out.push({ label: 'The ' + SPOT_THING[sig], k: clamp(gateIndexAt(S, ty) - SPOTS.before, 1, n), why: 'thing', y: ty, y1: ty, where: whereWord(S, ty) });
   if (!out.some(q => q.why !== 'thing') && lastStretch(S)) {
@@ -91,14 +81,11 @@ export function pickSpots(S, falls = []) {
     out.push({ label: 'The last stretch', k: clamp(n - SPOTS.last + 1 - SPOTS.before, 1, n), why: 'last', y: g.y, y1: S.gates[n - 1].y, where: 'Near the finish' });
   }
   out.sort((a, b) => a.y - b.y);
-  if (PICK.order === 'worst') out.sort((a, b) => (b.all || (b.m || 0) + (b.f || 0)) - (a.all || (a.m || 0) + (a.f || 0)));
   return out;
 }
 export function pickWords(S, falls = []) {
   const m = S.gates.some(g => g.state === 2), f = falls.length > 0, kinds = [...new Set(challengeSlips(S).map(q => q.k))], b = kinds.length > 0;
-  if (PICK.spots === 'named' || (!m && !f && !b)) return null;
-  if (PICK.words === 'tricky') return 'Practice the tricky parts';
-  if (PICK.words === 'again') return 'Try those parts again';
+  if ((!m && !f && !b)) return null;
   if (b && !m && !f) return kinds.length === 1 ? ONLY[kinds[0]] : 'Practice where you slipped';
   return (m && (f || b)) || (b && f) ? 'Practice where you slipped' : m ? 'Practice where you missed' : 'Practice where you fell';
 }
@@ -196,12 +183,11 @@ export function spotPicture(S0, tape, falls, opts = {}) {
     if (p) { setTime(play.t, p); lift = -0.15; paint({ x: C.x, y: C.y }, trailOf(play.t0, play.t), false, play.hold > 0); }
     raf = requestAnimationFrame(frame);
   };
-  const show = (spot, mode = PICK.pic) => {
+  const show = (spot, mode = 'replay') => {
     stop();
     const mg = C.gates.find((q, i) => fin[i].state === 2 && q.y >= spot.y - 1 && q.y <= (spot.y1 ?? spot.y) + 1);
-    const mb = mg ? null : banks.find(p => p.y >= spot.y - 1 && p.y <= (spot.y1 ?? spot.y) + 1);
-    const mo = mg || mb ? null : others.find(q => q.y >= spot.y - 1 && q.y <= (spot.y1 ?? spot.y) + 1);
-    aim = mg ? { x: mg.x, y: mg.y } : mb ? { x: mb.x + mb.side * mb.rx * 0.45, y: mb.y } : mo ? { x: mo.x, y: mo.y } : null;
+    const mo = mg ? null : others.find(q => q.y >= spot.y - 1 && q.y <= (spot.y1 ?? spot.y) + 1);
+    aim = mg ? { x: mg.x, y: mg.y } : mo ? { x: mo.x, y: mo.y } : null;
     const t0 = timeAt(spot.y), t1 = timeAt(spot.y1 ?? spot.y);
     if (mode !== 'replay' || reducedMotion() || t0 == null) { stillAt(spot.y); return; }
     const fallEnd = falls.filter(f => f.at != null && f.y >= spot.y - 1 && f.y <= (spot.y1 ?? spot.y) + 1).reduce((a, f) => Math.max(a, f.at + TUNE.down + ((f.f && f.f.t) || 0) + 0.6), 0);
@@ -217,15 +203,14 @@ const CHEV = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="
 
 export function pickSheet(S, tape, falls, start) {
   const n = S.gates.length, spots = pickSpots(S, falls);
-  const root = el('div', { class: `sl-pick sl-pick-${PICK.layout} sl-pick-${PICK.pic}` });
+  const root = el('div', { class: `sl-pick sl-pick-cards sl-pick-replay` });
   const w = Math.round(clamp(((typeof innerWidth === 'number' && innerWidth) || 390) - 84, 240, 320));
-  const pics = PICK.pic !== 'none';
-  const big = pics && PICK.layout !== 'list' ? spotPicture(S, tape, falls, { w }) : null;
+  const big = spotPicture(S, tape, falls, { w });
   const say = el('div', { class: 'sl-pick-say' });
   const sayA = el('b'), sayB = el('span');
   say.append(sayA, sayB);
   const sayRow = el('div', { class: 'sl-pick-sayrow' }, say);
-  if (PICK.layout === 'cards') root.append(sayRow);
+  root.append(sayRow);
   let cur = 0, from = spots[0] ? spots[0].k : clamp(Math.ceil(n / 2), 1, n);
   const go = el('button', { type: 'button', class: 'btn primary sl-pick-go', text: 'Practice from here' });
   go.addEventListener('click', () => start(from));
@@ -240,7 +225,7 @@ export function pickSheet(S, tape, falls, start) {
     for (const b of root.querySelectorAll('.sl-prac-spot')) b.classList.toggle('on', +b.dataset.i === cur);
     if (bar) bar.set(q.y, true);
   };
-  if (PICK.layout === 'cards' && spots.length) {
+  if (spots.length) {
     const frame = el('div', { class: 'sl-pick-frame' });
     if (big) frame.append(big.node);
     else frame.append(el('div', { class: 'sl-pick-blank' }));
@@ -255,16 +240,6 @@ export function pickSheet(S, tape, falls, start) {
       frame.addEventListener('pointerup', e => { if (sx0 != null && Math.abs(e.clientX - sx0) > 40) pickSpot(cur + (e.clientX < sx0 ? 1 : -1)); sx0 = null; });
     }
     root.prepend(frame);
-  } else if (PICK.layout === 'list') {
-    const list = el('div', { class: 'sl-pick-list' });
-    spots.forEach(q => {
-      const row = el('button', { type: 'button', class: 'sl-pick-row sl-why-' + q.why });
-      if (pics) { const p = spotPicture(S, tape, falls, { w: 112, h: 68, small: true }); row.append(p.node); requestAnimationFrame(() => p.show(q, 'still')); }
-      row.append(el('span', { class: 'sl-pick-rowtext' }, el('b', { text: q.label }), el('span', { text: q.where })), el('span', { class: 'sl-chev', 'aria-hidden': 'true', text: '›' }));
-      row.addEventListener('click', () => start(q.k));
-      list.append(row);
-    });
-    root.append(list);
   } else {
     const row = el('div', { class: 'sl-prac-spots' });
     const name = q => q.label + (spots.filter(r => r.label === q.label).length > 1 ? ' · ' + q.where.toLowerCase() : '');
@@ -279,24 +254,15 @@ export function pickSheet(S, tape, falls, start) {
     if (big) root.append(big.node, sayRow);
     root.append(row);
   }
-  if (PICK.bar !== 'none') {
-    bar = PICK.bar === 'scrub' ? scrubBar(S, falls, y => onBar(y)) : stripBar(S, falls, y => onBar(y));
-    if (PICK.place === 'tucked') {
-      const more = el('button', { type: 'button', class: 'sl-prac-line sl-pick-more', 'aria-expanded': 'false' }, 'Pick another spot', el('span', { class: 'sl-chev', 'aria-hidden': 'true', text: '›' }));
-      bar.node.hidden = true;
-      more.addEventListener('click', () => { bar.node.hidden = false; more.remove(); });
-      root.append(more);
-    }
-    root.append(bar.node);
-  }
+  bar = scrubBar(S, falls, y => onBar(y));
+  root.append(bar.node);
   function onBar(y) {
     from = clamp(gateIndexAt(S, y), 1, n);
     if (big) { big.at(y); sayA.textContent = 'From here'; sayB.textContent = whereWord(S, y); }
     for (const b of root.querySelectorAll('.sl-prac-spot')) b.classList.remove('on');
   }
-  if (big || (PICK.layout === 'cards')) root.append(go);
-  else if (bar) { go.textContent = 'Go'; go.classList.add('sl-pick-go-quiet'); root.append(go); if (bar.node.hidden) { go.hidden = true; root.querySelector('.sl-pick-more')?.addEventListener('click', () => { go.hidden = false; }); } }
-  if (spots.length && (big || PICK.layout === 'cards')) requestAnimationFrame(() => pickSpot(0));
+  root.append(go);
+  if (spots.length) requestAnimationFrame(() => pickSpot(0));
   else if (bar && spots[0]) bar.set(spots[0].y, true);
   return root;
 }
@@ -333,22 +299,3 @@ function scrubBar(S, falls, onPick) {
   return { node: el('div', { class: 'sl-scrub-box' }, hit, key), set };
 }
 
-function stripBar(S, falls, onPick) {
-  const n = S.gates.length, W = 300, H = 34, pad = 14, xAt = f => pad + (W - 2 * pad) * f;
-  const fOf = i => (n > 1 ? (i - 1) / (n - 1) : 0);
-  const fY = y => { const i = gateIndexAt(S, y); const g = S.gates[i - 1], h = S.gates[i - 2]; if (!g) return 1; if (!h) return 0; return fOf(i - 1) + (fOf(i) - fOf(i - 1)) * clamp((y - h.y) / Math.max(1, g.y - h.y), 0, 1); };
-  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'sl-strip'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('preserveAspectRatio', 'none');
-  const draw = (tag, at) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
-  draw('line', { x1: xAt(0), y1: H / 2, x2: xAt(1), y2: H / 2, class: 'sl-strip-line' });
-  S.gates.forEach((g, i) => draw('line', { x1: xAt(fOf(i + 1)), x2: xAt(fOf(i + 1)), y1: H / 2 - 6, y2: H / 2 + 6, class: g.state === 2 ? 'sl-strip-miss' : 'sl-strip-gate' }));
-  for (const f of falls) draw('circle', { cx: xAt(fY(f.y)), cy: H / 2, r: 4, class: 'sl-strip-fall' });
-  for (const p of challengeSlips(S)) draw('circle', { cx: xAt(fY(p.y)), cy: H / 2, r: 3, class: 'sl-strip-fall' });
-  const sig = S.mode === 'course' ? sigOf(S.course) : null, ty = sig && SPOT_THING[sig] ? thingY(S) : null;
-  if (ty != null) draw('path', { d: `M${xAt(fY(ty))} ${H / 2 - 13} l5 6 h-10 z`, class: 'sl-strip-thing' });
-  const range = el('input', { type: 'range', class: 'sl-strip-pick', min: '1', max: String(n), step: '1', value: '1', 'aria-label': 'Where to start' });
-  range.addEventListener('input', () => { const g = S.gates[+range.value - 1]; onPick(g ? g.y - 1 : 0); });
-  const key = el('div', { class: 'sl-strip-key' }, el('span', { text: 'Start' }), el('span', { class: 'sl-strip-say', text: 'Or drag to any spot' }), el('span', { text: 'Finish' }));
-  const set = y => { range.value = String(clamp(gateIndexAt(S, y), 1, n)); };
-  return { node: el('div', { class: 'sl-strip-box sl-pick-strip' }, el('div', { class: 'sl-strip-wrap' }, svg, range), key), set };
-}

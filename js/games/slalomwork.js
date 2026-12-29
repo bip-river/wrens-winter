@@ -4,11 +4,9 @@ let timer = 0, lastFrame = -1e9;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const browser = () => typeof document !== 'undefined' && typeof setTimeout === 'function';
 
-export const WORK = { held: 10, share: 0.7, most: 8, least: 1, urgent: 4, idle: 120, on: true };
-export const setWork = o => Object.assign(WORK, o);
+export const WORK = { held: 10, share: 0.7, most: 8, least: 1, urgent: 4, idle: 120 };
 
 export function job(key, make, pri = 0) {
-  if (!WORK.on) return;
   const j = jobs.get(key);
   if (j) { if (pri < j.pri) j.pri = pri; return; }
   jobs.set(key, { pri, make, it: null });

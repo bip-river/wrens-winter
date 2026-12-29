@@ -6,7 +6,6 @@ import { goes, wayRound } from './slalomsolid.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const HERD = { gain: 1.3, room: 14, rise: 0.9, fall: 0.8, carry: 1.8, ahead: 128, behind: 46, lead: 26, lean: 4, flow: 0.5, knock: 8, safe: 1.6 };
-export const setHerd = o => Object.assign(HERD, o);
 
 export const herdAt = (S, y = S.y) => (S.herds && S.herds.find(h => y >= h.y0 && y < h.y1)) || null;
 

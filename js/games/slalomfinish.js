@@ -1,13 +1,10 @@
 import { el } from '../core/util.js';
 import { keep } from './slalompalette.js';
-import { RIBBONS } from './slalomcollectart.js';
+import { RIBBON } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
 
-export const FIN = { look: 'painted', slow: 0.5, tape: 1 };
-export function setFin(o = {}) { for (const k in FIN) if (o[k] !== undefined && typeof o[k] === typeof FIN[k]) FIN[k] = o[k]; }
-export function readFin(h) { try { const m = /[#&]fin=(\{[^}]*\})/.exec(h); if (m) setFin(JSON.parse(m[1])); } catch {  } }
-if (typeof location !== 'undefined') { try { readFin(decodeURIComponent('')); } catch {  } }
-export const finOn = S => FIN.look === 'painted' && !!S && !S.practice && (S.mode === 'course' || S.mode === 'daily') && S.finish != null;
+export const FIN = { slow: 0.5, tape: 1 };
+export const finOn = S => !!S && !S.practice && (S.mode === 'course' || S.mode === 'daily') && S.finish != null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -101,7 +98,7 @@ export function drawTape(g, u, sx, sy, S, her, live, e, v, vx, dark = 0) {
     keep(strip, null, [g, u, sx, sy, P, live, h.s, dark]);
   }
 }
-const [MID, LOW, HIGHL] = RIBBONS.saffron.map(hex);
+const [MID, LOW, HIGHL] = RIBBON.map(hex);
 const own = c => `color(srgb ${c.map(v => (v / 255).toFixed(3)).join(' ')})`;
 function strip(g, u, sx, sy, P, t, side, dark) {
   const Q = [], n = P.length, W = 0.92 * u * FIN.tape;

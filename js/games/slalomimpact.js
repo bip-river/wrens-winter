@@ -5,13 +5,9 @@ import { standOf } from './slalomtrees.js';
 export const IMPACT = {
   vref: 60, glance: 0.12, stumble: 0.3, fall: 0.62,
   loss: 0.55, push: 0.45, grip: 0.6, sway: 1.8, long: 1.1, vary: 1,
-  getup: 'varies',
-  bend: { on: true, tall: 11.5, cost: 0.22, kinds: ['sapling', 'fir', 'spruce', 'lodgepole', 'bluespruce', 'pine', 'larch', 'aspen', 'birch'] },
-  animals: { on: true, down: 1 },
-  feel: 'scaled',
+  bend: { tall: 11.5, cost: 0.22, kinds: ['sapling', 'fir', 'spruce', 'lodgepole', 'bluespruce', 'pine', 'larch', 'aspen', 'birch'] },
+  animals: { down: 1 },
 };
-export const IMPACT_READ = structuredClone(IMPACT);
-export const setImpact = o => { for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v) && IMPACT[k] && typeof IMPACT[k] === 'object') Object.assign(IMPACT[k], v); else IMPACT[k] = v; } };
 
 export const STUFF = {
   tree: { hard: 1 }, birch: { hard: 0.95 }, rock: { hard: 1.15 }, tower: { hard: 1.2 }, log: { hard: 1.05 },
@@ -41,8 +37,8 @@ export function bentAt(B, e) {
 
 
 export function bendable(S, o) {
-  if (IMPACT.bend.on && o.young != null) return { kind: 'fir', size: o.young, tall: IMPACT.bend.tall };
-  if (!IMPACT.bend.on || o.big || o.edge || (o.kind !== 'tree' && o.kind !== 'birch')) return null;
+  if (o.young != null) return { kind: 'fir', size: o.young, tall: IMPACT.bend.tall };
+  if (o.big || o.edge || (o.kind !== 'tree' && o.kind !== 'birch')) return null;
   const st = standOf(S, o);
   if (!IMPACT.bend.kinds.includes(st.kind)) return null;
   if (st.kind !== 'sapling' && st.tall > IMPACT.bend.tall) return null;
@@ -151,7 +147,7 @@ export function fallFrom(S, m, sev, what, x, y, ev, extra = {}) {
   const spin = F.spin * (0.7 + 0.6 * dice(S, x, y, 21)) * (m.side || 1) * Math.PI * 2 * (IMPACT.vary ? 1 : 0.5);
   const hit = hitOf(what, m, sev, 'fall', extra);
   hit.how = how;
-  return { fall: true, how, spin, slide: F.slide, up: F.up * (IMPACT.getup === 'varies' ? 1 + 0.25 * gear.filter(q => q.what === 'ski').length : 1), gear, dx: m.nx * Math.min(1, m.square + 0.2) * 0.45, hit, sev };
+  return { fall: true, how, spin, slide: F.slide, up: F.up * (1 + 0.25 * gear.filter(q => q.what === 'ski').length), gear, dx: m.nx * Math.min(1, m.square + 0.2) * 0.45, hit, sev };
 }
 
 
@@ -165,7 +161,7 @@ export function hitAnimal(S, kind, pos, ev, o = {}) {
   if (o.floor) sev = m.vn > o.floor ? Math.max(sev, IMPACT.fall) : Math.min(sev, IMPACT.stumble - 0.02);
   if (o.brush) sev = clamp(o.brush, IMPACT.stumble, IMPACT.fall - 0.05);
   let react = o.floor ? 'stagger' : 'flinch', knocked = false;
-  if (IMPACT.animals.on && kind !== 'bear' && !o.floor) {
+  if (kind !== 'bear' && !o.floor) {
     const shove = (SKIER_KG * (m.vn / IMPACT.vref) * 16) / (A.mass || 400) * IMPACT.animals.down;
     const place = { rump: 0.75, flank: 1.15, shoulder: 0.9, head: 0.55 }[where];
     const p = shove * place * (0.75 + 0.5 * dice(S, pos.x, pos.y, 22) * IMPACT.vary);

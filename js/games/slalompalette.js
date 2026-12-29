@@ -116,8 +116,8 @@ function cached(v) {
 }
 export const mapped = cached;
 
-const ACT_SEL = /primary|sl-go|pick-go|prac-go|ss-now|ss-band|ss-strip/;
-const KEEP_SEL = /medal|sm-new|ldisc|sl-hero|sl-halo|sl-rays|sl-hang|dv-velvet/;
+const ACT_SEL = /primary|sl-go|pick-go/;
+const KEEP_SEL = /medal|sm-new/;
 const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g;
 const RED_VAR = /var\(--(?:race|red)(?:,[^)]*)?\)/g;
 function restyleRules(rules, dark) {

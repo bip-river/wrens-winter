@@ -2,8 +2,7 @@ import { clamp } from '../core/util.js';
 import { store } from '../core/store.js';
 import { onHill } from './slalomgranshill.js';
 
-export const TRICKS = { on: true, hang: 1.15, names: true, seen: 3, shown: 10, room: 0.12, learn: true };
-export const setTricks = o => Object.assign(TRICKS, o);
+export const TRICKS = { hang: 1.15, seen: 3, shown: 10, room: 0.12 };
 
 export const KINDS = {
   spin: { dur: 0.42, ribbons: 2, word: '360' },
@@ -20,11 +19,11 @@ const CLEAN = { spin: 0.86, grab: 0.45, daffy: 0.45, spread: 0.45, spin7: 0.88, 
 const SEEN = 'tricks:up', SHOWN = 'tricks:shown', LANDED = 'tricks:landed';
 const seen = () => store.get(SEEN, 0) || 0;
 export const landedEver = () => store.get(LANDED, 0) || 0;
-export const listNow = (n = landedEver()) => [...ORDER, ...(TRICKS.learn ? LEARN.filter(l => n >= l.at).map(l => l.kind) : [])];
+export const listNow = (n = landedEver()) => [...ORDER, ...LEARN.filter(l => n >= l.at).map(l => l.kind)];
 
 export const PIPED = 3;
 export function countJumps(S) {
-  S.kicks = TRICKS.on && S.mode !== 'open' && !S.practice ? (S.ramps || []).filter(r => !r.roll).length + PIPED * (S.pipes || []).length : 0;
+  S.kicks = S.mode !== 'open' && !S.practice ? (S.ramps || []).filter(r => !r.roll).length + PIPED * (S.pipes || []).length : 0;
 }
 
 function tr(S) { return S.tr || (S.tr = { cur: null, flight: [], n: 0, next: 0, hung: false }); }
@@ -52,7 +51,7 @@ function start(S, dir) {
 
 export const isUp = f => !!f && f.dy < 0 && -f.dy >= Math.abs(f.dx);
 export function trickTouch(S, f) {
-  if (!TRICKS.on || !S || S.ended || S.down > 0 || !S.started || !(S.air > 0)) return false;
+  if (!S || S.ended || S.down > 0 || !S.started || !(S.air > 0)) return false;
   if (S.world && S.world.hands) return false;
   return isUp(f) && start(S, Math.sign(f.dx));
 }
@@ -165,7 +164,7 @@ export function trickOver(S, own) {
 export const HINT = { wait: 0.05, long: 0.44, every: 0.66 };
 const UP_AT = new WeakMap();
 export function ghostOn(S) {
-  if (!TRICKS.on || !(S.air > 0) || !S.flight || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.hands)) return null;
+  if (!(S.air > 0) || !S.flight || (S.tr && (S.tr.cur || S.tr.flight.length)) || (S.world && S.world.hands)) return null;
   if (seen() >= TRICKS.seen || store.get(SHOWN, 0) >= TRICKS.shown) return null;
   if (!UP_AT.has(S.flight)) UP_AT.set(S.flight, S.time);
   const t = S.time - UP_AT.get(S.flight) - HINT.wait, q = t - Math.floor(t / HINT.every) * HINT.every;

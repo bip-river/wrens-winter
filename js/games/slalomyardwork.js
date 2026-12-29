@@ -4,7 +4,7 @@ import { highAt, midAt } from './slalomyard.js';
 import { landAt } from './slalomyardhills.js';
 import { arms, looks, play as pace, pose, stand, theYard, turnTo } from './slalomyard3.js';
 
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, HALF = Math.PI / 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, HALF = Math.PI / 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const LOG = 5.3, M = 7, WHO_ = 8.4, SEES = 172;

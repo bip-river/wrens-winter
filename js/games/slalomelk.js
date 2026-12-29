@@ -24,7 +24,7 @@ export const MANY = WHO.length;
 const POST = 0.7, STANDS = new Solids([...G.trees.filter(t => t[4]).map(t => [t[0], t[1], t[4]]), ...[...G.in, ...G.swing, ...G.home, ...G.fork, ...G.fork.map(q => [q[3], q[4], q[2]])].flatMap(([x, w, y]) => [[x - w / 2, y, POST], [x + w / 2, y, POST]]), [10, G.fin, 0.9], [90, G.fin, 0.9]]);
 export const ELK = { turn: 2.9, up: 54, down: 58, chase: [-22, 30], room: 8, aside: 40, apart: [7.2, 15], wide: 1.6, long: 4.6 };
 export const JUMP = [G.creek.y - 5, G.creek.y + G.creek.w + 22];
-const [F0, F1] = [G.open[1][1], G.open.at(-1)[1]], D0 = G.deep[0], D1 = G.deep[1];
+const [F0, F1] = [G.open[1][1], G.open.at(-1)[1]];
 
 const isled = y => ss(G.isle[1] - 100, G.isle[1] - 50, y) * ss(G.isle[1] + 90, G.isle[1] + 45, y), TOGETHER = 0.62, as = y => TOGETHER * (1 - isled(y)) * ss(G.creek.y, G.creek.y - 60, y);
 export const RANKS = { wide: 1.1, close: 0.74, hers: 0.35, wary: 5.5 };

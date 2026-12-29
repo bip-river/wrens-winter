@@ -80,7 +80,6 @@ export function inHole(x, y) { if (!HOLE || !HOLE.rim || Math.abs(y - HOLE.y) > 
 const HOLE = G.hole || null, F = [0, 0], F1 = [0, 0], F2 = [0, 0], CELL = 2;
 const mapFlow = (y0, y1) => { const w = W / CELL + 1, h = Math.ceil((y1 - y0) / CELL) + 2, d = new Float32Array(w * h * 2), o = [0, 0]; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { flow(clamp(X0 + i * CELL, X0 + 0.6, X0 + W - 0.6), y0 + j * CELL, o); d[(j * w + i) * 2] = o[0]; d[(j * w + i) * 2 + 1] = o[1]; } return { w, h, d, y0 }; };
 const drift = (M, x, y, o) => { const u = clamp((x - X0) / CELL, 0, M.w - 1.001), v = clamp((y - M.y0) / CELL, 0, M.h - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, a = (j * M.w + i) * 2, b = a + M.w * 2, d = M.d, p = (1 - f) * (1 - g), q = f * (1 - g), r = (1 - f) * g, t = f * g; o[0] = d[a] * p + d[a + 2] * q + d[b] * r + d[b + 2] * t; o[1] = d[a + 1] * p + d[a + 3] * q + d[b + 1] * r + d[b + 3] * t; return o; };
-const corner = (b, p) => { const c = b.ca, s = b.sa; return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };
 function push(a, b, px, py, nx, ny, e, first) {
   const ax = px - a.x, ay = py - a.y, bx = b ? px - b.x : 0, by = b ? py - b.y : 0, ia = 1 / a.m, ja = 1 / a.i, ib = b && b.m ? 1 / b.m : 0, jb = b && b.i ? 1 / b.i : 0, bvx = b ? b.vx - (b.w || 0) * by : 0, bvy = b ? b.vy + (b.w || 0) * bx : 0;
   const vx = a.vx - a.w * ay - bvx, vy = a.vy + a.w * ax - bvy, vn = vx * nx + vy * ny, ra = ax * ny - ay * nx, rb = bx * ny - by * nx, K = ia + ib + ra * ra * ja + rb * rb * jb;

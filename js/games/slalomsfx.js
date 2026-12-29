@@ -1,6 +1,6 @@
 import { sound } from '../core/sound.js';
 import { play, VARY, loopAt } from '../core/sfx.js';
-import { PUSH, SETOFF, setoffOn } from './slalomsetoff.js';
+import { PUSH } from './slalomsetoff.js';
 import { REAL } from './slalomreal.js';
 import { finOn } from './slalomfinish.js';
 import { medal } from './slalomscore.js';
@@ -8,7 +8,7 @@ import { pushShare, under, total, upShare } from './slalomski.js';
 import { onSlush } from './slalomhill.js';
 import { bell } from './slalomsong.js';
 import { crowd, skims, underfoot } from './slalomworlds.js';
-import { BODY as WREN, bodyOn } from './slalombody.js';
+import { bodyOn } from './slalombody.js';
 import { RISE } from './slalomposes.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -93,9 +93,7 @@ function fallSound(S, e, o) {
   if (what === 'pit' || F.what === 'pit') return;
   const how = F.how || (f > 0.85 ? 'tumble' : f < 0.25 ? 'sit' : 'side');
   const gear = Array.isArray(F.gear) ? F.gear : null;
-  const pan = o.pan || 0, mode = VARY.mode;
-  if (mode === 'shape') { play('fall', shaped(f, { pan })); return; }
-  if (mode === 'tiers') { if (what === 'pond') plunge(f, { pan }); else if (how === 'tumble') play('tumble', shaped(f, { pan })); else hitT(BODY, f, { pan }); return; }
+  const pan = o.pan || 0;
   const late = (what === 'snow' || what === 'slush' || what === 'ridge' ? 0 : 0.05) + (bodyOn() && how !== 'tumble' ? 0.14 : 0);
   objectSound(what, f, { pan }, size);
   if (what === 'pond' || F.toss) return;
@@ -113,16 +111,15 @@ function fallSound(S, e, o) {
 }
 
 export function actionSound(e, S, ctx) {
-  const mode = VARY.mode, side = x => ctx.side(x);
+  const side = x => ctx.side(x);
   crowdSound(e, S);
   if (e.roofOff) play('plop1', { gain: 0.4, rate: 0.85, pan: e.side * 0.3 });
-  if (mode === 'fixed') return fixed(e, S, ctx);
   const sp = fast(S.speed);
   if (e.gate) {
     if (!e.made) { sound.play('gatemiss'); return; }
     const pan = side(e.gate.x) * 0.45;
     felt('gate');
-    if (mode === 'shape' || mode === 'tiers' || mode === 'layers') play('swish', shaped(sp, { pan, rate: 0.96 + 0.08 * sp }));
+    play('swish', shaped(sp, { pan, rate: 0.96 + 0.08 * sp }));
   }
   if (e.jump) {
     felt('skijump');
@@ -134,16 +131,15 @@ export function actionSound(e, S, ctx) {
     const air = clamp((ctx.air || 0.6) / 1.2, 0, 1);
     const f = e.soft ? 0.12 : clamp(0.2 + 0.45 * air + (e.hard ? 0.35 : 0) - (e.zone ? 0.1 : 0), 0, 1);
     play('land', shaped(f, { rate: e.soft ? 1.3 : e.zone ? 1.06 : 0.94 }));
-    if (mode === 'layers' && f > 0.55) play(f > 0.8 ? 'body2' : 'body1', shaped(f * 0.7, { delay: 0.02 }));
-    if (mode === 'layers' && e.hard) play('skid', shaped(f * 0.8, { delay: 0.05 }));
+    if (f > 0.55) play(f > 0.8 ? 'body2' : 'body1', shaped(f * 0.7, { delay: 0.02 }));
+    if (e.hard) play('skid', shaped(f * 0.8, { delay: 0.05 }));
     ctx.air = 0;
   }
   if ((e.pole || e.sign) && !e.fall) {
     felt('brush');
     const h = e.hit || {}, k = e.square ?? 0.5;
     const f = clamp(h.force ?? sp * (0.3 + 0.7 * k), 0, 1), pan = side((e.sign || e.pole.hit || e.pole).x) * 0.45;
-    if (mode === 'shape') play('thwack', shaped(f, { pan }));
-    else objectSound('pole', h.glance ? Math.min(f, 0.3) : f, { pan });
+    objectSound('pole', h.glance ? Math.min(f, 0.3) : f, { pan });
   }
   if (e.fall) {
     felt('spill');
@@ -152,9 +148,8 @@ export function actionSound(e, S, ctx) {
   if (e.stumble && !e.animal) {
     felt('brush');
     const o = e.stumble, h = e.hit || {}, f = clamp((h.force ?? 0.5 * sp) * (h.glance ? 0.6 : 1), 0, 1), pan = side(o.x) * 0.45;
-    if (mode === 'shape') play('thwack', shaped(f, { pan }));
-    else if (mode === 'tiers') objectSound(o.kind === 'rock' ? 'rock' : o.kind === 'log' ? 'log' : 'tree', f * 0.7, { pan }, 0.3);
-    else { objectSound(h.what || o.kind || 'tree', Math.min(f, 0.6), { pan }, h.size ?? 0.4); play('skid', shaped(f, { pan, delay: 0.03 })); }
+    objectSound(h.what || o.kind || 'tree', Math.min(f, 0.6), { pan }, h.size ?? 0.4);
+    play('skid', shaped(f, { pan, delay: 0.03 }));
   }
   if (e.bend) {
     const h = e.hit || {}, f = clamp(h.force ?? sp, 0, 1);
@@ -164,74 +159,33 @@ export function actionSound(e, S, ctx) {
     const h = e.hit || {}, where = { head: 0.15, shoulder: 0.08, flank: 0, rump: -0.12 }[e.where] || 0;
     const f = clamp((h.force ?? sp) + where, 0, 1), pan = side(h.x ?? S.x) * 0.45;
     if (h.outcome !== 'fall') objectSound(e.animal, h.glance ? f * 0.6 : f, { pan });
-    if (mode === 'layers' && e.animal !== 'bear' && (e.react === 'down' || e.react === 'stagger' || e.react === 'bolt' || h.knocked)) play('hooves', shaped(e.react === 'down' || h.knocked ? f : f * 0.6, { pan, delay: 0.25 }));
+    if (e.animal !== 'bear' && (e.react === 'down' || e.react === 'stagger' || e.react === 'bolt' || h.knocked)) play('hooves', shaped(e.react === 'down' || h.knocked ? f : f * 0.6, { pan, delay: 0.25 }));
   }
   if (e.wobble && !e.stumble && !e.bend && !e.animal) {
     felt('brush');
     const pan = side(S.x) * 0.3, f = clamp(sp * (e.skid ? 1 : 0.8), 0, 1);
-    if (mode === 'shape') play('thwack', shaped(f * 0.7, { pan }));
-    else if (e.grab && mode === 'layers') play('slush', shaped(f, { pan }));
+    if (e.grab) play('slush', shaped(f, { pan }));
     else play('skid', shaped(f, { pan }));
   }
   if (e.edge) {
     felt('brush');
     const f = clamp(sp, 0, 1), pan = (e.side || 1) * 0.45;
-    if (mode === 'shape') play('thwack', shaped(f, { pan }));
-    else { play('skid', shaped(f, { pan })); if (mode === 'layers') play('poletick', shaped(f * 0.6, { pan, delay: 0.04 })); }
+    play('skid', shaped(f, { pan })); play('poletick', shaped(f * 0.6, { pan, delay: 0.04 }));
   }
-  if (e.pivot && mode !== 'shape') play('skid', shaped(clamp(e.pivot * (0.4 + 0.6 * sp), 0, 1), { pan: side(S.x) * 0.3, gain: 0.55 }));
-  if (e.whoosh > 0.15 && mode !== 'shape') play('swish', { gain: 0.35 + 0.75 * e.whoosh, rate: 0.72 - 0.12 * e.whoosh, lp: 1500 + 1700 * e.whoosh, pan: e.side * 0.35 });
-  if (e.ghost && mode !== 'shape') { const pan = side(e.ghost.x) * 0.45; play('shake', { gain: 1, rate: 0.85, pan }); play('plop1', { gain: 0.9, rate: 0.85, pan, delay: 0.18 }); play('plop2', { gain: 1, rate: 0.8, pan, delay: 0.36 }); }
-  if (e.skim && mode === 'layers') play('splash1', shaped(clamp(fast(e.speed), 0, 1) * 0.8, { pan: side(S.x) * 0.3 }));
+  if (e.pivot) play('skid', shaped(clamp(e.pivot * (0.4 + 0.6 * sp), 0, 1), { pan: side(S.x) * 0.3, gain: 0.55 }));
+  if (e.whoosh > 0.15) play('swish', { gain: 0.35 + 0.75 * e.whoosh, rate: 0.72 - 0.12 * e.whoosh, lp: 1500 + 1700 * e.whoosh, pan: e.side * 0.35 });
+  if (e.ghost) { const pan = side(e.ghost.x) * 0.45; play('shake', { gain: 1, rate: 0.85, pan }); play('plop1', { gain: 0.9, rate: 0.85, pan, delay: 0.18 }); play('plop2', { gain: 1, rate: 0.8, pan, delay: 0.36 }); }
+  if (e.skim) play('splash1', shaped(clamp(fast(e.speed), 0, 1) * 0.8, { pan: side(S.x) * 0.3 }));
 }
 
-function fixed(e, S, ctx) {
-  const side = x => ctx.side(x);
-  if (e.gate) {
-    if (e.made) sound.play('gate', { streak: e.streak, last: e.last, side: side(e.gate.x) });
-    else sound.play('gatemiss');
-  }
-  if (e.jump) sound.play('skijump');
-  if (e.land) play('land', e.soft ? { gain: 0.3, rate: 1.3 } : e.zone ? { gain: 0.75, rate: 1.08 } : { gain: 1, rate: 0.92 });
-  if (e.pole || e.sign) sound.play('brush', { side: side((e.sign || e.pole.hit || e.pole).x) });
-  if (e.fall) sound.play('spill');
-  if (e.stumble) sound.play('brush', { side: side(e.stumble.x) });
-  if (e.wobble) sound.play('brush', { side: side(S.x) });
-  if (e.edge) sound.play('brush', { side: e.side });
-}
 
-export function sample(kind, f, o = {}) {
-  const [k, what, how] = kind.split(':');
-  const speed = SPEED.slow + f * (SPEED.fast - SPEED.slow);
-  const S = { speed, x: 50, air: 0.3 + f * 0.9 };
-  const ctx = { side: x => (x < 50 ? -1 : 1), air: S.air };
-  const hit = { what, force: f, speed, size: o.size ?? 0.5, glance: !!o.glance };
-  const e = {};
-  if (k === 'gate') Object.assign(e, { gate: { x: 40 }, made: true });
-  if (k === 'miss') Object.assign(e, { gate: { x: 40 }, made: false });
-  if (k === 'pole') Object.assign(e, { pole: { x: 52 }, square: o.glance ? 0.1 : 0.4 + 0.6 * f, hit });
-  if (k === 'jump') e.jump = {};
-  if (k === 'land') Object.assign(e, { land: true, zone: !o.hard, hard: o.hard ? 0.12 : 0 });
-  if (k === 'wobble') Object.assign(e, { wobble: true, skid: what === 'ice', grab: what === 'slush' });
-  if (k === 'stumble') Object.assign(e, { stumble: { x: 54, kind: what }, hit });
-  if (k === 'bend') Object.assign(e, { bend: { x: 54 }, hit });
-  if (k === 'animal') Object.assign(e, { animal: what, react: how, hit: { ...hit, knocked: how === 'down' } });
-  if (k === 'skim') Object.assign(e, { skim: {}, speed });
-  if (k === 'fall') {
-    const v = speed;
-    S.fall = { v, what, how, hit, t: how === 'sit' ? 0 : clamp(0.3 + f * 1.6, 0, 2.4) };
-    Object.assign(e, { fall: { kind: what }, sink: what === 'pond', slush: what === 'slush', creek: what === 'creek', ridge: what === 'ridge' });
-  }
-  if (k === 'jump' || k === 'land') { if (k === 'land') ctx.air = S.air; }
-  actionSound(e, S, ctx);
-}
 
 const air = { calm: 0, endAt: null };
 export const RUSH = { from: 28, full: 95, curve: 1.6, low: 900, high: 3400, settle: { after: 5, over: 12, low: 0.6 } };
 const rose = { at: null, p: 1, w: null };
 function riseSound(S) {
   const f = S.fall;
-  if (!bodyOn() || !WREN.sound || VARY.mode === 'fixed' || !f || !(S.down > 0)) { rose.at = null; return; }
+  if (!bodyOn() || !f || !(S.down > 0)) { rose.at = null; return; }
   const p = upShare(f, S.time - f.at), was = rose.at === f.at ? rose.p : p, pass = q => was < q && p >= q;
   const w = pushShare(f, S.time - f.at); if (w != null && (rose.w == null || w < rose.w)) play('poletick', { gain: 0.3, rate: 0.95, delay: 0.1 }); rose.w = w;
   rose.at = f.at; rose.p = p;
@@ -241,7 +195,6 @@ function riseSound(S) {
   [0.08, 0.31, 0.54, 0.77].forEach((q, i) => { if (pass(RISE.stand + q * (0.985 - RISE.stand))) play('swish', { gain: 0.22, rate: 0.8 + 0.06 * (i % 2), lp: 5000, pan: (i % 2 ? 1 : -1) * 0.2 }); });
 }
 export const HERD_SOUND = { gain: 1, settle: { after: 5, over: 10, low: 0.7 } };
-export const setHerdSound = o => Object.assign(HERD_SOUND, o);
 let hoofT = 0;
 export function hoofLevel(S) {
   let n = 0;
@@ -259,7 +212,7 @@ function hooves(S, dt) {
 }
 const offed = { S: null, n: 0 };
 function setoffSound(S) {
-  if (!setoffOn() || !SETOFF.sound || VARY.mode === 'fixed' || !S.started || S.time > 2.2 || S.down > 0) return;
+  if (!S.started || S.time > 2.2 || S.down > 0) return;
   if (offed.S !== S) { offed.S = S; offed.n = S.time > 0.4 ? 9 : 0; }
   const at = [0.02, PUSH.long * 0.3, ...PUSH.steps.map(t => t + 0.05)];
   while (offed.n < at.length && S.time >= at[offed.n]) {
@@ -272,14 +225,12 @@ function setoffSound(S) {
 export function placeSound(S, dt) {
   riseSound(S);
   setoffSound(S);
-  if (REAL.rush.on) {
-    const x = clamp(((S.speed || 0) - RUSH.from) / (RUSH.full - RUSH.from), 0, 1) ** RUSH.curve;
-    const up = S.air > 0, down = S.down > 0 || S.ended;
-    if (up || down || x < 0.15) air.calm = 0; else air.calm += dt;
-    const st = RUSH.settle, settle = 1 - (1 - st.low) * clamp((air.calm - st.after) / st.over, 0, 1);
-    const k = down ? 0 : x * settle * (up ? 0.08 : 1) * REAL.rush.gain * 2;
-    loopAt('rush', k, RUSH.low * Math.pow(RUSH.high / RUSH.low, x), up ? 0.12 : 0.3);
-  }
+  const x = clamp(((S.speed || 0) - RUSH.from) / (RUSH.full - RUSH.from), 0, 1) ** RUSH.curve;
+  const up = S.air > 0, down = S.down > 0 || S.ended;
+  if (up || down || x < 0.15) air.calm = 0; else air.calm += dt;
+  const st = RUSH.settle, settle = 1 - (1 - st.low) * clamp((air.calm - st.after) / st.over, 0, 1);
+  const k = down ? 0 : x * settle * (up ? 0.08 : 1) * REAL.rush.gain * 2;
+  loopAt('rush', k, RUSH.low * Math.pow(RUSH.high / RUSH.low, x), up ? 0.12 : 0.3);
   hooves(S, dt);
   const C = REAL.crowd;
   if (C.on && C.level > 0 && S.mode !== 'open' && S.finish != null) {

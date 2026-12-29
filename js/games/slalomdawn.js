@@ -7,7 +7,7 @@ import { lies, swells } from './slalomswell.js';
 import { SNOW } from './slalomdawnland.js';
 export { G as LAYOUT, PICS, GATES };
 
-const { abs, min, max, sign, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+const { abs, min, max, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, r1 = v => Math.round(v * 10) / 10;
 
 export const RUN = { hear: 150, go: 84, from: 590, to: G.creek.y - 10, room: [4.5, 15], pace: [5, 24], gain: 0.34, rise: 0.8, fall: 0.5, hold: 0.9, lead: 26 };

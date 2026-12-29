@@ -4,26 +4,18 @@ import { keep } from './slalompalette.js';
 import { Summit, LIGHTS } from './slalomsummit.js';
 import { places, METAL } from './slalomwinter.js';
 
-export const KEEP = { look: 'picture', shelf: 'pictures', light: 'each', begin: 'snow', ask: 'lines', sound: true };
-export function setKeep(o = {}) { for (const k of Object.keys(KEEP)) if (typeof o[k] === typeof KEEP[k]) KEEP[k] = o[k]; return KEEP; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]keep=(\{[^}]*\})/);
-  if (m) setKeep(JSON.parse(m[1]));
-} catch {  }
-export const keepOn = () => KEEP.look === 'picture';
-
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const span = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
 const mix = (a, b, k) => a + (b - a) * k;
-const say = (n, o) => { if (KEEP.sound) sfx(n, o); };
+const say = (n, o) => { sfx(n, o); };
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 
 const PIC = { w: 920, h: 1300 };
 export const PART = { x: 236, y: 316, w: 648, h: 864 };
 const LIGHT = ['day', 'dusk', 'moon', 'stars'];
-export const lightOf = n => (KEEP.light === 'each' ? LIGHT[(Math.max(1, n | 0) - 1) % LIGHT.length] : 'day');
+export const lightOf = n => LIGHT[(Math.max(1, n | 0) - 1) % LIGHT.length];
 const LIT = { day: 1, dusk: 0.34, moon: 1, stars: 1 };
 
 export const flagsOf = (s, nums) => nums.map(n => { const c = s.courses && s.courses[n]; return { n, medal: c ? c[1] || 0 : 0, done: !!c && c[0] != null, time: c ? c[0] : null }; });
@@ -52,10 +44,9 @@ export function mountainIn(kind, K = 1) {
   }
   return P;
 }
-export const letGo = () => PAINT.clear();
 
 export function paintPart(g, base, list, r, x, y, w, kind, { t = null, flags = 1, tall = 24 } = {}) {
-  const s = w / r.w, h = r.h * s, K = base.width / PIC.w, P = places(Math.max(24, list.length)), dark = kind !== 'day';
+  const s = w / r.w, h = r.h * s, P = places(Math.max(24, list.length)), dark = kind !== 'day';
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingQuality = 'high';
   g.drawImage(base, x - r.x * s, y - r.y * s, PIC.w * s, PIC.h * s);
   const X = q => x + (q - r.x) * s, Y = q => y + (q - r.y) * s, F = tall * Math.max(s, 0.24 + 0.3 * s);
@@ -122,7 +113,7 @@ export class Between {
     once('snow', this.calm ? 0.4 : this.T.snow + 0.4, () => say('snowfall', { gain: 0.8 }));
   }
   draw(t) {
-    const g = this.c.getContext('2d'), { W, H, q, T } = this, still = this.calm;
+    const g = this.c.getContext('2d'), { W, H, q } = this, still = this.calm;
     if (Math.abs(innerWidth - W) > 1 || Math.abs(innerHeight - H) > 1) { this.size(); return this.draw(t); }
     g.setTransform(q, 0, 0, q, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
     keep(this.scene, this, [g, still ? 9 : t, t]);

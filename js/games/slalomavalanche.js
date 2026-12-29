@@ -18,7 +18,6 @@ export const TOP = { out: 12, turn: 3, hold: 7, low: 0.36, tap: 0.12, air: 0.72,
 export const RUN = { v: 42, slow: 0.6, keep: 0.72, square: 0.62, snout: 1236 };
 
 const along = (T, y) => { let k = 1; while (k < T.length - 1 && T[k][0] < y) k++; const a = T[k - 1], b = T[k]; return lerp(a[1], b[1], clamp((y - a[0]) / (b[0] - a[0]), 0, 1)); };
-export const frontAt = S => S.world.front;
 export const gapAt = S => (S.world.front == null ? 1e9 : S.y - S.world.front);
 export const ranFor = u => (u <= 0 ? 0 : RUN.v * (u - RUN.slow * (1 - exp(-u / RUN.slow))));
 export const ranAt = S => (S.world.go == null ? 0 : ranFor(S.time - S.world.go));

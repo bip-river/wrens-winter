@@ -7,14 +7,14 @@ import { allAt, seenAt, sheetUp, standUp } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomliftlinelay.js';
-import { DROP, FRESH, SLEDGES, TURNS, combed, onFresh, rampAt, roofAt } from './slalomliftline.js';
+import { DROP, SLEDGES, TURNS, combed, rampAt, roofAt } from './slalomliftline.js';
 import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mod = (a, n) => ((a % n) + n) % n;
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const drawSpr = (g, s, u, k = 1) => s && g.drawImage(s.im, s.x * k * u, s.y * k * u, s.w * k * u, s.h * k * u);
-const snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6);
+const snd = f => { try { f(); } catch {  } };
 const H = G.hut, D = G.deck, K = G.ramp, CATS = G.cat.heads, SUN = G.sun;
 export const SNOW = '#f3d3e6', snowAt = y => (y < 650 ? SNOW : '#eef0ff');
 

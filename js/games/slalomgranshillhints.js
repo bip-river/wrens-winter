@@ -4,11 +4,8 @@ import { tapClock } from './slalomtap.js';
 import { bell } from './slalomsong.js';
 import { cameDown, lipAt, onHill } from './slalomgranshill.js';
 
-export const HILL = { on: 'new' };
-try { const m = typeof location !== 'undefined' && ('').match(/[#&]hill=(new|off|always)/); if (m) HILL.on = m[1]; } catch {  }
-
 const BEGUN = 'hill:begun', SKIED = 'hill:skied';
-export const hillDue = (finished = 0, played = 0) => HILL.on === 'always' || (HILL.on === 'new' && !(finished > 0) && !(played > 0) && !store.get(SKIED, false) && (store.get(BEGUN, false) || !store.get('flow:coached', false)));
+export const hillDue = (finished = 0, played = 0) => !(finished > 0) && !(played > 0) && !store.get(SKIED, false) && (store.get(BEGUN, false) || !store.get('flow:coached', false));
 export const hillBegun = () => { if (!store.get(BEGUN, false)) store.set(BEGUN, true); };
 export const hillSkied = () => store.set(SKIED, true);
 export const hillBell = () => { try { [0, 4, 7, 11].forEach((s, i) => bell(s, { vel: 0.36 - 0.03 * i, after: 0.1 * i, pan: 0.12 * i - 0.18 })); } catch {  } };

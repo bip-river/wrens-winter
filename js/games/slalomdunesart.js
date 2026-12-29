@@ -3,9 +3,9 @@ import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { loopAt, play } from '../core/sfx.js';
 import { PICS, LAY as G } from './slalomduneslay.js';
-import { DRIFTS, POUR, frontAt, highAt, tailAt, wayAt, wayOf } from './slalomdunes.js';
+import { DRIFTS, POUR, frontAt, highAt, tailAt, wayOf } from './slalomdunes.js';
 import { dipsBy, drawLand, drifts, eyeStep, landReady, lensOf, live, reach, spotOn } from './slalomdunesland.js';
-import { cracksAt, dipAt, driftOf, frontSeen, letGo, parted, poseDrift, poseSheet, reachOf, shapeOf, sheetOf, tailSeen, warm } from './slalomdunesbreak.js';
+import { cracksAt, dipAt, driftOf, frontSeen, letGo, poseDrift, poseSheet, reachOf, shapeOf, sheetOf, tailSeen, warm } from './slalomdunesbreak.js';
 import { SUN, litAt, herdGround, herdHere, herdSeen, herdThings } from './slalomcamelart.js';
 import { resting, restPics } from './slalomrest.js';
 export { herdHere };
@@ -25,8 +25,6 @@ const soft = name => (typeof document === 'undefined' ? null : once(name, () => 
   const c = canvas(64, 64), q = c.getContext('2d'), [r, g, b] = TINT[name], f = q.createRadialGradient(32, 32, 0, 32, 32, 32);
   f.addColorStop(0, `rgba(${r},${g},${b},.95)`); f.addColorStop(0.5, `rgba(${r},${g},${b},.5)`); f.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return c;
 }, null, [])));
-const fxOf = name => G.fx && G.fx[name];
-function frame(g, A, name, i, x, y, k, u, tall = k) { const f = fxOf(name), s = A.s[name]; if (!f || !s) return; i = f.loop ? mod(i, f.n) : i; if (i < 0 || i >= f.n) return; g.drawImage(s.im, i % f.c * f.w, Math.floor(i / f.c) * f.h, f.w, f.h, x - f.ox / f.u * k * u, y - f.oy / f.u * tall * u, f.w / f.u * k * u, f.h / f.u * tall * u); }
 
 const RUNS = new WeakMap();
 function runOf(S, o) {
@@ -79,7 +77,6 @@ function steady(S, R) {
   snd(() => { if (near > 0.01 || R.ear.pour) { loopAt('boulder', 0.5 * near ** 1.3, 420 + 1500 * near, 0.18); R.ear.pour = near > 0.01; } if (near > 0.15) { R.owe.fall = (R.owe.fall || 0) + R.dt * (1.2 + 2 * near); if (R.owe.fall > 1) { R.owe.fall = 0; play('snowfall', { gain: 0.5 * near, rate: 0.7 + 0.3 * Math.random(), pan: panAt(50 + 40 * (Math.random() - 0.5)) }); } } });
 }
 
-function lieOn(g, see, x, y, sx, sy) { const p = see.at(x, y), a = see.at(x + 1, y), b = see.at(x, y + 1); g.transform(a.x - p.x, a.y - p.y, b.x - p.x, b.y - p.y, sx(p.x), sy(p.y)); }
 
 const beside = (x, y, m) => G.sheets.some(([a, b, l, r]) => y > a - 4 && y < b + 4 && x > l - m && x < r + m);
 const endOf = k => once('end' + k, () => { const d = G.drifts[k], e = d.rest[1]; let z = e + 17; for (const [a, , l, r] of G.sheets) if (a > e - 10 && a - 4 < z && r > 10 && l < 90) z = a - 4; for (const q of G.drifts) if (q !== d && q.y > e) z = Math.min(z, q.y - 1.18 * q.b); return z; });
@@ -89,7 +86,6 @@ const partAt = (k, y) => { const d = G.drifts[k]; return d.lane ? d.lane * ss((y
 const flowAt = (k, y) => { const d = G.drifts[k], [m, h] = wayOf(k, y), q = ss((y - d.y - d.f + 6) / 34); if (q > 0.999) return [m, h]; const e = (y - d.y) / (y < d.y ? d.b : d.f + 14), a = d.a * Math.sqrt(Math.max(0.04, 1 - e * e)) * 0.95; return [lerp(d.x, m, q), lerp(a, h, q)]; };
 const LUMPS = k => once('lumps' + k, () => Array.from({ length: G.drifts[k].face ? 64 : 34 }, (_, i) => { const h = j => hash(k * 31 + i * 5.7 + j * 1.93), big = h(3) ** 2; return [h(1) ** 1.7 * 0.8 - 0.05, (2 * h(2) - 1) * (h(9) < 0.2 ? 1.12 : 0.95), 0.30 + 0.85 * big, (0.7 + 2.2 * h(4)) * (1 - 0.4 * big), 1.6 + 1.6 * h(5), h(6), Math.floor(h(7) * 4), 0.9 + 1.4 * h(8) - 0.6 * big]; }));
 const BAND = () => once('band', () => { const c = canvas(64, 1), q = c.getContext('2d'), I = q.createImageData(64, 1); for (let i = 0; i < 64; i++) { const e = Math.abs(i / 31.5 - 1), v = ss((1 - e) / 0.38); I.data.set([0, 255, 0, 255 * v], i * 4); } q.putImageData(I, 0, 0); return c; });
-function brow(q, k, m) { const d = G.drifts[k]; for (let i = 0; i <= 30; i++) { const a = TAU * i / 30, r = 1 + 0.05 * Math.sin(5 * a + k), x = d.x + (d.a + m) * r * Math.cos(a), y = d.y + (Math.sin(a) < 0 ? d.b + m : d.f + m) * r * Math.sin(a); q[i ? 'lineTo' : 'moveTo'](x, y); } q.closePath(); }
 const ownOf = k => driftOf(k, flowAt, partAt);
 function plotPour(P, k, t, y0, y1, on2, w0) {
   const { q } = P, d = G.drifts[k], F = frontSeen(k, t), T = tailSeen(k, t), e = t - restAt(k), end = endOf(k), fade = 1 - ss((e - 0.05) / 1.3); P.on = true;
@@ -116,7 +112,7 @@ function plotPour(P, k, t, y0, y1, on2, w0) {
 }
 function pour(g, S, R, A, k, t, sx, sy, u, top, bottom, see) {
   if (typeof document === 'undefined') return;
-  const d = G.drifts[k], F = frontAt(k, t), T = tailAt(k, t), stop = restAt(k), e = t - stop, y0 = d.y - d.b - 4, J = soft('shade'); if (T > bottom + 30 || F < top - 60 && e < 0) return;
+  const d = G.drifts[k], F = frontAt(k, t), T = tailAt(k, t), stop = restAt(k), e = t - stop, J = soft('shade'); if (T > bottom + 30 || F < top - 60 && e < 0) return;
   const L = A.s.lumps, still = 1 - ss(e / 0.45), tt = Math.min(t, stop + 0.4), go = ss(t / 0.35);
   if (L && J) {
     const at = LUMPS(k).map(([s, w, r, z, hz, p, kind, w8]) => { let y = lerp(F, T, clamp(s, -0.05, 1)) + (s < 0 ? -s * 60 * still : 0); const [m, h] = flowAt(k, y), q = partAt(k, y); let x = m + w * h * 0.97 + 1.2 * Math.sin(tt * 3 + p * 9) * still; if (q > 0.5 && Math.abs(x - 50) < q + 1.5 + r) x = 50 + (x < 50 ? -1 : 1) * (q + 1.5 + r + 0.3 * Math.abs(x - 50)); const b = mod(tt * hz + p, 1); return [x, y, r * go, z * 4 * b * (1 - b) * still, kind, Math.floor(mod(tt * w8 * 1.9 + p, 1) * 14), 0]; }).filter(q => q[1] > top - 6 && q[1] < bottom + 10 && q[2] > 0.1);
@@ -132,7 +128,6 @@ function pour(g, S, R, A, k, t, sx, sy, u, top, bottom, see) {
 
 const jagged = (y, x, s) => { const n = Math.floor(x / 6.5), t = x / 6.5 - n, h = i => 5.2 * (hash(i * 3.3 + s * 7.7) - 0.5), k = 0.2 + 0.6 * hash(n * 1.9 + s); return y + (t < k ? lerp(h(n), h(n) * 0.4 + h(n + 1) * 0.6 + 1.6 * (hash(n * 5.1 + s) - 0.5), t / k) : lerp(h(n) * 0.4 + h(n + 1) * 0.6 + 1.6 * (hash(n * 5.1 + s) - 0.5), h(n + 1), (t - k) / (1 - k))); };
 const hemAt = (i, sd, y) => { const [, , l, r] = G.sheets[i]; let x = sd < 0 ? l - 7 : r + 7; for (let k = 0; k < DRIFTS; k++) { const d = G.drifts[k]; if (y < d.y - d.b || y > d.rest[0]) continue; const [m, h] = wayOf(k, y); if (sd < 0 && m < 50 && m + h < l + 12) x = Math.max(x, m + h + 3.5); if (sd > 0 && m > 50 && m - h > r - 12) x = Math.min(x, m - h - 3.5); } return x; };
-const footOf = i => { const b = G.sheets[i][1]; let y = b + 14; for (const d of G.drifts) if (d.y > b && d.y - d.b - 5 < y) y = d.y - d.b - 5; return y; };
 function tornOf(S, R, i) {
   const g = S.world.gone[i], L = R.torn[i] || (R.torn[i] = []); if (!g) return L; if (L.length && L.at(-1).when === g[0]) return L;
   const e = S.world.ev.findLast(e => e[1] === 'gone' && e[2] === i) || [0, 0, 0, 50, g[3] + 12], was = L.map(q => [q.from, q.to]); if (!L.length && g[3] > g[1] + 0.1) was.push([g[1], g[3]]); L.push(Object.assign(letGo(sheetOf(i, hemAt), g[3], g[2], was, e[3], e[4], L.length), { when: g[0] })); return L;

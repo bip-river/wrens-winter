@@ -1,7 +1,7 @@
 import { lateness, noChip } from './slalomheadshow.js';
 import { resting } from './slalomrest.js';
 
-export const RELIEF = { on: true, any: false, eye: 380, sharp: 8, it: new Map() };
+export const RELIEF = { any: false, eye: 380, sharp: 8, it: new Map() };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 const NONE = [0, 0], STRAIGHT = new Float32Array(9), EDGE = 36;
@@ -95,7 +95,7 @@ function used(dir) {
 }
 
 export function reliefOf(P, s, shape) {
-  if (typeof document === 'undefined' || !RELIEF.on || !s) return null; let q = RELIEF.it.get(P.dir); if (q && q.off) return null;
+  if (typeof document === 'undefined' || !s) return null; let q = RELIEF.it.get(P.dir); if (q && q.off) return null;
   if (q && q.it && q.it.lost && q.it.lost()) { if (q.lost > 2) { q.off = true; return null; } q = { lost: q.lost + 1 }; RELIEF.it.set(P.dir, q); }
   if (!q) RELIEF.it.set(P.dir, q = { lost: 0 });
   if (!q.it) try { q.it = open(s.im, P, shape); } catch (e) { q.off = true; q.why = String(e && e.message || e); return null; }

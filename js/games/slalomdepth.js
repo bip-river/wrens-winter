@@ -1,12 +1,4 @@
 
-export const DEPTH_READ = { lean: 1, near: 1, leap: 1, haze: 1, tracks: 1, sun: 1, pop: 1, blue: 1 };
-export const DEPTH = { ...DEPTH_READ };
-export const DEPTH_GEN = { n: 0 };
-export const setDepth = o => { Object.assign(DEPTH, o); DEPTH_GEN.n++; return DEPTH; };
-try {
-  const v = globalThis.localStorage && localStorage.getItem('slalom:dev:depth');
-  if (v && v[0] === '{') Object.assign(DEPTH, JSON.parse(v));
-} catch {  }
 
 export const LOOK = {
   roof: 0.8,
@@ -33,7 +25,7 @@ export const leanX = x => -LOOK.lean.x * (x - 50) / 100;
 
 export function cameraOf(S, o) {
   let z = 1; const L = LOOK.leap, T = S && S.air > 0 && S.flight ? S.flight.air : 0;
-  if (DEPTH.leap && T > L.from && !o.calm && !(S.world && S.world.ownEye)) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
+  if (T > L.from && !o.calm && !(S.world && S.world.ownEye)) z -= L.k * smooth((T - L.from) / (L.to - L.from)) * Math.sin(Math.PI * Math.min(1, S.air / T)) ** 2;
   return { z: Math.max(L.least, z) * ((o && o.far) || 1) };
 }
 export const FOOT = 9;
@@ -57,7 +49,6 @@ export function goWith(S, y) {
 }
 
 export function drawHaze(g, W, H, dark) {
-  if (!DEPTH.haze) return;
   const L = LOOK.haze, n = smooth((dark - 0.25) / 0.5), a = L.a + (L.night.a - L.a) * n, R = H * L.reach;
   const c = [0, 1, 2].map(i => Math.round(L.day.rgb[i] + (L.night.rgb[i] - L.day.rgb[i]) * n)).join(',');
   const gr = g.createLinearGradient(0, 0, 0, R);
@@ -80,7 +71,7 @@ function soft(kind) {
   return c;
 }
 export function drawNear(g, W, H, u, S, y, Ys, t, snowing, dark, cloud = true) {
-  if (!DEPTH.near || !S) return;
+  if (!S) return;
   const N = LOOK.near, seed = ((S.course || 0) * 7.7 + ((S.seed || 0) % 97) * 0.37 + (S.mode === 'open' ? 31 : 0)) % 1000;
   const pass = (by, cell, f) => {
     const y0 = y - (Ys + 40 * u) / (u * by), y1 = y + (H - Ys + 40 * u) / (u * by);

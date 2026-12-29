@@ -1,10 +1,8 @@
-import { clamp, fmtNum } from '../core/util.js';
+import { fmtNum } from '../core/util.js';
 import { store } from '../core/store.js';
 import { TUNE, grade } from './slalomhill.js';
 
 export const M_PER_UNIT = 0.25;
-export const MEASURE = { units: 'region', chain: true, season: true };
-export const setMeasure = o => Object.assign(MEASURE, o);
 export const CHAIN = { gap: 2.5, show: 1.6 };
 export const TIGHT = { m: 0.75, room: 2 };
 const LINK_WORDS = { tight: 'Tight gate', air: 'Clean landing', bank: 'Bank', skim: 'Pond skim', quick: 'Quick line', water: 'Water saved', wave: 'Wave caught', narrow: 'Narrow way', zone: 'Landing zone' };
@@ -17,15 +15,14 @@ export function regionOf(lang) {
     return (L.region || (L.maximize && L.maximize().region) || '').toUpperCase();
   } catch { return ''; }
 }
-export const imperial = (lang) => MEASURE.units === 'imperial' || (MEASURE.units === 'region' && MILES.includes(regionOf(lang)));
+export const imperial = (lang) => MILES.includes(regionOf(lang));
 const FT = 3.28084, MI = 1609.344;
 export const distText = (m, imp = imperial()) => imp ? `${fmtNum(Math.round(m * FT))} ft` : `${fmtNum(Math.round(m))} m`;
 export const farText = (m, imp = imperial()) => imp ? (m < MI / 10 ? distText(m, true) : `${(m / MI).toFixed(1)} mi`) : m < 1000 ? distText(m, false) : `${(m / 1000).toFixed(1)} km`;
 export const speedText = (ms, imp = imperial()) => imp ? `${Math.round(ms * 2.23694)} mph` : `${Math.round(ms * 3.6)} km/h`;
-export const gapText = (m, imp = imperial()) => imp ? `${Math.max(1, Math.round(m * 39.3701))} in` : `${Math.max(1, Math.round(m * 100))} cm`;
 
 export const measureOn = S => !!S && !S.practice && !S.free;
-const M0 = S => S.meas || (S.meas = { y0: S.y, top: 0, close: null, tight: 0, banks: 0, landings: 0, chain: null, flash: null, longest: 0, kept: 0, skids: 0, brushes: 0, bigSkids: 0, knocks: 0 });
+const M0 = S => S.meas || (S.meas = { y0: S.y, top: 0, chain: null, flash: null, longest: 0, kept: 0, bigSkids: 0, knocks: 0 });
 
 export function distOf(S) {
   if (!S) return 0;
@@ -63,17 +60,12 @@ export function measureStep(S, ev) {
     if (e.gate && e.made && !e.flown) {
       const touched = !!(e.gate.hit && e.gate.hit.at === S.time);
       const sp = touched ? null : spareOf(S, e.gate);
-      if (sp != null) {
-        if (m.close == null || sp < m.close) m.close = sp;
-        if (sp <= TIGHT.m) { m.tight++; if (MEASURE.chain && !(S.world && S.world.carries)) link('tight'); }
-      }
+      if (sp != null && sp <= TIGHT.m && !(S.world && S.world.carries)) link('tight');
     }
-    if (e.bank) m.banks++;
-    if (e.land && !e.hard) m.landings++;
-    if (e.pivot) { m.skids++; if (e.pivot >= SMOOTH.skid) m.bigSkids = (m.bigSkids || 0) + 1; }
-    if (e.pole && !e.fall) { m.brushes++; if ((e.square ?? 1) >= SMOOTH.knock) m.knocks = (m.knocks || 0) + 1; }
+    if (e.pivot >= SMOOTH.skid) m.bigSkids++;
+    if (e.pole && !e.fall && (e.square ?? 1) >= SMOOTH.knock) m.knocks++;
     const k = e.bank ? 'bank' : e.quick ? 'quick' : e.tick === 'pond' ? 'skim' : e.tick === 'water' ? 'water' : e.tick === 'wave' ? 'wave' : (e.tick === 'fork' || e.tick === 'bridge') ? 'narrow' : e.tick === 'zone' ? 'zone' : e.land && !e.hard && !e.zone && !e.soft && !e.deep && !(S.world && S.world.hops != null) ? 'air' : null;
-    if (k && MEASURE.chain) link(k);
+    if (k) link(k);
   }
   if (m.chain && S.time - m.chain.t > CHAIN.gap) end(m, false, S.time);
 }
@@ -97,13 +89,10 @@ export function measureEnd(S) {
   return m;
 }
 
-export const BADGES = { rows: 'speed', look: 'line', miss: 'faint', where: 'line' };
-export const setBadges = o => Object.assign(BADGES, o);
-export const badgeLine = (S, head = '') => [head, ...(BADGES.look === 'line' ? badgesOf(S).filter(b => b.got).map(b => b.label) : [])].filter(Boolean).join(' · ');
 export function badgeParts(S, head = '', only = null) {
-  const bs = BADGES.look === 'line' ? badgesOf(S).filter(b => (b.got || BADGES.miss !== 'hide') && (!only || only.has(b.id))).map(b => ({ text: b.label, miss: !b.got, why: b.why })) : [];
+  const bs = badgesOf(S).filter(b => !only || only.has(b.id)).map(b => ({ text: b.label, miss: !b.got, why: b.why }));
   const news = head ? [{ text: head }] : [];
-  return (BADGES.where === 'own' ? [news, bs] : [[...news, ...bs]]).filter(l => l.length);
+  return [[...news, ...bs]].filter(l => l.length);
 }
 const plural = (n, one) => (n > 1 ? `${n} ${one}s` : `a ${one}`);
 export function badgesOf(S) {
@@ -118,18 +107,11 @@ export function badgesOf(S) {
   ];
 }
 
-export const SMOOTH = { rule: 'knock', knock: 0.5, skid: 0.7 };
-export const setSmooth = o => Object.assign(SMOOTH, o);
-export function smoothOf(m, rule = SMOOTH.rule) {
-  if (!m) return { got: false, why: '' };
-  const skids = m.skids || 0, brushes = m.brushes || 0;
-  const said = (sk, fl, flagWord) => [sk ? plural(sk, rule === 'knock' ? 'big skid' : 'skid') : '', fl ? (fl > 1 ? `${flagWord} ${fl} flags` : `${flagWord} a flag`) : ''].filter(Boolean).join(', ');
-  if (rule === 'knock') { const k = m.bigSkids || 0, n = m.knocks || 0; return { got: !k && !n, why: said(k, n, 'hit') }; }
-  if (rule === 'skids') return { got: !skids, why: said(skids, 0) };
-  if (rule === 'one') return { got: skids + brushes <= 1, why: said(skids, brushes, 'brushed') };
-  return { got: !skids && !brushes, why: said(skids, brushes, 'brushed') };
+export const SMOOTH = { knock: 0.5, skid: 0.7 };
+export function smoothOf(m) {
+  const k = (m && m.bigSkids) || 0, n = (m && m.knocks) || 0;
+  return { got: !!m && !k && !n, why: [k ? plural(k, 'big skid') : '', n ? (n > 1 ? `hit ${n} flags` : 'hit a flag') : ''].filter(Boolean).join(', ') };
 }
-export const smoothAll = m => Object.fromEntries(['knock', 'skids', 'one', 'all'].map(r => [r, smoothOf(m, r).got]));
 
 export function measureRows(S, imp = imperial()) {
   const m = S && S.meas;
@@ -137,10 +119,6 @@ export function measureRows(S, imp = imperial()) {
   const rows = [];
   if (m.top > 0) rows.push({ id: 'speed', label: 'Top speed', text: speedText(m.top * M_PER_UNIT, imp) });
   if (S.tr && S.tr.best) rows.push({ id: 'trick', label: 'Best trick', text: S.tr.best.word });
-  if (BADGES.rows === 'speed') return rows;
-  if (m.close != null) rows.push({ id: 'gates', label: 'Closest pass', text: gapText(m.close, imp), sub: m.tight ? `${fmtNum(m.tight)} tight gate${m.tight > 1 ? 's' : ''}` : '' });
-  if (m.banks) rows.push({ id: 'bank', label: 'Banks ridden', text: fmtNum(m.banks) });
-  if (m.landings) rows.push({ id: 'air', label: 'Clean landings', text: fmtNum(m.landings) });
   return rows;
 }
 
@@ -160,4 +138,3 @@ export function skiedAdd(S, final = false) {
   if (add >= (final ? 0.5 : 25)) { store.set(SKIED_KEY, Math.round((seasonSkied() + add) * 10) / 10); m.kept = d; }
   return add;
 }
-export const skiedLive = S => seasonSkied() + (S && S.meas ? clamp(Math.max(0, S.y - S.meas.y0) * M_PER_UNIT - S.meas.kept, 0, 1e9) : 0);

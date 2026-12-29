@@ -1,18 +1,13 @@
 import { play as sfx } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
 
-export const HEAD = { look: 'real', paint: 1, sun: 1, rim: 1, lens: 1, freckle: 1, blush: 1, lash: 1, size: 1, wind: 1, snow: 1, helmet: 'brass', braids: 'one', sound: true, any: false };
-export function setHead(o = {}) { for (const k of Object.keys(HEAD)) if (typeof o[k] === typeof HEAD[k]) HEAD[k] = o[k]; if (HER.head) Object.assign(HER.head.look, looks()); return HEAD; }
-const looks = () => ({ paint: HEAD.paint, stroke: Math.min(1.4, HEAD.paint), sun: HEAD.sun, rim: HEAD.rim, lens: HEAD.lens, freckle: HEAD.freckle, blush: HEAD.blush, lash: HEAD.lash, helmet: HEAD.helmet, braids: HEAD.braids });
+export const HEAD = { paint: 1, sun: 1, rim: 1, lens: 1, freckle: 1, blush: 1, lash: 1, size: 1, wind: 1, snow: 1, any: false };
+const looks = () => ({ paint: HEAD.paint, stroke: Math.min(1.4, HEAD.paint), sun: HEAD.sun, rim: HEAD.rim, lens: HEAD.lens, freckle: HEAD.freckle, blush: HEAD.blush, lash: HEAD.lash, helmet: 'brass', braids: 'one' });
 const HER = { head: null, canvas: null, loading: null, failed: false, node: null };
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]head=(\{[^}]*\})/);
-  if (m) setHead(JSON.parse(m[1]));
-} catch {  }
 
 const VIEW = [1.6, 0.36, 0];
 const can = () => typeof document !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof WebGL2RenderingContext !== 'undefined';
-export const headOn = () => HEAD.look === 'real' && !HER.failed && can();
+export const headOn = () => !HER.failed && can();
 
 const LIGHT = {
   low: { sun: [-0.84, 0.28, 0.50], sunC: [1.18, 0.86, 0.80], skyC: [0.40, 0.45, 0.62], gndC: [0.40, 0.40, 0.50], horC: [0.12, 0.08, 0.09], rim: [-0.8, 0.2, -0.6], rimC: [1.8, 1.15, 1.0] },
@@ -44,7 +39,6 @@ export function warmHead() {
   })().catch(e => { HER.failed = true; HER.why = String(e && e.message || e); return null; }));
 }
 HER.lost = 0; HER.ease = 0;
-export const herHead = HER;
 
 const EASE = [[1, 0], [0.75, 0], [0.6, 1000 / 20], [0.5, 1000 / 12]]; let ease = 0;
 export function pictures({ over = 900 } = {}) {
@@ -72,7 +66,7 @@ export function headIn(node, sky = {}) {
     const c = HER.canvas, w = node.clientWidth, h = node.clientHeight; if (!w || !h) return true;
     if (w !== W || h !== H || big !== HEAD.size || sharp !== EASE[ease][0]) { W = w; H = h; big = HEAD.size; sharp = EASE[ease][0]; const q = sharp * Math.min(Math.min(3, window.devicePixelRatio || 1) * Math.max(1, HEAD.size), 1500 / (w * VIEW[0])); c.style.setProperty('--her', HEAD.size); c.width = Math.round(w * VIEW[0] * q); c.height = Math.round(h * (1 + VIEW[1]) * q); }
     const s = follow({ ...HER.move.stateOf(m), t, breeze: HEAD.wind, settle: HEAD.snow }, Math.max(0, Math.min(0.1, t - was))); was = t; HER.head.draw(s, env);
-    if (HEAD.sound) hear(m, heard);
+    hear(m, heard);
     return true;
   };
   const isLate = lateness(); it.pace = now => { if (HEAD.any || !isLate(now)) return; if (ease < EASE.length - 1) HER.ease = ++ease; else { HER.failed = true; it.stop(); } };

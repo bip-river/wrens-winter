@@ -3,7 +3,7 @@ import { play as sfx } from '../core/sfx.js';
 import { keep } from './slalompalette.js';
 import { Summit } from './slalomsummit.js';
 import { medalSvg, diamondSvg } from './slalomcards.js';
-import { ALBUM, cardRow, album, cardOpen } from './slalomalbum.js';
+import { cardRow, album, cardOpen } from './slalomalbum.js';
 
 const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,7 +28,7 @@ export class Climb {
     this.sky = new Summit(kind); this.sky.loading.then(() => { this.stale = true; });
     let down = null;
     const near = e => { const r = this.c.getBoundingClientRect(), x = e.clientX - r.x, y = e.clientY - r.y; let b = null, bd = 44; this.P.forEach((p, i) => { const [px, py] = this.spot(p), d = Math.hypot(px - x, (py - 5 - y) * 0.9); if (d < bd) { bd = d; b = i; } }); return b; };
-    const set = i => { if (i === this.pick) return; this.pick = i; this.stale = true; this.onPick(i == null ? null : this.list[i], i); if (i != null) sfx('poletick', { gain: ALBUM.sound ? 0.8 : 0, rate: 0.9 + 0.012 * i, lp: 5200 }); };
+    const set = i => { if (i === this.pick) return; this.pick = i; this.stale = true; this.onPick(i == null ? null : this.list[i], i); if (i != null) sfx('poletick', { gain: 0.8, rate: 0.9 + 0.012 * i, lp: 5200 }); };
     this.c.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, was: this.pick }; const i = near(e); set(i === down.was && i != null ? null : i); });
     this.c.addEventListener('pointermove', e => { if (down && Math.abs(e.clientX - down.x) > 6) { const i = near(e); if (i != null) set(i); } });
     for (const n of ['pointerup', 'pointercancel']) this.c.addEventListener(n, () => { down = null; });

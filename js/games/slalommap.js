@@ -1,7 +1,6 @@
 
-import { CLEAR } from './slalomclear.js';
 import { medalSvg, diamondSvg } from './slalomcards.js';
-import { menusOn, X_ICON } from './slalommenu.js';
+import { X_ICON } from './slalommenu.js';
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
@@ -38,20 +37,13 @@ const labelOf = s => [s.name, s.runName, s.open ? s.far || '' : s.why, s.medal ?
   s.open && s.rx ? 'remix open' + (s.rx.medal ? ', remix ' + ['', 'bronze', 'silver', 'gold', 'Diamond'][s.rx.medal] : '') + (s.rx.best ? ' ' + s.rx.best : '') : ''].filter(Boolean).join(', ');
 const RX_SVG = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2 4h7.2M7.4 2.2 9.2 4 7.4 5.8M10 8H2.8M4.6 6.2 2.8 8l1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function plateOf(s) {
-  const ring = CLEAR.list === 'ring' && s.medal;
-  const p = el('span', 'sm-plate' + (ring ? ' m' + s.medal : ''));
+  const p = el('span', 'sm-plate');
   p.innerHTML = markSvg(lookOf(s), 24, s.open ? null : '#9aa5b1');
-  if (ring) p.style.setProperty('--sm-ring', MEDAL_COL[s.medal]);
   if (s.open && s.rx) {
     const b = el('span', 'sm-rx' + (s.rx.medal ? ' m' + s.rx.medal : ''));
     b.innerHTML = RX_SVG;
     if (s.rx.medal) b.style.setProperty('--sm-ring', MEDAL_COL[s.rx.medal]);
     p.append(b);
-  }
-  if (s.open && s.goals && s.goals[1] && CLEAR.goals === 'on') {
-    const pips = el('span', 'sm-pips');
-    for (let j = 0; j < s.goals[1]; j++) pips.append(el('i', j < s.goals[0] ? 'on' : null));
-    p.append(pips);
   }
   return p;
 }
@@ -63,8 +55,8 @@ function listView(signs, look, pick, runNames, pin = null) {
   const tag = s => {
     const t = el('span', 'sm-tag');
     t.append(el('b', null, s.name));
-    const sub = !s.open ? '' : subOf(CLEAR.goals === 'on' ? s : { ...s, goals: null }, 'full', true);
-    const word = CLEAR.list === 'word' && s.open && s.medal ? ['', 'Bronze', 'Silver', 'Gold', 'Diamond'][s.medal] : '';
+    const sub = !s.open ? '' : subOf({ ...s, goals: null }, 'full', true);
+    const word = '';
     if (s.far) t.append(el('small', null, s.far));
     else if (s.fresh) t.append(el('small', 'sm-new', 'New today' + (/^Like /.test(s.best || '') ? ', like ' + s.best.slice(5) : '')));
     else if (sub || word) { const sm = el('small'); if (word) { sm.append(el('b', 'sm-word', word)); if (sub) sm.append(' · '); } if (sub) sm.append(sub); t.append(sm); }
@@ -75,11 +67,11 @@ function listView(signs, look, pick, runNames, pin = null) {
     const b = el('button', signClass('sm-row', s));
     b.type = 'button';
     b.append(plateOf(s), tag(s));
-    if (CLEAR.list === 'medal' && s.open && s.run !== 'open' && s.run !== 'hill') {
+    if (s.open && s.run !== 'open' && s.run !== 'hill') {
       const m = el('span', 'sm-medal' + (s.medal ? ' m' + s.medal : ' empty'));
       if (s.medal) m.innerHTML = s.medal === 4 ? diamondSvg(26) : medalSvg(s.medal, 22);
-      else if (CLEAR.empty === 'on') m.append(el('i'));
-      if (s.medal || CLEAR.empty === 'on') b.append(m);
+      else m.append(el('i'));
+      b.append(m);
     }
     b.setAttribute('aria-label', labelOf(s));
     b.addEventListener('click', () => pick(s));
@@ -117,7 +109,7 @@ export function trailMap(signs, opts = {}) {
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', opts.title || 'Courses');
   const bar = el('div', 'sm-bar');
   const close = el('button', 'sm-close', '✕'); close.type = 'button'; close.setAttribute('aria-label', 'Close');
-  if (menusOn()) close.innerHTML = X_ICON;
+  close.innerHTML = X_ICON;
   close.addEventListener('click', () => opts.onClose && opts.onClose());
   if (opts.onBack) {
     const back = el('button', 'sm-back', '‹ Menu'); back.type = 'button';

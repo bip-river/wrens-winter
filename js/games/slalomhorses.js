@@ -2,7 +2,7 @@ import { KEEPS, LAYOUT as G, LEAP, LOOKS, MEET, RUNS, VISITS, WALLS, driftAt, fa
 import { FLAT, HorseBody, OFF, growing } from './slalomhorsebody.js';
 import { COATS, coatAt } from './slalomhorseshow.js';
 import { Solids, gapTo, goes, passes } from './slalomsolid.js';
-import { LIKE, dice, ways } from './slalomhorseways.js';
+import { LIKE, ways } from './slalomhorseways.js';
 
 const { sin, cos, abs, min, max, sign, hypot, atan2, sqrt, PI } = Math, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, mod = (a, n = 1) => ((a % n) + n) % n;

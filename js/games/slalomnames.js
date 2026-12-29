@@ -1,23 +1,10 @@
 import { specOf, SIGS } from './slalomhill.js';
-import { CLEAR, drawRunMark, drawRunLine } from './slalomclear.js';
-import { setoffOn } from './slalomsetoff.js';
+import { drawRunLine } from './slalomclear.js';
 import { underName } from './slalomopen.js';
 import { resting } from './slalomrest.js';
 
-export const CNAME = { on: true, style: 'acts', place: 'air', when: 'every', count: 'same' };
-export const VEIL = { on: true, k: 1 };
+const VEIL = 1;
 export const CNAME_AIR = { at: 0.11 };
-export const CNAME_KEYS = { style: ['acts', 'calm'], place: ['snow', 'air'], when: ['every', 'first'], count: ['below', 'same'] };
-export function setCname(o = {}) {
-  if (typeof o.on === 'boolean') CNAME.on = o.on;
-  for (const k of Object.keys(CNAME_KEYS)) if (CNAME_KEYS[k].includes(o[k])) CNAME[k] = o[k];
-  return CNAME;
-}
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '';
-  const m = h.match(/[#&]cname=(\{[^}]*\})/);
-  if (m) setCname(JSON.parse(m[1]));
-} catch {  }
 
 export const sigOf = n => (specOf(n) || {}).sig;
 export const wordOf = n => ((SIGS[sigOf(n)] || {}).name || '');
@@ -25,7 +12,6 @@ export const wordOf = n => ((SIGS[sigOf(n)] || {}).name || '');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const E = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const O = k => { k = clamp(k, 0, 1); return 1 - (1 - k) ** 3; };
-const I = k => { k = clamp(k, 0, 1); return k * k * k; };
 const B = k => { k = clamp(k, 0, 1); const c = 1.7; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; };
 const decay = (t, d) => Math.exp(-t / d);
 const side = i => (i % 2 ? 1 : -1);
@@ -71,7 +57,7 @@ const OWN = {
   ride: (i, n, t, L) => { const k = clamp((t - ((i * 5) % n) * 0.07) / 1.5, 0, 1), f = 1 - O(k); return { dx: Math.sin(k * 7 + i * 1.7) * L * 0.75 * f, dy: -f * L * 2.7, r: Math.sin(k * 6 + i) * 0.4 * f, a: E(k * 2.4) }; },
   day: (i, n, t) => { const k = Math.max(0, t - 0.1 - i * 0.085), s = k < 0.34 ? Math.sin((k / 0.34) * Math.PI / 2) : 1 + 0.12 * Math.sin((k - 0.34) * 17) * decay(k - 0.34, 0.13); return { sy: Math.max(0.02, s), a: E(k / 0.1), hang: 1 }; },
 };
-export const actOf = sig => (CNAME.style === 'acts' && (ACTS[sig] || OWN[sig])) || CALM;
+export const actOf = sig => (ACTS[sig] || OWN[sig]) || CALM;
 export const SETTLE = 2.2;
 export const SIZE = 27;
 
@@ -134,10 +120,10 @@ export function drawCourseName(g, t, sx, sy, w) {
   g.font = `500 ${L.toFixed(1)}px Jost, system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const base = Y + L * 0.35;
-  const fine = setoffOn() && t.place === 'air', res = fine ? Math.min(3, Math.abs(g.getTransform ? g.getTransform().a : 2) || 2) : 1;
-  if (VEIL.on && !fx.glow && !fine) {
+  const fine = t.place === 'air', res = fine ? Math.min(3, Math.abs(g.getTransform ? g.getTransform().a : 2) || 2) : 1;
+  if (!fx.glow && !fine) {
     const gone = t.blow ? clamp(t.blow.t / 1.4, 0, 1) : 0;
-    const k = E(clamp(tt / 0.7, 0, 1)) * (1 - gone) * (t.alpha == null ? 1 : t.alpha) * VEIL.k;
+    const k = E(clamp(tt / 0.7, 0, 1)) * (1 - gone) * (t.alpha == null ? 1 : t.alpha) * VEIL;
     if (k > 0.01) {
       const rx = Lo.W * 0.62 + L * 0.9, ry = L * 1.25;
       g.save(); g.translate(X, Y); g.scale(1, ry / rx);
@@ -175,7 +161,7 @@ export function drawCourseName(g, t, sx, sy, w) {
     if (pass === 'under') {
       const put = (kind, x, y, k) => { const c = soft(Lt.ch, L, night, kind, res); if (!c) return; const ga = g.globalAlpha; g.globalAlpha = ga * a * k; g.drawImage(c, x - c.R, y - c.R - L * 0.35, c.R * 2, c.R * 2); g.globalAlpha = ga; };
       if (!f.reflect) put('cast', L * 0.5, L * 1.02, 1);
-      if (VEIL.on) put('halo', 0, 0, VEIL.k);
+      put('halo', 0, 0, VEIL);
       g.restore(); return;
     }
     if (f.wind > 0.02) { g.fillStyle = night ? `rgba(220,232,250,${0.5 * f.wind})` : `rgba(255,255,255,${0.95 * f.wind})`; for (let s = 0; s < 4; s++) g.fillRect(-L * (1 + s * 0.7), -L * (0.1 + ((s * 37 + i * 13) % 7) / 9), L * 1.6, 1.3); }
@@ -207,10 +193,9 @@ export function drawCourseName(g, t, sx, sy, w) {
   if (t.under) {
     const a = E((tt - 0.75) / 0.6) * (t.alpha == null ? 1 : t.alpha);
     if (a > 0.01) underName(g, { ...t.under, t: tt }, X, base + L * 1.42, L, a, night);
-  } else if (t.run != null && (CLEAR.start === 'mark' || CLEAR.start === 'words')) {
+  } else if (t.run != null) {
     const a = E((tt - 0.45) / 0.6) * (t.alpha == null ? 1 : t.alpha) * (blow ? 1 - clamp(blow.t / 0.9, 0, 1) : 1);
-    if (CLEAR.start === 'mark') drawRunMark(g, t.run, X, base + L * 1.25, Math.max(11, L * 0.56), a, night);
-    else drawRunLine(g, t.run, X, base + L * 1.35, L, a, night);
+    drawRunLine(g, t.run, X, base + L * 1.35, L, a, night);
   }
   g.restore();
 }

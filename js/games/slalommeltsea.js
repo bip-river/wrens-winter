@@ -1,5 +1,5 @@
 import { lateness, noChip } from './slalomheadshow.js';
-import { DEEP, SHAPES, ROWS, W, X0, fbm, noise, dice } from './slalommeltice.js';
+import { DEEP, SHAPES, ROWS, W, X0, fbm, noise } from './slalommeltice.js';
 import { STEP, heightAt } from './slalommeltlens.js';
 import { resting } from './slalomrest.js';
 

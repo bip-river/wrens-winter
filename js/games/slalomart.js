@@ -8,8 +8,6 @@ import { pipeAt, pipeDip, pipeMid, pipeUp } from './slalompipe.js';
 import { railPose } from './slalomrides.js';
 import { powderAt } from './slalomfloat.js';
 import { drawGhostFall, drawInPowder, drawPlumes, drawPowder, drawTrench, warmPowder } from './slalomfloatart.js';
-import { CLEAR, drawRunPost } from './slalomclear.js';
-import { runOf as runOfCourse } from './slalomhill.js';
 import * as P from './slalompaper.js';
 import { drawCourseName } from './slalomnames.js';
 import * as E from './slalomedges.js';
@@ -24,7 +22,6 @@ import * as BR from './slalomwildart.js';
 import * as VA from './slalomvisitart.js';
 import * as CO from './slalomcompany.js';
 import * as RA from './slalomrealart.js';
-import * as HE from './slalomheart.js';
 import * as WD from './slalomworlds.js';
 import { brushed } from './slalombrush.js';
 import { DOWN, blown, downOf, drawGate, given, hung, postsOf, snowUp, topOf } from './slalomgates.js';
@@ -32,7 +29,7 @@ import { DOWN, blown, downOf, drawGate, given, hung, postsOf, snowUp, topOf } fr
 import { drawQuick } from './slalomquickart.js';
 import { collectThings, drawTail, drawPops, drawNightGlints, drawTies, drawRibbonScreen } from './slalomcollectart.js';
 import { drawWoods } from './slalomtopoart.js';
-import { DEPTH, LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
+import { LOOK as DLOOK, lean, cameraOf, riseOf, drawHaze, drawNear } from './slalomdepth.js';
 import { forkSigns, pushShare, slidX, upShare } from './slalomski.js';
 import { develop, sheet, shot } from './slalomcinema.js';
 import { REAL, pitchAt, peopleAt, sunPhase, sunShadow, windOf } from './slalomreal.js';
@@ -40,7 +37,6 @@ import { setBeastLook } from './slalombeast.js';
 import { job, need, pending, nearTo } from './slalomwork.js';
 const clamp01 = v => Math.max(0, Math.min(1, v));
 import { WILD, wakeOf, crouchOf, leapOf, auroraOf } from './slalomwild.js';
-export { GROUND, setGround } from './slalomsnow.js';
 import { drawSkier, skierMoved, skierStep, skierState } from './slalomskier.js';
 import { bodyOn } from './slalombody.js';
 import { BEND_LOOK, bentAt } from './slalomimpact.js';
@@ -50,21 +46,14 @@ import { tapAsk } from './slalomtap.js';
 import { HILL_LAYOUT, cameDown, onHill } from './slalomgranshill.js';
 const MOTION = new WeakMap();
 const motionOf = S => { let m = MOTION.get(S); if (!m) MOTION.set(S, (m = skierState())); return m; };
-export { SKIER, setSkier } from './slalomskier.js';
 import { SKIER } from './slalomskier.js';
-import { headFloor, setoffOn } from './slalomsetoff.js';
+import { headFloor } from './slalomsetoff.js';
 import { LIFE, drawSnow, breathStep, drawBreath, lifeMoved, snowAmount, FALLING } from './slalomlife.js';
-import { TUNE, hitRadius, under, MOGULS, BERM, BANKS, BANKS_MORE, bankAt, JUMPS, BONUS, MISS_FOR, PENALTY, timed, creekY, corniceY, WALL, onWall, onFlat, SLUSH, onSlush, POND, pondAt, skied, GUST, gustAt, inPatch, blobReach, blobPts, groomAt, groomEnd, pisteMid, likeOf, NATURE, GROOM, dayN, OPEN_DAY, BANK_COUNT } from './slalom.js';
+import { hitRadius, under, MOGULS, BERM, BANKS, BANKS_MORE, bankAt, JUMPS, BONUS, MISS_FOR, PENALTY, timed, creekY, corniceY, WALL, onWall, onFlat, SLUSH, onSlush, POND, pondAt, skied, GUST, gustAt, inPatch, blobReach, blobPts, groomAt, groomEnd, pisteMid, likeOf, NATURE, GROOM, dayN, OPEN_DAY } from './slalom.js';
 import { PALETTE as PAL, keep } from './slalompalette.js';
 import { drawTape, finishLights } from './slalomfinish.js';
-import { drawFlag, opensOn } from './slalomopen.js';
-export { MOGULS, setMoguls } from './slalom.js';
-export { EDGES, setEdges } from './slalomedges.js';
-export { CREST, setCrest } from './slalomcrest.js';
-export { LIFE, setLife, FLAG, WOODS, LIFT } from './slalompaper.js';
-export { TUNE } from './slalom.js';
+import { drawFlag } from './slalomopen.js';
 export const GATES = { size: 1.35, after: 0.45 };
-export const setGates = o => Object.assign(GATES, o);
 
 const GHOST_INK = '70,140,200', GO = '#1d6b46';
 const GO_DARK = '#9ff0c0', RED_DARK = '#ffb0a8';
@@ -263,7 +252,7 @@ function pastTries(g, u, tries, alpha, sx, sy, top, bottom, low) {
   tries.forEach((t, i) => {
     const a = alpha * Math.pow(0.6, i);
     if (a < 0.02 || !t.y || t.y.length < 2) return;
-    const from = setoffOn() ? t.y[0] + 7 : -Infinity;
+    const from = t.y[0] + 7;
     if (t.y[t.y.length - 1] < from + 8) return;
     g.globalAlpha = a;
     g.strokeStyle = '#5f7e98';
@@ -305,7 +294,6 @@ function windStreaks(g, u, S, rush = 0) {
 }
 
 export const GUST_LOOK = { streaks: 1.35, shadow: 0.5 };
-export const setGustLook = o => Object.assign(GUST_LOOK, o);
 function gustDrift(g, u, w, S, b, sy, lit = false) {
   const y0 = sy(b.y0), y1 = sy(b.y1), n = Math.round((14 + (y1 - y0) / u * 0.9) * GUST_LOOK.streaks), t = S.time || 0;
   const pk = Math.abs(gustAt(S, (b.y0 + b.y1) / 2)) / (GUST.push || 1);
@@ -322,10 +310,6 @@ function gustDrift(g, u, w, S, b, sy, lit = false) {
       g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y);
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, rx, 0, 7); g.fill(); g.restore();
     }
-  } else if (pk > 0.05) {
-    const hz = g.createLinearGradient(0, y0, 0, y1);
-    hz.addColorStop(0, 'rgba(232,240,248,0)'); hz.addColorStop(0.5, `rgba(232,240,248,${((lit ? 0.22 : 0.4) * Math.min(1, pk)).toFixed(3)})`); hz.addColorStop(1, 'rgba(232,240,248,0)');
-    g.fillStyle = hz; g.fillRect(0, y0, w, y1 - y0);
   }
   g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
@@ -391,72 +375,24 @@ function drawTeach(g, u, T, sx, sy, night) {
   const k = T.alpha;
   if (k <= 0.01) return;
   const pts = T.pts.map(p => ({ x: sx(p.x), y: sy(p.y) }));
-  if (T.roofs && T.roofs.length && T.look === 'thread') {
+  if (T.roofs && T.roofs.length) {
     const over = y => T.roofs.some(r => y > r.y1 && y < r.y1 + 52), runs = [[]];
     T.pts.forEach((p, i) => { if (over(p.y - (p.low || 0))) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
-    if (runs.length > 1) { for (const q of runs) if (q.length > 1) drawTeach(g, u, { ...T, roofs: null, pts: q.map(i => T.pts[i]), all: q[q.length - 1] === T.pts.length - 1 ? T.all : [] }, sx, sy, night); return; }
+    if (runs.length > 1) { for (const q of runs) if (q.length > 1) drawTeach(g, u, { ...T, roofs: null, pts: q.map(i => T.pts[i]), growing: T.growing && q[q.length - 1] === T.pts.length - 1 }, sx, sy, night); return; }
   }
   g.save();
   g.lineCap = 'round'; g.lineJoin = 'round';
-  if (T.look === 'thread') {
-    g.strokeStyle = `rgba(255,255,255,${(night ? 0.18 : 0.55) * k})`; g.lineWidth = 1.5 * u;
-    g.beginPath(); curve(g, pts); g.stroke();
-    g.strokeStyle = `rgba(${TEACH_RED},${0.85 * k})`; g.lineWidth = 0.5 * u;
-    g.beginPath(); curve(g, pts); g.stroke();
-    const e = pts[pts.length - 1];
-    if (T.pts.length < T.all.length) { g.fillStyle = `rgba(${TEACH_RED},${0.9 * k})`; g.beginPath(); g.arc(e.x, e.y, 0.75 * u, 0, 7); g.fill(); }
-  } else if (T.look === 'glow') {
-    g.strokeStyle = `rgba(60,110,170,${(night ? 0.10 : 0.16) * k})`; g.lineWidth = 3.6 * u;
-    g.beginPath(); curve(g, pts); g.stroke();
-    for (const [w, a] of [[2.4, 0.35], [1.1, 0.75]]) {
-      g.strokeStyle = night ? `rgba(205,228,255,${a * 0.8 * k})` : `rgba(255,255,255,${a * k})`; g.lineWidth = w * u;
-      g.beginPath(); curve(g, pts); g.stroke();
-    }
-    g.strokeStyle = `rgba(120,175,230,${0.7 * k})`; g.lineWidth = 0.3 * u;
-    g.beginPath(); curve(g, pts); g.stroke();
-  } else if (T.look === 'tracks') {
-    for (const side of [-1, 1]) {
-      const off = pts.map((p, i) => {
-        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
-        return { x: p.x - (dy / L) * side * 0.55 * u, y: p.y + (dx / L) * side * 0.55 * u };
-      });
-      g.strokeStyle = `rgba(55,85,125,${0.75 * k})`; g.lineWidth = 0.4 * u;
-      g.beginPath(); curve(g, off); g.stroke();
-      g.strokeStyle = `rgba(255,255,255,${0.6 * k})`; g.lineWidth = 0.18 * u;
-      g.beginPath(); curve(g, off.map(p => ({ x: p.x + 0.12 * u, y: p.y + 0.12 * u }))); g.stroke();
-    }
-  } else if (T.look === 'arrows') {
-    const ay = T.at ? T.at.y : T.all[Math.floor(T.all.length / 2)].y, L = T.pts;
-    for (let y = ay - 4, n = 0; y <= T.end - 3 && n < 7; y += 7, n++) {
-      const i = L.findIndex(p => p.y >= y);
-      if (i < 1) continue;
-      const a = L[i - 1], b = L[i], f = (y - a.y) / ((b.y - a.y) || 1), x = a.x + (b.x - a.x) * f;
-      const dx = sx(b.x) - sx(a.x), dy = sy(b.y) - sy(a.y), r = Math.atan2(dy, dx);
-      g.save(); g.translate(sx(x), sy(y)); g.rotate(r);
-      g.strokeStyle = `rgba(255,255,255,${0.6 * k})`; g.lineWidth = 1.2 * u;
-      g.beginPath(); g.moveTo(-1.1 * u, -1.5 * u); g.lineTo(0.5 * u, 0); g.lineTo(-1.1 * u, 1.5 * u); g.stroke();
-      g.strokeStyle = `rgba(${TEACH_RED},${0.85 * k})`; g.lineWidth = 0.5 * u;
-      g.beginPath(); g.moveTo(-1.1 * u, -1.5 * u); g.lineTo(0.5 * u, 0); g.lineTo(-1.1 * u, 1.5 * u); g.stroke();
-      g.restore();
-    }
-  } else if (T.look === 'ghost' && T.ghost) {
-    const all = T.all, i = T.ghost.i, tail = all.slice(Math.max(0, i - 8), i).map(p => ({ x: sx(p.x), y: sy(p.y) }));
-    tail.push({ x: sx(T.ghost.x), y: sy(T.ghost.y) });
-    for (let j = 1; j < tail.length; j++) {
-      const f = j / tail.length;
-      g.strokeStyle = `rgba(${TEACH_RED},${0.5 * k * f})`; g.lineWidth = u * (0.3 + 1.2 * f);
-      g.beginPath(); g.moveTo(tail[j - 1].x, tail[j - 1].y); g.lineTo(tail[j].x, tail[j].y); g.stroke();
-    }
-    const x = sx(T.ghost.x), y = sy(T.ghost.y), r = 2.6 * u, gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, `rgba(255,255,255,${0.95 * k})`); gr.addColorStop(0.3, `rgba(${TEACH_RED},${0.8 * k})`); gr.addColorStop(1, `rgba(${TEACH_RED},0)`);
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  }
+  g.strokeStyle = `rgba(255,255,255,${(night ? 0.18 : 0.55) * k})`; g.lineWidth = 1.5 * u;
+  g.beginPath(); curve(g, pts); g.stroke();
+  g.strokeStyle = `rgba(${TEACH_RED},${0.85 * k})`; g.lineWidth = 0.5 * u;
+  g.beginPath(); curve(g, pts); g.stroke();
+  const e = pts[pts.length - 1];
+  if (T.growing) { g.fillStyle = `rgba(${TEACH_RED},${0.9 * k})`; g.beginPath(); g.arc(e.x, e.y, 0.75 * u, 0, 7); g.fill(); }
   g.restore();
 }
 
 const WIDER = 16;
 export const BANK_LOOK = { tall: 2.4, sun: 0.62, shadow: 0.42 };
-export const setBankLook = o => Object.assign(BANK_LOOK, o);
 function bermWall(g, u, p) {
   if (typeof OffscreenCanvas === 'undefined' && typeof document === 'undefined') return;
   return bermLit(g, u, p);
@@ -683,38 +619,18 @@ function bankSpray(g, u, S) {
   g.restore();
 }
 
-export const BANK_SPRAY = { life: 0.6, grains: 16, speed: 22, lift: 9 };
-export const BANK_TICK = { life: 1.3, pop: 0.18, r: 3.4, out: 5.5, up: 7, rise: 4, ink: '#2d5f86', mark: '#ffffff' };
-function bankTicks(g, u, S, mx, my) {
-  const T = BANK_TICK;
+const BURST = { life: 0.6, grains: 16, speed: 22, lift: 9 };
+function bankBurst(g, u, S, mx, my) {
+  const { life, grains: n, speed, lift } = BURST;
+  g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(96,128,160,.45)'; g.lineWidth = Math.max(0.6, 0.12 * u);
   for (const t of S.ticks) {
     const e = S.time - t.at;
-    if (e < 0 || e > T.life) continue;
-    const x0 = (t.x - mx) * u, y0 = (t.y - my) * u;
-    const spray = BANK_COUNT.cue.includes('spray'), T2 = BANK_SPRAY, life = spray ? T2.life : 0.45, n = spray ? T2.grains : 9;
-    if (e < life) {
-      for (let i = 0; i < n; i++) {
-        const h1 = hash(i * 5 + t.at), h2 = hash(i + t.at), a = (i / n - 0.5) * (spray ? 2.8 : 2.4);
-        const d = (1 + e * (spray ? T2.speed : 16)) * (0.7 + 0.5 * h1) * u, lift = spray ? e * T2.lift * (0.5 + h2) * u : 0;
-        g.globalAlpha = (1 - e / life) * (spray ? 0.95 : 0.9);
-        const gx = x0 + (t.side || 1) * Math.cos(a) * d, gy = y0 + Math.sin(a) * d * 0.8 - lift, gr = (spray ? 0.45 + 0.45 * h2 : 0.3 + 0.25 * h2) * u;
-        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(gx, gy, gr, 0, 7); g.fill();
-        if (spray) { g.strokeStyle = 'rgba(96,128,160,.45)'; g.lineWidth = Math.max(0.6, 0.12 * u); g.stroke(); }
-      }
-      g.globalAlpha = 1;
+    if (e < 0 || e >= life) continue;
+    g.globalAlpha = (1 - e / life) * 0.95;
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 5 + t.at), h2 = hash(i + t.at), a = (i / n - 0.5) * 2.8, d = (1 + e * speed) * (0.7 + 0.5 * h1) * u;
+      g.beginPath(); g.arc((t.x - mx) * u + (t.side || 1) * Math.cos(a) * d, (t.y - my) * u + Math.sin(a) * d * 0.8 - e * lift * (0.5 + h2) * u, (0.45 + 0.45 * h2) * u, 0, 7); g.fill(); g.stroke();
     }
-    if (!BANK_COUNT.cue.includes('badge')) continue;
-    const pop = Math.min(1, e / T.pop), k = 0.55 + 0.45 * (1 - (1 - pop) * (1 - pop)) + 0.15 * Math.sin(Math.min(1, e / (T.pop * 2)) * Math.PI);
-    const fade = e < T.life * 0.6 ? 1 : 1 - (e - T.life * 0.6) / (T.life * 0.4);
-    const x = (t.side || 1) * T.out * u, y = -(T.up + T.rise * Math.min(1, e / T.life)) * u, r = T.r * u * k;
-    g.save(); g.globalAlpha = Math.max(0, fade);
-    g.shadowColor = 'rgba(22,38,58,.4)'; g.shadowBlur = 1.2 * u; g.shadowOffsetY = 0.35 * u;
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r * 1.16, 0, 7); g.fill();
-    g.shadowColor = 'transparent';
-    g.fillStyle = T.ink; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.strokeStyle = T.mark; g.lineWidth = 0.6 * u * k; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(x - 0.95 * r * 0.55, y + 0.05 * r); g.lineTo(x - 0.15 * r, y + 0.45 * r); g.lineTo(x + 0.55 * r, y - 0.45 * r); g.stroke();
-    g.restore();
   }
   g.globalAlpha = 1;
 }
@@ -749,11 +665,9 @@ function kicker(g, u, r) {
 }
 
 export const LIGHT = { reach: 1, lantern: 1.2, dark: 1, res: 1 };
-export const setLight = o => Object.assign(LIGHT, o);
 const darkOf = (S, o) => S.light === 'cycle' ? Math.max(0, ((S.dark || 0) - 0.5) * 2) : S.light === 'nightfall' ? Math.max(0, Math.min(1, (o.y / (S.finish || 1) - 0.2) / 0.5)) : S.light === 'night' ? 1 : 0;
 const duskOf = S => (S.light === 'cycle' ? S.dark || 0 : 0);
 function sunNow(S, base) {
-  if (!REAL.sun.on) return base;
   let u = null;
   if (S.mode === 'open' && S.light === 'cycle') {
     const D = OPEN_DAY, len = D.glow + D.day + D.dusk + D.night + D.predawn, p = ((dayN(S) % len) + len) % len;
@@ -763,18 +677,18 @@ function sunNow(S, base) {
 }
 const oneSun = s => (Array.isArray(s) ? s.find(d => d.a === 1.05) || s.find(d => d.moon) || { a: 0.8, k: 1, alpha: 0 } : s);
 function shadowsAt(S, o, x, y) {
-  if (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3))) return DEPTH.sun ? lowSun(sunNow(S, P.SUN)) : sunNow(S, P.SUN);
+  if (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3))) return lowSun(sunNow(S, P.SUN));
   if (S.light === 'dawn' || (S.light === 'cycle' && !S.dark)) return lowSun(sunNow(S, { a: 0.95, k: 1.9, alpha: 0.9 }), DLOOK.sunLow);
   if (S.light === 'dusk' || (S.light === 'cycle' && S.dark <= 0.5)) return lowSun(sunNow(S, { a: 1.05, k: 2.1, alpha: 0.75 }), DLOOK.sunLow);
   const k = darkOf(S, o), out = [];
   if (k < 1) out.push({ a: 1.05, k: 2.1, alpha: 0.75 * (1 - k) });
-  if (DEPTH.sun && k > 0) out.push({ ...DLOOK.moon, alpha: DLOOK.moon.alpha * k, moon: true });
+  if (k > 0) out.push({ ...DLOOK.moon, alpha: DLOOK.moon.alpha * k, moon: true });
   const lx = o.x, ly = o.y + 4, dx = x - lx, dy = y - ly, dist = Math.hypot(dx, dy), reach = 34 * LIGHT.reach;
   if (dist < reach && dist > 1) out.push({ a: Math.atan2(dx, dy), k: 0.6 + dist / 14, alpha: k * 1.6 * (1 - dist / reach) });
   return out;
 }
 
-const lowSun = (s, by = DLOOK.sun) => (DEPTH.sun && s && !Array.isArray(s) ? { ...s, k: s.k * by } : s);
+const lowSun = (s, by = DLOOK.sun) => s && !Array.isArray(s) ? { ...s, k: s.k * by } : s;
 function skierShade(S, o) {
   const sh = shadowsAt(S, o, o.x, o.y);
   if (!Array.isArray(sh)) return { ...sh, k: Math.min(1.6, sh.k * 0.7) };
@@ -793,7 +707,6 @@ function worksLights(S, top, bottom) {
   return out.concat(VA.lightsOf(S, top, bottom));
 }
 export const NIGHT_SEE = { ice: 0.62, rock: 0.8, soft: 0.5, edge: 0.6, land: 0.6, gust: 0.75, lamp: 1.45, glint: 1 };
-export const setNightSee = o => Object.assign(NIGHT_SEE, o);
 function seeHazards(d, S, sx, sy, u, w, top, bottom) {
   const N = NIGHT_SEE, near = (y0, y1) => y1 > top - 8 && y0 < bottom + 8;
   const oval = (x, y, rx, ry, a, soft = 0.45) => {
@@ -936,7 +849,7 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
   d.globalCompositeOperation = 'destination-out';
   const fade = S.light === 'cycle' ? Math.min(1, duskOf(S) * 2) : 1;
   const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
-  const ang = setoffOn() ? lampTurn(S, o) : Math.atan2(S.vx || 0, Math.max(1, S.speed || 1)), R = mix(46, 36 * NIGHT_SEE.lamp) * LIGHT.reach * u;
+  const ang = lampTurn(S, o), R = mix(46, 36 * NIGHT_SEE.lamp) * LIGHT.reach * u;
   d.save(); d.translate(sx(o.x), sy(o.y)); d.rotate(-ang); d.scale(0.5, 1);
   hole(0, R * 0.55, R * 0.75, mix(0.85, 0.97));
   d.restore();
@@ -952,7 +865,7 @@ function lights(g, view, S, o, sx, sy, u, top, bottom) {
     }
   }
   seeHazards(d, S, sx, sy, u, w0, top, bottom);
-  const more = [...worksLights(S, top, bottom), ...HE.heartLights(S, top, bottom), ...finishLights(S, top, bottom)];
+  const more = [...worksLights(S, top, bottom), ...finishLights(S, top, bottom)];
   for (const p of more) {
     if (p.beam) { d.save(); d.translate(sx(p.x), sy(p.y)); d.rotate(-p.beam.ang); d.scale(0.42, 1); hole(0, p.beam.len * 0.5 * u, p.beam.len * 0.62 * u, p.a); d.restore(); }
     else hole(sx(p.x), sy(p.y), p.r * u, p.a * mix(0.75, 1));
@@ -1060,7 +973,7 @@ export function drawScene(g, view, S, o) {
     snow.addColorStop(0, '#fbfaf5'); snow.addColorStop(1, '#e6ecf1');
     g.fillStyle = snow; g.fillRect(X0, 0, X1 - X0, h);
   }
-  const tiltOn = gg => (cine ? (X, Y) => cine.tilt(gg, X, Y) : DEPTH.lean && (!o.calm || S.world) ? (X, Y) => { if (!o.calm || DLOOK.eye) lean(gg, X, Y, w, h); } : null), tilt = tiltOn(g);
+  const tiltOn = gg => cine ? (X, Y) => cine.tilt(gg, X, Y) : (!o.calm || S.world) ? (X, Y) => { if (!o.calm || DLOOK.eye) lean(gg, X, Y, w, h); } : null, tilt = tiltOn(g);
   P.setDpr(dpr);
   { const W = windOf(S, S.time || 0); P.BLOW.x = W ? W.x : null; }
   P.lifeStep(S, S.obs.filter(t => Math.abs(t.y - S.y) < 4), under(S));
@@ -1080,8 +993,8 @@ export function drawScene(g, view, S, o) {
   };
   const like = S.mode === 'daily' && S.day ? likeOf(S.day) : 1;
   DLOOK.eye = null; if (S.world) WD.ground(g, S, o, top, bottom, sx, sy, u, SEE);
-  else N.ground(g, vw, top, bottom, sx, sy, u, S.time || 0, lit, GROOM.on ? y => groomAt(S, y, like) : null, GROOM.piste, GROOM.marks ?? 0.5, y => pisteMid(S, y), GROOM.on ? groomEnd(S) : null);
-  if (REAL.pitch.on && !S.world) across(W => RA.drawPitch(g, W, h, S, top, bottom, sy, o.fin ? y => pitchAt(S, y) * clamp01(1 - (y - S.finish + 14) / 24) : y => pitchAt(S, y)));
+  else N.ground(g, vw, top, bottom, sx, sy, u, S.time || 0, lit, y => groomAt(S, y, like), GROOM.piste, GROOM.marks ?? 0.5, y => pisteMid(S, y), groomEnd(S));
+  if (!S.world) across(W => RA.drawPitch(g, W, h, S, top, bottom, sy, o.fin ? y => pitchAt(S, y) * clamp01(1 - (y - S.finish + 14) / 24) : y => pitchAt(S, y)));
   const herd = S.herds && S.herds.length ? (herdSun(skierShade(S, o)), herdStepLook(S, !!o.calm, o.stop ? o.stop.t : 0)) : null;
   warmAhead(S, u, dpr, top, bottom);
 
@@ -1113,7 +1026,7 @@ export function drawScene(g, view, S, o) {
   warmWater(S, vw, sr, runs, fr);
   for (const r of sr) if (r.y1 > top - 2 && r.y0 < bottom + 4) T.drawSlush(g, u, view.w, sy(r.y0), sy(r.y1), r, dpr);
   if (S.skates && S.skates.length) skateTracks(g, u, S, sx, sy);
-  if (setoffOn() && S.started && S.mode !== 'open' && !S.practice && S.y < 110) setoffMarks(g, u, S, motionOf(S), sx, sy);
+  if (S.started && S.mode !== 'open' && !S.practice && S.y < 110) setoffMarks(g, u, S, motionOf(S), sx, sy);
   for (const c of S.world ? [] : S.creeks || []) {
     const cr = c.amp * 2 + (NATURE.creek * 2 + (NATURE.creekLean || 0));
     if (c.y + cr + 4 < top || c.y - cr - 6 > bottom) continue;
@@ -1173,7 +1086,7 @@ export function drawScene(g, view, S, o) {
   const low = SEE ? { ...o, x: SEE.her.x, y: SEE.her.y, trail: (o.trail || []).map(lay) } : shaped ? { ...o, ...(cine && !(S.air > 0) ? (({ x, y }) => ({ x, y }))(lay({ x: o.x, y: o.y })) : { y: o.y + (S.air > 0 ? 0 : lies(o.x, o.y)) }), trail: (kept || []).map(lay) } : kept !== o.trail ? { ...o, trail: kept } : o;
   const lofty = S.air > 0 && S.flight && S.flight.roof ? motionOf(S).aloft || { x: 0, y: 0 } : null, worn = lofty ? { ...low, x: o.x + lofty.x, y: o.y - roofFly(S) + lofty.y - 1, trail: [], way: null, long: 1.9 } : S.world ? { ...low, x: o.x, y: o.y } : low;
   const base = S.world ? WD.base(S) : 0;
-  N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, setoffOn() && (S.mode !== 'open' || opensOn()) ? 0 : null);
+  N.tracks(g, u, low.trail, low, S.down, sx, sy, surfAt, 0);
   if (S.powders && S.powders.length && !WD.ownPowder(S)) { drawTrench(g, u, S, o.trail, o, sx, sy, top); drawPlumes(g, u, S, sx, sy); }
   for (const q of S.pipes && S.pipes.length && !S.pipes[0].own ? S.gates : []) if (q.pipe && q.y > top - 20 && q.y < bottom + 20) {
     if (q === S.gates[S.next] && q.state === 0 && !S.ended) drawPipeWay(g, u, S, q, sx, sy, '255,247,236', 1);
@@ -1217,7 +1130,7 @@ export function drawScene(g, view, S, o) {
     g.save();
     const share = o.lineIn ?? 1, all = shaped ? layAll(o.line) : o.line, L = all, till = all[0].t != null && share < 1 ? all[0].t + (all[all.length - 1].t - all[0].t) * share : null;
     if (o.gapAt && o.gapAt.r > 1) { const [gx, gy] = cine ? cine.under(o.gapAt.x, o.gapAt.y) : [o.gapAt.x, o.gapAt.y]; g.beginPath(); g.rect(-9999, -9999, 29999, 29999); g.arc(gx, gy, o.gapAt.r / (cine ? Z : 1), 0, 7); g.clip('evenodd'); }
-    const clear = setoffOn() && S.time < 3 ? o.y + 6 : -Infinity;
+    const clear = S.time < 3 ? o.y + 6 : -Infinity;
     const pts = (till == null ? all : all.filter(p => p.t <= till)).filter(p => p.y >= clear).map(p => ({ x: sx(p.x), y: sy(p.y) }));
     if (o.line[1].t != null) {
       const gap = 0.08; let next = Math.ceil(L[0].t / gap) * gap + gap;
@@ -1239,25 +1152,15 @@ export function drawScene(g, view, S, o) {
     g.restore();
   });
 
-  const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: layAll(o.teach.pts), all: layAll(o.teach.all), ghost: o.teach.ghost && lay(o.teach.ghost), roofs: S.roofs } : o.teach) : null;
+  const taught = o.teach && o.teach.pts.length > 1 ? (shaped ? { ...o.teach, pts: layAll(o.teach.pts), roofs: S.roofs } : o.teach) : null;
   if (taught) drawTeach(g, u, taught, sx, sy, o.night);
 
-  if (RA.RACE.open && S.mode === 'open' && top < 30) RA.drawBoard(g, u, sx(WIDE_ / 2 + 26), sy(-2), RA.RACE.open.lines, { w: 44, wood: true });
-  if (REAL.start.on && o.house !== false && S.mode !== 'open' && top < 26 && !cameDown(S)) {
-    if (WD.housed(S)) RA.startBoard(g, u, sx(WIDE_ / 2) + 30 * u, sy(-3), S.time || 0);
-    else WD.dimmed(g, S, [sx(20), sy(-26), 60 * u, 64 * u], g => RA.drawStart(g, u, sx, sy, WIDE_ / 2, S, S.time || 0, `700 ${2.1 * u}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }), sx, sy, u);
-  }
-  if (CLEAR.start === 'post' && S.mode === 'course' && top < 30) drawRunPost(g, runOfCourse(S.course), sx(WIDE_ / 2 - 17), sy(8), u, dark > 0.6);
   let finFont = null;
-  if (S.finish != null && S.finish < bottom + (REAL.crowd.on ? 40 : 10)) {
+  if (S.finish != null && S.finish < bottom + 40) {
     const y = sy(S.finish), F = o.fin, live = (S.time || 0) + (F && o.stop ? o.stop.t : 0);
-    if (REAL.crowd.on && S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, REAL.crowd.level, F ? F.joy : 0);
+    if (S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, REAL.crowd.level, F ? F.joy : 0);
     finFont = `700 ${2.6 * u}px "Libre Caslon Text", Georgia, serif`;
     WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, F ? 'base' : 'all'), sx, sy, u);
-    if (RA.RACE.fin && !RA.RACE.fin.hide && S.mode !== 'open') {
-      const F = RA.RACE.fin, now = typeof performance !== 'undefined' ? performance.now() : 0;
-      F.rect = (F.timer ? RA.drawTimer : RA.drawBoard)(g, u, sx(WIDE_ / 2), sy(S.finish + F.down), F.lines, { w: 86, medal: F.medal, pop: F.medal && F.at ? Math.min(1, (now - F.at) / 700) : 1 });
-    }
   }
 
   for (const c of S.cornices || []) {
@@ -1278,13 +1181,12 @@ export function drawScene(g, view, S, o) {
   if (company) CO.drawGround(g, S, sx, sy, u, top, bottom, !!o.calm);
   const things = [];
   if (company) for (const v of CO.things(S, sx, sy, u, top, bottom)) things.push(v);
-  for (const v of HE.heartThings(S, sx, sy, u, top, bottom)) things.push({ y: v.y, visit: { draw: v.draw } });
   const night = darkOf(S, o);
-  if (REAL.clouds.on && !S.world && !night && (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3)))) {
+  if (!S.world && !night && (!S.light || (S.light === 'cycle' && !S.dark && !(S.dawn > 0.3)))) {
     const W = windOf(S, S.time || 0);
     RA.drawClouds(g, w, h, u, S, top, bottom, sx, sy, S.time || 0, REAL.clouds.every, W ? W.x : 1);
   }
-  if (REAL.people.on && S.mode === 'open' && !night && !S.bear) {
+  if (S.mode === 'open' && !night && !S.bear) {
     const clear = (x, y0, y1) => !(S.herds || []).some(h => y1 > h.come - 30 && y0 < h.y1 + 100) && !S.obs.some(t => t.y > y0 - 4 && t.y < y1 + 4 && Math.abs(t.x - x) < 8) && !(S.patches || []).some(p => Math.abs(p.y - (y0 + y1) / 2) < (p.ry || 10) + 10) &&
       ![S.ridges, S.cornices, S.crests, S.ponds, S.creeks].some(a => (a || []).some(r => (r.y0 ?? r.y - 20) < y1 + 15 && (r.y1 ?? r.y + 20) > y0 - 15)) && !(S.lifts || []).some(l => [l.top, l.bottom].some(e => e != null && Math.abs(e - y0) < 25));
     const nearLift = q => (S.lifts || []).some(l => [l.top, l.bottom].some(e => e != null && Math.abs(e - q.y) < 70));
@@ -1424,7 +1326,7 @@ export function drawScene(g, view, S, o) {
         }
         g.restore(); continue;
       }
-      const lean = i => given(downOf(S, q, i, postsOf(q).length, !!q.panel && REAL.panels.on) || knocked(q, i), brushed(S, q, postsOf(q)[i], { tall: (q.kind === 'single' ? 7.4 : 5.6) * G.size }, skiers));
+      const lean = i => given(downOf(S, q, i, postsOf(q).length, !!q.panel) || (q.hit && q.hit.i === i ? P.poleTilt(q.hit, S.time) : null), brushed(S, q, postsOf(q)[i], { tall: (q.kind === 'single' ? 7.4 : 5.6) * G.size }, skiers));
       const now = missed && !q.pipe ? Math.min(S.time, (q.at || 0) + DOWN.takes) : S.time;
       const snow = i => { const a = missed && lean(i); if (a && a.lay > 0) snowUp(g, pu, a, q.kind === 'single' ? 7.4 : 5.6, q.n * 7 + i * 3); };
       const gust = S.gusts && S.gusts.length ? Math.abs(gustAt(S, q.y)) / (GUST.push || 1) : 0;
@@ -1449,7 +1351,7 @@ export function drawScene(g, view, S, o) {
           g.save(); g.translate(sx(o.x + side * o.w / 2), y);
           if (tilt) tilt(sx(o.x + side * o.w / 2), y);
           snow(i);
-          if (q.panel && REAL.panels.on) RA.drawPanel(g, pu, color, side, fade, now, q.n * 2 + i, lean(i), flap(i), limp, !!(q.hit && q.hit.i === i && q.hit.mode === 'down'));
+          if (q.panel) RA.drawPanel(g, pu, color, side, fade, now, q.n * 2 + i, lean(i), flap(i), limp, !!(q.hit && q.hit.i === i && q.hit.mode === 'down'));
           else P.pole(g, pu, color, -side, fade, now, q.n * 2 + i, lean(i), false, flap(i), limp);
           g.restore(); i++;
         }
@@ -1461,8 +1363,8 @@ export function drawScene(g, view, S, o) {
       { const q = cine ? cine.her : (o.far || 1) / Z, k = wv ? q + (1 - q) * (wv.size ?? wv.e) : q; if (k !== 1) g.scale(k, k); motionOf(S).big = k; }
       if (WALL.wind && S.down === 0 && onWall(S, o.y)) windStreaks(g, u, S);
       else if (o.rush > 0 && S.down === 0 && S.air <= 0 && !WD.ownWind(S)) windStreaks(g, u, S, o.rush);
-      else if (BANKS_MORE.spray && S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
-      if (BANKS_MORE.spray && S.down === 0 && under(S) === 'berm' && (S.sling || 0) > 0.06) bankSpray(g, u, S);
+      else if (S.down === 0 && S.air <= 0 && (S.sling || 0) > 0.06 && !WD.ownWind(S)) windStreaks(g, u, S, Math.min(1, S.sling / (BERM.sling || 1) * 1.4));
+      if (S.down === 0 && under(S) === 'berm' && (S.sling || 0) > 0.06) bankSpray(g, u, S);
       if (S.grabAt != null) slushSplat(g, u, S);
       if (S.down === 0 && Math.abs(S.slip || 0) > 1.5 && under(S) === 'ice') iceSpray(g, u, S);
       if (S.started && S.down === 0 && !S.ended && onFlat(S, o.y)) skateCue(g, u, S);
@@ -1483,7 +1385,7 @@ export function drawScene(g, view, S, o) {
       const seen = g => WD.shown(g, u, S, (g, faint = false) => drawSkier(g, u * 1.4, { faint,
         torch: WD.torch(S), bar: S.down > 0 ? null : WD.bar(S),
         water: S.world ? WD.pool(S) : null, wet: WD.wet(S), leafy: WD.leafy(S), green: WD.green(S), ownSnow: WD.ownSnow(S),
-        rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: DEPTH.pop ? (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop) : 1,
+        rise: held ? 1 : S.air > 0 ? JUMPS.rise * Math.min(1.55, Math.max(S.flight && S.flight.air < 0.45 ? 0.6 : 1, (S.flight ? S.flight.air : 0.6) / 0.95)) * (piped ? 1.45 : 1) : 1, cast: (S.air > 0 ? 1 + (DLOOK.pop - 1) * 0.2 : DLOOK.pop),
         below: over && !WD.stands(S) ? (cine && over > 0 ? Math.max(0, cine.lift(mx, my, WD.floor(S))[1] - cine.lift(mx, my, over)[1]) / (k * cine.her * cine.big(over)) : (over < 0 && over <= WD.floor(S) ? over : Math.max(0, over - WD.floor(S))) / (k * (1 + 0.011 * near))) : 0, grown: H.q,
         noCast: (!!held && !held.cast) || (!!S.world && (WD.aloft(S) > 0.05 || (over < 0 && !WD.stands(S) && over <= WD.floor(S)) || !!sunk || !!(WD.pool(S) || {}).in)), shadow: WD.shadow(S), falls: WD.falls(S),
         vx: pipe ? S.vx * 0.8 : S.vx, speed: S.speed, floor: headFloor(S), down: S.down > 0, lift: air, time: S.time, stumble: S.stumble, st: motion, wob: S.down > 0 ? null : S.wob, flew: S.flew,
@@ -1507,7 +1409,7 @@ export function drawScene(g, view, S, o) {
       if (S.world) o.brow = motion.face && !(S.down > 0) ? { x: mx + motion.face.x * k, y: my + motion.face.y * k } : null;
       if (LIFE.breath.show && !held) {
         const tt = S.started ? S.time + (o.stop ? o.stop.t : 0) : o.idle != null ? 100 + o.idle : null;
-        const reach = setoffOn() && !S.started ? 1.9 : 0;
+        const reach = !S.started ? 1.9 : 0;
         if (tt != null && motion.face && S.down === 0) breathStep(S, { x: mx + (motion.face.x + motion.face.ux * reach) * k, y: my + (motion.face.y + motion.face.uy * reach) * k }, motion.face.ux, motion.face.uy, motion.effort || 0, tt);
         else if (tt != null && S.down > 0 && !sunk) breathStep(S, { x: mx, y: my - 1.5 * k }, 0, -1, 0.8, tt);
         if (tt != null) drawBreath(g, u, S, { x: mx, y: my }, tt, dpr);
@@ -1520,7 +1422,7 @@ export function drawScene(g, view, S, o) {
         }
         g.globalAlpha = 1;
       }
-      if (S.ticks && S.ticks.length) bankTicks(g, u, S, mx, my);
+      if (S.ticks && S.ticks.length) bankBurst(g, u, S, mx, my);
       const pw = pondAt(S, o.y);
       if (pw && S.down > 0 && S.fall && S.fall.what === 'pond') inPond(g, u, S, k * u);
       else if (pw && S.down === 0 && !(S.air > 0)) {
@@ -1603,38 +1505,14 @@ export function drawScene(g, view, S, o) {
   if (cine && cine.lens) { develop(screen, cine, view); g = screen; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const SX = cine ? (x, y = o.y) => cine.point(x, y)[0] : Z === 1 && !ox ? sx : x => Z * (sx(x) + ox), SY = cine ? y => cine.point(50, y)[1] : Z === 1 ? sy : y => Z * sy(y);
-  if (DEPTH.haze && !(cine && cine.lens)) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
-  if (LIFE.snow.weather !== 'off') drawSnow(g, view, S, top, lit, !!o.calm);
-  if (DEPTH.near && !o.calm && S.started) {
-    const snowing = LIFE.snow.weather !== 'off' && FALLING.on ? snowAmount(S, S.time || 0) : 0;
+  if (!(cine && cine.lens)) drawHaze(g, w, H0, WD.haze(S) ?? darkOf(S, o));
+  drawSnow(g, view, S, top, lit, !!o.calm);
+  if (!o.calm && S.started) {
+    const snowing = FALLING.on ? snowAmount(S, S.time || 0) : 0;
     drawNear(g, w, H0, u, S, o.y, SY(o.y), S.time || 0, snowing, darkOf(S, o), WD.haze(S) == null);
   }
   if (S.collect && !o.calm) drawRibbonScreen(g, u * Z, S, SX, SY);
 
-  const st = o.strip, sh = st ? Math.max(7, 1.8 * u) : 0;
-  if (st) {
-    g.save();
-    if (S.mirror) { g.translate(w, 0); g.scale(-1, 1); }
-    g.fillStyle = 'rgba(30,44,58,.28)'; g.fillRect(0, 0, w, sh);
-    g.fillStyle = 'rgba(201,165,91,.85)'; g.fillRect(0, 0, w * st.at, sh);
-    for (const [f, k] of st.gates) {
-      g.fillStyle = k === 1 ? '#6b4e1c' : k === 2 ? RED : 'rgba(255,255,255,.9)';
-      g.fillRect(Math.round(w * f) - (k === 2 ? 1.5 : 1), 0, k === 2 ? 3 : 2, sh);
-    }
-    for (const [f, k] of st.zones || []) {
-      const zx = w * f, d = Math.max(3.5, sh * 0.55);
-      g.fillStyle = k === 1 ? '#d9a63a' : k === 2 ? RED : 'rgba(255,255,255,.85)'; g.strokeStyle = INK; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(zx, sh + 1); g.lineTo(zx + d, sh + 1 + d); g.lineTo(zx, sh + 1 + 2 * d); g.lineTo(zx - d, sh + 1 + d); g.closePath(); g.fill(); g.stroke();
-    }
-    if (st.pace != null) {
-      const px = w * st.pace;
-      g.fillStyle = '#ffffff'; g.strokeStyle = INK; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(px, sh); g.lineTo(px - 4, sh + 6); g.lineTo(px + 4, sh + 6); g.closePath(); g.fill(); g.stroke();
-    }
-    g.fillStyle = INK; g.beginPath(); g.arc(w * st.at, sh / 2, sh * 0.75, 0, 7); g.fill();
-    g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke();
-    g.restore();
-  }
   for (const l of S.landings || []) {
     const a = S.time - l.at - 0.16;
     if (a < 0 || a > 1.5) continue;
@@ -1678,17 +1556,12 @@ export function drawScene(g, view, S, o) {
     const v = o.gap.v, even = Math.abs(v) < 0.05, vs = o.gap.vs || 'the ghost', text = even ? `Level with ${vs}` : `${Math.abs(v).toFixed(1)} s ${v < 0 ? 'ahead of' : 'behind'} ${vs}`;
     g.save();
     g.globalAlpha = o.gap.fade;
-    g.font = o.glass ? `600 ${Math.max(13, 3.2 * u)}px Jost, system-ui, sans-serif` : `700 ${Math.max(13, 3.4 * u)}px "Libre Caslon Text", Georgia, serif`;
+    g.font = `500 ${Math.max(14, 3.4 * u)}px Jost, system-ui, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const tw = g.measureText(text).width, ph = Math.max(o.glass ? 26 : 22, 6 * u), y = o.glass ? 14 + 15 : sh + (st && st.pace != null ? 6 : 0) + Math.max(14, 4 * u) + ph / 2;
-    if (o.bare) { g.font = `500 ${Math.max(14, 3.4 * u)}px Jost, system-ui, sans-serif`; g.shadowColor = o.night ? 'rgba(11,21,36,.9)' : 'rgba(255,255,255,.95)'; g.shadowBlur = 6; }
-    else {
-      g.fillStyle = o.glass ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.9)';
-      g.beginPath(); g.roundRect(w / 2 - tw / 2 - ph / 2, y - ph / 2, tw + ph, ph, ph / 2); g.fill();
-      if (o.glass) { g.strokeStyle = 'rgba(22,38,58,.25)'; g.lineWidth = 1.25; g.stroke(); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 4; }
-    }
-    const dark = o.bare && o.night; g.fillStyle = even ? (dark ? '#f1f5f8' : INK) : v < 0 ? (dark ? GO_DARK : GO) : dark ? RED_DARK : RED;
-    for (let i = o.bare ? 0 : 1; i < 2; i++) g.fillText(text, w / 2, y + 0.5);
+    g.shadowColor = o.night ? 'rgba(11,21,36,.9)' : 'rgba(255,255,255,.95)'; g.shadowBlur = 6;
+    g.fillStyle = even ? (o.night ? '#f1f5f8' : INK) : v < 0 ? (o.night ? GO_DARK : GO) : o.night ? RED_DARK : RED;
+    const y = 29 + Math.max(26, 6 * u) / 2;
+    for (let i = 0; i < 2; i++) g.fillText(text, w / 2, y + 0.5);
     g.restore();
   }
   return cine ? { top, z: Z, ox, point: (x, y) => cine.point(x, y - WD.rests(S, x, y)), bottom } : { top, z: Z, ox };

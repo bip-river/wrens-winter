@@ -1,7 +1,7 @@
 import { keep } from './slalompalette.js';
 import { LAY as G } from './slalomflowerslay.js';
 import { onSnow } from './slalomflowers.js';
-import { eyeNow, isUp, seenAt, seenOn, standUp, through } from './slalomrise.js';
+import { isUp, seenAt, seenOn, standUp, through } from './slalomrise.js';
 import { resting } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };

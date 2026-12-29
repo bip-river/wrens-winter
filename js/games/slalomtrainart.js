@@ -4,7 +4,7 @@ import { play, loopAt } from '../core/sfx.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomtrainlay.js';
-import { HOLE, PACE, ROOF, PASS, STACKS, railAt, alongAt, rolling, spanOf, roofAt } from './slalomtrain.js';
+import { HOLE, PACE, PASS, STACKS, railAt, alongAt, rolling, spanOf, roofAt } from './slalomtrain.js';
 import { pace, realTrain } from './slalomtrain3.js';
 import { allAt, eyeNow, seenAt, standUp, through } from './slalomrise.js';
 import { resting } from './slalomrest.js';
@@ -117,7 +117,7 @@ const burst = (R, x, y, n, k = 1, up = 0) => bits(R, n, (h, h2) => { const g = 6
 function happen(S, R, [, k, a, b, c, , fine]) {
   const W = S.world, up = W.up || 0, t = R.t;
   if (k === 'gone') return;
-  else if (k === 'blow') snd(() => { play('steamjet', { gain: 0.9, rate: 1.05 - 0.09 * a }); play('trunk1', { gain: 0.45, rate: 0.45, lp: 420 }); });
+  if (k === 'blow') snd(() => { play('steamjet', { gain: 0.9, rate: 1.05 - 0.09 * a }); play('trunk1', { gain: 0.45, rate: 0.45, lp: 420 }); });
   else if (k === 'thrown') { snd(() => { play('silk', { gain: 1.2, rate: 0.7, lp: 2600 }); if (!bell(2 + 2 * a, { vel: 0.6 })) play('medal', { gain: 0.3, rate: 0.8 + 0.15 * a, lp: 5000 }); bell(4 + 2 * a, { vel: 0.5, after: 0.1 }); }); }
   else if (k === 'thump' || k === 'far' || k === 'down') { const big = k !== 'thump'; burst(R, a, b, big ? 60 : 34, big ? 1.35 : 0.9); R.thump = big ? t : R.thump; snd(() => { play('trunk1', { gain: big ? 0.9 : 0.5, rate: 0.5, lp: 600 }); play('silk', { gain: 0.9, rate: 0.6, lp: 1600 }); }); if (k === 'down') whistle(R, 2.4, 0.9, 0.4); }
   else if (k === 'lip') snd(() => { play('silk', { gain: 1.4, rate: 0.5, lp: 1800 }); play('mist', { gain: 0.7, delay: 0.2, rate: 1.2 }); });
@@ -255,7 +255,8 @@ function hides(S, B, L) {
 }
 const OVER = 130;
 export function things(S, o, u, sx, sy, top, bottom) {
-  const R = runOf(S, o), A = openPictures(PICS), { seg, out } = pieces(S, R, top, bottom), T = [];
+  openPictures(PICS);
+  const R = runOf(S, o), { seg, out } = pieces(S, R, top, bottom), T = [];
   const it = R.it && !R.it.lost() ? R.it : null, car = (kind, i) => it && R.cars && R.cars.find(c => c.kind === kind && c.i === i && c.from);
   for (const { kind, i, B, L } of out) {
     const y = B.y + L * B.fy;

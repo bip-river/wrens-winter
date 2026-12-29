@@ -1,7 +1,6 @@
 import { draws } from './slalomluck.js';
 import { keep } from './slalompalette.js';
 import { loopAt, play } from '../core/sfx.js';
-import { bell } from './slalomsong.js';
 import { openPictures } from './slalompictures.js';
 import { LANDS, PICS, LAYOUT as G, RAFTS, RIVERS, LAKES, POOLS, HOLE, PIT, raftAt, settles } from './slalommelt.js';
 import { SPAN, ease, flow, hull, inHole, knock, HITS, openRiver, openWater, rock, tumble, shore, shoreFrom } from './slalommeltice.js';

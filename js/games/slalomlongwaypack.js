@@ -190,7 +190,7 @@ function one(w, pack, S, c, L, rise) {
   }
 }
 function stop(w, pack, S, c) {
-  const { t, dt, end } = c, i = w.id, [sx, sy, does] = w.seat || (w.seat = SEATS.find(s => !pack.some(q => q.seat === s))), x1 = clamp(c.x + sx, 5, 93), y1 = c.y + sy, dx = x1 - w.x, dy = y1 - w.y, d = hypot(dx, dy), late = end > 3.2; w.air = null; w.z = max(0, w.z - 30 * dt); w.leap = null; w.pitch = 0; w.hurry = 1;
+  const { t, dt, end } = c, i = w.id, [sx, sy, does] = w.seat || (w.seat = SEATS.find(s => !pack.some(q => q.seat === s))), x1 = clamp(c.x + sx, 5, 93), y1 = c.y + sy, dx = x1 - w.x, dy = y1 - w.y, d = hypot(dx, dy); w.air = null; w.z = max(0, w.z - 30 * dt); w.leap = null; w.pitch = 0; w.hurry = 1;
   if (!w.set && (d < 2.2 || (w.v < 5 && end > 1.7) || end > 2.3 + 0.1 * i)) w.set = t;
   if (!w.set) {
     let aim = atan2(dx, dy); const hx = c.x - w.x, hy = c.y - w.y, hd = hypot(hx, hy), off = spin(atan2(hx, hy) - aim); if (hd < d && hd < 34 && abs(off) < 0.6) aim -= (sign(off) || 1) * (0.6 - abs(off)) * 1.6;

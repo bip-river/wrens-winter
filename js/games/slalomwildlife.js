@@ -4,13 +4,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => t * t * (3 - 2 * t);
 export const vn = (t, seed) => { const i = Math.floor(t), f = t - i, a = hash(i * 1.31 + seed), b = hash((i + 1) * 1.31 + seed); return (a + (b - a) * smooth(f)) * 2 - 1; };
 
-export const WILDLIFE_READ = { wander: 0.32, slope: 0.22, pace: 0.3, stops: 0.3, trot: 0.12, loose: 1, stare: 0.55, look: 1, prints: true };
-export const WILDLIFE = { ...WILDLIFE_READ };
-export const setWildlife = o => Object.assign(WILDLIFE, o);
+export const WILDLIFE = { wander: 0.32, slope: 0.22, pace: 0.3, stops: 0.3, trot: 0.12, loose: 1, stare: 0.55, look: 1, prints: true };
 
 export const GATES_A_MINUTE = 50;
-export const RARE_READ = { birds: 7, moose: 22, elk: 38, band: 30, fox: 45, hare: 9, caribou: 12, owl: 14, foxFree: 45 };
-export const RARE = { ...RARE_READ };
+export const RARE = { birds: 7, moose: 22, elk: 38, band: 30, fox: 45, hare: 9, caribou: 12, owl: 14, foxFree: 45 };
 
 
 const DT = 0.1;
@@ -139,19 +136,12 @@ export function printsOf(it, m, t, stride) {
   return out;
 }
 
-export function setRare(o, visits, company) {
-  if (o) Object.assign(RARE, o);
+export function setVisitGaps(visits) {
   const G = m => Math.max(4, Math.round(m * GATES_A_MINUTE / 1.5));
-  if (visits) {
-    visits.birds.gap = G(RARE.birds); visits.birds.chance = 1;
-    const both = 1 / (1 / RARE.moose + 1 / RARE.elk);
-    visits.moose.gap = G(both); visits.moose.chance = 1; visits.moose.herd = both / RARE.elk;
-    if (visits.band) { visits.band.gap = G(RARE.band); visits.band.chance = 1; }
-    visits.fox.gap = G(RARE.fox); visits.fox.chance = 1;
-  }
-  if (company) {
-    company.every = { hare: RARE.hare * 60, caribou: RARE.caribou * 60, owl: RARE.owl * 60 };
-    company.foxEvery = RARE.foxFree * 60;
-  }
-  return RARE;
+  visits.birds.gap = G(RARE.birds); visits.birds.chance = 1;
+  const both = 1 / (1 / RARE.moose + 1 / RARE.elk);
+  visits.moose.gap = G(both); visits.moose.chance = 1; visits.moose.herd = both / RARE.elk;
+  visits.band.gap = G(RARE.band); visits.band.chance = 1;
+  visits.fox.gap = G(RARE.fox); visits.fox.chance = 1;
 }
+export const companyEvery = () => ({ every: { hare: RARE.hare * 60, caribou: RARE.caribou * 60, owl: RARE.owl * 60 }, foxEvery: RARE.foxFree * 60 });

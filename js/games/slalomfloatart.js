@@ -83,7 +83,6 @@ export function drawTrench(g, u, S, trail, o, sx, sy, top) {
     const half = R.map((p, i) => (2.5 - 0.75 * p.f) * Math.min(1, (i + 1) / 4) * Math.min(1, (n - i + 1) / 3));
     const at = (i, k, e = 0) => [sx(R[i].x + N[i][0] * (half[i] * k + e)), sy(R[i].y + N[i][1] * (half[i] * k + e))];
     const strip = (k0, e0, k1, e1, fill) => { g.fillStyle = fill; g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(...at(i, k0, e0)); for (let i = n - 1; i >= 0; i--) g.lineTo(...at(i, k1, e1)); g.closePath(); g.fill(); };
-    const line = (k, e, c, w) => { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(...at(i, k, e)); g.stroke(); };
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     strip(1, 0.2, 1, 2.6, 'rgba(118,152,200,.13)'); strip(1, 0.2, 1, 1.7, 'rgba(118,152,200,.16)');
     strip(-1, -1.15, -1, 0.1, 'rgba(255,255,255,.95)'); strip(1, -0.1, 1, 1.0, '#ffffff');
@@ -118,7 +117,6 @@ const shadePuff = () => once('shade', () => { const c = canvas(64, 64), g = c.ge
 export const softShade = shadePuff;
 
 export const PLUME = { life: 1.35, size: 1.15, throw: 1, many: 3 };
-export const setPlume = o => Object.assign(PLUME, o);
 function puffOf(p, i, e, size) {
   const h1 = hash(p.y * 2.3 + i * 13.1), h2 = hash(p.y * 5.9 + i * 7.3), h3 = hash(p.y * 9.1 + i * 3.7);
   const turn = ss(Math.abs(p.a) / 52), m = turn * (0.3 + 0.7 * p.k), life = PLUME.life * (0.4 + 0.75 * m) * (0.75 + 0.4 * h3);

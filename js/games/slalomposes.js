@@ -1,12 +1,11 @@
 
 import { LIFE } from './slalomlife.js';
-import { PUSH, setoffOn } from './slalomsetoff.js';
+import { PUSH } from './slalomsetoff.js';
 import { BODY, pose, mix, face, facing, qm, qaxis, qrot, turn, add, ease } from './slalombody.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, q) => a + (b - a) * q;
 const hump = q => (q <= 0 || q >= 1 ? 0 : Math.sin(q * Math.PI));
-const PLANT = 0.32;
 
 export function skiing(info, s, i) {
   let TK = info.trick || null;
@@ -15,10 +14,10 @@ export function skiing(info, s, i) {
   const idle = L.act.wait && info.idle != null ? info.idle : null, WT = idle != null && info.wait ? info.wait : null;
   const lift = info.lift || 0, air = lift > 0.04 ? Math.min(1, lift * 2.2) : 0;
   const speed = info.speed || 0, fast = clamp(speed / 65, 0, 1);
-  const off = setoffOn(), pushT = off ? PUSH.long : 0.95, push = info.push != null && info.push < pushT ? info.push / pushT : -1;
+  const pushT = PUSH.long, push = info.push != null && info.push < pushT ? info.push / pushT : -1;
   const sk = L.move.skate && s.skate && t - s.skate.at < 0.46 && t >= s.skate.at ? { q: (t - s.skate.at) / 0.46, dir: s.skate.dir || 1 } : null;
   const wl = info.wall && !stp && !wk ? info.wall : null, wq = wl ? clamp(wl.q, 0, 1) : 0;
-  const se = sk ? hump(sk.q) * (off ? 1 - 0.6 * Math.min(1, Math.abs(s.ln || 0)) : 1) : 0, m = i.m * (1 - 0.75 * se) * (1 - wq);
+  const se = sk ? hump(sk.q) * (1 - 0.6 * Math.min(1, Math.abs(s.ln || 0))) : 0, m = i.m * (1 - 0.75 * se) * (1 - wq);
   const skid = !stp ? s.skid || 0 : 0;
   const sK = stp ? stp.k : 0, sV = stp ? stp.v : 0, sUp = stp && stp.t > stp.T * 0.55 ? 1 - ease((stp.t - stp.T * 0.55) / 0.6) : 1;
   const skidA = stp ? stp.side * 1.45 * sK : skid * 0.55 * (s.skidSide || 0);
@@ -28,7 +27,7 @@ export function skiing(info, s, i) {
   const fl = stp ? 0.8 * sK * sUp : (s.flex || 0) * (1 - air);
   const pushK = push >= 0 ? hump(Math.min(1, push / 0.7)) : 0;
   const tuck = TK && TK.tuck || 0, ext = TK && TK.ext || 0, absorb = TK && TK.absorb || 0;
-  const spring = off && push >= 0 ? hump(push / 0.42) : 0, set = WT && WT.set || 0, heel = WT && WT.back || 0;
+  const spring = push >= 0 ? hump(push / 0.42) : 0, set = WT && WT.set || 0, heel = WT && WT.back || 0;
   const bob = WT && WT.bob ? WT.bob : 0, breath = idle != null ? 0.05 * Math.sin(idle * Math.PI * 2 * 0.55) : 0;
 
   const skis = i.head - skidA, bodyA = skis + i.body + (stp ? stp.side * 1.45 * sK * 0.72 : 0);

@@ -26,7 +26,7 @@ export function highAt(x, y) {
   for (let b = 0; b < 4; b++) { const r = (j + b - 1) * H.n + i - 1; s += V[b] * (U[0] * P[r] + U[1] * P[r + 1] + U[2] * P[r + 2] + U[3] * P[r + 3]); } return s;
 }
 const LAND = makeLand({ high: highAt, slope: slopeAt });
-export const LANDS = LAND.K, pullAt = LAND.pull;
+export const pullAt = LAND.pull;
 export function wayOf(k, y) {
   const W = G.drifts[k].way; if (y <= W[0][0]) return [W[0][1], W[0][2]];
   for (let i = 1; i < W.length; i++) if (y < W[i][0]) { const t = co((y - W[i - 1][0]) / (W[i][0] - W[i - 1][0])); return [lerp(W[i - 1][1], W[i][1], t), lerp(W[i - 1][2], W[i][2], t)]; }

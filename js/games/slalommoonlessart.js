@@ -173,7 +173,7 @@ function brow(g, S, R, way, sx, sy, u) {
 function tracks(g, R, top, sx, sy, u) {
   const T = R.path, n = T.length; if (n < 3) return; g.lineCap = 'butt'; g.lineJoin = 'round'; let i1 = n - 1; const from = T.findIndex(p => p.y > top - 4);
   for (let i0; i1 > Math.max(0, from); i1 = i0) {
-    i0 = Math.max(0, i1 - (R.y - T[i1].y < 22 ? 1 : 5)); const p = T[i1], q = T[i0], a = p.on * fade(R, p) * ss((Math.hypot((p.x - R.x) / 4.6, (p.y - R.y + 5) / 7.5) - 0.55) / 1.1); if (a < 0.02) continue; const age = ss((R.t - p.t) / 1.1), c = LOOK22.near.split(',').map((v, k) => Math.round(lerp(+v, hue(p.y).old[k], age))).join(',');
+    i0 = Math.max(0, i1 - (R.y - T[i1].y < 22 ? 1 : 5)); const p = T[i1], a = p.on * fade(R, p) * ss((Math.hypot((p.x - R.x) / 4.6, (p.y - R.y + 5) / 7.5) - 0.55) / 1.1); if (a < 0.02) continue; const age = ss((R.t - p.t) / 1.1), c = LOOK22.near.split(',').map((v, k) => Math.round(lerp(+v, hue(p.y).old[k], age))).join(',');
     for (const [w, b] of [[2.6, 0.12], [1.0, 0.3], [0.42, 0.85]]) { g.strokeStyle = `rgba(${c},${(b * a).toFixed(3)})`; g.lineWidth = w * u; for (const s of [-1.15, 1.15]) { g.beginPath(); for (let i = i0; i <= i1; i++) { const z = T[i], m = T[Math.min(n - 1, i + 1)], l = T[Math.max(0, i - 1)], dx = m.x - l.x, dy = m.y - l.y, h = Math.hypot(dx, dy) || 1; g[i > i0 ? 'lineTo' : 'moveTo'](sx(z.x + s * dy / h), sy(z.y - s * dx / h)); } g.stroke(); } }
   }
 }

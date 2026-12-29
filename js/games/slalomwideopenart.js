@@ -12,7 +12,7 @@ import { PICS as MOONLIT } from './slalomwideopenmoon.js';
 import { PICS as DAWNING } from './slalomwideopendawn.js';
 import { PICS as FROSTED } from './slalomwideopenfrost.js';
 import { snowfall } from './slalomsnowfall.js';
-import { mist, moonlight, lanterns } from './slalomwideopendays.js';
+import { mist, moonlight } from './slalomwideopendays.js';
 import { DAWN, FROST, ROSY, diamondDust, firstLight, frost, frostBits, frostStep, frostTree, frostWaves, hoar, hollows, lowMist, outline } from './slalomwideopenmore.js';
 import { DAY, deepSnow } from './slalomlongwaysnow.js';
 
@@ -96,7 +96,6 @@ function runOf(S, o) {
   return see(S, R);
 }
 export const moved = (S, d) => { const R = RUNS.get(S); if (R) { for (const b of R.bits) b.y += d; R.y += d; } };
-export const herdOf = S => (RUNS.get(S) || { all: [] }).all;
 const bit = (R, b) => R.bits.push({ at: R.clock, ...b });
 const puffs = (R, n, f) => { for (let j = 0; j < n; j++) bit(R, f(Math.random(), Math.random(), j)); };
 function bitAt(b, t) { const e = t - b.at, dr = b.drag ?? 1.6, q = (1 - Math.exp(-dr * e)) / dr, gr = b.g ?? 16; return [b.x + b.vx * q, b.y + b.vy * q, Math.max(0, b.z + b.vz * e - 0.5 * gr * e * e), e / b.life]; }
@@ -242,7 +241,7 @@ function drawBits(g, R, by, sx, sy, u, top, bottom) {
   g.globalAlpha = 1; if (dots.length) { g.fillStyle = '#fffdf8'; g.beginPath(); for (const [x, y, r] of dots) { g.moveTo(sx(x) + r * u, sy(y)); g.arc(sx(x), sy(y), r * u, 0, 7); } g.fill(); }
 }
 export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
-  if (under) return; const R = runOf(S, o), A = openPictures(picsFor(S));
+  if (under) return; const R = runOf(S, o); openPictures(picsFor(S));
   keep(() => {
     const I = soft('smoke'); if (I) for (const [i, [x, y, dx, z]] of (cameDown(S) ? [...G.smoke, HILL_LAYOUT.smoke] : G.smoke).entries()) { if (y - z < top - 14 || y - z - 60 > bottom) continue; for (let j = 0; j < 16; j++) { const q = (R.now * 0.07 + j / 16 + i * 0.3) % 1, [X, Y, near] = seenAt(x + dx + 9 * q * q + 1.6 * Math.sin(q * 7 + R.now * 0.4 + i) * q, y, z + 40 * q), r = near * (1.1 + 6.4 * q), a = 0.55 * ss(q / 0.08) * (1 - q) ** 1.2; g.globalAlpha = a; g.drawImage(I, sx(X) - r * u, sy(Y) - r * u, 2 * r * u, 2 * r * u); } }
     const N = soft('snow'); if (N) for (const w of WALLS) { if (w.y < top - 6 || w.y - 20 > bottom) continue; for (let j = 0; j < 12; j++) { const q = (R.now * 0.16 + hash(j * 3.1 + w.y)) % 1, x = w.a - 10 + 74 * hash(j * 7.7 + w.y) + 16 * q, r = 0.6 + 1.7 * q; const [X, Y] = seenAt(x, w.y, w.h + 0.6 + 1.5 * q - 3 * q * q); g.globalAlpha = 0.5 * ss(q / 0.15) * (1 - q); g.drawImage(N, sx(X) - r * u, sy(Y) - 0.6 * r * u, 2.6 * r * u, 1.2 * r * u); } }

@@ -31,7 +31,7 @@ export class Getting {
   ask() {
     const S = this.S, at = now(); if (!S) return;
     this.lost = false;
-    if (this.box) { this.box.classList.remove('none'); this.box.classList.toggle('say', false); }
+    if (this.box) { this.box.classList.remove('none', 'say'); }
     const tick = () => {
       if (this.S !== S || this.lost || !this.box) return;
       this.box.classList.toggle('say', now() - at > GETTING.say);

@@ -1,7 +1,7 @@
 import { LAYOUT as G } from './slalomwideopen.js';
 import { dice } from './slalomluck.js';
 
-const { sin, cos, abs, min, max, hypot, floor, PI } = Math;
+const { floor } = Math;
 export { dice };
 
 export const LIKE = [

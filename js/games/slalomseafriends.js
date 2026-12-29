@@ -77,7 +77,6 @@ export const beast = (kind, id, x, y, k = 1) => ({ kind, id, x, y, vx: 0, vy: 20
 
 const HOME = 'slalom:world:sea:home';
 const kept = () => { try { return JSON.parse(localStorage.getItem(HOME) || '[]'); } catch { return []; } };
-export const atHome = () => kept();
 const keepHome = L => { try { localStorage.setItem(HOME, JSON.stringify(L)); } catch {  } };
 const RAIL = (i, j) => [50 + (((i + j) % 2) * 2 - 1) * 9.6, 2416 + (i * 3 + j) * 5.8 % 86];
 const BERTH = [[35, 2404, 'fs0'], [21, 2395, 'fs2'], [9, 2408, 'fs1'], [27, 2420, 'fs3'], [13, 2424, 'fs0']];
@@ -91,7 +90,7 @@ export function friendsStep(S, R, { spray, ring, snd, live }) {
     if (f.kind === 'calf') { const c = F.calf || beast('calf', 50, x, y); c.side = Math.sign(x - R.x) || 1; F.in[id].C.push(c); }
     if (f.kind !== 'puffin' && !late) { ring(R, x, y + 3, 12, 1.6); snd(() => { bell(Object.keys(F.in).length, { vel: 0.5, pan: x / 50 - 1 }) || play('medal', { gain: 0.42, rate: 0.75 * 2 ** ([0, 4, 7, 12, 16, 19, 24][Math.min(6, Object.keys(F.in).length)] / 12), lp: 5600 }); if (f.kind === 'lion') play('bark', { gain: 0.8, rate: 1 + 0.1 * f.n }); if (f.kind === 'calf') play('whale', { gain: 0.7, rate: 1.7 }); if (f.kind === 'pod') play('whale', { gain: 0.3, rate: 3.1 }); }); }
   }
-  const home = R.y > HARBOR, n = {}; let slot = 0;
+  const home = R.y > HARBOR; let slot = 0;
   for (const q of Object.values(F.in)) q.C.forEach((c, i) => {
     if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { c.vx = -c.side * 14; c.vy = 34; c.L = [c.y - 1, 24, 6]; if (live) snd(() => play('splash1', { gain: 0.4, rate: 1.3, delay: 0.5 })); } return; }
     const whale = W.st === 'ride' && W.ride.whale, v = Math.max(24, S.speed); let tx, ty;
@@ -127,7 +126,7 @@ export function friendsSea(g, S, R, A, sx, sy, u, top, bottom, high) {
   }
 }
 export function friendsStand(S, R, A, out, sx, sy, u, top, bottom) {
-  const F = R.fr, W = S.world, t = R.now; if (!F) return; const M = R.lk || (R.lk = {}), at0 = [sx, sy, u];
+  const F = R.fr, t = R.now; if (!F) return; const M = R.lk || (R.lk = {}), at0 = [sx, sy, u];
   for (const f of FRIENDS) {
     const q = F.in[f.id];
     if (f.kind === 'lion' && bottom > 2370 && (q ? q.C[0].landed : lives(F, f.id))) { const [x, y, fl] = BERTH[f.n], e = q ? ss((R.t - q.C[0].landed) / 0.35) : 1; out.push({ y: y + 0.5, real: g => { smooth(g); const yy = y + 0.4 * Math.sin(t * 1.1 + x), [sx, sy, u] = lying(WATER + BERG, ...at0); ice(g, A[fl], 1, x, yy, 0, BERG, ...at0); g.translate(sx(x), sy(yy)); g.translate(0, (-0.8 + 5 * (1 - e)) * u); g.globalAlpha = e; onIce(g, A, M['h' + f.id] || (M['h' + f.id] = {}), f.n * 3 + 1, t, R.dt || 0.016, u, 0.9, { near: Math.abs(R.y - y) < 90 || !!R.stop, loud: true, right: x > 26 }); } }); }
@@ -135,4 +134,3 @@ export function friendsStand(S, R, A, out, sx, sy, u, top, bottom) {
   }
 }
 export const railOf = RAIL;
-export const homeCount = R => { const F = R.fr; return F ? { all: FRIENDS.length, home: new Set([...F.home, ...Object.keys(F.in)]).size, now: Object.keys(F.in).length } : null; };

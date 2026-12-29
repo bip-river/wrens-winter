@@ -8,7 +8,6 @@ const dice = seed => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const spot = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 const noise = (x, y, k) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return lerp(lerp(spot(i, j, k), spot(i + 1, j, k), u), lerp(spot(i, j + 1, k), spot(i + 1, j + 1, k), u), v); };
-const cloud = (x, y, k) => 0.5 * noise(x, y, k) + 0.27 * noise(x * 2.1 + 5, y * 2.1, k + 1) + 0.15 * noise(x * 4.3, y * 4.3 + 9, k + 2) + 0.08 * noise(x * 8.7, y * 8.7, k + 3);
 
 const PAINT = '#5a2219', DEEP = '#3a1510', FRAME = '#33190f', LINE = '#94723a', DARK = '#1d1a1c', IRON = '#26272a', SMOKE = '#3b3b3f', BLACK = '#17181b', BRASS = '#7d6233', WOOD = '#5d3a22', STEEL = '#87837c', WHITE = '#eef2fb';
 export const HALF = 28, BODY = 24, INN = 6.9, OUT = 7.25, N8 = 8;

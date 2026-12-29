@@ -1,16 +1,10 @@
 import { keep } from './slalompalette.js';
 import { play as sfx } from '../core/sfx.js';
 
-export const MENUS = { look: 'glass', veil: 'clear', glass: 0.72, snow: true, bird: 'stay', more: 'face', resume: 'count', first: 'says', word: true, show: true, sound: true, music: 'under' };
-export function setMenus(o = {}) { for (const k of Object.keys(MENUS)) if (typeof o[k] === typeof MENUS[k]) MENUS[k] = o[k]; if (typeof document !== 'undefined') dress(); return MENUS; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]menus=(\{[^}]*\})/);
-  if (m) Object.assign(MENUS, JSON.parse(m[1]));
-} catch {  }
+const GLASS = 0.72;
 
 export const X_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const root = () => document.documentElement;
-export const menusOn = () => MENUS.look === 'glass' && typeof document !== 'undefined' && root().classList.contains('sl-full');
 const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -26,7 +20,7 @@ const wrapOf = () => document.querySelector('.sl-wrap');
 
 export function leave(node) {
   if (!node || !node.parentNode || node.classList.contains('going')) return;
-  if (!menusOn()) { node.remove(); return; }
+  if (!wrapOf()) { node.remove(); return; }
   const kind = kindOf(node);
   node.classList.add('going');
   node.setAttribute('inert', '');
@@ -36,12 +30,7 @@ export function leave(node) {
 function soon() { if (wait) return; wait = true; queueMicrotask(settle); }
 
 function dress() {
-  const on = menusOn(), h = root();
-  h.classList.toggle('mn', on);
-  h.classList.toggle('mn-soft', on && MENUS.veil === 'soft');
-  h.classList.toggle('mn-word', on && MENUS.word);
-  h.style.setProperty('--mn-snow', String(clamp(MENUS.glass, 0, 1)));
-  if (!on && pane) { for (const n of [pane, shade, bird && bird.c]) if (n) n.remove(); pane = shade = sill = now = bird = null; clearTimeout(birdT); }
+  if (pane && !pane.isConnected) { for (const n of [pane, shade, bird && bird.c]) if (n) n.remove(); pane = shade = sill = now = bird = null; clearTimeout(birdT); }
   else if (now) paintSill();
   dark();
 }
@@ -54,6 +43,7 @@ function dark() {
 export function startMenus() {
   if (watch || typeof MutationObserver === 'undefined') return;
   const over = document.getElementById('overlay');
+  root().classList.add('mn'); root().style.setProperty('--mn-snow', String(GLASS));
   watch = new MutationObserver(list => { if (list.some(m => m.type === 'childList')) soon(); if (list.some(m => m.type === 'attributes')) dress(); });
   watch.observe(over, { childList: true });
   watch.observe(root(), { attributes: true, attributeFilter: ['class'] });
@@ -79,7 +69,6 @@ export const menuOpen = () => !!now;
 
 function settle() {
   wait = false;
-  if (!menusOn()) return;
   const wrap = wrapOf(), over = document.getElementById('overlay');
   if (!wrap || !over) return;
   const open = [...wrap.querySelectorAll(':scope > .sm-map'), ...over.children].filter(n => !n.classList.contains('going') && kindOf(n));
@@ -138,7 +127,6 @@ export function pull(dy, going = false) { if (pane && y0 != null) { pane.classLi
 
 
 export function knob(seg, i, n) {
-  if (!menusOn()) return;
   seg.classList.add('mn-seg');
   seg.style.setProperty('--n', n); seg.style.setProperty('--i', Math.max(0, i)); seg.classList.toggle('none', i < 0);
 }
@@ -151,7 +139,6 @@ export function countSpot(gates, w, h, r = 52) {
 
 
 export function say(what, k = 0) {
-  if (!menusOn() || !MENUS.sound) return;
   if (what === 'open') { sfx('mist', { gain: 0.75, rate: 1.35, lp: 2600 }); sfx('plop1', { delay: 0.2, gain: 0.54, rate: 0.85, lp: 1800 }); }
   else if (what === 'close') { sfx('mist', { gain: 0.6, rate: 1.65, lp: 2200 }); sfx('plop2', { delay: 0.14, gain: 0.46, rate: 0.95, lp: 1500 }); }
   else if (what === 'on') sfx('slide', { gain: 0.7, rate: 1.5, lp: 3200, dur: 0.24 });
@@ -160,7 +147,7 @@ export function say(what, k = 0) {
   else if (what === 'switch') sfx('poletick', { gain: 1.2, rate: k ? 1.18 : 0.88, lp: 5200 });
   else if (what === 'land') sfx('plop1', { gain: 0.32, rate: 1.7, lp: 2400 });
 }
-export const muffled = () => (menusOn() && MENUS.music === 'under' ? 1100 : 20000);
+export const MUFFLED = 1100;
 
 
 const LIP = 58;
@@ -181,11 +168,10 @@ function toneNow() { const h = root(), l = h.dataset.light || ''; return h.class
 
 function paintSill() {
   if (!sill) return;
-  const W = Math.max(1, wrapOf().clientWidth), H = LIP + 34, dpr = Math.min(3, devicePixelRatio || 1), t = toneNow(), key = [W, dpr, t, MENUS.snow].join();
+  const W = Math.max(1, wrapOf().clientWidth), H = LIP + 34, dpr = Math.min(3, devicePixelRatio || 1), t = toneNow(), key = [W, dpr, t].join();
   if (sill.done === key) return;
   sill.done = key;
   const c = sill.c; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
-  if (!MENUS.snow) return;
   keep(snow, null, [c.getContext('2d'), W, H, dpr, TONES[t], t]);
 }
 function snow(g, W, H, dpr, T, tone) {
@@ -228,14 +214,12 @@ function snow(g, W, H, dpr, T, tone) {
 }
 
 
-const AFTER = { stay: 2600, soon: 500 };
 const BIRD = { h: 190, fly: 0.8 };
 let bird = null, birdT = 0;
 function birdSoon() {
   clearTimeout(birdT);
   if (bird && bird.off == null) { bird.y0 = null; return; }
-  if (MENUS.bird === 'off' || !MENUS.snow) return;
-  birdT = setTimeout(birdIn, AFTER[MENUS.bird] || AFTER.stay);
+  birdT = setTimeout(birdIn, 2600);
 }
 function birdOff() {
   clearTimeout(birdT);

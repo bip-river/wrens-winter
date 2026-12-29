@@ -141,7 +141,6 @@ export function stand(P, J, x, y, z, a, k, X) {
   }
   return P;
 }
-export const held = (P, b, G = new Float32Array(12)) => { for (let i = 0; i < 12; i++) G[i] = P.M[b * 12 + i]; return G; };
 
 const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
 export const looks = (list, dirt) => { const pal = new Float32Array(128), how = new Float32Array(128); list.forEach(([c, dull = 0.9, metal = 0, glow = 0, uneven = 0.35, dirty = 1], i) => { pal.set([...lin(c), dull], i * 4); how.set([metal, glow, uneven, dirty], i * 4); }); return { pal, how, dirt }; };

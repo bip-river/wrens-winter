@@ -14,7 +14,6 @@ export const LENS = {
   sharp: 9,
   any: false,
 };
-try { Object.assign(LENS, JSON.parse(localStorage.getItem('slalom:dev:lens') || '{}')); } catch {  }
 
 const AS_PAINTED = { x: 50, up: 1, still: 0 };
 export function lens(o, top, bottom, eye = AS_PAINTED) {
@@ -112,14 +111,13 @@ function open() {
 export const raises = () => !!open();
 const LAP = 1;
 const layout = M => { const w = (M.x1 - M.x0) * M.p, h = (M.strip + LAP) * M.p + 6; return { deep: [0, h], map: [w / 2 + 4, h], cols: (M.x1 - M.x0) * LENS.fine, rows: (M.strip + LAP) * LENS.fine }; };
-let pad = null;
 function begin(M, i, im) {
   const { gl } = G, q = { im, M, i, step: 0, out: { v: [], i: [] }, n: 0 }; q.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   return q;
 }
 function heights(q) {
-  const { map: [x, y], cols, rows } = layout(q.M), W = Math.ceil((cols - 1) / T) * T + 1, D = document.createElement('canvas'); D.width = cols; D.height = rows; const g = pad = D.getContext('2d', { willReadFrequently: true }); g.drawImage(q.im, x, y, cols, rows, 0, 0, cols, rows); const p = g.getImageData(0, 0, cols, rows).data, Z = q.Z = new Uint16Array(W * rows); q.W = W;
+  const { map: [x, y], cols, rows } = layout(q.M), W = Math.ceil((cols - 1) / T) * T + 1, D = document.createElement('canvas'); D.width = cols; D.height = rows; const g = D.getContext('2d', { willReadFrequently: true }); g.drawImage(q.im, x, y, cols, rows, 0, 0, cols, rows); const p = g.getImageData(0, 0, cols, rows).data, Z = q.Z = new Uint16Array(W * rows); q.W = W;
   const A = new Int16Array(cols * rows), near = 11; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) A[j * cols + i] = p[4 * (j * cols + i)] * 64;
   for (let n = 0; n < 2; n++) { const O = A.slice(); for (let j = 0; j < rows; j++) for (let i = 1; i < cols - 1; i++) { const at = j * cols + i, v = O[at]; let s = 0, k = 0; for (let b = j ? -cols : 0; b <= (j < rows - 1 ? cols : 0); b += cols) for (let a = -1; a < 2; a++) { const w = O[at + b + a]; if (w - v < near * 64 && v - w < near * 64) { s += w; k++; } } A[at] = Math.round(s / k); } }
   for (let j = 0; j < rows; j++) for (let i = 0; i < W; i++) Z[j * W + i] = Math.max(128 * 64 + 32, A[j * cols + Math.min(i, cols - 1)]);
@@ -146,7 +144,6 @@ function further(q) {
   q.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(q.out.i), gl.STATIC_DRAW); gl.bindVertexArray(null); q.n = q.out.i.length; q.Z = q.out = null; return true;
 }
 function letGo(i) { const q = G.strips.get(i), { gl } = G; if (!q) return; gl.deleteTexture(q.tex); if (q.vao) { gl.deleteVertexArray(q.vao); gl.deleteBuffer(q.vb); gl.deleteBuffer(q.ib); } G.strips.delete(i); }
-export const reliefNow = () => (G ? { less: G.less, parts: [...G.strips.values()].map(q => q.n / 3) } : null);
 
 export function pace(G, now) {
   const r = G.rate(now); if (!r) return;

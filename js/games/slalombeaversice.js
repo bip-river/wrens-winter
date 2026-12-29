@@ -114,7 +114,7 @@ export function happens(R, k, a) {
     if (big) puffs(R, 60, (h, h2) => { const x = q.x + 62 * (h - 0.5), y = damAt(D, x) ?? q.y; return { x, y: y - 1, z: up(y), vx: (h2 - 0.5) * 14, vy: (Math.random() - 0.4) * 14, vz: 4 + 9 * h2, r: 0.4 + 1.1 * h2, life: 0.5 + 0.4 * h, g: 26, behind: 1 }; });
   }
   if (k === 'burst') {
-    const i = pondOfGap(a), T = thin[i], K = iceOf(R, i), z = T.y - seenAt(i, T.y); K.hit = R.clock;
+    const i = pondOfGap(a), T = thin[i], K = iceOf(R, i); K.hit = R.clock;
     const D = G.dams[i], top = x => damAt(D, x) ?? T.y, up = y => 0.115 * Math.max(0, y - D.y0), late = x => 0.26 * (Math.abs(x - T.x) / 22) ** 1.3;
     for (let j = 0; j < 58; j++) { const x = T.x + 46 * (Math.random() - 0.5), y = top(x) - 1 - 6 * Math.random(); shard(R, x, y, up(y), (x - T.x) * 0.7 + (Math.random() - 0.5) * 22, 12 + 44 * Math.random(), 7 + 20 * Math.random(), 0.45 + 2.4 * Math.random() ** 2.6, 1.1 + 0.6 * Math.random()); R.shards.at(-1).at += late(x) + 0.16 * Math.random(); }
     puffs(R, 110, (h, h2) => { const x = T.x + (h - 0.5) * 42, y = top(x) - 1 + 3 * (h2 - 0.5); return { at: R.clock + late(x) + 0.14 * Math.random(), x, y, z: up(y), vx: (h - 0.5) * 50, vy: 14 + 40 * Math.random(), vz: 6 + 24 * Math.random(), r: 0.5 + 1.7 * h2 * h2, life: 0.5 + 0.6 * Math.random(), g: 36, w: 1, behind: 1 }; });

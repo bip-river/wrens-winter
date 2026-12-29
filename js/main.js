@@ -5,30 +5,27 @@ import { el } from './core/util.js';
 import { haptics } from './core/haptics.js';
 import { makeBackup, backupName, readBackup, describe, restoreBackup } from './core/backup.js';
 import { sound } from './core/sound.js';
-import { music } from './core/music.js';
-import { follow as followSong, playing as playingSong, singing, SONG, songFailed } from './games/slalomsong.js';
+import { follow as followSong, playing as playingSong, songFailed } from './games/slalomsong.js';
 import './core/sfx.js';
-import { SETS } from './core/musicsets.js';
 import { openSettings } from './core/settings.js';
 import { switches } from './core/switches.js';
 import { meter, describe as frameWords } from './core/framemeter.js';
 import { followTop } from './core/topcolor.js';
 import { lowered, SHARP } from './games/slalomsharp.js';
-import { NAME, appName } from './games/slalomhername.js';
-import { MENUS, menusOn, startMenus, watchWrap, leave, pull, knob, say, muffled, X_ICON } from './games/slalommenu.js';
+import { NAME } from './games/slalomhername.js';
+import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from './games/slalommenu.js';
 
 installPalette();
 
-export const VERSION = '0.134.0';
+export const VERSION = '0.135.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');
-const statusEl = $('status'), toolsEl = $('tools'), stage = $('stage');
+const stage = $('stage');
 
 let current = null;
 let loadToken = 0;
 let toastTimer = 0;
-const toolMap = new Map();
 
 
 function closeNode(node) { leave(node); }
@@ -79,8 +76,7 @@ function backStep() {
   const end = () => {
     if (x0 == null) return;
     x0 = null;
-    if (dx > 70 && menusOn()) step.go();
-    else if (dx > 70) { const s = step; s.node.style.transition = 'transform .16s ease-out'; s.node.style.transform = 'translateX(100%)'; setTimeout(() => { s.node.style.transform = ''; s.go(); }, 150); }
+    if (dx > 70) step.go();
     else reset();
   };
   document.addEventListener('touchend', end, { capture: true, passive: true });
@@ -88,214 +84,69 @@ function backStep() {
 }
 
 let titleNow = '';
-const titleEl = $('play-title');
-function setTitle(text, mark = '') {
-  titleNow = text;
-  titleEl.replaceChildren(el('button', { class: 'bar-name', type: 'button', 'aria-label': `${text}. Courses` },
-    mark ? el('span', { class: 'bar-mark', html: mark }) : null, el('span', { class: 'bar-text', text })));
-  document.title = `${text} · ${appName()}`;
-}
+function setTitle(text) { titleNow = text; document.title = `${text} · ${NAME.title}`; }
 function titleText() { return titleNow || (current ? current.def.name : ''); }
-titleEl.addEventListener('click', e => {
-  if (!e.target.closest('.bar-name') || !current || !current.game.onTitle || topOverlay()) return;
-  current.game.onTitle();
-});
-
-function sheet({ title, items }) {
-  const s = scrim(false);
-  const box = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Options' });
-  if (title) box.append(el('h2', { class: 'sheet-title', text: title }));
-  const isOn = it => String(!!(typeof it.checked === 'function' ? it.checked() : it.checked));
-  const marks = [];
-  const redraw = () => { for (const [node, attr, item] of marks) node.setAttribute(attr, isOn(item)); };
-  for (const it of items) {
-    if (it.seg) {
-      const row = el('div', { class: 'sheet-seg', role: 'group', 'aria-label': it.label });
-      for (const o of it.seg) {
-        const b = el('button', { type: 'button', text: o.label, 'aria-pressed': isOn(o) });
-        marks.push([b, 'aria-pressed', o]);
-        b.addEventListener('click', () => { if (o.onTap) o.onTap(); redraw(); });
-        row.append(b);
-      }
-      box.append(row);
-      continue;
-    }
-    const radio = it.checked != null;
-    const b = el('button', {
-      class: 'sheet-item' + (it.stay ? ' own-sound' : ''), type: 'button',
-      role: radio ? 'menuitemradio' : 'menuitem',
-      'aria-checked': radio ? isOn(it) : null,
-    }, el('span', { text: it.label }), el('span', { class: 'hint', text: it.hint || '' }));
-    if (radio) marks.push([b, 'aria-checked', it]);
-    b.addEventListener('click', () => {
-      if (!it.stay) closeNode(s);
-      if (it.onTap) it.onTap();
-      if (it.stay) redraw();
-    });
-    box.append(b);
-  }
-  s.append(box);
-  return () => closeNode(s);
-}
 
 const MENU_ART = {
-  again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v3.4h-3.4"/>',
   restart: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.4h3.4"/>',
-  stats: '<path d="M6 19v-6M12 19V5M18 19v-9"/>',
   music: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.8" cy="17.5" r="2.3"/><circle cx="16.8" cy="15.5" r="2.3"/>',
   sound: '<path d="M4 10v4h3l4 3.5v-11L7 10zM15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
-  hint: '<path d="M4 18.5c3-1 4-4 7-6s6-2 9-6"/><circle cx="5.5" cy="17.6" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="7.2" r="1" fill="currentColor"/>',
   courses: '<path d="M3.5 19.5l6-12 3.5 6 2-3 5.5 9z"/><path d="M9.5 7.5l1.6-3"/>',
   next: '<path d="M5.5 12h12M13 7l5 5-5 5"/>',
   ski: '<path d="M8.6 4.5v11.2q0 2.6-1.7 3.8M15.4 4.5v11.2q0 2.6 1.7 3.8"/><path d="M7.4 9.4h2.4M14.2 9.4h2.4"/>',
   flag: '<path d="M6.5 20V4.2M6.5 5q3-1.6 5.5 0t5.5 0v7q-3 1.600-5.500 0t-5.500 0"/>',
 };
 const art = name => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MENU_ART[name]}</svg>`;
-const isNew = it => /^New\b/.test(it.label);
-const isRestart = it => /^(Restart\b|Start (this \w+ )?again\b)/.test(it.label);
 
 function menuSheet(title, items, face = 'menu') {
-  const s = scrim(false);
+  const more = face === 'more', s = scrim(false);
   s.classList.add('felt');
-  const box = el('div', { class: 'sheet menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
+  const box = el('div', { class: 'sheet menu' + (more ? ' mn-more' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': more ? 'More' : title });
   const close = () => closeNode(s);
-  s._back = close;
-  const x = el('button', { class: 'page-x', type: 'button', 'aria-label': 'Close', html: X_ICON });
-  x.addEventListener('click', close);
-  box.append(el('div', { class: 'grab', 'aria-hidden': 'true' }), el('div', { class: 'menu-head' }, el('h2', { class: 'sheet-title', text: title }), x));
-  const isOn = it => !!(typeof it.checked === 'function' ? it.checked() : it.checked);
-  const text = v => (typeof v === 'function' ? v() : v) || '';
+  s._back = more ? () => { close(); openMenu(); } : close;
+  const isOn = it => !!it.checked();
   const marks = [];
   const redraw = () => { for (const m of marks) m(); };
   const tap = it => () => {
-    if (!it.stay) close();
-    fromMenu = it.stay ? null : face === 'more' ? openMore : openMenu;
-    try { if (it.onTap) it.onTap(); } finally { fromMenu = null; }
-    if (it.stay) redraw();
+    close();
+    fromMenu = more ? openMore : openMenu;
+    try { it.onTap(); } finally { fromMenu = null; }
   };
-  const card = (it, pic, label = it.label) => {
-    const b = el('button', { class: 'menu-act', type: 'button', html: art(pic) });
-    const small = el('small');
-    b.append(el('span', { text: label }), small);
-    marks.push(() => { small.textContent = text(it.hint); small.hidden = !small.textContent; });
-    if (it.off) { b.disabled = true; b.classList.add('off'); }
-    else b.addEventListener('click', tap(it));
-    return b;
-  };
-  const used = new Set();
-  const take = test => { const it = items.find(i => !used.has(i) && !i.seg && i.checked == null && test(i)); if (it) used.add(it); return it; };
-
-  const tiered = items.some(i => i.top);
-  let hand;
-  if (tiered) {
-    hand = items.filter(i => i.top).map(it => {
-      used.add(it);
-      const b = card(it, it.pic);
-      if (it.primary) b.classList.add('primary');
-      return b;
-    });
-  } else {
-    const fresh = take(isNew), again = take(isRestart);
-    const stats = take(i => i.label === 'Statistics');
-    hand = [
-      fresh && card(fresh, 'again'),
-      again && card(again, 'restart', 'Restart'),
-      stats && card(stats, 'stats'),
-    ].filter(Boolean);
-  }
-  box.append(el('div', { class: 'menu-hand n' + hand.length }, hand));
-
-  const segCard = (label, opts, note) => {
+  const ready = (b, it) => { if (it.off) { b.disabled = true; b.classList.add('off'); } else b.addEventListener('click', tap(it)); return b; };
+  const card = it => el('button', { class: 'menu-act' + (it.primary ? ' primary' : ''), type: 'button', html: art(it.pic) }, el('span', { text: it.label }), el('small', { text: it.hint || '', hidden: !it.hint }));
+  const row = it => el('button', { class: 'menu-wide', type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: it.label }), el('span', { class: 'hint chev' }));
+  const segCard = ({ label, seg: opts, note }) => {
     const seg = el('div', { class: 'sheet-seg', role: 'group', 'aria-label': label });
     for (const o of opts) {
       const b = el('button', { type: 'button', text: o.label });
       marks.push(() => b.setAttribute('aria-pressed', String(isOn(o))));
       if (o.off) b.disabled = true;
-      else b.addEventListener('click', o.close ? tap(o) : () => { const was = isOn(o); if (o.onTap) o.onTap(); redraw(); if (!was) say('knob', opts.indexOf(o)); });
+      else b.addEventListener('click', () => { const was = isOn(o); o.onTap(); redraw(); if (!was) say('knob', opts.indexOf(o)); });
       seg.append(b);
     }
     marks.push(() => knob(seg, opts.findIndex(isOn), opts.length));
-    const line = el('small', { class: 'menu-note' });
-    marks.push(() => { line.textContent = text(note); line.hidden = !line.textContent; });
-    return el('div', { class: 'menu-wide col' }, el('div', { class: 'menu-row' }, el('span', { class: 'menu-name', text: label }), seg), line);
+    return el('div', { class: 'menu-wide col' }, el('div', { class: 'menu-row' }, el('span', { class: 'menu-name', text: label }), seg), note ? el('small', { class: 'menu-note', text: note }) : null);
   };
-  const rowCard = it => {
-    const onOff = it.hint === 'On' || it.hint === 'Off';
-    const sw = it.checked != null || onOff;
-    const on = () => (it.checked != null ? isOn(it) : it.hint === 'On');
-    const b = el('button', { class: 'menu-wide' + (it.stay ? ' own-sound' : ''), type: 'button', role: sw ? 'switch' : 'menuitem' },
-      el('span', { class: 'menu-name' }, it.label, sw && it.hint && !onOff ? el('small', { text: it.hint }) : null),
-      sw ? el('span', { class: 'set-switch' }) : el('span', { class: 'hint chev', text: it.hint || '' }));
-    if (sw) marks.push(() => b.setAttribute('aria-checked', String(on())));
-    if (it.off) { b.disabled = true; b.classList.add('off'); return b; }
-    b.addEventListener('click', tap(it));
-    return b;
-  };
-  let wide = [];
-  const playing = take(i => i.label === 'Playing');
-  if (playing) wide.push(rowCard(playing));
-  const left = items.filter(it => !used.has(it) && !it.end);
-  const shown = wide, more = [];
-  for (let i = 0; i < left.length; i++) {
-    const it = left[i];
-    wide = it.more ? more : shown;
-    if (it.seg) { wide.push(segCard(it.label, it.seg, it.note)); continue; }
-    const ticked = x => x && !x.seg && x.checked != null && x.hint !== 'On' && x.hint !== 'Off';
-    if (ticked(it)) {
-      let j = i; while (ticked(left[j + 1])) j++;
-      if (j > i) {
-        const run = left.slice(i, j + 1); i = j;
-        const short = run.reduce((n, r) => n + r.label.length, 0) <= 26;
-        const head = run[0].group || '';
-        if (short) wide.push(segCard(head, run.map(r => ({ ...r, close: true })), () => text((run.find(isOn) || {}).hint)));
-        else wide.push(el('div', { class: 'menu-wide col' }, head ? el('span', { class: 'menu-name', text: head }) : null, run.map(r => {
-          const b = el('button', { class: 'menu-tick', type: 'button', role: 'menuitemradio' }, el('span', {}, r.label, r.hint ? el('small', { text: r.hint }) : null));
-          marks.push(() => b.setAttribute('aria-checked', String(isOn(r))));
-          b.addEventListener('click', tap(r));
-          return b;
-        })));
-        continue;
-      }
-    }
-    wide.push(rowCard(it));
-  }
-  const sw = (label, pic, isOn, flip) => {
-    const b = el('button', { class: 'menu-sw own-sound', type: 'button', role: 'switch', html: art(pic) }, el('span', { class: 'menu-name', text: label }), el('span', { class: 'set-switch' }));
-    marks.push(() => b.setAttribute('aria-checked', String(isOn())));
-    b.addEventListener('click', () => { flip(); sound.unlock(); redraw(); say('switch', isOn() ? 1 : 0); });
-    return b;
-  };
-  const sws = el('div', { class: 'menu-wide menu-sws' },
-    sw('Music', 'music', () => switches.music, () => { switches.setMusic(!switches.music); }),
-    sw('Sounds', 'sound', () => switches.sounds, () => { switches.setSounds(!switches.sounds); if (switches.sounds) sound.play('tap'); }));
-  if (!tiered) { shown.push(sws); box.append(el('div', { class: 'menu-wides' }, shown)); }
+  const wide = it => (it.seg ? segCard(it) : ready(row(it), it));
+  if (more) box.append(navBar('More', { back: s._back, close }), el('div', { class: 'menu-wides' }, items.filter(i => i.more).map(wide)));
   else {
-    const open = () => { try { return localStorage.getItem('slalom:menu:more') === '1'; } catch { return false; } };
-    const fold = el('div', { class: 'menu-more' }, more);
-    const head = el('button', { class: 'menu-wide menu-more-head', type: 'button', 'aria-expanded': String(open()) }, el('span', { class: 'menu-name', text: 'More' }), el('span', { class: 'hint chev' }));
-    fold.hidden = !open();
-    head.addEventListener('click', () => {
-      fold.hidden = !fold.hidden; head.setAttribute('aria-expanded', String(!fold.hidden));
-      try { localStorage.setItem('slalom:menu:more', fold.hidden ? '0' : '1'); } catch {  }
-    });
-    const end = items.filter(i => i.end).map(rowCard);
-    if (menusOn() && MENUS.more === 'face') {
-      if (face === 'more') {
-        box.classList.add('mn-more');
-        box.setAttribute('aria-label', 'More');
-        box.replaceChildren(navBar('More', { back: () => { close(); openMenu(); }, close }), el('div', { class: 'menu-wides' }, more));
-        redraw(); s.append(box); swipeToClose(box, close);
-        s._back = () => { close(); openMenu(); };
-        return close;
-      }
-      const go = el('button', { class: 'menu-wide', type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: 'More' }), el('span', { class: 'hint chev' }));
-      go.addEventListener('click', () => { close(); openMore(); });
-      box.append(el('div', { class: 'menu-wides' }, shown, sws, go, end));
-      redraw(); s.append(box); swipeToClose(box, close);
-      return close;
-    }
-    box.append(el('div', { class: 'menu-wides' }, shown, sws, head, fold, end));
+    const x = el('button', { class: 'page-x', type: 'button', 'aria-label': 'Close', html: X_ICON });
+    x.addEventListener('click', close);
+    const hand = items.filter(i => i.top).map(it => ready(card(it), it));
+    const sw = (label, pic, on, flip) => {
+      const b = el('button', { class: 'menu-sw own-sound', type: 'button', role: 'switch', html: art(pic) }, el('span', { class: 'menu-name', text: label }), el('span', { class: 'set-switch' }));
+      marks.push(() => b.setAttribute('aria-checked', String(on())));
+      b.addEventListener('click', () => { flip(); sound.unlock(); redraw(); say('switch', on() ? 1 : 0); });
+      return b;
+    };
+    const sws = el('div', { class: 'menu-wide menu-sws' },
+      sw('Music', 'music', () => switches.music, () => { switches.setMusic(!switches.music); }),
+      sw('Sounds', 'sound', () => switches.sounds, () => { switches.setSounds(!switches.sounds); if (switches.sounds) sound.play('tap'); }));
+    const go = row({ label: 'More' });
+    go.addEventListener('click', () => { close(); openMore(); });
+    box.append(el('div', { class: 'grab', 'aria-hidden': 'true' }), el('div', { class: 'menu-head' }, el('h2', { class: 'sheet-title', text: title }), x),
+      el('div', { class: 'menu-hand n' + hand.length }, hand), el('div', { class: 'menu-wides' }, sws, go, items.filter(i => i.end).map(wide)));
   }
   redraw();
   s.append(box);
@@ -319,7 +170,7 @@ function swipeToClose(box, close) {
     if (y0 == null) return;
     y0 = null;
     box.style.transition = 'transform .18s ease-out';
-    if (dy > 90) { if (menusOn()) close(); else { box.style.transform = 'translateY(100%)'; setTimeout(close, 160); } }
+    if (dy > 90) { close(); }
     else { box.style.transform = ''; pull(0, true); }
     if (dy > 6) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; box.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stop, true), 400); }
   });
@@ -360,7 +211,6 @@ function dialog(opts) {
     box.append(dl);
   };
   if (opts.rows && opts.rows.length) addRows(opts.rows);
-  for (const g of opts.groups || []) { box.append(el('h3', { text: g.name })); if (g.node) box.append(g.node); if (g.rows && g.rows.length) addRows(g.rows); }
   if (opts.fine) box.append(el('p', { class: 'fine', text: opts.fine }));
   const actions = page ? [] : opts.actions || [{ label: 'Close', primary: true }];
   const row = el('div', { class: 'dialog-actions' + (actions.length > 2 ? ' stack' : '') + (opts.stick ? ' stick' : '') });
@@ -390,56 +240,6 @@ function toast(text) {
   toastTimer = setTimeout(() => t.remove(), 2200 + Math.max(0, text.length - 30) * 50);
 }
 
-
-function setStatus(items) {
-  if (statusEl.children.length !== items.length) {
-    statusEl.replaceChildren(...items.map(() => el('span', {}, document.createTextNode(''), el('b'))));
-  }
-  items.forEach(([k, v, cls], i) => {
-    const span = statusEl.children[i], text = String(v);
-    if (span.className !== (cls || '')) span.className = cls || '';
-    if (span.firstChild.nodeValue !== k) span.firstChild.nodeValue = k;
-    if (span.lastChild.textContent !== text) span.lastChild.textContent = text;
-  });
-}
-
-function setTools(defs) {
-  toolsEl.replaceChildren();
-  toolMap.clear();
-  for (const d of defs) {
-    let node;
-    if (d.seg) {
-      node = el('div', { class: 'seg', role: 'group', 'aria-label': d.label });
-      for (const o of d.seg) {
-        const b = el('button', { type: 'button', text: o.label, 'aria-pressed': String(o.value === d.value) });
-        b.dataset.value = o.value;
-        b.addEventListener('click', () => { patchTool(d.id, { value: o.value }); d.onChange(o.value); });
-        node.append(b);
-      }
-    } else {
-      node = el('button', { class: 'tool' + (d.primary ? ' primary' : ''), type: 'button' },
-        el('span', { class: 'tool-face', html: d.face || '' }), el('span', { class: 'lbl', text: d.label }));
-      node.firstChild.hidden = !d.face;
-      node.addEventListener('click', () => d.onTap());
-    }
-    node.hidden = !!d.hidden;
-    if (d.disabled) node.disabled = true;
-    node.dataset.tool = d.id;
-    toolMap.set(d.id, node);
-    toolsEl.append(node);
-  }
-}
-
-function patchTool(id, patch) {
-  const node = toolMap.get(id);
-  if (!node) return;
-  if ('hidden' in patch) node.hidden = !!patch.hidden;
-  if ('disabled' in patch) node.disabled = !!patch.disabled;
-  if ('label' in patch) node.querySelector('.lbl').textContent = patch.label;
-  if ('face' in patch && node._face !== patch.face) { node._face = patch.face; const f = node.querySelector('.tool-face'); f.innerHTML = patch.face || ''; f.hidden = !patch.face; }
-  if ('value' in patch) for (const b of node.children) b.setAttribute('aria-pressed', String(b.dataset.value === patch.value));
-}
-
 const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const iosTab = (() => {
   const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
@@ -448,11 +248,7 @@ const iosTab = (() => {
 })();
 
 const shell = {
-  status: setStatus,
-  tools: setTools,
-  tool: patchTool,
-  sheet, dialog, toast, iosTab,
-  home: () => closeOverlays(),
+  dialog, toast, iosTab,
   title: setTitle,
   menu: openMenu,
   settings: page => settings(page),
@@ -465,12 +261,9 @@ function settings(page) {
   if (current && current.game.pause) current.game.pause();
   return openSettings({
     back,
-    game: current ? current.def : null,
     version: VERSION, standalone,
     skier: NAME.name,
-    clean: document.documentElement.classList.contains('sl-full'),
     details, saveBackup, pickBackup, songFailed,
-    season: () => { if (current && current.game.askSeason) current.game.askSeason(); },
   }, page);
 }
 
@@ -486,7 +279,7 @@ function details() {
     title: 'Details',
     rows: [
       ['Version', VERSION],
-      ['Sound', `${singing() ? 'Wren’s song' : SETS[music.set].name}${(singing() ? playingSong() : music.playing) ? ' playing' : ''}${songFailed() ? ' (not downloaded)' : music.failed ? ' (' + music.failed + ')' : ''}, volume ${sound.volume} (${sound.state})`],
+      ['Sound', `${switches.music ? 'Wren’s song' : 'Music off'}${playingSong() ? ' playing' : ''}${songFailed() ? ' (not downloaded)' : ''}, volume ${sound.volume} (${sound.state})`],
       ...(sound.trouble ? [['Sound problem', sound.trouble]] : []),
       ['Window', size(window.innerWidth, window.innerHeight)],
       ['Page', size(d.clientWidth, d.clientHeight)],
@@ -583,12 +376,8 @@ async function openGame(def) {
   closeCurrent();
   play.hidden = false;
   titleNow = '';
-  titleEl.textContent = def.name;
   haptics.setGame(def.id);
-  document.title = appName();
-  statusEl.replaceChildren();
-  toolsEl.replaceChildren();
-  toolMap.clear();
+  document.title = NAME.title;
   stage.replaceChildren();
   try {
     const mod = await def.load();
@@ -607,20 +396,14 @@ async function openGame(def) {
   }
 }
 
-window.slalom = { get game() { return current ? current.game : null; }, version: VERSION, name: appName(), settings, music, get song() { return playingSong(); } };
+window.slalom = { get game() { return current ? current.game : null; }, version: VERSION, name: NAME.title, settings, get song() { return playingSong(); } };
 
-
-$('btn-settings').addEventListener('click', () => settings());
-$('btn-menu').addEventListener('click', () => {
-  if (!current || !current.game.menu) return;
-  openMenu();
-});
 
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
   document.addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
 }
 document.addEventListener('click', e => {
-  const t = e.target instanceof Element ? e.target.closest('.sheet-item:not(.own-sound), .set-row:not(.own-sound):not(div):not(label), .set-back, .menu-act, .btn, .bar-btn, .seg button') : null;
+  const t = e.target instanceof Element ? e.target.closest('.set-row:not(.own-sound):not(div):not(label), .set-back, .menu-act, .btn') : null;
   if (t) sound.play('tap');
 }, true);
 
@@ -664,12 +447,10 @@ try {
 const musicNow = () => {
   const scene = current && current.game.musicScene ? current.game.musicScene() : null;
   if (!scene) return null;
-  if ([...overlay.children].some(n => !n.classList.contains('going') && (n.matches('.set') || n.querySelector('.set, .dialog.page, .shelf, .sheet.menu')))) return { ...scene, level: 'duck', moving: false, top: muffled() };
+  if ([...overlay.children].some(n => !n.classList.contains('going') && (n.matches('.set') || n.querySelector('.set, .dialog.page, .shelf, .sheet.menu')))) return { ...scene, level: 'duck', moving: false, top: MUFFLED };
   return scene;
 };
-music.follow(() => (SONG.on ? { none: true } : musicNow()));
 followSong(() => (current ? current.game : null), sound, { allowed: () => switches.music, scene: musicNow, medal: () => (current && current.game.earned ? current.game.earned() : null) });
-try { if (!SONG.on) music.prepare(); } catch {  }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => {

@@ -5,7 +5,7 @@ import { inLight, openPictures } from './slalompictures.js';
 import { isUp, seenAt } from './slalomrise.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomlakelay.js';
-import { PASS, FELL, SNOWS, START, SWING, hauled, isPass, landAt, rampAt, waterAt, windOf } from './slalomlake.js';
+import { FELL, SNOWS, START, SWING, hauled, isPass, landAt, rampAt, waterAt, windOf } from './slalomlake.js';
 import { LINE, drawBar, drawKite, edgeOf, endsOf } from './slalomlakekite.js';
 import { DOWN, NC, NR, NS, Silk, drawLines, drawSilk, drawTails, fall, rise, riseOf, shapeOf } from './slalomlakesilk.js';
 import { breaking, drawIce } from './slalomlakebreak.js';

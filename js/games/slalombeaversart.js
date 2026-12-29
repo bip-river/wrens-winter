@@ -6,10 +6,10 @@ import { openPictures } from './slalompictures.js';
 import { PICS, LAY as G } from './slalombeaverslay.js';
 import { under } from './slalombeaversunder.js';
 import { before, eyeOf, plate, stirs, tall } from './slalombeaverstall.js';
-import { LAND, swell } from './slalombeavershills.js';
-import { FACE, TURN, frontAt, goes, green, lies, pondUp, share, spotOf, spring, waveX, waveZ, waveHigh } from './slalombeavers.js';
-import { ACROSS, WATER, pace, theWater } from './slalombeaverswater.js';
-import { cracks, frozen, happens, iceOf, pondOfGap, pondPic, poured, running as leaking, scores, shards, skates, swirls } from './slalombeaversice.js';
+import { LAND } from './slalombeavershills.js';
+import { FACE, TURN, frontAt, goes, green, lies, share, spotOf, spring, waveX, waveZ, waveHigh } from './slalombeavers.js';
+import { ACROSS, pace, theWater } from './slalombeaverswater.js';
+import { cracks, frozen, happens, pondOfGap, pondPic, poured, running as leaking, scores, shards, skates, swirls } from './slalombeaversice.js';
 import { resting, restPics } from './slalomrest.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
@@ -161,7 +161,7 @@ const from = i => (i ? (i > 1 ? 0 : -0.4) : -1);
 function brook(it, S, R, q, top, bottom) {
   const W = S.world;
   if (!(W.open[q.gap] > 0)) return; const P = [], behind = R.y - R.lag, head = Math.min(behind, q.to); if (head < q.from) return;
-  const n = q.turns.filter(i => W.turns[i] > 0).length, lost = q.turns.filter(i => W.turns[i] < 0).length, w0 = 2.7 * (1 + 0.1 * n), holes = R.spills.filter(h => h.out && h.y > q.from && h.y < q.to), kept = y => holes.reduce((m, h) => m * (1 - 0.6 * ss((y - h.y + 3) / 6)), 1);
+  const n = q.turns.filter(i => W.turns[i] > 0).length, w0 = 2.7 * (1 + 0.1 * n), holes = R.spills.filter(h => h.out && h.y > q.from && h.y < q.to), kept = y => holes.reduce((m, h) => m * (1 - 0.6 * ss((y - h.y + 3) / 6)), 1);
   for (const p of q.source) P.push(p); for (const [x, y] of R.way) if (y >= q.from && y <= head && y > top - 30 && y < bottom + 20) P.push([x, y - lies(x, y)]); if (behind > q.to) { const more = (behind - q.to) / 26; q.into.forEach((p, i) => { if (i < more * q.into.length) P.push(p); }); }
   const B = R.broke[q.gap], e = B ? R.clock - B.at : 9, source = lerp(3.2, 7, ss(e / 0.6)) - 2.6 * ss((e - 1.2) / 2.5);
   let s = 0; const N = q.source.length, out = P.map(([x, y], i) => { if (i) s += Math.hypot(x - P[i - 1][0], y - P[i - 1][1]); return [x, y, 0, 0, s]; }); for (const p of out) { const tip = ss((s - p[4]) / 5 + 0.15); p[2] = w0 * kept(p[1]) * (0.35 + 0.65 * tip); p[3] = behind < q.to + 30 ? 1.15 * (1 - ss((s - p[4] - 1.5) / 7)) : 0; p[2] *= 1 + 0.16 * (behind < q.to + 30 ? 1 - ss((s - p[4] - 3) / 22) : 0); } for (let i = 0; i < N; i++) { out[i][2] = Math.max(out[i][2], 3.4 - 0.2 * i, source * (0.75 + 0.25 * i / N)); out[i][3] = i < 3 ? from(i) : 0.35; } it.run(out, 24, false, behind > q.to + 26 ? 9 : 0);

@@ -12,7 +12,6 @@ export const TALL = {
   bends: 8,
   any: false,
 };
-try { Object.assign(TALL, JSON.parse(localStorage.getItem('slalom:dev:tall') || '{}')); } catch {  }
 const COLS = 4, BORDER = 1, TOP = 64, W = PICS.x1 - PICS.x0, H = PICS.strip, HEM = 0.6, SHEER = 2.6;
 
 const VS = `#version 300 es

@@ -1,19 +1,11 @@
 import { el } from '../core/util.js';
 import { keep } from './slalompalette.js';
-import { RIBBONS } from './slalomcollectart.js';
-import { FIN } from './slalomfinish.js';
+import { RIBBON } from './slalomcollectart.js';
 import { M_PER_UNIT, distOf, distText } from './slalommeasure.js';
 import { OPEN_START } from './slalomhill.js';
 import { drawRunMark } from './slalomclear.js';
 
-export const OPENS = { look: 'real', flag: true, wait: true, goals: 'all', day: 'weekday', week: 'row', sound: true };
-export function setOpens(o = {}) { for (const k of Object.keys(OPENS)) if (typeof o[k] === typeof OPENS[k]) OPENS[k] = o[k]; return OPENS; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]opens=(\{[^}]*\})/);
-  if (m) setOpens(JSON.parse(m[1]));
-} catch {  }
-export const opensOn = () => OPENS.look === 'real';
-export const hillEnd = S => opensOn() && FIN.look === 'painted' && !!S && S.mode === 'open' && !S.free && !S.practice;
+export const hillEnd = S => !!S && S.mode === 'open' && !S.free && !S.practice;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -21,7 +13,7 @@ const out3 = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v, 0, 255))).join(',')},${a})`;
-const [MID, LOW, HIGH] = RIBBONS.saffron.map(hex);
+const [MID, LOW, HIGH] = RIBBON.map(hex);
 
 
 export const PLANT = { drop: 0.17, open: 0.62 };
@@ -69,7 +61,7 @@ function flag(g, u, x, y, t, e, whip, dark, a) {
 }
 
 export function flagOf(S, best, from = S && (S.meas ? S.meas.y0 : S.y)) {
-  if (!opensOn() || !OPENS.flag || !S || S.mode !== 'open' || S.free || best == null) return null;
+  if (!S || S.mode !== 'open' || S.free || best == null) return null;
   const y = from + (best - distOf({ mode: 'open', from: S.from, y: 0, meas: { y0: 0 } })) / M_PER_UNIT;
   return y > from + 30 && y > S.y ? { y, x: null, best, by: null } : null;
 }
@@ -233,6 +225,6 @@ export function standBy(S) {
   return at;
 }
 export function endTimes(up, T, best) {
-  const still = up + T, plant = best && OPENS.flag ? still + 0.12 : null;
+  const still = up + T, plant = best ? still + 0.12 : null;
   return { up, still, plant, mist: plant != null ? plant + PLANT.drop + PLANT.open + 0.25 : still + 0.5 };
 }

@@ -1,19 +1,16 @@
 
-import { REAL } from './slalomreal.js';
 import * as P from './slalompaper.js';
 import { LIFE, stopAt } from './slalomlife.js';
 import { bodyOn, shape, paint, lastRig, loose, mix, ease as smooth } from './slalombody.js';
 import { skiing, falling, lost, stray, RISE } from './slalomposes.js';
 import { sprayStep, drawSpray, burst, thump, drawBank } from './slalomspray.js';
-import { PUSH, headFloor, setoffOn } from './slalomsetoff.js';
+import { PUSH, headFloor } from './slalomsetoff.js';
 
 const INK = '#1c1917', NAVY = '#213a5c', POLE = '#675d4f', SHADE = 'rgba(126,150,172,.42)';
 export const SKIER = { jacket: '#5e3557', helmet: '#c9a55b', size: 1, heading: 1, counter: 0.5, lean: 0.35, shoulders: 1.95, hips: 1.5 };
-export const setSkier = o => Object.assign(SKIER, o);
 const ease = q => q * q * (3 - 2 * q);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const GRACE = { swift: 0.12, rise: 0.5, len: 1 };
-export const setGrace = o => Object.assign(GRACE, o);
 const BRAID = { n: 4, len: 2.3, w0: 0.78, w1: 0.32 };
 const HAIR = '#5a3b24';
 
@@ -82,7 +79,7 @@ function lifeStep(S, st, dt) {
   if (L.move.skid && !down && !(S.air > 0)) {
     const sat = Math.max(0, Math.min(1, (Math.abs(st.pf) - 262) / 30)), ask = typeof S.tx === 'number' ? Math.max(0, Math.min(1, (Math.abs(S.tx - S.x) - 9) / 10)) : 0;
     const across = (S.world && S.world.across) || 0;
-    const want = Math.max(sat * ask * Math.min(1, (S.speed || 0) / 12), REAL.skid.on ? Math.min(1, (S.pivot || 0) * 1.4) : 0, Math.abs(across));
+    const want = Math.max(sat * ask * Math.min(1, (S.speed || 0) / 12), Math.min(1, (S.pivot || 0) * 1.4), Math.abs(across));
     st.skid += (want - st.skid) * Math.min(1, dt / (want > st.skid ? 0.06 : 0.22));
     if (want > 0.05) st.skidSide = Math.sign(across || st.pf);
   } else st.skid = Math.max(0, st.skid - dt * 4);
@@ -90,11 +87,11 @@ function lifeStep(S, st, dt) {
     const k = S.skates[S.skates.length - 1];
     if (k.t !== (st.skate && st.skate.t) && S.time - k.t < 0.1) st.skate = { t: k.t, at: S.time, dir: k.dir };
   }
-  if (REAL.start.on && L.move.skate && S.started && S.mode !== 'open' && !down) {
-    const off = setoffOn(), i = (off ? PUSH.steps : [0.95, 1.37, 1.79]).findIndex(a => S.time >= a && S.time < a + 0.12);
-    if (i === 0 && off && !(st.skate && st.skate.t === -1)) st.first = Math.abs(S.vx) > 5 ? Math.sign(S.vx) : -1;
-    if (i >= 0 && !(st.skate && st.skate.t === -1 - i)) st.skate = { t: -1 - i, at: S.time, dir: off ? (i % 2 ? -1 : 1) * (st.first || -1) : i % 2 ? 1 : -1 };
-    if (off && i >= 0 && st.skate.at === S.time && typeof S.x === 'number') (st.marks || (st.marks = [])).push({ x: S.x, y: S.y, dir: st.skate.dir });
+  if (L.move.skate && S.started && S.mode !== 'open' && !down) {
+    const i = PUSH.steps.findIndex(a => S.time >= a && S.time < a + 0.12);
+    if (i === 0 && !(st.skate && st.skate.t === -1)) st.first = Math.abs(S.vx) > 5 ? Math.sign(S.vx) : -1;
+    if (i >= 0 && !(st.skate && st.skate.t === -1 - i)) st.skate = { t: -1 - i, at: S.time, dir: (i % 2 ? -1 : 1) * (st.first || -1) };
+    if (i >= 0 && st.skate.at === S.time && typeof S.x === 'number') (st.marks || (st.marks = [])).push({ x: S.x, y: S.y, dir: st.skate.dir });
   }
   if (st.wasDown && !down && L.act.snowy) st.snow = { at: S.time, k: Math.max(0.35, Math.min(1, (st.fallV || 30) / 55)), seed: Math.floor(S.time * 7) };
   if (down && S.fall) st.fallV = S.fall.v || st.fallV;
@@ -784,9 +781,9 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   let P = down ? falling(info, s) : skiing(info, s, { head: head + sway, body: -(head - round) * k.counter, stop: stp, m: smooth(s.mix || 0) * (1 - 0.5 * s.deep) * (stp ? 1 - stp.k : 1), wk, plant, deep: smooth(s.deep) * (info.float ?? 1) });
   if (down) s.rising = { P, at: t }; else if (s.rising && t >= s.rising.at && t - s.rising.at < 0.3) P = mix(s.rising.P, P, smooth((t - s.rising.at) / 0.3));
   if (!down) s.last = P;
-  const off = setoffOn(), waits = off && info.idle != null;
+  const waits = info.idle != null;
   if (waits) s.stood = P;
-  else if (off && s.stood) { if (!down && info.push != null && info.push < 0.13) P = mix(s.stood, P, smooth(info.push / 0.13)); else s.stood = null; }
+  else if (s.stood) { if (!down && info.push != null && info.push < 0.13) P = mix(s.stood, P, smooth(info.push / 0.13)); else s.stood = null; }
   const hill = 1.4 * k.size * (LIFE.look.size || 1), slide = stp ? stopAt(stp, stp.t) : { x: 0, y: 0 }, here = s.px == null ? null : [(s.px + slide.x) / hill, (s.py + slide.y) / hill];
   const o = { jacket: k.jacket, helmet: k.helmet, braid: here ? at => tress(s, info.idle != null ? info.idle - 1000 : t + (stp ? stp.t : 0), here, { ...at, over: info.idle != null }, Math.hypot(s.wx || 0, s.wy || 0) / hill) : null };
   if (f && s.fellOn !== f.at) { s.fellOn = f.at; s.grassy = !!info.green; }
@@ -810,13 +807,13 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const thrown = f && f.toss && t - f.at < f.toss.air ? 1 : 0;
   const vel = f && f.toss ? [0, 0] : f ? [f.vx * (1 - (info.slid ?? 1)) / hill, f.v * (1 - (info.slid ?? 1)) / hill] : stp ? [stp.vx0 * 0.45 * stp.v / hill, stp.v0 * stp.v / hill] : [(s.wx || 0) / hill, (s.wy || 0) / hill];
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
-  if (off && s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
+  if (s.sprayT != null && waits !== (s.sprayT < -500)) s.sprayT = clock;
   if (here) {
     sprayStep(s, clock, here, vel, out, { hard: stp ? 0 : s.ln || 0, skid: stp ? stp.k * stp.v : s.skid || 0, much: stp ? 3.4 : 0, carry: stp ? 0.95 : 0, side: stp ? stp.side : s.skidSide, speed: info.speed || 0, on: info.on === 'powder' ? 'deep' : info.on, down, left: f && !thrown ? 1 - (info.slid ?? 1) : 0, up: !!thrown || lift > 0.04 || info.noCast || info.idle != null || !!info.wet || !!info.leafy || !!info.green || !!info.ownSnow, wall: info.wall && !down ? info.wall : null });
     if (f && s.thud !== f.at) { s.thud = f.at; if (!s.grassy && !f.toss) burst(s, here, 10 + 20 * Math.min(1, f.v / 45), 0.5 + 0.7 * Math.min(1, f.v / 45), [f.vx / hill, f.v / hill]); }
     if (f && s.thud2 !== f.at && t - f.at > (f.toss ? f.toss.air : 0.26)) { s.thud2 = f.at; if (!s.grassy) burst(s, [here[0] + out.chest.c[0], here[1] + out.chest.c[1]], 22, 0.8, vel); }
     if (s.land != null && s.thump !== s.land) { s.thump = s.land; if (!down && !info.leafy && !info.green && t - s.land < 0.1) thump(s, here, clamp(((info.flew || 0.5) - 0.2) / 0.75, 0.15, 1), vel); }
-    if (off) setoffSnow(s, info, here, out, vel);
+    setoffSnow(s, info, here, out, vel);
     if (plant && s.dab !== plant.at) { s.dab = plant.at; const h = out.hands[plant.side > 0 ? 1 : 0].tip; if (h && !info.green && !info.ownSnow) burst(s, [here[0] + h[0], here[1] + h[1]], 5, 0.25, vel); }
   }
   if (here && !info.faint) drawSpray(g, u, s, here, false);

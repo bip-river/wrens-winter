@@ -1,5 +1,5 @@
 import { keep } from './slalompalette.js';
-import { play, loopAt } from '../core/sfx.js';
+import { play } from '../core/sfx.js';
 import { openPictures } from './slalompictures.js';
 import { drawGate, postsOf } from './slalomgates.js';
 import { PICS, GATES, KINDS, LAYOUT as G, SURGES, WATER, ageAt, ageOf, depthAt, outAt, ragged, safeAt, sideAt, since, surgeOf, uneven } from './slalombraids.js';
@@ -11,7 +11,7 @@ import { burst, drawSpray, sprayStep } from './slalomspray.js';
 import { VIEW, fineOf, paintRiver, wetFor } from './slalombraidsview.js';
 import { resting, restPics } from './slalomrest.js';
 
-const { abs, min, max, sin, cos, exp, floor, hypot, atan2, sqrt, PI } = Math, TAU = 2 * PI;
+const { abs, min, max, sin, cos, exp, floor, hypot, atan2, PI } = Math, TAU = 2 * PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 const snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6);

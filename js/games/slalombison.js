@@ -1,4 +1,4 @@
-import { Solids, goes, wayRound } from './slalomsolid.js';
+import { goes, wayRound } from './slalomsolid.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const spin = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

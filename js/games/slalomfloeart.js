@@ -1,7 +1,7 @@
 import { keep } from './slalompalette.js';
 import { FLOES, loopAt, play, want } from '../core/sfx.js';
 import { openPictures } from './slalompictures.js';
-import { LAYOUT as G, PICS, PLATES, SWELL, swellAt, swellHigh, slantAt, crackY } from './slalomfloe.js';
+import { LAYOUT as G, PICS, PLATES, SWELL, swellAt, swellHigh, slantAt } from './slalomfloe.js';
 import { ICED, MAP, LENS, ice, keepUp } from './slalomfloesea.js';
 import { bits, drawBits, makeReady } from './slalommeltspray.js';
 import { downOf, gateNow, postsOf } from './slalomgates.js';
@@ -10,11 +10,11 @@ import { GATES } from './slalomfloelay.js';
 export { GATES };
 export { paint } from './slalomfloeflat.js';
 
-const { abs, min, max, sin, cos, exp, sqrt, hypot, floor, round, PI } = Math, TAU = 2 * PI;
+const { abs, min, max, sin, cos, exp, hypot, floor, PI } = Math, TAU = 2 * PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 const snd = f => { try { f(); } catch {  } };
 export const SNOW = '#e9dfdc';
-const SPRAY = { key: 'floe', sun: [255, 238, 222], shade: [104, 138, 178] }, POWDER = { key: 'floe-snow', sun: [255, 246, 238], shade: [168, 170, 204] };
+const SPRAY = { key: 'floe', sun: [255, 238, 222], shade: [104, 138, 178] };
 
 const RUNS = new WeakMap();
 function runOf(S, o) {
@@ -44,7 +44,7 @@ const outAt = (R, x, y) => (R.gone > 0 && y < shoreAt(x) ? R.gone : 0);
 function goneBy(S, R, o) { if (!S.ended || !o.stop) return 0; const t = max(0, o.stop.t - 0.25); return 11 * t * t / (t + 1.5); }
 function surf(R, x, y) { const p = pieceAt(R.A, x, y), q = p && R.P.get(p.i); return q ? q.z + q.a * (x - q.x) + q.b * (y - p.y) : swell(R, x, y); }
 function lie(S, R, it, top, bottom) {
-  const W = S.world, dt = R.dt || (S.started ? 0 : R.step), n = max(1, Math.ceil(dt * 60)), h = dt / n, t = R.d, w = R.now; let hi = 2.4;
+  const W = S.world, dt = R.dt || (S.started ? 0 : R.step), n = max(1, Math.ceil(dt * 60)), h = dt / n, w = R.now; let hi = 2.4;
   for (const p of pieces(R.A)) {
     if (p.b < top - 50 || p.a > bottom + 60) { if (p.b < top - 300) R.P.delete(p.i); continue; } let q = R.P.get(p.i), bob = hash(p.i * 1.7) * 6.28, busy = 0.3, was = 0, also = 0;
     if (p.kind === 1) {

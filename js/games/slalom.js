@@ -1,19 +1,15 @@
 
 import { pipeTouch } from './slalompipe.js';
-import { powderAt } from './slalomfloat.js';
 import { el, fmtNum, clamp, randomSeed } from '../core/util.js';
 import { switches } from '../core/switches.js';
 import { store, stats } from '../core/store.js';
-import { lastOn, endingOf, endWords, Evening } from './slalomlast.js';
-import { FIRST, firstOn, Lead, leadWanted, growth, wayUp, wayWords, wayInk, keepNote } from './slalomfirst.js';
-import { KEEP, keepOn, Between, gallery, askNode, framed, lightOf, markFresh, letGo } from './slalomkeep.js';
+import { endingOf, endWords, Evening } from './slalomlast.js';
+import { Lead, leadWanted, growth, wayUp, wayWords, wayInk, keepNote } from './slalomfirst.js';
+import { Between, gallery, askNode, lightOf, markFresh } from './slalomkeep.js';
 import { mapped } from './slalompalette.js';
-import { HEART, heartEnd, heartFrame, finaleOf, finaleLift, finaleLine } from './slalomheart.js';
 import { sound } from '../core/sound.js';
-import { music } from '../core/music.js';
 import { play as sfx, carveAt, load as sfxLoad, setPanFlip, loopAt } from '../core/sfx.js';
 import { actionSound, surfaceOf, placeSound, silkSound, medalSound, mistSound, crowdAfter, plantSound, pastFlagSound } from './slalomsfx.js';
-import { trackFor } from './slalommusic.js';
 import { countAhead, countSound, lineSound } from './slalomcount.js';
 import { playing, singing } from './slalomsong.js';
 import { haptics } from '../core/haptics.js';
@@ -22,37 +18,33 @@ import { realtime, tapToGo } from '../core/realtime.js';
 import { drawScene, sceneMoved, warmCourse, SKIER_AT } from './slalomart.js';
 import { FOOT, goWith } from './slalomdepth.js';
 import { companyOn, companyStep } from './slalomcompany.js';
-export { NIGHT_SEE, setNightSee, GUST_LOOK, setGustLook, BANK_LOOK, setBankLook } from './slalomart.js';
-export { VARIETY, setVariety } from './slalomtrees.js';
-export { GROUND, setGround } from './slalomsnow.js';
-import { LIFE, breathHard, breathOut, stopOf, stopAt, stopCard, setFalling } from './slalomlife.js';
-export { LIFE, LIFE_READ, LIFE_PICK, setLife, WEATHERS, WEATHER_OF, weatherOf, snowKind, snowAmount, gustNow, snowCount, breathPuffs, FALLING, setFalling, stopOf, stopAt, stopCard } from './slalomlife.js';
+import { breathHard, breathOut, stopOf, stopAt, stopCard, setFalling } from './slalomlife.js';
+export { LIFE } from './slalomlife.js';
 import * as CARD from './slalomcards.js';
-import { TIDY, say as tell, tidyClasses } from './slalomtidy.js';
-import { FLOW, FLOW_V1, RACE, TEACH, cueOf, makeHud, readSecs, setFlow } from './slalomflow.js';
+import { say as tell } from './slalomwords.js';
+import { CUE_RUNS, LEAD, TEACH, cueOf, makeHud, readSecs } from './slalomflow.js';
 import { planOf } from './slalomrides.js';
 import { PICTURED, REINS, ends, keepsThumb, muffled, worldBeside, worldDark, worldFlown, worldInky, worldKeeps, worldKept, worldLate, worldMeets, worldRow, worldStore, worldTally, worldTape, worldWait, worldWords, bare, wet, green, leafy, skims, dusky, twoWay, worldAboard, worldEnding, worldBehind, worldTakes } from './slalomworlds.js';
 import { lookStored, tidyPictures } from './slalompictures.js';
 import { Getting } from './slalomgetting.js';
 import { whereIs, whereWas } from './slalomwhere.js';
-import { CNAME, CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
+import { CNAME_AIR, nameSpot, wordOf as cnameWord } from './slalomnames.js';
 import { edgeAt } from './slalomtopo.js';
-import { LINE_IN, MIST_WAIT, SETOFF, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, setoffOn, settleOf, tracksIn } from './slalomsetoff.js';
-import { CLEAR, runMarkSvg } from './slalomclear.js';
-import { START, StartScreen, HOUR, START_WIND } from './slalomstart.js';
-import { backOn, pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
-import { FIN, BEAT, CLOSE, Clock, askLine, closing, coast, finBox, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish } from './slalomfinish.js';
+import { MIST_WAIT, SET, ghostIn, lineShare, nextReady, phaseOf, readyPose, readySounds, settleOf, tracksIn } from './slalomsetoff.js';
+import { runMarkSvg } from './slalomclear.js';
+import { StartScreen, HOUR, START_WIND } from './slalomstart.js';
+import { pickUp, onFrom, offerToday, dayBegins, goingBack, todayNew } from './slalomback.js';
+import { BEAT, CLOSE, Clock, closing, coast, finBox, finOn, fitFin, gliding, mountain, nearWords, slowBy, slowed, SUN, warmFinish, askLine } from './slalomfinish.js';
 import { headOn, sceneOf, warmHead } from './slalomheadshow.js';
-import { HillLine, OPENS, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, opensOn, standBy, turnWords } from './slalomopen.js';
+import { HillLine, clearStop, endTimes, flagOf, flagSpot, hillEnd, hillLight, hillSun, standBy, turnWords } from './slalomopen.js';
 import { weekRow } from './slalomweek.js';
 import { Waiting } from './slalomwaits.js';
 import { lightFor, LIGHTS } from './slalomsummit.js';
-import { BADGES, badgeLine, badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, measureRows, chainOf, distOf, distText, farText, openBest, keepOpen, seasonSkied, skiedAdd, skiedLive } from './slalommeasure.js';
+import { badgeParts, badgesOf, smoothOf, measureOn, measureStep, measureEnd, measureRows, chainOf, distOf, distText, farText, openBest, keepOpen, seasonSkied, skiedAdd } from './slalommeasure.js';
 import { pickSheet, pickWords } from './slalompractice.js';
 import { runMark, trailMap } from './slalommap.js';
 import {
-  BANKS, BANKS_MORE, CHANCES, DAILY, FEATURES, PENALTY, POND, RUNS, SIGS, SKIM, STEER, WIDE, allRuns, courseLine, coursesOf,
-  dayOf, freeOn, freeKey, freePace, FREE, FREE_RIDE, REMIX, lastCourse, likeOf, newCourse, newDaily, newRun, onFlat, onSlush, onWall,
+  BANKS, BANKS_MORE, CHANCES, DAILY, PENALTY, POND, RUNS, SKIM, STEER, WIDE, allRuns, coursesOf, dayOf, freeOn, freePace, FREE_RIDE, lastCourse, likeOf, newCourse, newDaily, newRun, onFlat, onSlush, onWall, courseLine,
   openScore, openStarts, passed, runOf, sigOf, timed, weekdayName
 } from './slalomhill.js';
 import { HINT, clockOf, line, rising, skied, steer, step, total } from './slalomski.js';
@@ -63,54 +55,42 @@ import { afterFrame } from './slalomwork.js';
 import { sharpness, frame as sharpFrame, pause as sharpPause, settle as sharpSettle } from './slalomsharp.js';
 import { wildLoad, wildSound } from './slalomwildsound.js';
 import {
-  CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, HINTS, HOME_TIP, MAP, MEDALS, PACE_MODES, QUICK, TRIES,
-  SLOWER, VIBE, VIEW, asksSlower, assistSpeed, atOf, challengeDone, challengeOf, medalTime, countPace, courseKey, courseName, dailyLine,
-  dailyStats, dateOf, feelsOf, flowOf, fmtRun, gapShows, ghostKeyOf, ghostPlace,
-  ghostShown, ghostTimeAt, goalChips, goalsMet, keyOf, ladderOf, lastOfLine, listOf, lockWhy,
+  CLEAN, GAPS, GHOST_STEP, GHOST_TAIL, MAP, MEDALS, PACE_MODES, QUICK, TRIES, VIBE, VIEW, assistSpeed, challengeDone, medalTime, courseKey, courseName, dailyStats, dateOf, feelsOf, fmtRun, gapShows, ghostKeyOf, ghostPlace, ghostShown, ghostTimeAt, goalsMet, keyOf, lastOfLine, lockWhy, SLOWER, asksSlower,
   mapSigns, medal, nameOf, nextCourse, nextGoal, openGoalAt, openGoalMet, openGoals, paceGhost, paceMode,
-  practiceRun, runKey, runOpen, runWord, sameDaily, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt, speedShare, spotsOf, statsOf,
-  hintLine, stripOf, thingY, upgradeSaves, topItems, topMedal, valid, warmMedals,
-  BANK_COUNT, challengeSlips, laidTimes, ticksOn, remixOpen, remixWords, remixName, weekKept
+  practiceRun, runKey, runOpen, runWord, sameDaily, speedShare, spotsOf, statsOf, clockText, hintLine, missShows, thingY, upgradeSaves, topMedal, valid, warmMedals, laidTimes, remixOpen, remixWords, remixName, weekKept, setSlower, slowed as slowedRun, slowerOn, speedOn, triedAt
 } from './slalomscore.js';
-import { LINE, SPLITS, beatsLine, closeWords, keepStretches, lineBeaten, lineOf, lineShows, lineTime, markBeaten, runStretches, splitsOf, stretchGate, stretchTimes, warmLine } from './slalomline.js';
-import { shelf, startSeason, switchSeason, canPlay, question as seasonQuestion, questionLines, switchQuestion, switchLines, summary, seasonName, seasonDates, seasonSpan, seasonRows, lastGhost, past as pastSeasons, current as seasonNow, top as topSeason } from './slalomseason.js';
+import { LINE, beatsLine, lineBeaten, lineOf, lineShows, markBeaten, runStretches, warmLine } from './slalomline.js';
+import { shelf, startSeason, switchSeason, canPlay, question as seasonQuestion, questionLines, switchQuestion, switchLines, summary, seasonName, seasonSpan, lastGhost, past as pastSeasons, current as seasonNow, top as topSeason } from './slalomseason.js';
 
 export * from './slalomhill.js';
 export * from './slalomski.js';
 export * from './slalomscore.js';
 export * from './slalomwild.js';
 export * from './slalomvisits.js';
-export * from './slalomtidy.js';
+export * from './slalomwords.js';
 export * from './slalomline.js';
-import { QLINE, attachQuick, markFound, quickFound, quickTotal } from './slalomquick.js';
+import { attachQuick, markFound, quickFound, quickTotal } from './slalomquick.js';
 export * from './slalomquick.js';
 import { COLLECT, attachCollect, laidRibbons, collectFall, collectSum, ribbonsKeep, seasonRibbons, warmCollect } from './slalomcollect.js';
-import { iconOf, COLLECT_LOOK, setCountAt, FLY_UP } from './slalomcollectart.js';
-import { LIP, TRICKS, countJumps, flickOf, isUp, trickTouch } from './slalomtricks.js';
+import { iconOf, setCountAt, FLY_UP } from './slalomcollectart.js';
+import { LIP, countJumps, flickOf, isUp, trickTouch } from './slalomtricks.js';
 import { tapNear, tapTouch } from './slalomtap.js';
-import { WREN_SHOW, moodOf, wrenNode, wearNow, wrenBoard, nextPose, coverMood, wrenFlowOf, postcardAt, postcardNode } from './slalomwren.js';
+import { moodOf, wrenNode, wearNow } from './slalomwren.js';
 import { takeSound } from './slalomcollectfx.js';
-import { MENUS, menusOn, leave, countSpot, whenShut, menuOpen } from './slalommenu.js';
-import { ALBUM, albumOn, setAlbum, earned, settleCards, arriveCard } from './slalomalbum.js';
+import { leave, countSpot, whenShut, menuOpen } from './slalommenu.js';
+import { earned, settleCards, arriveCard } from './slalomalbum.js';
 import { winterPage } from './slalomwinter.js';
 export * from './slalomcollect.js';
 export * from './slalomcollectplan.js';
 export * from './slalomcollectart.js';
 export * from './slalomimpact.js';
 export * from './slalomreal.js';
-export { BEND_LOOK } from './slalomart.js';
 export * from './slalompractice.js';
 
 export const EDGE_BITE = { k: 2.5, floor: 120, hold: 0.1, rest: 3, avg: 4, speed: 20, turn: 0.15, vary: 0.06, soft: 0.15 };
 
 export const darkOf = S => !!S && (/^(dusk|night|nightfall)$/.test(S.light || '') || (S.light === 'cycle' && S.dark >= 0.25) || worldDark(S));
-const X_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 
-function fitTitle(node) {
-  const h = node && node.closest && node.closest('.dialog') && node.closest('.dialog').querySelector('h2');
-  if (!h) return;
-  for (let px = parseFloat(getComputedStyle(h).fontSize); h.scrollWidth > h.clientWidth && px > 12; px -= 0.5) h.style.fontSize = px - 0.5 + 'px';
-}
 
 export function goButton(node) {
   const i = node && node.querySelector('i');
@@ -121,34 +101,9 @@ export function goButton(node) {
   return i;
 }
 
-function withLine(S, L, have, beaten) {
-  const t = L.you.time, lt = lineTime(S), next = have >= topMedal() && !beaten;
-  const need = !next ? '' : (S.missed || S.falls) && t <= lt ? 'The same, with every gate and no falls' : t > lt ? `${(Math.max(0.01, Math.round((t - lt) * 100) / 100)).toFixed(2)} s faster` : '';
-  L.rungs.unshift({ m: 5, name: LINE.name, time: lt, held: beaten, next, need, note: '' });
-  let at = L.rungs.findIndex(q => q.time >= t);
-  L.you.at = at < 0 ? L.rungs.length : at;
-}
-function nextRungs(L) {
-  let k = L.rungs.findIndex(q => q.next);
-  if (k < 0) k = 0;
-  const one = [L.rungs[k]];
-  return [one, { ...L.you, at: L.you.at <= k ? 0 : 1 }];
-}
-const TOOL_FACE = {
-  retry: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4.5V8h3.5"/></g></svg>',
-  hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="9.5" cy="9" r="1.6"/><circle cx="13" cy="12.5" r="1.6"/><circle cx="15" cy="16.5" r="1.6"/><circle cx="14" cy="20.5" r="1.6"/></g></svg>',
-  courses: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 19.5 9 8l3.5 6 2.5-3.5 6.5 9z"/><path d="M7.4 10.8 9 12l1.6-1.4"/></g></svg>',
-};
 const PRAC_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></g><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>';
 
-const RACE_DOWN = 72;
-const REMIX_ROOM = 46;
 
-const OPEN_MODES = [
-  [false, 'Scored', n => `Make as many gates as you can. ${n === 3 ? 'Three' : n} misses or falls end your run.`],
-  [true, 'Free ride', () => 'No score. Ski as long as you like.'],
-];
-const OPEN_SHORT = { false: n => `${n === 3 ? 'Three' : n} misses or falls end it.`, true: () => 'No score, no end.' };
 
 export function aheadWords(S, out = null) {
   const g = S.gates[S.next], after = S.gates[S.next + 1];
@@ -196,37 +151,12 @@ export function aheadWords(S, out = null) {
   return say;
 }
 
-const MEDAL_ART = { 1: ['#e0a66f', '#a8683a', '#7a4824'], 2: ['#eef2f5', '#b4bfc9', '#7d8a96'], 3: ['#ffe08a', '#e1ad32', '#a57414'], 4: ['#e8f8ff', '#8fd3f0', '#3f8fb8'], 5: ['#ff8a7c', '#c8322a', '#83160f'] };
-export const SCORE_ACTS = { at: 'under', look: 'tint' };
-export const RETRY = { on: true, show: 4, at: 'pause' };
+const RETRY = 4;
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const SLIDE = 10;
-export const COUNT_IN = { at: 'every', ran: false };
-const seasonShown = () => FLOW.season === 'score' || FLOW.season === 'play';
+const COUNT_IN = { ran: false };
 
-function medalArt(m) {
-  const [hi, mid, lo] = MEDAL_ART[m] || MEDAL_ART[3], id = 'slm' + m;
-  const flake = '<g stroke="' + lo + '" stroke-width="1.3" stroke-linecap="round" opacity=".75">' + [0, 60, 120].map(a => `<path d="M24 31.5v13" transform="rotate(${a} 24 38)"/>`).join('') + '</g>';
-  const face = m === 4
-    ? `<path d="M15 33l9-6 9 6-9 15z" fill="url(#${id})" stroke="${lo}" stroke-width="1.2" stroke-linejoin="round"/><path d="M15 33h18M24 27l-4 6 4 15 4-15z" fill="none" stroke="${lo}" stroke-width=".9" opacity=".7"/>`
-    : m === 5
-      ? `<circle cx="24" cy="38" r="10.5" fill="url(#${id})" stroke="${lo}" stroke-width="1.2"/><path d="M24 31.6l1.9 4 4.3.4-3.3 2.8 1 4.2-3.9-2.3-3.9 2.3 1-4.2-3.3-2.8 4.3-.4z" fill="#fff" opacity=".9"/>`
-      : `<circle cx="24" cy="38" r="10.5" fill="url(#${id})" stroke="${lo}" stroke-width="1.2"/><circle cx="24" cy="38" r="8" fill="none" stroke="${hi}" stroke-width=".9" opacity=".8"/>${flake}`;
-  const n = el('span', { class: 'sl-sc-medal', role: 'img', 'aria-label': m === 5 ? 'Fastest line beaten' : MEDALS[m] + ' medal' });
-  n.innerHTML = `<svg viewBox="0 0 48 52" width="42" height="46" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>`
-    + `<path d="M14 2h8l5 22h-8z" fill="#2d4a6e"/><path d="M26 2h8l-5 22h-8z" fill="#c8322a"/><path d="M22 2h4l-1 6h-2z" fill="#16263a" opacity=".25"/>${face}</svg>`;
-  return n;
-}
 
-const SCORE_ICONS = {
-  gates: '<path d="M5 17V4l5 2.5L5 9"/><path d="M15 17V4l-5 2.5L15 9"/>',
-  air: '<path d="M3 15c3-7 11-7 14 0"/><path d="M2 17h16"/>',
-  bank: '<path d="M4 17c0-7 5-12 12-12"/><path d="M8 17c0-4.5 3.5-8 8-8"/>',
-  speed: '<path d="M4 5l5 5-5 5"/><path d="M11 5l5 5-5 5"/>',
-  trick: '<path d="M15.5 8.5A6 6 0 1 0 16 12"/><path d="M13 8.5h3v-3"/>',
-  clean: '<path d="M5 10.5l3.2 3.2L15 6.5"/>',
-  smooth: '<path d="M3 11c2.3-4 4.7-4 7 0s4.7 4 7 0"/>',
-};
 
 laidTimes(); laidRibbons();
 const worldKind = n => (n >= 1 ? (planOf({ mode: 'course', course: n }) || {}).world : null) || null;
@@ -271,24 +201,20 @@ export default class Slalom {
       tick: dt => this.tick(dt),
       draw: alpha => this.draw(alpha),
       onHold: () => this.held(),
-      onGo: () => { this.isHere(); this.leadOn(); if (FLOW.coach) store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.carded(false); this.hintState(); this.letGo(); this.wrap.classList.add('sl-going'); this.feelSync();
+      onGo: () => { this.isHere(); this.leadOn(); store.set('flow:coached', true); this.banner.hide(); if (this.hud) this.hud.clear(true); this.letGo(); this.wrap.classList.add('sl-going'); this.feelSync();
         if (this.early) { this.drag = this.finger(this.early); this.early = null; } },
     });
     this.getting = new Getting(this.wrap, { name: S => this.nameHere(S), draw: () => this.draw(0), courses: () => this.pickRun(),
-      count: () => { if (setoffOn() && !this.startScr) this.settleAt = performance.now() / 1000; this.mist = false; if (!this.startScr) this.countIn(); } });
+      count: () => { if (!this.startScr) this.settleAt = performance.now() / 1000; this.mist = false; if (!this.startScr) this.countIn(); } });
     lookStored(PICTURED()).then(() => { this.dayKnown(); setTimeout(() => tidyPictures(PICTURED()), 8000); });
     this.banner = tapToGo(this.wrap, () => this.go());
     goButton(this.banner.node);
     this.hud = makeHud(this.wrap);
-    if (store.get('dev:flow') === 'cards') setFlow(FLOW_V1);
-    this.finTap = null;
-    tidyClasses();
 
     const b = el('button', { class: 'sl-pause', type: 'button', 'aria-label': 'Pause', html: '<svg class="sl-pause-bars" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></svg><svg class="sl-pause-lines" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' });
     this.slides(b);
     b.addEventListener('click', () => {
-      if (FLOW.chrome === 'full') { if (this.shell.menu && !this.mapEl) this.shell.menu(); return; }
-      if (!this.loop.held) this.loop.hold();
+      if (this.shell.menu && !this.mapEl) this.shell.menu();
     });
     this.wrap.append(b);
     this.clock = el('div', { class: 'sl-clock', 'aria-hidden': 'true' });
@@ -299,16 +225,14 @@ export default class Slalom {
     this.wrap.append(this.take);
     this.retryBtn = el('button', { class: 'sl-retry', type: 'button', 'aria-label': 'Retry', html: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5.5 12a6.5 6.5 0 1 0 2-4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.6 4.2v4.4H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Retry</span>' });
     this.slides(this.retryBtn);
-    this.retryBtn.addEventListener('click', () => { if (!this.retryBtn.classList.contains('on')) return; this.retryHide(); this.newRun(); });
+    this.retryBtn.addEventListener('click', () => { if (!this.retryBtn.classList.contains('on')) return; const d = this.drag; this.retryHide(); this.newRun(); if (d) this.early = { pointerId: d.id, clientX: d.at, clientY: d.y }; });
     this.wrap.append(this.retryBtn);
     this.resumeBtn = el('button', { class: 'slf-resume', type: 'button', html: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7.5 5.2v13.6a.9.9 0 0 0 1.4.75l10-6.8a.9.9 0 0 0 0-1.5l-10-6.8a.9.9 0 0 0-1.4.75z" fill="currentColor"/></svg><span>Resume</span>' });
     for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) this.resumeBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
     this.resumeBtn.addEventListener('click', () => { if (this.resumeBtn.classList.contains('on')) this.countIn(); });
     this.wrap.append(this.resumeBtn);
     whenShut(() => setTimeout(() => this.backIn(), 0), () => this.resumeSync());
-    if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-full', FLOW.chrome === 'full');
-    if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-bare', FLOW.chrome === 'full' && FLOW.ui === 'bare');
-    if (typeof document !== 'undefined' && FLOW.chrome === 'full' && music.set !== 'snowpop' && music.setSet) music.setSet('snowpop');
+    if (typeof document !== 'undefined') document.documentElement.classList.add('sl-full', 'sl-bare');
     this.wrap.addEventListener('pointerdown', e => this.down(e));
     this.wrap.addEventListener('pointermove', e => { if (this.startScr) this.startScr.moved(e); this.move(e); });
     const up = e => { if (this.startScr) this.startScr.lifted(e); this.leaves(e); if (this.early && this.early.pointerId === e.pointerId) this.early = null; };
@@ -323,7 +247,7 @@ export default class Slalom {
     if (typeof document !== 'undefined') {
       this.onAway = () => {
         if (document.hidden) { this.awayAt = Date.now(); return; }
-        if (START.when === 'hour' && this.startOn() && this.awayAt && Date.now() - this.awayAt >= HOUR && this.S && (!this.S.ended || backOn('left')) && !document.querySelector('.scrim:not(.going)')) this.freshStart();
+        if (this.startOn() && this.awayAt && Date.now() - this.awayAt >= HOUR && this.S && !document.querySelector('.scrim:not(.going)')) this.freshStart();
         this.awayAt = null;
       };
       document.addEventListener('visibilitychange', this.onAway);
@@ -333,11 +257,6 @@ export default class Slalom {
   }
 
   start() {
-    this.shell.tools([
-      { id: 'new', label: 'Retry', face: TOOL_FACE.retry, onTap: () => (timed(this.S) ? this.newRun() : this.askNew()) },
-      { id: 'hint', label: 'Hint', face: TOOL_FACE.hint, onTap: () => this.showHint() },
-      { id: 'runs', label: 'Courses', face: TOOL_FACE.courses, onTap: () => this.pickRun() },
-    ]);
     upgradeSaves();
     const was = this.startOn() && !this.titled ? whereWas() : null;
     if (was) { this.backAt(was); return; }
@@ -388,7 +307,7 @@ export default class Slalom {
     this.ro.disconnect();
     window.removeEventListener('keyup', this.keyUp);
     if (this.mapKey) window.removeEventListener('keydown', this.mapKey);
-    if (typeof document !== 'undefined') document.documentElement.classList.remove('sl-full', 'sl-bare', 'sl-scoring', 'sl-fin-day', 'sl-fin-dark');
+    if (typeof document !== 'undefined') document.documentElement.classList.remove('sl-full', 'sl-bare', 'sl-fin-day', 'sl-fin-dark');
     this.wrap.remove();
   }
 
@@ -400,12 +319,11 @@ export default class Slalom {
   }
   pause() { this.loop.hold('away'); this.save(); }
   retryShow(S) {
-    if (!RETRY.on || !this.retryBtn || FLOW.chrome !== 'full' || !timed(S) || S.practice || S.mode === 'open') return;
+    if (!this.retryBtn || !timed(S) || S.practice || S.mode === 'open') return;
     if (tapNear(S)) { this.retryDue = S; return; }
-    if (typeof document !== 'undefined') for (const k of ['right', 'pause', 'top']) document.documentElement.classList.toggle('sl-retry-' + k, RETRY.at === k);
     this.retryBtn.classList.add('on');
     clearTimeout(this.retryT);
-    this.retryT = setTimeout(() => this.retryHide(), RETRY.show * 1000);
+    this.retryT = setTimeout(() => this.retryHide(), RETRY * 1000);
   }
   retryHide() { clearTimeout(this.retryT); if (this.retryBtn) this.retryBtn.classList.remove('on'); }
   homeTip() {
@@ -433,16 +351,15 @@ export default class Slalom {
     this.titled = true;
     this.cname = null;
     const place = this.hillAsked ? 'hill' : this.course;
-    if (CNAME.on && FLOW.chrome === 'full' && this.mode === 'course' && !this.wantStart && this.cnameLast !== place
-      && !(CNAME.when === 'first' && (this.cnamed || (this.cnamed = new Set())).has(place))) {
+    if (this.mode === 'course' && !this.wantStart && this.cnameLast !== place) {
       this.cname = { at: null, word: this.hillAsked ? HILL_NAME : cnameWord(this.course), sig: sigOf(this.course) };
       (this.cnamed || (this.cnamed = new Set())).add(place);
       this.cnameLoop();
     }
-    const own = opensOn() && this.mode !== 'course' ? (this.mode === 'daily' ? 'daily' : freeOn() ? 'free' : 'open') : null;
-    if (own && CNAME.on && FLOW.chrome === 'full' && !this.wantStart && this.cnameLast !== own && !this.practiceAt) { this.cname = { at: null, ...this.ownName(own) }; this.cnameLoop(); }
+    const own = this.mode !== 'course' ? (this.mode === 'daily' ? 'daily' : freeOn() ? 'free' : 'open') : null;
+    if (own && !this.wantStart && this.cnameLast !== own && !this.practiceAt) { this.cname = { at: null, ...this.ownName(own) }; this.cnameLoop(); }
     this.cnameLast = this.mode === 'course' ? place : own;
-    this.mist = setoffOn() && !!this.scoreEl && !!this.scoreEl.fin && !this.calm;
+    this.mist = !!this.scoreEl && !this.calm;
     this.closeScore(true);
     if (this.finClock) { this.finClock.drop(); this.finClock = null; }
     if (this.zoomed) { this.canvas.style.scale = this.canvas.style.transformOrigin = ''; this.zoomed = false; }
@@ -463,10 +380,10 @@ export default class Slalom {
     if (this.S.mode === 'open' || (this.S.herds && this.S.herds.length)) wildLoad();
     const firstHere = !COUNT_IN.ran;
     COUNT_IN.ran = true;
-    const coachFirst = FLOW.coach && !store.get('flow:coached', false);
-    this.quickNext = COUNT_IN.at === 'every' && FLOW.start === 'hud' && !this.S.practice
+    const coachFirst = !store.get('flow:coached', false);
+    this.quickNext = !this.S.practice
       ? !firstHere && !coachFirst && !this.S.free
-      : !!(old && timed(this.S) && runKey(old) === runKey(this.S) && (this.seen.has(runKey(this.S)) || this.S.practice));
+      : !!(old && timed(this.S) && runKey(old) === runKey(this.S));
     this.tape = timed(this.S) ? { x: [], y: [] } : null;
     store.del('save:slalom');
     this.build();
@@ -484,26 +401,15 @@ export default class Slalom {
 
   build() {
     const S = this.S;
-    this.finTap = null; this.cued = new Set(); this.cueAt = -1; this.teach = null; this.near = null; this.reach = null; this.mark = null; if (this.hud) this.hud.unpin();
+    this.cued = new Set(); this.cueAt = -1; this.teach = null; this.near = null; this.reach = null; this.mark = null; if (this.hud) this.hud.unpin();
     if (this.hud) this.hud.clear();
-    const race = FLOW.start === 'hud' && FLOW.look === 'race' && !S.practice;
-    RACE.start = race && S.mode !== 'open' ? (({ goal, note }) => ({ name: this.nameHere(S), lines: [goal, note].filter(Boolean) }))(this.startWords(S)) : null;
-    RACE.open = race && S.mode === 'open' && !opensOn() ? (({ goal, note }) => this.trailhead(S, goal, note))(this.startWords(S)) : null;
-    this.finDetails = null;
-    RACE.fin = FLOW.finish === 'hud' && FLOW.look === 'race' && FLOW.board !== 'off' && timed(S) && !S.practice ? FLOW.chrome === 'full' ? { down: RACE_DOWN, timer: true, lines: [
-      { kind: 'label', text: nameOf(S.mode, S.course, S.remix).toUpperCase() + (statsOf(S.mode, S.course, S.remix).bestTime != null ? ' · BEST' : '') },
-      { kind: 'time', text: statsOf(S.mode, S.course, S.remix).bestTime != null ? fmtRun(statsOf(S.mode, S.course, S.remix).bestTime) : '–:––.––', color: statsOf(S.mode, S.course, S.remix).bestTime != null ? '#ffffff' : '#5d7493' },
-    ] } : { down: RACE_DOWN, lines: [
-      { text: nameOf(S.mode, S.course, S.remix).toUpperCase(), size: 2.6, color: '#ffd54a' },
-      { text: statsOf(S.mode, S.course, S.remix).bestTime != null ? `BEST ${fmtRun(statsOf(S.mode, S.course, S.remix).bestTime)}` : 'NO TIME YET', size: 3.4, color: '#ffffff' },
-    ] } : null;
     this.way = [];
-    this.trail = S.started || S.practice || (S.mode === 'open' && !opensOn()) ? [] : tracksIn(S, S.gates[0] && S.gates[0].x > S.x ? -1 : 1);
+    this.trail = S.started || S.practice ? [] : tracksIn(S, S.gates[0] && S.gates[0].x > S.x ? -1 : 1);
     this.lineTo = 0;
     this.hintSay = null;
     this.prev = { x: S.x, y: S.y };
     this.ghost = null;
-    this.wordsWait = firstOn('words') && S.mode === 'course' && this.finishes() < 2;
+    this.wordsWait = S.mode === 'course' && this.finishes() < 2;
     if (this.lead && this.lead.S !== S) { this.lead.drop(); this.lead = null; }
     this.gap = null;
     this.gapLast = -1; this.gapWas = null;
@@ -521,16 +427,15 @@ export default class Slalom {
     if (hillEnd(S)) mountain(hillLight(S)); else warmFinish(S, nameOf(S.mode, S.course, S.remix));
     if (!this.wantStart && !this.startScr) warmHead();
     this.refresh();
-    if (this.shell.title) this.shell.title(this.nameHere(S), runMark(S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(S.day) : S.mode));
+    this.shell.title(this.nameHere(S));
     this.draw(0);
     this.stopCount();
     this.flag = flagOf(S, openBest()); this.planted = null;
     this.hillHints(S);
-    if (this.quickNext) { this.quickNext = false; if (setoffOn()) this.settleAt = performance.now() / 1000; this.countIn(); } else { if (opensOn() && setoffOn() && S.free && !this.wantStart) this.settleAt = performance.now() / 1000; this.showBanner(); }
-    if (opensOn() && OPENS.wait && S.free && !this.wantStart) this.rideLoop();
+    if (this.quickNext) { this.quickNext = false; this.settleAt = performance.now() / 1000; this.countIn(); } else { if (S.free && !this.wantStart) this.settleAt = performance.now() / 1000; this.showBanner(); }
+    if (S.free && !this.wantStart) this.rideLoop();
     const pick = this.linePick(S);
-    if (!onHill(S) && (this.lineShows(S) || (HINTS.card && pick !== 'off') || pick === 'always')) this.showHint(true);
-    if (hintLine() === 'always') S.helped = true;
+    if (!onHill(S) && (this.lineShows(S) || pick !== 'off')) this.showHint(true);
     if (this.wantStart) { this.wantStart = false; this.showStart(); }
   }
 
@@ -549,12 +454,12 @@ export default class Slalom {
   }
   hillDone(S) {
     hillSkied(); this.hillAsked = false; this.falls = []; this.missAt = null; this.gap = null; this.gapLast = -1; this.gapWas = null;
-    document.documentElement.classList.remove('sl-onhill'); this.retryHide(); this.pickGhost(); hillBell(); if (this.shell.title) this.shell.title(this.nameHere(S), runMark(runOf(S.course)));
+    document.documentElement.classList.remove('sl-onhill'); this.retryHide(); this.pickGhost(); hillBell(); this.shell.title(this.nameHere(S));
     if (this.lineShows(S)) this.showHint(true);
     this.refresh();
   }
 
-  startOn() { return FLOW.chrome === 'full' && typeof document !== 'undefined'; }
+  startOn() { return typeof document !== 'undefined'; }
   showStart() {
     const S = this.S;
     if (!S || this.dead || this.startScr) return;
@@ -562,7 +467,7 @@ export default class Slalom {
     this.stopCount();
     this.startScr = new StartScreen(this, { name: this.nameHere(S), night: darkOf(S), courses: this.courseList(), behind: worldBehind(S),
       mark: runMark(S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(S.day) : S.mode, 15),
-      wren: WREN_SHOW.start === 'cover' ? (pose => wrenNode({ wear: wearNow(darkOf(S)), pose, mood: coverMood(pose), flow: wrenFlowOf(pose) }, 'sl-start-wren'))(nextPose()) : null,
+      wren: null,
       rest: warmHead,
       wind: (k, lp) => { try { loopAt('rush', k * START_WIND.gain, lp || START_WIND.lp, START_WIND.tau); } catch {  } } });
     this.feelSync();
@@ -590,84 +495,36 @@ export default class Slalom {
     } else this.newRun();
   }
 
-  intro(S = this.S) {
-    const s = statsOf(S.mode, S.course, S.remix);
-    if (S.mode === 'open') {
-      return '';
-    }
-    const best = s.bestTime == null ? '' : ` Best ${fmtRun(s.bestTime)}.`;
-    const feat = S.feat || [];
-    if (S.mode === 'daily') {
-      const things = feat.length ? `, with ${listOf(feat.map(f => FEATURES[f].name))}` : '';
-      if (TIDY.daily === 'short') return `Plays like ${RUNS[likeOf(S.day)]}${things}.${best}`;
-      const more = dailyLine(s, S.day);
-      return `${weekdayName(S.day)}, ${dateOf(S.day)}. Plays like ${RUNS[likeOf(S.day)]}: ${S.gates.length} gates, with ${listOf(feat.map(f => FEATURES[f].name))}.${best}${more ? ' ' + more : ''}`;
-    }
-    if (S.remix) return `${remixWords(S.course)}${best}`.trim();
-    const key = sigOf(S.course), sig = SIGS[key], shot = CARD.SHOTS[key];
-    const count = TIDY.count === 'cut' ? '' : `${S.gates.length} gates. `;
-    const words = TIDY.words === 'cut' || (TIDY.words === 'auto' && shot && (shot.words || shot.steps)) ? '' : sig.how;
-    return `${count}${words}${best}`.trim();
-  }
-
   showBanner() { this.bannerNow(); this.feelSync(); }
   bannerNow() {
     const S = this.S;
-    if (!S || S.ended || !this.loop.held || this.mapEl) { this.banner.hide(); if (!(S && S.ended) || this.mapEl) this.hud.clear(); this.carded(false); this.hintState(); return; }
-    if (!S.started && !S.practice && FLOW.start === 'hud') { this.banner.hide(); this.carded(false); this.hudStart(S); this.hintState(); return; }
+    if (!S || S.ended || !this.loop.held || this.mapEl) { this.banner.hide(); if (!(S && S.ended) || this.mapEl) this.hud.clear(); return; }
+    if (!S.started && !S.practice) { this.banner.hide(); this.hudStart(S); return; }
     this.hud.clear();
     if (S.started && this.hintSay) this.banner.show('Hint', this.hintSay);
-    else if (S.started && FLOW.chrome === 'full') { this.banner.hide(); this.carded(false); this.hud.clear(true); this.clockShow(S); this.hintState(); return; }
-    else if (S.started) this.banner.show('Paused', tell('paused'));
-    else if (S.practice) this.banner.show('Practice', tell('practiceCard'));
-    else this.banner.show(nameOf(S.mode, S.course, S.remix), this.intro(), this.introMore());
+    else if (S.started) { this.banner.hide(); this.hud.clear(true); this.clockShow(S); return; }
+    else this.banner.show('Practice', tell('practiceCard'));
     this.banner.node.classList.toggle('sl-hintcard', !!(S.started && this.hintSay));
-    this.carded(!S.started);
-    this.hintState();
   }
   hudStart(S) {
-    const { goal, note } = this.startWords(S);
-    const how = '', coach = FLOW.coach && !store.get('flow:coached', false) && !S.practice;
-    if (FLOW.look === 'race') {
-      if (S.mode === 'open') RACE.open = opensOn() ? null : this.trailhead(S, goal, note);
-      else RACE.start = { name: this.nameHere(S), lines: [goal, note].filter(Boolean) };
-      this.hud.start({ name: '', goal: '', note: '', how, race: true, coach });
-      this.draw(0);
-      return;
-    }
-    this.hud.start({ name: this.nameHere(S), goal, note, how, coach });
-  }
-  trailhead(S, goal, note) {
-    return { lines: [
-      { text: 'OPEN HILL', size: 3, color: '#fbe9c8' },
-      ...(note ? [{ text: note, size: 2.5, color: '#f3dfbd', weight: 500 }] : []),
-      ...(goal ? [{ text: goal, size: 2.2, color: '#ffd54a' }] : []),
-    ] };
-  }
-  startWords(S) {
-    const s = statsOf(S.mode, S.course, S.remix);
-    let note = '';
-    if (S.mode === 'daily') note = this.intro(S).replace(/ Best [^.]*\.?$/, '');
-    else if (S.remix) note = remixWords(S.course);
-    else if (S.mode === 'open') note = S.free ? 'Free ride: no score, no end' : `Scored: ${OPEN_SHORT.false(CHANCES).toLowerCase().replace(/\.$/, '')}`;
-    const goal = S.mode === 'open' ? (openBest() != null ? `Your best: ${distText(openBest())}` : '') : this.goalLine(S, s);
-    return { goal, note, first: !(s.played > 0) };
+    this.hud.start(!store.get('flow:coached', false) && !S.practice);
+    this.draw(0);
   }
   cueCheck(S) {
-    if (FLOW.teachIn === 'courses' && S.mode !== 'course') return;
+    if (S.mode !== 'course') return;
     if (S.world && S.world.led === 'light') return;
     if (S.time - (this.cueAt ?? -1) < 0.25 && S.time >= (this.cueAt ?? -1)) return;
     this.cueAt = S.time;
-    if (S.mode === 'course' && (statsOf(S.mode, S.course, S.remix).won || 0) >= FLOW.cueRuns) return;
+    if (S.mode === 'course' && (statsOf(S.mode, S.course, S.remix).won || 0) >= CUE_RUNS) return;
     const seeTo = this.viewBottom != null && this.unit ? this.viewBottom - (this.h * 0.18) / this.unit : Infinity;
-    const taught = store.get('flow:taught', []), again = TEACH.again ? store.get('flow:again', []) : [];
+    const taught = store.get('flow:taught', []), again = store.get('flow:again', []);
     const learnt = k => taught.includes(k) && !again.includes(k);
-    const said = k => this.cued.has(k) || (FLOW.talk === 'special' && (FLOW.teach === 'off' || learnt(k)));
+    const said = k => this.cued.has(k) || learnt(k);
     const out = {};
     let c = cueOf(aheadWords(S, out));
     if (c) this.near = { kind: c.split(':')[0], at: S.time };
-    if ((!c || said(c.split(':')[0])) && FLOW.lead > 0 && S.speed > 1) {
-      const y = Math.max(S.y, Math.min(S.y + S.speed * FLOW.lead, seeTo));
+    if ((!c || said(c.split(':')[0])) && S.speed > 1) {
+      const y = Math.max(S.y, Math.min(S.y + S.speed * LEAD, seeTo));
       let n = S.next;
       while (n < S.gates.length && (S.gates[n].kind === 'closed' ? S.gates[n].y + S.gates[n].h / 2 : S.gates[n].y) <= y) n++;
       const far = n > S.next ? cueOf(aheadWords({ ...S, y, next: n }, out)) : null;
@@ -678,10 +535,10 @@ export default class Slalom {
     if (S.mirror) c = c.replace(/\b(left|right)\b/g, w => (w === 'left' ? 'right' : 'left'));
     const kind = c.split(':')[0];
     this.cued.add(kind);
-    if (FLOW.teach === 'show' && !learnt(kind)) {
+    if (!learnt(kind)) {
       if (!taught.includes(kind)) store.set('flow:taught', [...taught, kind]);
       this.teachShow(S, c, out.at);
-    } else this.showCue(c, out.at, readSecs(c), false);
+    } else this.showCue(c, out.at, readSecs(c));
   }
   teachWay(S, n, end, c) {
     const pts = skied(S, clamp(n - S.next + 1, 1, 7)).filter((p, i, a) => i === 0 || a[i - 1].y < end);
@@ -700,13 +557,9 @@ export default class Slalom {
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     const was = this.teach && this.teach.seen > S.y ? this.teach : null;
     this.teach = { pts, at, t0: S.time, end: pts[pts.length - 1].y, from: now, kind: c.split(':')[0], had: was ? { y: was.seen, a: was.alpha } : null };
-    if (TEACH.ring && at) this.mark = { x: at.x, y: at.y, from: now, until: now + 2.4, spot: false };
-    const words = TEACH.words === 'word' ? this.teach.kind : TEACH.words === 'short' ? c : '';
-    if (words && at && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(words, 'sign', at, readSecs(words));
-    else if (words && this.hud) this.hud.cue(words, readSecs(words), false);
   }
   teachSlip(S) {
-    if (!TEACH.again || FLOW.teach !== 'show' || (FLOW.teachIn === 'courses' && S.mode !== 'course') || S.practice) return;
+    if (S.mode !== 'course' || S.practice) return;
     const kind = this.teach ? this.teach.kind : this.near && S.time - this.near.at < 2.5 ? this.near.kind : null;
     if (!kind) return;
     if (this.teach) this.teach.slipped = true;
@@ -715,7 +568,7 @@ export default class Slalom {
   }
   teachDone(T) {
     this.teach = null;
-    if (T.slipped || !TEACH.again) return;
+    if (T.slipped) return;
     const again = store.get('flow:again', []);
     if (again.includes(T.kind)) store.set('flow:again', again.filter(k => k !== T.kind));
   }
@@ -740,48 +593,12 @@ export default class Slalom {
       return f < 1 ? { ...p, x: p.x + off * (1 - f * f * (3 - 2 * f)) } : p;
     })];
     T.seen = way.length ? way[way.length - 1].y : 0; T.alpha = fade;
-    let ghost = null;
-    if (TEACH.look === 'ghost') {
-      const gt = S.time + TEACH.lead, i = T.pts.findIndex(p => p.t >= gt);
-      if (i > 0) { const a = T.pts[i - 1], b = T.pts[i], f = (gt - a.t) / ((b.t - a.t) || 1); ghost = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, i }; }
-    }
-    return { look: TEACH.look, pts, all: T.pts, at: T.at, alpha: fade, ghost, end: T.end };
+    return { pts, alpha: fade, growing: pts.length < T.pts.length };
   }
-  showCue(c, at, secs, slow) {
+  showCue(c, at, secs) {
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-    if (at && FLOW.point !== 'none') this.mark = { x: at.x, y: at.y, from: now, until: now + secs, spot: FLOW.point === 'spot' && slow };
-    if (at && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(c, 'sign' + (slow ? ' slow' : ''), at, secs);
-    else this.hud.cue(c, slow ? secs : 2.8, slow);
-  }
-  carded(on) {
-    if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-carded', !!on);
-  }
-  goalLine(S, s) {
-    const have = s.medal || 0, top = topMedal(), c = S.mode === 'course' ? challengeOf(S) : null;
-    if (have < top) {
-      const m = have + 1, clean = m === 4 ? ', every gate and no falls' : m >= CLEAN.gates ? ', every gate' : '';
-      return `${MEDALS[m]}: ${fmtRun(medalTime(S, m))}${clean}`;
-    }
-    if (c && !s.challenge) return 'Challenge: ' + c.text.charAt(0).toLowerCase() + c.text.slice(1);
-    return s.bestTime != null ? `Beat your best: ${fmtRun(s.bestTime)}` : '';
-  }
-  introMore(S = this.S, pickRemix = null) {
-    if (S.mode === 'open') return this.openCard();
-    if (!timed(S)) return null;
-    const box = el('div', { class: 'sl-start' });
-    const rx = S.mode === 'course' && remixOpen(S.course);
-    if (rx) box.append(this.remixSwitch(S, pickRemix || undefined));
-    const fresh = structuredClone(S), done = S.mode === 'course' && statsOf(S.mode, S.course, S.remix).won > 0;
-    delete fresh.quick;
-    const h = Math.round(clamp((typeof innerHeight === 'number' ? innerHeight : 800) * 0.25, 140, 200)) - (rx ? REMIX_ROOM : 0);
-    box.append(CARD.vignette(() => structuredClone(fresh), { h, sig: S.mode === 'course' ? sigOf(S.course) : null, short: done }));
-    const s = statsOf(S.mode, S.course, S.remix);
-    if (TIDY.goals === 'four') box.append(CARD.chips(goalChips(S, s)));
-    else if (TIDY.goals === 'next') {
-      const g = this.goalLine(S, s);
-      if (g) box.append(el('p', { class: 'sl-goal' }, el('span', { class: 'sl-goal-k', text: 'Your goal' }), el('span', { class: 'sl-goal-v', text: g })));
-    }
-    return box;
+    if (at) { this.mark = { x: at.x, y: at.y, from: now, until: now + secs }; this.hud.pin(c, 'sign', at, secs); }
+    else this.hud.cue(c);
   }
   openFrom() {
     const want = store.get('opt:slalom:openFrom', 0) | 0, best = stats.get('slalom-open').bestScore || 0;
@@ -792,82 +609,6 @@ export default class Slalom {
     if (this.mode !== 'open' || (this.S && this.S.started && !this.S.ended)) { this.draw(0); return; }
     this.newRun();
   }
-  segRow(cls, label, opts, pick) {
-    const row = el('div', { class: cls + ' set-speed', role: 'radiogroup', 'aria-label': label });
-    for (const [val, name, on] of opts) {
-      const b = Array.isArray(name)
-        ? el('button', { type: 'button', role: 'radio', 'aria-checked': String(!!on) }, el('b', { text: name[0] }), el('small', { text: name[1] }))
-        : el('button', { type: 'button', role: 'radio', 'aria-checked': String(!!on), text: name });
-      b.addEventListener('click', e => { e.stopPropagation(); pick(val); });
-      row.append(b);
-    }
-    for (const t of ['pointerdown', 'pointerup', 'touchstart']) row.addEventListener(t, e => e.stopPropagation());
-    return row;
-  }
-  openCard(v = null, act = null) {
-    const S = this.S, box = el('div', { class: 'sl-start sl-opencard' });
-    v = v || { free: !!S.free, from: S.from || 0, cap: S.cap || FREE.cap };
-    act = act || { free: f => this.setFree(f), start: n => this.setStart(n), pace: n => this.setFreePace(n) };
-    const st = stats.get('slalom-open');
-    box.append(this.modeTiles(v.free, act.free));
-    if (v.free) {
-      box.append(this.setting('Gets harder until', 'Then it stays that hard.',
-        this.segRow('sl-free sl-from', 'Gets harder until', FREE.paces.map(([n, name]) => [n, name, v.cap === n]), act.pace)));
-      return box;
-    }
-    if (st.bestScore) box.append(el('p', { class: 'sl-open-best', text: `Your best: ${fmtNum(st.bestScore)} gates` }));
-    const starts = openStarts(st.bestScore);
-    if (starts.length > 1) {
-      box.append(this.setting('Start from', 'The gates you skip still count.',
-        this.segRow('sl-free sl-from', 'Start from', starts.map(([n, name]) => [n, n ? [`Gate ${n}`, name] : 'Top', v.from === n]), act.start)));
-    }
-    const L = st.goalLevel || 0, done = st.goalDone || [];
-    if (TIDY.open === 'short') {
-      const g = openGoals(L).find(q => !done.includes(q.id));
-      if (g) box.append(el('p', { class: 'sl-goal' }, el('span', { class: 'sl-goal-k', text: 'Your goal' }), el('span', { class: 'sl-goal-v', text: g.text })));
-      return box;
-    }
-    const list = el('ul', { class: 'sl-goallist' });
-    for (const g of openGoals(L)) {
-      const on = done.includes(g.id);
-      list.append(el('li', { class: on ? 'done' : '' }, el('span', { class: 'sl-box', 'aria-hidden': 'true', text: on ? '✓' : '' }), el('span', { text: g.text }), on ? el('span', { class: 'sl-vh', text: ' (done)' }) : ''));
-    }
-    box.append(el('div', { class: 'sl-setting sl-goals' }, el('div', { class: 'sl-from-label', text: 'Goals' }), list));
-    return box;
-  }
-  setting(label, note, row) {
-    return el('div', { class: 'sl-setting' }, el('div', { class: 'sl-from-label', text: label }), row, note ? el('p', { class: 'sl-setting-note', text: note }) : '');
-  }
-  mapOpenBox() {
-    const box = el('div', { class: 'sl-start sl-mapcard sl-mapopen' });
-    const show = () => {
-      box.replaceChildren(...this.openCard(
-        { free: freeOn(), from: this.openFrom(), cap: freePace() },
-        {
-          free: f => { store.set('opt:slalom:free', !!f); show(); },
-          start: n => { store.set('opt:slalom:openFrom', n | 0); show(); },
-          pace: n => { store.set(freeKey(), n | 0); show(); },
-        }).childNodes);
-    };
-    show();
-    return box;
-  }
-  modeTiles(on, pick) {
-    const row = el('div', { class: 'sl-modes', role: 'radiogroup', 'aria-label': 'How to ski the Open hill' });
-    for (const [free, name, what] of OPEN_MODES) {
-      const b = el('button', { type: 'button', role: 'radio', 'aria-checked': String(on === free) },
-        el('b', { text: name }), el('span', { text: (TIDY.open === 'short' ? OPEN_SHORT[free] : what)(CHANCES) }));
-      b.addEventListener('click', e => { e.stopPropagation(); pick(free); });
-      row.append(b);
-    }
-    for (const t of ['pointerdown', 'pointerup', 'touchstart']) row.addEventListener(t, e => e.stopPropagation());
-    return row;
-  }
-  setFreePace(n) {
-    store.set(freeKey(), n | 0);
-    if (this.mode !== 'open' || (this.S && this.S.started && !this.S.ended)) { this.draw(0); return; }
-    this.newRun();
-  }
   setFree(free) {
     store.set('opt:slalom:free', !!free);
     if (this.mode !== 'open') return;
@@ -875,10 +616,6 @@ export default class Slalom {
     this.newRun();
   }
 
-  remixSwitch(S, pick = rx => this.setRemix(rx)) {
-    const row = this.segRow('sl-free sl-remix', 'Course or its remix', [[false, 'Course', !S.remix], [true, 'Remix', !!S.remix]], pick);
-    return row;
-  }
   setRemix(rx) {
     this.remix = !!rx;
     store.set('opt:slalom:remix', this.remix);
@@ -898,14 +635,14 @@ export default class Slalom {
     if (this.vibe && this.vibe.layer) this.vibe.layer(this.startScr ? 71 : 50);
   }
 
-  resumeSync() { if (!this.resumeBtn) return; const on = firstOn('pause') && this.waiting(); this.resumeBtn.classList.toggle('on', on); if (on) this.retryHide(); }
+  resumeSync() { if (!this.resumeBtn) return; const on = this.waiting(); this.resumeBtn.classList.toggle('on', on); if (on) this.retryHide(); }
   waiting() {
     const S = this.S;
     return !this.dead && !!S && S.started && !S.ended && this.loop.held && !this.counting && !this.startScr && !this.mapEl && !this.scoreEl && !this.banner.shown && !menuOpen()
-      && FLOW.chrome === 'full' && !(typeof document !== 'undefined' && document.querySelector('.scrim:not(.going), .set:not(.going)'));
+      && !(typeof document !== 'undefined' && document.querySelector('.scrim:not(.going), .set:not(.going)'));
   }
   backIn() {
-    if (firstOn('back') && menusOn() && MENUS.resume === 'count' && this.waiting() && !document.hidden) this.countIn();
+    if (this.waiting() && !document.hidden) this.countIn();
     else this.feelSync();
   }
 
@@ -919,14 +656,14 @@ export default class Slalom {
     const counted = this.counting;
     this.stopCount();
     if (counted) this.countGo();
-    if (setoffOn()) document.documentElement.classList.toggle('sl-setoff', !(S.time > 0));
+    document.documentElement.classList.toggle('sl-setoff', !(S.time > 0));
     this.loop.go();
   }
 
   leadOn() {
     const S = this.S;
     if (this.lead && this.lead.S !== S) { this.lead.drop(); this.lead = null; }
-    if (!this.lead && S && !(S.time > 0) && timed(S) && !S.practice && FLOW.chrome === 'full' && !this.keys && (onHill(S) || leadWanted(this.finishes()))) this.lead = new Lead(this, S);
+    if (!this.lead && S && !(S.time > 0) && timed(S) && !S.practice && !this.keys && (onHill(S) || leadWanted(this.finishes()))) this.lead = new Lead(this, S);
   }
 
   edgeBite(S, dt, flying) {
@@ -945,43 +682,43 @@ export default class Slalom {
     const S = this.S, under = !!S.started;
     sfxLoad();
     const c = this.countEl();
-    c.style.top = under && menusOn() && this.w ? (100 * countSpot(S.gates.slice(S.next, S.next + 4).map(q => { const x = (this.mirrored ? WIDE - q.x : q.x) * this.unit, half = ((q.w || 6) / 2 + 2) * this.unit; return { x0: x - half, x1: x + half, y: SKIER_AT * this.h + (q.y - S.y) * this.unit }; }), this.w, this.h)).toFixed(0) + '%' : '';
+    c.style.top = under && this.w ? (100 * countSpot(S.gates.slice(S.next, S.next + 4).map(q => { const x = (this.mirrored ? WIDE - q.x : q.x) * this.unit, half = ((q.w || 6) / 2 + 2) * this.unit; return { x0: x - half, x1: x + half, y: SKIER_AT * this.h + (q.y - S.y) * this.unit }; }), this.w, this.h)).toFixed(0) + '%' : '';
     this.banner.hide();
     this.feelSync();
-    if (FLOW.start === 'hud' && !S.started && !S.practice) this.hudStart(S);
-    this.hintState();
+    if (!S.started && !S.practice) this.hudStart(S);
     this.stopCount();
     if (this.getting.holds(S)) return;
     const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    let k = 3, each = 0, first = 0, start = 0;
+    const { each } = QUICK;
+    let k = 3, start = 0;
     this.counting = true; this.resumeSync();
     this.count = null; this.ready = null;
     this.idleLoop();
     const next = () => {
       if (k === 3) {
-        ({ each, first } = countPace(music.beat)); start = clock();
-        this.count = { at: start / 1000, first, each };
-        if (setoffOn() && SETOFF.ready && !under) { const kind = nextReady(this.didReady || (this.didReady = [])); this.didReady = [...this.didReady, kind].slice(-3); this.ready = { kind, side: Math.random() < 0.5 ? -1 : 1, p: 0 }; }
+        start = clock();
+        this.count = { at: start / 1000, each };
+        if (!under) { const kind = nextReady(this.didReady || (this.didReady = [])); this.didReady = [...this.didReady, kind].slice(-3); this.ready = { kind, side: Math.random() < 0.5 ? -1 : 1, p: 0 }; }
       }
       if (this.dead || this.S !== S || !!S.started !== under || !this.loop.held) { this.stopCount(); return; }
       const away = this.mapEl || (typeof document !== 'undefined' && (document.hidden || document.querySelector('.scrim:not(.going)')));
       if (away) { this.stopCount(); this.showBanner(); return; }
       if (k === 0) { this.go(); return; }
-      c.style.setProperty('--each', (k === 3 ? first : each) + 's');
+      c.style.setProperty('--each', each + 's');
       this.countShow(String(k), false);
       k--;
-      this.countT = setTimeout(next, Math.max(0, start + (first + (2 - k) * each) * 1000 - clock()));
+      this.countT = setTimeout(next, Math.max(0, start + (3 - k) * each * 1000 - clock()));
     };
     if (this.mist) { this.mist = false; this.countT = setTimeout(next, MIST_WAIT * 1000); }
-    else if (under && menusOn()) this.countT = setTimeout(next, 180);
+    else if (under) this.countT = setTimeout(next, 180);
     else next();
   }
   countPhase() { return this.counting && this.count && typeof performance !== 'undefined' ? phaseOf(this.count, performance.now() / 1000) : null; }
   readyNow(S) {
     const R = this.ready, p = this.countPhase() ?? (!S.started && this.goAt != null && performance.now() / 1000 - this.goAt < 0.3 && R ? R.p : null);
     if (p == null || !R || this.startScr) return null;
-    if (SETOFF.sound) for (const [, name, o] of readySounds(R.kind, R.p, p)) sfx(name, o);
-    if (SETOFF.sound && R.p < SET.from + 0.25 && p >= SET.from + 0.25) sfx('poletick', { gain: 0.34, rate: 0.92 });
+    for (const [, name, o] of readySounds(R.kind, R.p, p)) sfx(name, o);
+    if (R.p < SET.from + 0.25 && p >= SET.from + 0.25) sfx('poletick', { gain: 0.34, rate: 0.92 });
     if (R.p < 2.05 && p >= 2.05) breathOut(S);
     R.p = p;
     const g = S.gates[S.next], gx = g ? (g.kind === 'single' ? g.pole + g.pass * 1.5 : g.x) : S.x;
@@ -989,20 +726,20 @@ export default class Slalom {
   }
   idleLoop() {
     this.countAt = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
-    if (!(LIFE.act.wait || LIFE.breath.show || LIFE.snow.weather !== 'off') || typeof requestAnimationFrame !== 'function') return;
+    if (typeof requestAnimationFrame !== 'function') return;
     const S = this.S;
     const frame = () => {
-      if (this.dead || this.S !== S || !this.counting || !this.loop.held || (S.started && !menusOn())) return;
+      if (this.dead || this.S !== S || !this.counting || !this.loop.held) return;
       this.draw(0);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
   ownName(own) {
-    if (own === 'daily') { const day = dayOf(); return { word: OPENS.day === 'today' ? 'Today' : weekdayName(day), sig: 'day', under: { run: likeOf(day), text: dateOf(day).toUpperCase() } }; }
+    if (own === 'daily') { const day = dayOf(); return { word: weekdayName(day), sig: 'day', under: { run: likeOf(day), text: dateOf(day).toUpperCase() } }; }
     if (own === 'free') return { word: 'Free ride', sig: 'ride' };
     const best = openBest();
-    return { word: 'Open hill', sig: 'hill', under: { chances: CHANCES, ...(best != null ? { flag: OPENS.flag, text: distText(best) } : {}) } };
+    return { word: 'Open hill', sig: 'hill', under: { chances: CHANCES, ...best != null ? { flag: true, text: distText(best) } : {} } };
   }
   rideLoop() {
     if (typeof requestAnimationFrame !== 'function') return;
@@ -1030,7 +767,7 @@ export default class Slalom {
   }
   flagPast(S) {
     this.flag.by = performance.now() / 1000;
-    if (OPENS.sound) pastFlagSound(((this.flag.x ?? 50) - S.x) / 60);
+    pastFlagSound(((this.flag.x ?? 50) - S.x) / 60);
     haptics.run(feelOf('slalom', 'gate'));
     this.say('Past your best!', 'good', { x: this.flag.x ?? S.x, y: this.flag.y });
   }
@@ -1039,7 +776,7 @@ export default class Slalom {
     if (S.down > 0) S.rise = standBy(S);
     mountain(hillLight(S));
     const c = this.clock;
-    if (c && FLOW.chrome === 'full') {
+    if (c) {
       const hid = c.hidden; c.hidden = false;
       const txt = [...c.childNodes].find(n => n.nodeType === 3), say = distText(far), st = getComputedStyle(c);
       if (txt) {
@@ -1062,23 +799,22 @@ export default class Slalom {
     if (H.plant != null && !this.planted && t >= H.plant) {
       const p = sr.none ? { x: 0, y: 0 } : stopAt(sr, sr.T), x = S.x + p.x, right = x < 84;
       this.planted = { x: x + (right ? 7.6 : -14), y: S.y + p.y + 0.9, at: sr.at + H.plant };
-      if (OPENS.sound) plantSound(right ? 0.15 : -0.15);
+      plantSound(right ? 0.15 : -0.15);
       haptics.run(feelOf('slalom', 'gate'));
     }
   }
   hillScore(S, rec, H) {
     const m = measureEnd(S), far = H.far, k = keepOpen(far), name = nameOf(S.mode, S.course), kind = hillLight(S);
-    this.finTap = () => {}; this.finDetails = null;
-    this.hud.finish({ race: true, how: '', list: [] });
+    this.hud.finish();
     const goals = (rec.goals || []).map(g => ({ text: g.text, done: g.done, part: openGoalAt(S, g.id, rec.level ? rec.level - 1 : rec.stats.goalLevel || 0), now: g.done && this.goalsWere.includes(g.id) }));
     this.openScore({
-      stay: true, title: name,
+      title: name,
       wren: { mood: k.best && k.was != null ? (m.longest >= 10 && !S.falls ? 'proud' : 'laugh') : S.falls ? 'snowy' : k.was == null ? 'wow' : 'calm', wear: wearNow(darkOf(S)) },
-      hill: new HillLine({ far, was: k.was, best: k.best, kind, calm: this.calm, at: BEAT.rung }), kind, sun: hillSun(far, k.was, k.best), won: k.best,
+      hill: new HillLine({ far, was: k.was, best: k.best, kind, calm: this.calm, at: BEAT.rung }), kind, sun: hillSun(far, k.was, k.best),
       time: distText(far), under: k.was == null ? 'Your first run here' : k.best ? `${distText(far - k.was)} farther than your best` : `Your best: ${distText(k.was)}`,
       near: turnWords(far),
-      stats: [...(OPENS.goals === 'all' && goals.length ? [] : [['Gates', fmtNum(openScore(S))], ['Clean in a row', fmtNum(S.bestStreak)]]), ...(seasonShown() ? [['Season', this.seasonFar()]] : [])],
-      goals: OPENS.goals === 'all' ? goals : OPENS.goals === 'done' ? goals.filter(g => g.now) : [],
+      stats: [...goals.length ? [] : [['Gates', fmtNum(openScore(S))], ['Clean in a row', fmtNum(S.bestStreak)]]],
+      goals: goals,
       next: rec.level ? 'All three goals done. New ones next run.' : '',
       actions: [{ label: '↺ Again', primary: true, onTap: () => this.newRun() }],
     });
@@ -1087,7 +823,7 @@ export default class Slalom {
     if (!this.counter) {
       this.counter = el('div', { class: 'sl-count', 'aria-hidden': 'true' });
       this.counter.innerHTML = '<svg viewBox="0 0 100 100"><circle class="slc-track" cx="50" cy="50" r="46"/><circle class="slc-arc" cx="50" cy="50" r="46" pathLength="100"/></svg><b></b>';
-      if (setoffOn()) { this.counter.classList.add('sl-fine'); this.counter.insertAdjacentHTML('afterbegin', '<i class="slc-glow"></i>'); this.counter.insertAdjacentHTML('beforeend', '<i class="slc-was" data-n=""></i><i class="slc-bead"></i>'); }
+      this.counter.classList.add('sl-fine'); this.counter.insertAdjacentHTML('afterbegin', '<i class="slc-glow"></i>'); this.counter.insertAdjacentHTML('beforeend', '<i class="slc-was" data-n=""></i><i class="slc-bead"></i>');
       this.counter.hidden = true;
       this.wrap.append(this.counter);
     }
@@ -1123,11 +859,6 @@ export default class Slalom {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const S = this.S;
     if (S && S.ended && this.cardNow) { this.cardNow(); return; }
-    if (S && S.ended && this.finTap && !this.dead) {
-      const r = RACE.fin && RACE.fin.rect, c = this.canvas.getBoundingClientRect(), x = e.clientX - c.left, y = e.clientY - c.top;
-      if (this.finDetails && r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { this.finDetails(); return; }
-      this.finTap(); return;
-    }
     if (this.dead || !S || S.ended) return;
     if (this.startScr && this.startScr.outAt == null && !this.startScr.dead) { this.startScr.touch(e); return; }
     this.early = null;
@@ -1136,10 +867,9 @@ export default class Slalom {
     const d = this.finger(e); this.catchThumb(e); if (this.drag) return;
     this.drag = d; S.lifted = null;
     if (asked) this.drag.tx0 = S.tx;
-    if (STEER.mode === 'point') this.move(e);
   }
   slides(b) {
-    let from = null, slid = false;
+    let from = null, slid = false, second = -1e9;
     const at = (t, f) => b.addEventListener(t, f, { passive: true });
     at('touchstart', e => e.stopPropagation());
     at('pointerdown', e => { e.stopPropagation(); slid = false; from = e.pointerType === 'mouse' && e.button !== 0 ? null : { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; });
@@ -1148,8 +878,11 @@ export default class Slalom {
       if (!slid && from && from.pointerId === e.pointerId && !this.drag && S && S.started && !S.ended && !this.loop.held && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIDE) { this.drag = this.finger(from); S.lifted = null; slid = true; this.catchThumb(e); }
       if (!slid) e.stopPropagation();
     });
-    for (const t of ['pointerup', 'pointercancel']) at(t, e => { from = null; if (!slid) e.stopPropagation(); });
-    b.addEventListener('click', e => { if (slid && e.detail) e.stopImmediatePropagation(); slid = false; });
+    for (const t of ['pointerup', 'pointercancel']) at(t, e => {
+      const tap = t === 'pointerup' && !slid && e.isPrimary === false && from && from.pointerId === e.pointerId; from = null; if (!slid) e.stopPropagation(); if (!tap) return;
+      const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { b.click(); second = e.timeStamp; }
+    });
+    b.addEventListener('click', e => { if (e.detail && (slid || e.timeStamp - second < 600)) e.stopImmediatePropagation(); slid = false; });
   }
   finger(e) {
     const S = this.S; if (!this.drag) S.ty = 0; this.fingers.delete(e.pointerId);
@@ -1187,7 +920,7 @@ export default class Slalom {
     }
     this.reins(d);
     if (this.lead && this.lead.moved(d, e.clientX) && !(this.S.air > 0) && !flicksSoon(this.S)) return;
-    if (TRICKS.on && this.S) {
+    if (this.S) {
       const S = this.S, now = e.timeStamp || performance.now(), w = d.flung;
       if (w) { const on = now - d.flickAt < 250 && (e.clientX - w.x) * w.dx + (e.clientY - w.y) * w.dy > 0; if (on) { w.x = e.clientX; w.y = e.clientY; this.thumbHere(d, e.clientX); return; } d.flung = null; }
       this.went(d, now);
@@ -1198,11 +931,9 @@ export default class Slalom {
         this.lip = q;
       }
     }
-    if (this.S && this.S.air > 0 && STEER.mode !== 'point' && !(this.S.flight && this.S.flight.pipe) && !keepsThumb(this.S)) { d.x0 = e.clientX; d.tx0 = this.S.tx; d.c0 = this.S.carry || 0; d.off = 0; return; }
+    if (this.S && this.S.air > 0 && !(this.S.flight && this.S.flight.pipe) && !keepsThumb(this.S)) { d.x0 = e.clientX; d.tx0 = this.S.tx; d.c0 = this.S.carry || 0; d.off = 0; return; }
     const m = this.S && this.S.mirror ? -1 : 1;
-    if (STEER.mode === 'point') { const r = this.canvas.getBoundingClientRect(); steer(this.S, (m > 0 ? e.clientX - r.left : r.right - e.clientX) / this.unit); }
-    else if (STEER.mode === 'hold') d.off = m * (e.clientX - d.x0) / this.unit;
-    else { const was = this.S.tx; steer(this.S, d.tx0 + ((this.S.carry || 0) - d.c0) + m * (e.clientX - d.x0) / this.unit * STEER.ratio); d.sum += this.S.tx - was; if (d.pts.length) d.pts[d.pts.length - 1].s = d.sum; }
+    { const was = this.S.tx; steer(this.S, d.tx0 + ((this.S.carry || 0) - d.c0) + m * (e.clientX - d.x0) / this.unit * STEER.ratio); d.sum += this.S.tx - was; if (d.pts.length) d.pts[d.pts.length - 1].s = d.sum; }
   }
   went(d, t) { d.pts.push({ x: d.at, y: d.y, t, s: d.sum }); while (d.pts.length > 12) d.pts.shift(); }
   flicked({ S, f, d, now, s }) {
@@ -1216,7 +947,6 @@ export default class Slalom {
     dt *= S.assist || 1;
     if (S.world) S.hand = true;
     if (this.keys && !(S.air > 0)) steer(S, S.tx + (S.mirror ? -1 : 1) * this.keys * 95 * dt);
-    else if (this.drag && STEER.mode === 'hold' && !S.hold) steer(S, S.x + this.drag.off * STEER.gain);
     if (this.lead) { if (this.keys) this.lead.drop(); this.lead.tick(dt); }
     this.prev = { x: S.x, y: S.y };
     const was = S.down > 0, aloft = S.air > 0 && !(S.flight && S.flight.pipe) && !keepsThumb(S);
@@ -1227,10 +957,10 @@ export default class Slalom {
     skiedAdd(S);
     this.comboShow(S);
     this.takeShow(S);
-    if (FLOW.cue === 'ahead' && !S.ended) this.cueCheck(S);
+    if (!S.ended) this.cueCheck(S);
     const flying = S.air > 0;
     if (this.lip && (this.lip.S !== S || S.time - this.lip.at > LIP)) this.lip = null; else if (this.lip && flying) this.flicked(this.lip);
-    if (!(S.time - this.flowAt < 0.25 && S.time >= this.flowAt)) { this.flowAt = S.time; sound.flow(flowOf(S.speed)); music.speed(S.down > 0 ? 0 : S.speed); }
+    if (!(S.time - this.flowAt < 0.25 && S.time >= this.flowAt)) { this.flowAt = S.time; sound.awake(); }
     this.edgeBite(S, dt, flying);
     carveAt(S.speed, !flying && !(S.down > 0) && !S.ended && !(wet(S) && !skims(S)), this.turnSm, surfaceOf(S));
     placeSound(S, dt);
@@ -1248,7 +978,7 @@ export default class Slalom {
       else if (this.retryDue) { const due = this.retryDue === S && !S.ended; this.retryDue = null; if (due) this.retryShow(S); }
     }
     const felt = events.length ? feelsOf(events) : [];
-    const met = companyOn(S) && S.started && !S.ended ? companyStep(S, dt).filter(e => (FREE_RIDE.ticks || []).includes(e.tick)) : [];
+    const met = companyOn(S) && S.started && !S.ended ? companyStep(S, dt).filter(e => FREE_RIDE.ticks.includes(e.tick)) : [];
     if (felt.length) haptics.run(felt[0]);
     else if (met.length) haptics.run(feelOf('slalom', 'animal'));
     for (const e of events) {
@@ -1263,7 +993,7 @@ export default class Slalom {
         if (this.lead) this.lead.gate(!!e.made);
         if (!e.made) {
           this.missAt = e.caught ? null : S.time;
-          if (timed(S) && FLOW.pin === 'snow' && FLOW.chrome === 'full') this.hud.pin(e.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
+          if (timed(S)) this.hud.pin(e.caught ? 'Missed: no time lost' : `Missed +${PENALTY} s`, 'lost', e.gate.stand ? { x: e.gate.stand[0], y: e.gate.stand[1] } : { x: e.gate.x, y: e.gate.y }, 2.4);
         }
         if (this.ghostMode !== 'off' && this.ghost && e.made && !onHill(S)) {
           const t = ghostTimeAt(this.ghost, e.gate.y);
@@ -1281,19 +1011,19 @@ export default class Slalom {
       if (e.jump || e.off != null) this.trail.push({ gap: true, x: S.x, y: S.y });
       if (e.land && !e.soft && !wet(S) && !leafy(S) && !green(S)) { const L = this.trail, q = L[L.length - 1], land = clamp((S.flew - 0.2) / 0.75, 0.12, 1); if (!q || q.gap) L.push({ x: S.x, y: S.y, land }); else if (L.length < 2 || L[L.length - 2].gap) q.land = land; }
       if (e.tricked && e.tricked.word) {
-        if (TRICKS.names) this.hud.pin(e.tricked.word, 'good', { x: S.x, y: S.y }, 1.8);
+        this.hud.pin(e.tricked.word, 'good', { x: S.x, y: S.y }, 1.8);
         takeSound('ribbon', Math.min(8, e.tricked.n || 1), 0, false, true);
         haptics.run(feelOf('slalom', 'gate'));
       }
-      if ((e.bank && ticksOn(S, 'bank')) || (e.tick && ticksOn(S, e.tick))) {
+      if (e.bank && S.goalBanks) {
         const T = S.ticks || (S.ticks = []);
-        T.push({ x: S.x, y: S.y, side: e.bank ? e.bank.side : 0, at: S.time });
+        T.push({ x: S.x, y: S.y, side: e.bank.side, at: S.time });
         if (T.length > 40) T.splice(0, T.length - 10);
       }
       if (e.quick) {
         const T = S.ticks || (S.ticks = []);
         T.push({ x: S.x, y: S.y, side: 0, at: S.time });
-        if (QLINE.found && !S.practice && markFound(S.course, e.quick.i)) this.say('You found a quick line!', 'good', S);
+        if (!S.practice && markFound(S.course, e.quick.i)) this.say('You found a quick line!', 'good', S);
       }
       if (e.collect) this.took(S, e);
       if (e.chance) this.takeNote(S, e.bow ? 'A bow of ribbons: a chance back' : 'A chance back');
@@ -1302,8 +1032,7 @@ export default class Slalom {
       if (e.fall) { breathHard(S, 1); this.trail.push({ gap: true, fall: true, x: S.x, y: S.y }); this.falls.push({ x: Math.round(S.x * 10) / 10, y: Math.round(S.y * 10) / 10, at: S.time, f: S.fall ? { ...S.fall } : null }); }
       actionSound(e, S, this.sfxCtx || (this.sfxCtx = { side: x => (x < WIDE / 2 ? -1 : 1) }));
       if (e.sink && e.first && POND.help) {
-        if (FLOW.chrome === 'full') { if (FLOW.talk !== 'special') this.say(tell('sank'), 'lost', S); }
-        else this.shell.toast(SKIM.grip < 1 ? tell('sank') + ' Finish your turn early and come onto the water fast, already on your line.' : tell('sank') + ' Finish your turn before the water, then hold your thumb still until you’re across.');
+        
         this.showHint(true);
       }
       if (e.den) wildSound('burst');
@@ -1350,7 +1079,7 @@ export default class Slalom {
 
   took(S, e) {
     const it = e.collect, side = (it.x - WIDE / 2) / (WIDE / 2);
-    takeSound('ribbon', e.chain || 1, side, !!e.back, COLLECT.climb);
+    takeSound('ribbon', e.chain || 1, side, !!e.back, true);
     haptics.run(feelOf('slalom', 'gate'));
     if (e.whole) setTimeout(() => haptics.run(feelOf('slalom', 'gate')), 110);
     if (!e.back) { this.takeAim(); return; }
@@ -1363,14 +1092,14 @@ export default class Slalom {
     const i = c.querySelector('.sl-take-ico') || c, a = i.getBoundingClientRect(), b = cv.getBoundingClientRect();
     if (a.width) setCountAt({ x: a.left + a.width / 2 - b.left, y: a.top + a.height / 2 - b.top });
   }
-  takeNote(S, words, tone = 'good') { if (this.wordsWait) return; if (FLOW.chrome === 'full' && S.started && !S.ended) this.hud.note(words, tone, 3.4); else this.say(words, tone); }
+  takeNote(S, words, tone = 'good') { if (this.wordsWait) return; if (S.started && !S.ended) this.hud.note(words, tone, 3.4); else this.say(words, tone); }
   takeShow(S = this.S) {
     const c = this.take;
     if (!c) return;
     const C = S.collect, own = worldTakes(S), on = (!!C || !!own) && S.started && !S.ended && !this.mapEl;
     const inAir = on && !own && C.ups ? C.ups.filter(f => (S.time || 0) - f.at < FLY_UP).length : 0;
-    const open = on && !own && S.mode === 'open' && !S.free && COLLECT.open > 0, n = Math.max(0, (own ? own.n : open ? C.held : on ? C.got : 0) - inAir);
-    const armed = open && COLLECT.shield > 0 && C.held >= COLLECT.shield;
+    const open = on && !own && S.mode === 'open' && !S.free, n = Math.max(0, (own ? own.n : open ? C.held : on ? C.got : 0) - inAir);
+    const armed = open && C.held >= COLLECT.shield;
     const key = on ? [n, armed].join('|') : '';
     if (key === this.takeKey) return;
     if (on && this.takeN != null && n > this.takeN) this.takePop();
@@ -1379,20 +1108,19 @@ export default class Slalom {
     c.hidden = !on;
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-takes', on);
     if (!on) return;
-    const fill = open ? Math.min(1, C.held / COLLECT.open) : 1, ringed = open && COLLECT_LOOK.look === 'one';
-    const ring = ringed ? `<i class="sl-take-ring${armed ? ' armed' : ''}" style="--fill:${(fill * 100).toFixed(0)}%"></i>` : '';
-    c.innerHTML = `<span class="sl-take-ico${open && !ringed && armed ? ' armed' : ''}">${ring}${own ? own.icon : iconOf(ringed ? 1 : fill)}</span><b>${n}</b>`;
+    const fill = open ? Math.min(1, C.held / COLLECT.open) : 1;
+    c.innerHTML = `<span class="sl-take-ico${armed ? ' armed' : ''}">${own ? own.icon : iconOf(fill)}</span><b>${n}</b>`;
   }
   comboShow(S = this.S) {
     const c = this.combo;
     if (!c) return;
-    const on = FLOW.chrome === 'full' && measureOn(S) && S.started && !S.ended && !this.mapEl && !this.wordsWait;
+    const on = measureOn(S) && S.started && !S.ended && !this.mapEl && !this.wordsWait;
     c.classList.toggle('by', on && (S.mirror ? 100 - S.x : S.x) > (c.classList.contains('by') ? 64 : 68));
     for (const n of [c, this.take]) if (n) n.classList.toggle('lit', on && worldInky(S));
     let st = on ? chainOf(S) : null; const row = on ? worldRow(S) : 0;
     if (row && typeof row === 'object') st = { kind: 'big', lines: [row.text, ...(row.sub ? [row.sub] : [])] };
     else if (row) st = { kind: 'grow', lines: [...(st && st.kind === 'grow' ? st.lines : []).slice(-2), typeof row === 'string' ? row : `${row} in a row`] };
-    const sea = on && FLOW.season === 'play' ? farText(skiedLive(S)) : null;
+    const sea = null;
     const key = on ? JSON.stringify([st, sea]) : '';
     if (key === this.comboKey) return;
     this.comboKey = key;
@@ -1408,72 +1136,41 @@ export default class Slalom {
     c.replaceChildren(...bits);
   }
   seasonFar() { return farText(seasonSkied()); }
-  status() {
-    const S = this.S;
-    return topItems(S, timed(S) ? statsOf(S.mode, S.course, S.remix) : {}, this.missAt, timed(S) ? 0 : stats.get('slalom-open').bestScore || 0);
-  }
 
   refresh() {
     const S = this.S;
     if (S.world && darkOf(S) !== !!this.wasDark) { this.wasDark = darkOf(S); warmFinish(S, nameOf(S.mode, S.course, S.remix)); }
     if (typeof document !== 'undefined') { document.documentElement.classList.toggle('sl-night', darkOf(S)); document.documentElement.dataset.light = S.light || ''; document.documentElement.classList.remove('sl-sea'); }
     this.shownTenth = Math.round(S.time * 10);
-    this.shell.status(this.status());
     this.clockShow(S);
-    this.hintState();
   }
 
   clockShow(S = this.S) {
     const c = this.clock;
     if (!c) return;
-    const on = FLOW.chrome === 'full' && !!S && S.started && !S.ended && !this.mapEl;
+    const on = !!S && S.started && !S.ended && !this.mapEl;
     c.hidden = !on;
     if (!on) return;
-    const items = this.status();
-    const pick = timed(S) ? [items[1]] : S.free ? [items[1]] : [items[0], items[1]];
-    let txt = pick.map(i => i[1]).join('  ');
-    if (!timed(S) && !S.free) txt = [distText(distOf(S)), pick[1][1]].join('  ');
-    const run = CLEAR.keep === 'on' ? (S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(dayOf()) : null) : null;
+    const txt = clockText(S, this.missAt);
+    const run = (S.mode === 'course' ? runOf(S.course) : S.mode === 'daily' ? likeOf(dayOf()) : null);
     const key = txt + '|' + run;
     if (c._key !== key) {
       c._key = key;
       c.textContent = txt;
-      if (run != null) { const m = el('span', { class: 'sl-runmark' + (CLEAR.trail === 'true' ? ' sl-truemark' : '') }); m.innerHTML = runMarkSvg(run, 18); c.prepend(m); }
+      if (run != null) { const m = el('span', { class: 'sl-runmark' + ' sl-truemark' }); m.innerHTML = runMarkSvg(run, 18); c.prepend(m); }
     }
-    c.classList.toggle('sl-miss', pick.some(i => i[2] === 'sl-miss'));
-    this.reachCheck(S);
+    c.classList.toggle('sl-miss', missShows(S, this.missAt));
   }
   say(text, tone = 'good', at = null) {
     const S = this.S;
-    if (at && FLOW.pin === 'snow' && FLOW.chrome === 'full' && S && S.started && !S.ended) this.hud.pin(text, tone, { x: at.x, y: at.y }, 2.6);
-    else if (FLOW.chrome === 'full' && S && S.started && !S.ended) this.hud.note(text, tone);
+    if (at && S && S.started && !S.ended) this.hud.pin(text, tone, { x: at.x, y: at.y }, 2.6);
+    else if (S && S.started && !S.ended) this.hud.note(text, tone);
     else this.shell.toast(text);
   }
-  reachCheck(S) {
-    if (FLOW.chrome !== 'full' || FLOW.medals === 'off' || !timed(S) || S.practice || !S.started || S.ended) return;
-    const have = statsOf(S.mode, S.course, S.remix).medal || 0, top = Math.min(topMedal(), 4);
-    const ok = m => total(S) <= medalTime(S, m) && (m < CLEAN.gates || !S.missed) && (m < 4 || !S.falls);
-    if (this.reach == null) this.reach = have < top ? have + 1 : 0;
-    if (!this.reach || ok(this.reach)) return;
-    const lost = this.reach;
-    let alt = lost - 1;
-    while (alt > have && !ok(alt)) alt--;
-    this.reach = alt > have ? alt : 0;
-    this.hud.note(`${MEDALS[lost]} is out of reach` + (this.reach ? `. ${MEDALS[this.reach]} is still on.` : ''), 'lost');
-  }
-
-  hintState() {
-    const S = this.S;
-    const pausedOk = HINTS.button === 'hold' && !!S && S.started && this.loop.held;
-    this.shell.tool('hint', { disabled: !S || !!S.ended || !!this.mapEl || (this.banner.shown && !pausedOk) });
-  }
-
   practiceLine(S, falls = [], say = null) {
     const first = spotsOf(S, falls)[0], tape = this.tape;
     const words = say || pickWords(S, falls) || (first ? 'Practice ' + first.label.charAt(0).toLowerCase() + first.label.slice(1) : 'Practice a part');
-    const b = TIDY.practice === 'button'
-      ? el('button', { type: 'button', class: 'btn sl-prac-btn', html: PRAC_ICON }, words)
-      : el('button', { type: 'button', class: 'sl-prac-line' }, words, el('span', { class: 'sl-chev', 'aria-hidden': 'true', text: '›' }));
+    const b = el('button', { type: 'button', class: 'btn sl-prac-btn', html: PRAC_ICON }, words);
     b.addEventListener('click', () => {
       const start = k => { for (const sc of document.querySelectorAll('.scrim')) sc.remove(); this.practiceAt = k; this.newRun(); };
       this.shell.dialog({ title: 'Practice', text: tell('practicePick'), node: pickSheet(S, tape, falls, start), center: true, shut: true, actions: [] });
@@ -1505,13 +1202,12 @@ export default class Slalom {
   musicScene() {
     const S = this.S;
     if (!S) return null;
-    const track = trackFor(S);
-    if (this.mapEl) return { track, level: 'duck' };
-    if (this.startScr) return { track, level: 'hush' };
-    if (S.ended) return { track, level: 'card' };
-    if (!this.loop.held) return muffled(S) ? { track, level: 'deep', moving: true, top: 1500 } : { track, level: 'full', moving: true };
-    if (this.counting) return { track, level: 'full' };
-    return { track, level: S.started ? 'duck' : 'quiet' };
+    if (this.mapEl) return { level: 'duck' };
+    if (this.startScr) return { level: 'hush' };
+    if (S.ended) return { level: 'card' };
+    if (!this.loop.held) return muffled(S) ? { level: 'deep', moving: true, top: 1500 } : { level: 'full', moving: true };
+    if (this.counting) return { level: 'full' };
+    return { level: S.started ? 'duck' : 'quiet' };
   }
   earned() { const S = this.S; return !S || !timed(S) || S.practice ? null : medal(S, total(S)); }
   end() {
@@ -1526,7 +1222,7 @@ export default class Slalom {
     if (timed(S) && !S.practice && !(singing() && playing())) lineSound(S);
     const fin = finOn(S);
     if (fin) this.finishLine(S);
-    const hill = FLOW.finish === 'hud' && hillEnd(S);
+    const hill = hillEnd(S);
     let stop = this.stopRun = stopOf(S);
     if (hill) stop = this.stopRun = this.hillStop(S, stop && clearStop(S, stop, stopAt));
     if (stop && stop.none) this.stopLoop(stop);
@@ -1543,14 +1239,11 @@ export default class Slalom {
     const shut = nextRun > 0 && nextRun < RUNS.length && !runOpen(nextRun);
     const before = timed(S) ? statsOf(S.mode, S.course, S.remix).bestTime : null;
     const newHere = timed(S) && !S.remix && !S.practice && !(statsOf(S.mode, S.course).won > 0);
-    const finale = this.finale = lastOn() ? null : heartEnd(S, newHere);
-    const metBefore = timed(S) ? goalsMet(statsOf(S.mode, S.course, S.remix)) : [];
-    const bestTape = S.mode === 'course' && !S.practice ? store.get(ghostKeyOf(S)) : null;
     const remixWas = S.mode === 'course' && !S.remix && !S.practice ? remixOpen(S.course) : true;
     const doneWas = this.finishedCourses();
     const rec = this.record(S);
     if (S.mode === 'course') { const to = worldKind(nextCourse(S.course)); if (to && !worldKept(to)) worldStore(to); }
-    const ending = this.ending = S.mode === 'course' && finOn(S) && FLOW.details === 'score' ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft() }) : null, year = seasonNow(localStorage).n;
+    const ending = this.ending = S.mode === 'course' && finOn(S) ? endingOf({ course: S.course, first: newHere, left: this.coursesLeft() }) : null, year = seasonNow(localStorage).n;
     const remixNew = !remixWas && remixOpen(S.course) ? `Its remix is open: ${remixWords(S.course).replace(/^./, c => c.toLowerCase())}` : '';
     const opened = shut && runOpen(nextRun) ? (nextRun === 2 ? 'Black run, Backcountry and Spring' : RUNS[nextRun] + ' run') : null;
     const gap = shut && !opened && S.mode === 'course' && !nextCourse(S.course) ? coursesOf(runOf(S.course)).find(n => n !== S.course && !((statsOf('course', n).medal || 0) >= 1)) : null;
@@ -1562,7 +1255,6 @@ export default class Slalom {
       const view = { w: this.w, h: this.h, dpr: this.dpr, unit: this.unit }, scr = this.h / this.unit;
       const plan = n => {
         const make = () => { const T = newCourse(n); T.assist = speedOn('course', n); return T; };
-        CARD.planAhead(make, sigOf(n), (statsOf('course', n).won || 0) > 0);
         const T = make(), at = thingY(T);
         warmCourse(T, view, [[0, scr * 1.5], ...(at != null ? [[at - scr, at + scr]] : [])]);
       };
@@ -1575,222 +1267,63 @@ export default class Slalom {
       if (this.dead || this.S !== S) return;
       this.cardNow = null;
       if (S.practice) { this.practiceCard(S); return; }
-      if (timed(S)) {
-        const clean = !S.missed && !S.falls;
-        const after = S.mode === 'course' ? nextCourse(S.course) : null, more = after != null;
-        const toOpen = !more && S.mode === 'course' && lastOfLine(S.course);
+      if (!timed(S)) { this.hillScore(S, rec, stop.hill); return; }
+      const clean = !S.missed && !S.falls, have = rec.stats.medal || 0, tNow = total(S);
+      const after = S.mode === 'course' ? nextCourse(S.course) : null, more = after != null;
+      const toOpen = !more && S.mode === 'course' && lastOfLine(S.course);
+      const showLine = lineShows(S, have), wasBeaten = showLine && lineBeaten(S), beatNow = showLine && !wasBeaten && beatsLine(S, tNow);
+      if (beatNow) markBeaten(S);
+      const goal = nextGoal(S, rec.stats, true), nextLine = showLine && !(wasBeaten || beatNow) && /won everything/.test(goal) ? '' : goal;
+      if (measureOn(S)) measureEnd(S);
+      if (S.mode === 'course' && !S.remix) this.wayDue(rec.medal > 0, opened, nextRun);
 
-        const have = rec.stats.medal || 0;
-        const bits = [];
-        const goals = S.mode === 'course' ? goalChips(S, rec.stats) : [];
-        const fresh = goals.map((q, i) => q.done && !metBefore[i]);
-        bits.push(CARD.bigTime(total(S), before, have, rec.medal > 0, fmtRun, TIDY.fin === 'short'));
-        const tNow = total(S), showLine = lineShows(S, have), wasBeaten = showLine && lineBeaten(S);
-        const beatNow = showLine && !wasBeaten && beatsLine(S, tNow);
-        if (beatNow) markBeaten(S);
-        { const L = ladderOf(S, rec.stats); if (showLine) withLine(S, L, have, wasBeaten || beatNow); bits.push(TIDY.ladder === 'next' ? CARD.ladder(...nextRungs(L), fmtRun) : CARD.ladder(L.rungs, L.you, fmtRun)); }
-        { const w = closeWords(S, tNow, have); if (w) bits.push(el('p', { class: 'sl-close', text: w })); }
-        if (S.mode === 'course' && this.tape && this.tape.x.length) {
-          const mine = runStretches(S, this.tape), best = keepStretches(S, mine);
-          const vs = SPLITS.vs === 'line' && showLine ? lineOf(S) : bestTape && Array.isArray(bestTape.x) ? bestTape : null;
-          const theirs = vs ? (Array.isArray(vs.st) && vs.st.length === mine.length ? vs.st : vs.line ? stretchTimes(S, vs) : null) : null;
-          const sp = theirs ? splitsOf(S, mine, theirs, SPLITS.sum ? best : null) : null;
-          if (sp) {
-            const startAt = i => { for (const sc of document.querySelectorAll('.scrim')) sc.remove(); this.practiceAt = Math.max(1, stretchGate(S, i) - 1); this.newRun(); };
-            bits.push(CARD.splits(sp, vs.line ? LINE.name.toLowerCase() : 'your best', fmtRun, SPLITS.tap ? startAt : null));
-          }
-        }
-        const at = atOf(rec.medal > 0 ? have : 0);
-        const marks = TIDY.marks === 'fresh' ? goals.map((q, i) => (fresh[i] ? i : -1)).filter(i => i >= 0) : goals.map((q, i) => i);
-        if (S.mode === 'course' && marks.length) { const c = CARD.chips(marks.map(i => (/^Gold /.test(goals[i].text) ? { ...goals[i], text: 'Gold' } : goals[i])), false, marks.map(i => fresh[i]), at); c.classList.add('sl-marks'); bits.push(c); }
-        const nextLine = showLine && !(wasBeaten || beatNow) && /won everything|Everything here/.test(nextGoal(S, rec.stats, true)) ? '' : nextGoal(S, rec.stats, true), countUp = BANK_COUNT.card && nextLine && !rec.challenge && /\d/.test(nextLine) && /^Next: /.test(nextLine);
-        if (countUp) bits.push(el('p', { class: 'sl-next', text: nextLine }));
-        const prac = TIDY.practice !== 'button' || S.missed || S.falls || (challengeSlips(S).length && !rec.stats.challenge) ? this.practiceLine(S, this.falls) : null;
-        if (prac) bits.push(prac);
-        const node = el('div', { class: 'sl-finish' }, ...bits);
-        const card = {
-          title: beatNow ? `You beat the ${LINE.name.toLowerCase()}!` : (rec.best && !(TIDY.title === 'honest' && before == null)) ? 'New best!' : clean ? 'Every gate, no falls!' : before == null && tell('firstTitle') ? tell('firstTitle') : `${nameOf(S.mode, S.course, S.remix)} finished`,
-          node, nodeFirst: true,
-          text: [finale && HEART.finale.line ? finaleLine(seasonNow(localStorage).n) : '', rec.challenge && TIDY.fin !== 'short' ? 'Challenge done!' : '', opened ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : '', remixNew, stillShut, countUp ? '' : nextLine].filter(Boolean).join(' '),
-          center: true,
-          rows: [
-            ...(S.bonus ? [['Landing bonus', `−${S.bonus} s`]] : []),
-          ],
-          shut: true, stick: true,
-          ...(TIDY.tip !== 'cut' && this.homeTip() ? { fine: HOME_TIP } : {}),
-          actions: [
-            { label: 'Retry', primary: !more && !toOpen && gap == null, onTap: () => this.newRun() },
-            ...(remixNew ? [{ label: 'Remix', onTap: () => this.setRun('course', S.course, true) }] : []),
-            ...(more ? [{ label: 'Next', primary: true, onTap: () => this.setRun('course', after) }] : []),
-            ...(gap != null ? [{ label: courseName(gap), primary: true, onTap: () => this.setRun('course', gap) }] : []),
-            ...(toOpen ? [{ label: 'Open hill', primary: true, onTap: () => this.setRun('open') }] : []),
-          ],
-        };
-        if (measureOn(S)) measureEnd(S);
-        if (FLOW.finish === 'hud') {
-          const d = before == null ? null : Math.round((tNow - before) * 100) / 100;
-          const won = rec.medal > 0 ? (MEDALS[have] === 'Diamond' ? 'Diamond' : MEDALS[have].toLowerCase()) : '';
-          const head = beatNow ? `You beat the ${LINE.name.toLowerCase()}!` : won ? `You won ${won}!` : opened ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : remixNew ? 'Its remix is open!' : rec.challenge ? 'Challenge done!' : rec.best && before != null ? 'New best!' : before == null ? 'First run done!' : clean ? 'Every gate, no falls!' : '';
-          const news = opened && !/open!$/.test(head) ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : '';
-          const again = { label: '↺ Again', onTap: () => this.newRun() };
-          const fwd = ending === 'all' ? { label: `Season ${topSeason(localStorage) + 1} ›`, onTap: () => this.askSeason() } : more ? { label: `Next: ${courseName(after)} ›`, onTap: () => this.onUp(() => this.setRun('course', after), after) } : gap != null ? { label: `${courseName(gap)} ›`, onTap: () => this.setRun('course', gap) } : toOpen ? { label: 'Open hill ›', onTap: () => this.setRun('open') } : onFrom(S.mode) != null ? { label: `Next: ${courseName(onFrom(S.mode))} ›`, onTap: () => this.setRun('course', onFrom(S.mode)) } : null;
-          if (S.mode === 'course' && !S.remix) this.wayDue(rec.medal > 0, opened, nextRun);
-          const wonNew = rec.medal > 0 || beatNow || before == null || !!opened;
-          const ahead = fwd && (FLOW.after === 'next' || (FLOW.after !== 'same' && (wonNew || gap != null || toOpen)));
-          const medalNow = beatNow || medal(S, tNow) > 0;
-          const main = SCORE_ACTS.at === 'under' && FLOW.look === 'race' && FLOW.board === 'off' && !S.practice ? (medalNow && fwd ? fwd : again) : ahead ? fwd : again;
-          main.primary = true;
-          const list = [again, ...(fwd ? [fwd] : []), ...(remixNew ? [{ label: 'Remix', quiet: true, onTap: () => this.setRun('course', S.course, true) }] : []),
-            ...(S.mode === 'course' && !ending && offerToday(this.finishes()) ? [{ label: 'Today’s course', quiet: true, stays: true, onTap: () => this.setRun('daily') }] : []),
-            ...((S.missed || S.falls) && S.mode === 'course' ? [{ label: 'Practice', quiet: true, onTap: () => { const b = this.practiceLine(S, this.falls); if (b && b.click) b.click(); } }] : [])];
-          this.finTap = FLOW.after === 'none' ? () => {} : () => { this.finTap = null; main.onTap(); };
-          const vsText = d == null ? tell('firstHere') : d < 0 ? `${(-d).toFixed(2)} s faster than your best` : d > 0 ? `${d.toFixed(2)} s slower than your best` : 'Exactly your best';
-          let lean = null;
-          const leanCard = () => {
-            if (!lean) {
-              const keep = bits.slice(1).filter(n => n !== prac && !n.classList.contains('sl-marks') && !n.classList.contains('sl-next') && !(FLOW.details === 'ladder' && (n.classList.contains('sl-splits') || n.classList.contains('sl-close'))));
-              const what = [stillShut, nextLine].filter(Boolean).join(' ');
-              const ptsLines = [];
-              if (seasonShown() && S.mode === 'course') ptsLines.push(el('p', { class: 'sl-next', text: `${this.seasonFar()} skied this season.` }));
-              lean = {
-                title: nameOf(S.mode, S.course, S.remix),
-                node: el('div', { class: 'sl-finish sl-lean' }, ...keep, ...ptsLines, ...(what ? [el('p', { class: 'sl-next', text: what })] : [])), nodeFirst: true,
-                center: true, rows: card.rows, shut: true, actions: [],
-              };
-            }
-            return lean;
-          };
-          let grown;
-          const scoreOf = () => {
-            const mNow = medal(S, tNow), fresh = rec.medal > 0 && mNow >= have;
-            const firstAt = medalTime(S, 1), top4 = Math.min(4, topMedal());
-            const plainHead = head && !/^You won /.test(head) ? head.replace(/!$/, '') : '';
-            grown = grown !== undefined ? grown : S.mode === 'course' && !S.remix ? growth(this.finishes(), badgesOf(S).filter(b => b.got).map(b => b.id)) : null;
-            const clearHead = CLEAR.fin === 'word'
-              ? [mNow ? (fresh ? `You won ${MEDALS[mNow] === 'Diamond' ? 'Diamond' : MEDALS[mNow].toLowerCase()}` : MEDALS[mNow]) : CLEAR.none === 'next' ? `${MEDALS[1]} at ${fmtRun(firstAt)}` : '', plainHead].filter(Boolean).join(' · ')
-              : plainHead;
-            const lineHead = CLEAR.fin === 'icon' ? (head ? head.replace(/!$/, '') : '') : clearHead;
-            const miss = S.missed || 0, caught = Math.min(miss, S.caught || 0), paid = miss - caught;
-            const tSub = [miss ? `${miss} missed gate${miss > 1 ? 's' : ''}` + (paid ? `, +${paid * PENALTY} s` : '') + (caught ? (paid ? `; ${caught} caught by your ribbons` : ', caught by your ribbons') : '') : '', S.bonus ? `landing bonus −${S.bonus} s` : ''].filter(Boolean).join(' · ')
-              || (d == null ? '' : d < 0 ? `${(-d).toFixed(2)} s under your best` : d > 0 ? `${d.toFixed(2)} s off your best` : 'your best, exactly');
-            return {
-              title: nameOf(S.mode, S.course, S.remix),
-              wren: { beat: beatNow, mood: moodOf({ medal: beatNow ? 5 : medal(S, tNow), falls: S.falls || 0, missed: miss, first: before == null, best: !!rec.best, clean }), wear: wearNow(),
-                card: S.mode !== 'course' || S.remix || S.practice ? null : albumOn() ? earned(localStorage, doneWas, this.finishedCourses()) : postcardAt(doneWas, this.finishedCourses()) },
-              sub: badgeLine(S, lineHead),
-              head: lineHead,
-              clear: { m: mNow, fresh, have, firstAt: fmtRun(firstAt), rungs: Array.from({ length: top4 }, (_, i) => ({ m: i + 1, time: fmtRun(medalTime(S, i + 1)) })) },
-              badges: BADGES.look === 'boxes' ? badgesOf(S) : [], grow: grown,
-              rows: measureOn(S) && !(grown && !grown.stats) ? measureRows(S) : [],
-              totals: [
-                { label: 'Time', sub: tSub, text: fmtRun(tNow), medal: CLEAR.fin !== 'icon' ? 0 : beatNow ? 5 : medal(S, tNow) },
-                ...(seasonShown() ? [{ label: 'Season', cls: 'sea', sub: `skied, ${distText(distOf(S))} this run`, text: this.seasonFar() }] : []),
-                ...((sum => sum && sum.all && !(grown && !grown.stats) ? [{ label: 'Ribbons', cls: 'take', text: `${sum.got} of ${sum.all}` }] : [])(collectSum(S))),
-                ...((q => q && !(grown && !grown.stats) ? [{ ...q, cls: 'take', sub: q.best }] : [])(rec.tally)),
-              ],
-              ask: ending ? null : this.slowerAsk(S, rec, stillShut),
-              next: rec.quick ? [`Won at a slower speed. ${mNow === 3 && clean && tNow <= medalTime(S, 4) ? 'Diamond needs full speed, which is back from here.' : 'Full speed again from here.'}`, stillShut].filter(Boolean).join(' ') : [finale && HEART.finale.line ? finaleLine(year) : '', opened && FIRST.look === 'led' && FIRST.way !== 'once' ? `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open!` : '', stillShut, ending || (grown && !grown.next) ? '' : nextLine].filter(Boolean).join(' '),
-              ending, date: ending ? endWords(ending, year).join(' ') : '',
-            };
-          };
-          const showCard = () => {
-            if (FLOW.details === 'score') { this.openScore(scoreOf()); return; }
-            if (FLOW.details === 'lean' || FLOW.details === 'ladder') { this.shell.dialog(leanCard()); return; } this.shell.dialog(card); if (TIDY.fin === 'short') fitTitle(node); };
-          if (FLOW.look === 'race' && FLOW.board === 'off' && FLOW.details === 'score' && !S.practice) {
-            this.finDetails = null;
-            const under = SCORE_ACTS.at === 'under';
-            this.hud.finish({ race: true, how: '', list: under ? [] : list });
-            this.openScore({ ...scoreOf(), stay: true, ...(under ? { actions: list.filter(it => !it.quiet || it.label === 'Remix' || it.stays) } : {}) });
-            return;
-          }
-          if (FLOW.look === 'race' && RACE.fin) {
-            const full = FLOW.chrome === 'full';
-            const over = head ? { kind: 'label', text: head.replace(/!$/, '').toUpperCase() }
-              : d != null ? { kind: 'label', text: (d < 0 ? `${(-d).toFixed(2)} S UNDER YOUR BEST` : d > 0 ? `${d.toFixed(2)} S OFF YOUR BEST` : 'YOUR BEST, EXACTLY'), color: d < 0 ? '#86e2ad' : '#b9cde3' } : null;
-            RACE.fin = { down: RACE_DOWN, timer: full, medal: rec.medal > 0 ? have : beatNow ? 5 : 0, at: rec.medal > 0 || beatNow ? performance.now() : 0, lines: full ? [
-              ...(over ? [over] : []),
-              { kind: 'time', text: fmtRun(tNow) },
-            ] : [
-              { text: (head || nameOf(S.mode, S.course, S.remix)).toUpperCase(), size: 3.2, color: '#ffd54a' },
-              { text: fmtRun(tNow), size: 8.4, color: '#ffffff' },
-              { text: vsText, size: 2.9, color: d != null && d < 0 ? '#7fe0a5' : '#cfe0f2', weight: 600 },
-              ...((news || stillShut || nextLine) ? [{ text: news || stillShut || nextLine, size: 2.6, color: '#cfe0f2', weight: 500 }] : []),
-              ...(FLOW.details === 'tap' ? [{ text: 'Tap the board for details', size: 1.9, color: '#8fa6bf', weight: 500 }] : []),
-            ] };
-            this.finDetails = ['tap', 'lean', 'ladder', 'score'].includes(FLOW.details) ? showCard : null;
-            this.medalPop();
-            this.hud.finish({ race: true, how: '',
-              list });
-            return;
-          }
-          this.hud.finish({
-            time: fmtRun(tNow), medal: rec.medal > 0 ? have : 0, head,
-            vs: vsText,
-            vsCls: d == null ? '' : d < 0 ? 'up' : d > 0 ? 'down' : '',
-            next: news || stillShut || nextLine,
-            how: '',
-            list,
-            onTime: ['tap', 'lean', 'ladder', 'score'].includes(FLOW.details) ? showCard : null,
-          });
-          return;
-        }
-        this.shell.dialog(card);
-        if (TIDY.fin === 'short') fitTitle(node);
-        return;
-      } else {
-        if (hill) { this.hillScore(S, rec, stop.hill); return; }
-        const score = openScore(S), was = rec.was;
-        const big = el('div', { class: 'sl-big' }, el('div', { class: 'sl-time', text: `${fmtNum(score)} gates` }),
-          el('div', { class: 'sl-vs' + (rec.best ? ' up' : ''), text: was == null ? tell('openFirst') : rec.best ? `${fmtNum(score - was)} more than your best` : `Your best: ${fmtNum(was)} gates` }));
-        const bits = [big];
-        if (rec.goals && rec.goals.length) { const c = CARD.chips(rec.goals.map(g => ({ text: g.text, done: g.done }))); c.classList.add('sl-marks'); bits.push(c); }
-        if (FLOW.finish === 'hud') {
-          const again = { label: '↺ Again', primary: true, onTap: () => this.newRun() };
-          this.finTap = FLOW.after === 'none' ? () => {} : () => { this.finTap = null; this.newRun(); };
-          if (!S.free) {
-            const m = measureEnd(S), far = distOf(S), k = keepOpen(far);
-            const vs = k.was == null ? 'Your first run here' : k.best ? `${distText(far - k.was)} farther than your best` : `Your best: ${distText(k.was)}`;
-            this.hud.finish({
-              time: distText(far), head: k.best && k.was != null ? 'New best!' : '',
-              vs, vsCls: k.best ? 'up' : '',
-              next: `${fmtNum(score)} gates · ${fmtNum(S.bestStreak)} clean in a row`,
-              how: '', list: [again],
-              onTime: FLOW.details === 'score' ? () => this.openScore({
-                title: nameOf(S.mode, S.course), sub: k.best && k.was != null ? 'New best' : '',
-                rows: [{ id: 'gates', label: 'Gates made', text: fmtNum(score), sub: m.longest > 1 ? `longest chain ${m.longest}` : '' }, ...measureRows(S)],
-                totals: [{ label: 'Distance', cls: 'pts', sub: k.was == null ? '' : k.best ? `${distText(far - k.was)} farther than your best` : `your best ${distText(k.was)}`, text: distText(far) },
-                  ...(seasonShown() ? [{ label: 'Season', cls: 'sea', sub: 'skied', text: this.seasonFar() }] : [])],
-              }) : null,
-            });
-            return;
-          }
-          this.hud.finish({
-            time: `${fmtNum(score)} gates`, head: rec.best && was != null ? 'New best!' : '',
-            vs: was == null ? tell('openFirst') : rec.best ? `${fmtNum(score - was)} more than your best` : `Your best: ${fmtNum(was)} gates`, vsCls: rec.best ? 'up' : '',
-            next: rec.level ? 'All three goals done! New goals are set.' : `Most in a row: ${fmtNum(S.bestStreak)}`,
-            how: '', list: [again],
-          });
-          return;
-        }
-        this.shell.dialog({
-          title: rec.best ? 'New best!' : tell('runOver'),
-          node: el('div', { class: 'sl-finish' }, ...bits), nodeFirst: true,
-          text: rec.level ? `All three goals done! New goals are on the start card.` : '',
-          center: true,
-          rows: [['Most in a row', fmtNum(S.bestStreak)]],
-          shut: true, stick: true,
-          actions: [{ label: 'Retry', primary: true, onTap: () => this.newRun() }],
-        });
-      }
+      const again = { label: '↺ Again', onTap: () => this.newRun() }, on = n => () => this.setRun('course', n), from = onFrom(S.mode);
+      const fwd = ending === 'all' ? { label: `Season ${topSeason(localStorage) + 1} ›`, onTap: () => this.askSeason() }
+        : more ? { label: `Next: ${courseName(after)} ›`, onTap: () => this.onUp(on(after), after) }
+        : gap != null ? { label: `${courseName(gap)} ›`, onTap: on(gap) }
+        : toOpen ? { label: 'Open hill ›', onTap: () => this.setRun('open') }
+        : from != null ? { label: `Next: ${courseName(from)} ›`, onTap: on(from) } : null;
+      const mNow = medal(S, tNow);
+      ((beatNow || mNow > 0) && fwd ? fwd : again).primary = true;
+      const actions = [again, ...(fwd ? [fwd] : []),
+        ...(remixNew ? [{ label: 'Remix', quiet: true, onTap: () => this.setRun('course', S.course, true) }] : []),
+        ...(S.mode === 'course' && !ending && offerToday(this.finishes()) ? [{ label: 'Today’s course', quiet: true, stays: true, onTap: () => this.setRun('daily') }] : [])];
+
+      const areOpen = opened && `The ${opened} ${opened.includes(',') ? 'are' : 'is'} open`;
+      const head = beatNow ? `You beat the ${LINE.name.toLowerCase()}` : rec.medal > 0 ? '' : areOpen || (remixNew ? 'Its remix is open' : rec.challenge ? 'Challenge done' : rec.best && before != null ? 'New best' : before == null ? 'First run done' : clean ? 'Every gate, no falls' : '');
+      const d = before == null ? null : Math.round((tNow - before) * 100) / 100;
+      const miss = S.missed || 0, caught = Math.min(miss, S.caught || 0), paid = miss - caught;
+      const tSub = [miss ? `${miss} missed gate${miss > 1 ? 's' : ''}` + (paid ? `, +${paid * PENALTY} s` : '') + (caught ? (paid ? `; ${caught} caught by your ribbons` : ', caught by your ribbons') : '') : '', S.bonus ? `landing bonus −${S.bonus} s` : ''].filter(Boolean).join(' · ')
+        || (d == null ? '' : d < 0 ? `${(-d).toFixed(2)} s under your best` : d > 0 ? `${d.toFixed(2)} s off your best` : 'your best, exactly');
+      const grown = S.mode === 'course' && !S.remix ? growth(this.finishes(), badgesOf(S).filter(b => b.got).map(b => b.id)) : null, full = !(grown && !grown.stats);
+      const ribbons = collectSum(S);
+      this.hud.finish();
+      this.openScore({
+        title: nameOf(S.mode, S.course, S.remix),
+        wren: { beat: beatNow, mood: moodOf({ medal: beatNow ? 5 : mNow, falls: S.falls || 0, missed: miss, first: before == null, best: !!rec.best, clean }), wear: wearNow(),
+          card: S.mode !== 'course' || S.remix ? null : earned(localStorage, doneWas, this.finishedCourses()) },
+        head, grow: grown,
+        clear: { m: mNow, fresh: rec.medal > 0 && mNow >= have, have, rungs: Array.from({ length: Math.min(4, topMedal()) }, (_, i) => ({ m: i + 1, time: fmtRun(medalTime(S, i + 1)) })) },
+        time: fmtRun(tNow), under: tSub,
+        stats: [
+          ...(full && ribbons && ribbons.all ? [['Ribbons', `${ribbons.got} of ${ribbons.all}`]] : []),
+          ...(full && rec.tally ? [[rec.tally.label, rec.tally.text, rec.tally.best]] : []),
+          ...(full && measureOn(S) ? measureRows(S).map(r => [r.label, r.text]) : []),
+        ],
+        ask: ending ? null : this.slowerAsk(S, rec, stillShut),
+        next: rec.quick ? [`Won at a slower speed. ${mNow === 3 && clean && tNow <= medalTime(S, 4) ? 'Diamond needs full speed, which is back from here.' : 'Full speed again from here.'}`, stillShut].filter(Boolean).join(' ')
+          : [stillShut, ending || (grown && !grown.next) ? '' : nextLine].filter(Boolean).join(' '),
+        ending, date: ending ? endWords(ending, year).join(' ') : '',
+        actions,
+      });
     };
-    const wait = S.world && !this.calm ? worldWait(S) : fin && !finale ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.1)) * 1000)
-      : hill ? stop.hill.mist * 1000 : Math.max(900, stopCard(stop) * 1000, finale ? finale.hold * 1000 : 0);
-    if (fin && !finale && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0.5, side: 1, v0: 0, vx0: 0, none: true, hit: S.speed || 30 });
+    const wait = S.world && !this.calm ? worldWait(S) : fin ? Math.max(900, ((stop ? stop.T : 0.5) + (this.calm ? 0.1 : slowBy() + 0.1)) * 1000)
+      : hill ? stop.hill.mist * 1000 : Math.max(900, stopCard(stop) * 1000);
+    if (fin && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0.5, side: 1, v0: 0, vx0: 0, none: true, hit: S.speed || 30 });
     if (fin && this.stopRun) this.stopRun.mist = wait / 1000;
     if (S.world && this.stopRun) this.stopRun.until = wait / 1000 + 1.4;
     this.endTimer = setTimeout(card, wait);
-    this.cardNow = finale || hill || S.world ? () => { clearTimeout(this.endTimer); card(); } : null;
-    if (finale && !stop) this.stopLoop({ S, at: performance.now() / 1000, T: 0, side: 1, v0: 0, vx0: 0, none: true });
+    this.cardNow = hill || S.world ? () => { clearTimeout(this.endTimer); card(); } : null;
   }
   endThere(S) {
     this.retryHide(); if (this.lead) this.lead.drop();
@@ -1814,7 +1347,7 @@ export default class Slalom {
     silkSound(clamp((S.x - 50) / 90, -0.4, 0.4));
     this.joy = [0.45, 0.7, 0.85, 1, 1][Math.min(4, m)] ?? 1;
     if (this.finClock) { this.finClock.drop(); this.finClock = null; }
-    if (!c || FLOW.chrome !== 'full') return;
+    if (!c) return;
     const was = c.hidden; c.hidden = false;
     const r = document.createRange(), txt = [...c.childNodes].find(n => n.nodeType === 3), st = getComputedStyle(c);
     if (txt) {
@@ -1823,22 +1356,16 @@ export default class Slalom {
     }
     c.hidden = was;
   }
-  medalPop() {
-    if (typeof requestAnimationFrame !== 'function' || !RACE.fin || !RACE.fin.at) return;
-    const S = this.S, end = RACE.fin.at + 900;
-    const frame = () => { if (this.dead || this.S !== S) return; this.draw(0); if (performance.now() < end) requestAnimationFrame(frame); };
-    requestAnimationFrame(frame);
-  }
   stopLoop(stop) {
     if (typeof requestAnimationFrame !== 'function') return;
     if (stop.none) this.stopRun = stop;
     const frame = () => {
       if (this.dead || this.stopRun !== stop || this.S !== stop.S) return;
-      const now = performance.now() / 1000, F = finaleOf(stop.S);
+      const now = performance.now() / 1000;
       if (stop.hill) { this.hillAfter(stop, now - stop.at, Math.min(0.1, now - (stop.last ?? stop.at))); stop.last = now; }
       this.draw(0);
       if (stop.mist != null) crowdAfter(stop.S, now - stop.at, stop.mist);
-      if (now - stop.at < (stop.until ?? stop.T + 1.8 + (stop.mist != null ? 0.8 : 0)) || (F && now - stop.at < F.hold + 0.5)) requestAnimationFrame(frame);
+      if (now - stop.at < (stop.until ?? stop.T + 1.8 + (stop.mist != null ? 0.8 : 0))) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
@@ -1926,7 +1453,7 @@ export default class Slalom {
     if (last && (mine == null || mine > last.time)) { this.ghost = last; this.ghostVs = last.vs; return; }
     if (this.ghost && this.ghostMode === 'best') return;
     if (won < topMedal()) { this.ghost = paceGhost(S, won + 1); this.ghostMedal = true; this.ghostVs = MEDALS[won + 1] === 'Diamond' ? 'Diamond' : MEDALS[won + 1].toLowerCase(); return; }
-    if (LINE.pace && lineShows(S, won) && !lineBeaten(S)) { const g = lineOf(S); if (g) { this.ghost = g; this.ghostMedal = true; this.ghostVs = 'the ' + LINE.name.toLowerCase(); } }
+    if (lineShows(S, won) && !lineBeaten(S)) { const g = lineOf(S); if (g) { this.ghost = g; this.ghostMedal = true; this.ghostVs = 'the ' + LINE.name.toLowerCase(); } }
   }
 
   ghostAt(time) {
@@ -1937,7 +1464,7 @@ export default class Slalom {
     const W = worldBeside(this.S, this.ghost, p);
     if (W) Object.assign(p, W);
     else if (this.S && this.S.world && worldFlown(this.S, p.y)) p.show = 0;
-    if (setoffOn()) p.show *= ghostIn(time);
+    p.show *= ghostIn(time);
     p.tail = [];
     for (let d = GHOST_TAIL; d > 0.001; d -= 0.05) { const q = ghostPlace(this.ghost, Math.max(0, time - d)); if (q) p.tail.push(W ? { ...q, up: worldBeside(this.S, this.ghost, q).up } : q); }
     return p;
@@ -1965,21 +1492,19 @@ export default class Slalom {
       stop = { ...p, t, T: sr.T, stand: sr.stand, side: sr.side, v0: sr.v0, vx0: sr.vx0, hit: sr.hit, dx: p.x * 0.65, dy: p.y - on };
       x += p.x * 0.35; y += on;
       if (sr.hill && !this.calm) stop.near = closing(real - sr.hill.up * 0.6);
-      heartFrame(S, { x: S.x + p.x, y: S.y + p.y }, t);
     }
     if (S.ended && !stop) y = this.eyeAt.y + Math.min(3, (S.speed || 0) * Math.max(0, now - this.eyeAt.at));
-    const lifted = stop ? finaleLift(S, stop.t) : 0;
     const share = S.started && !S.ended && S.down === 0 ? speedShare(S) : 0;
     if (!S.started || this.startScr || (S.world && S.world.steady)) { this.lift = 0; this.liftAt = S.time || 0; } else this.lift = smooth((S.time - this.liftAt) / VIEW.ease);
     { const want = VIEW.streaks && !this.calm && S.started && !S.ended ? VIEW.streaks * clamp((share - 0.88) / 0.12, 0, 1) : 0; this.rush = (this.rush || 0) + (want - (this.rush || 0)) * Math.min(1, dtv / 0.3); if (this.rush < 0.004) this.rush = 0; }
     const B = S.bear, chased = !!B && ['wake', 'run', 'gather', 'lunge', 'miss'].includes(B.phase) && S.y - B.y < 90;
     this.back = (this.back || 0) + ((chased ? 1 : 0) - (this.back || 0)) * Math.min(1, dtv / 0.6);
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-    const lift = this.lift * VIEW.ahead - this.back * (WILD.view || 0) - lifted - (this.startLift || 0);
+    const lift = this.lift * VIEW.ahead - this.back * (WILD.view || 0) - (this.startLift || 0);
     let at = lift;
-    if (glide > 0) at = lift - Math.max(0, CLOSE.at + CLOSE.past * this.unit / this.h - (SKIER_AT - lift - lifted)) * glide;
+    if (glide > 0) at = lift - Math.max(0, CLOSE.at + CLOSE.past * this.unit / this.h - (SKIER_AT - lift)) * glide;
     if (stop && stop.near > 0 && !glide) at = lift - Math.max(0, CLOSE.hill - (SKIER_AT - lift + (stop.dy * this.unit) / this.h)) * stop.near;
-    if (setoffOn() && this.settleAt != null && !this.calm && !this.mirrored && this.canvas.clientWidth > this.wrap.clientWidth - 8) {
+    if (this.settleAt != null && !this.calm && !this.mirrored && this.canvas.clientWidth > this.wrap.clientWidth - 8) {
       const e = now - this.settleAt, k = settleOf(e);
       if (k > 1.0005) { this.canvas.style.transformOrigin = `50% ${(SKIER_AT * 100).toFixed(1)}%`; this.canvas.style.scale = k.toFixed(4); this.zoomed = true; }
       else { this.settleAt = null; if (!stop) { this.canvas.style.scale = this.canvas.style.transformOrigin = ''; this.zoomed = false; } }
@@ -1990,7 +1515,7 @@ export default class Slalom {
       back: moving && !stop ? Math.max(0, 1 - alpha) / 60 : 0,
       at,
       calm: this.calm, live: true,
-      idle: (this.counting || (setoffOn() && !S.started && this.goAt != null && performance.now() / 1000 - this.goAt < 0.3)) && this.countAt != null && typeof performance !== 'undefined' ? performance.now() / 1000 - this.countAt : this.startScr && this.startScr.idle != null ? this.startScr.idle : this.rideNow(S) ? this.ride.t || 0 : null,
+      idle: (this.counting || !S.started && this.goAt != null && performance.now() / 1000 - this.goAt < 0.3) && this.countAt != null && typeof performance !== 'undefined' ? performance.now() / 1000 - this.countAt : this.startScr && this.startScr.idle != null ? this.startScr.idle : this.rideNow(S) ? this.ride.t || 0 : null,
       wait: this.startScr ? this.startScr.wait : this.readyNow(S) || this.rideNow(S),
       flags: this.flagsNow(S, x, y),
       ...this.lineNow(S),
@@ -1998,14 +1523,11 @@ export default class Slalom {
       tries: TRIES.count && timed(S) ? (this.tries.get(runKey(S)) || []).slice(0, TRIES.count) : null,
       triesAlpha: TRIES.alpha,
       ghost: S.started && !S.ended && !onHill(S) ? this.ghostAt(clockOf(S)) : null,
-      gap: this.gap && !(FLOW.medals === 'off' && this.gap.medal) && !S.ended && S.time - this.gap.at < GAPS.hold ? { v: this.gap.v, vs: this.gap.vs, fade: clamp((GAPS.hold - (S.time - this.gap.at)) / 0.3, 0, 1) } : null,
-      glass: FLOW.chrome === 'full', bare: FLOW.chrome === 'full' && FLOW.ui === 'bare', night: typeof document !== 'undefined' && (document.documentElement.classList.contains('sl-night') || worldInky(S)),
-      pins: FLOW.pin === 'snow' && FLOW.chrome === 'full',
+      gap: this.gap && !this.gap.medal && !S.ended && S.time - this.gap.at < GAPS.hold ? { v: this.gap.v, vs: this.gap.vs, fade: clamp((GAPS.hold - (S.time - this.gap.at)) / 0.3, 0, 1) } : null,
+      night: typeof document !== 'undefined' && (document.documentElement.classList.contains('sl-night') || worldInky(S)),
+      pins: true,
       cname: this.cnameOf(S),
       fin: finOn(S) ? { joy: stop ? (this.joy || 0) * Math.exp(-stop.t / 1.6) : 0 } : null,
-      house: FLOW.house !== 'off',
-      strip: FLOW.chrome === 'full' ? null : stripOf(
-        S, this.ghost && this.ghost.pace && S.started && !S.ended ? (ghostPlace(this.ghost, clockOf(S)) || {}).y : null),
       teach: this.startScr ? null : this.teachNow(S),
       line: !S.ended && !this.startScr && !this.teach && passed(S) < this.lineTo && !(S.world && S.world.led && !S.helped && this.linePick(S) !== 'always') ? (this.hintPath ? this.lineFrom(S) : line(S, Math.max(1, this.lineTo - passed(S)))) : null,
     });
@@ -2015,7 +1537,7 @@ export default class Slalom {
     const spot = cam && cam.point ? cam.point : (px, py) => [z * (px * this.unit + ox), z * (py - top) * this.unit];
     this.drawMark(S, spot);
     if (this.hud) {
-      const cr = this.canvas.getBoundingClientRect(), hr = this.hud.root.getBoundingClientRect(), mir = !!S.mirror, u = this.unit, w = this.w, h = this.h;
+      const cr = this.canvas.getBoundingClientRect(), hr = this.hud.root.getBoundingClientRect(), mir = !!S.mirror, w = this.w, h = this.h;
       this.hud.place((px, py) => {
         const [sx, sy] = spot(px, py);
         return { x: cr.left - hr.left + (mir ? w - sx : sx), y: cr.top - hr.top + Math.min(sy, h - 70), w: hr.width, below: sy > h - 70 };
@@ -2026,7 +1548,7 @@ export default class Slalom {
 
   lineNow(S) {
     if (S.t0 > 0 && clockOf(S) < 1.2) return { lineIn: clamp(clockOf(S) / 1.2, 0, 1) };
-    if (!setoffOn() || !SETOFF.line || S.time > 2 || !this.unit) return {};
+    if (S.time > 2 || !this.unit) return {};
     const p = this.countPhase(), c = this.counter, now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
     const share = S.started ? Math.max(this.lineWas ?? 1, clamp((this.lineWas ?? 1) + S.time * 2.5, 0, 1)) : p != null ? lineShare(p) : this.counting ? 0 : this.goAt != null && now - this.goAt < 0.3 ? this.lineWas ?? 1 : this.rideNow(S) && !this.calm ? lineShare((this.ride.t || 0) * 1.25) : 1;
     if (!S.started) this.lineWas = share;
@@ -2039,7 +1561,7 @@ export default class Slalom {
   }
   lineFrom(S) {
     const path = this.hintPath.filter(p => p.y > S.y + 0.5);
-    return setoffOn() && path.length > 1 && Math.abs(path[0].x - S.x) > 3.5 ? path : [{ x: S.x, y: S.y, t: S.time }, ...path];
+    return path.length > 1 && Math.abs(path[0].x - S.x) > 3.5 ? path : [{ x: S.x, y: S.y, t: S.time }, ...path];
   }
   cnameLoop() {
     if (typeof requestAnimationFrame === 'undefined') return;
@@ -2063,26 +1585,20 @@ export default class Slalom {
     if (C.at == null) {
       C.at = now + (this.mist ? MIST_WAIT * 0.8 : 0); C.y0 = S.y;
       C.night = !!root && root.classList.contains('sl-night');
-      C.y = CNAME.place === 'air' && this.h && this.unit ? S.y - (this.h * (SKIER_AT - CNAME_AIR.at)) / this.unit : this.clearBand(S, 40);
+      C.y = this.h && this.unit ? S.y - (this.h * (SKIER_AT - CNAME_AIR.at)) / this.unit : this.clearBand(S, 40);
     }
     const k = S.world && this.shownZ ? this.shownZ : 1;
     if (!C.spot && this.unit && (!S.world || this.shownZ)) {
-      const lane = setoffOn() && CNAME.place === 'air' ? [-4, 2, 8, 14].map(d => edgeAt(S, C.y + d)).filter(Boolean) : [];
+      const lane = [-4, 2, 8, 14].map(d => edgeAt(S, C.y + d)).filter(Boolean);
       C.spot = S.world && S.world.named ? S.world.named : lane.length ? nameSpot(C.word, this.w, this.unit * k, [Math.max(...lane.map(e => e[0])), Math.min(...lane.map(e => e[1]))]) : { x: 50 };
     }
     let y = C.y, alpha = 1, blow = null;
-    if (CNAME.place === 'air') {
-      const went = Math.max(0, S.y - C.y0);
-      y = C.y0 - (C.y0 - C.y) / k - (S.world ? 3.4 : 0) + went * 0.5;
-      alpha = 1 - clamp((went - 6) / 24, 0, 1);
-      if (alpha <= 0.01 || S.ended) { this.cname = null; return off(); }
-    } else {
-      if (C.blowAt == null && S.started && S.y >= y - 4) { C.blowAt = now; C.blowX = S.x; }
-      blow = C.blowAt != null ? { t: now - C.blowAt, hx: C.blowX } : null;
-      if ((blow && blow.t > 3) || S.y > y + 60 || S.ended) { this.cname = null; return off(); }
-    }
-    if (root) root.classList.toggle('sl-named', CNAME.count === 'below' && (!S.started || (S.time || 0) < 0.9));
-    return { word: C.word, sig: C.sig, x: C.spot ? C.spot.x : 50, most: C.spot && C.spot.most, y, t: now - C.at, blow, alpha, place: CNAME.place,
+    const went = Math.max(0, S.y - C.y0);
+    y = C.y0 - (C.y0 - C.y) / k - (S.world ? 3.4 : 0) + went * 0.5;
+    alpha = 1 - clamp((went - 6) / 24, 0, 1);
+    if (alpha <= 0.01 || S.ended) { this.cname = null; return off(); }
+    if (root) root.classList.remove('sl-named');
+    return { word: C.word, sig: C.sig, x: C.spot ? C.spot.x : 50, most: C.spot && C.spot.most, y, t: now - C.at, blow, alpha, place: 'air',
       night: C.night, run: S.mode === 'course' && !worldBehind(S) ? runOf(S.course) : null, under: C.under };
   }
 
@@ -2096,13 +1612,6 @@ export default class Slalom {
     const r = Math.max(30, 7.5 * u) * (1 + 0.06 * Math.sin((now - m.from) * 5));
     g.save();
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    if (m.spot) {
-      const sh = g.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 2.4);
-      sh.addColorStop(0, 'rgba(11,21,36,0)');
-      sh.addColorStop(1, `rgba(11,21,36,${(0.42 * k).toFixed(3)})`);
-      g.fillStyle = sh;
-      g.fillRect(0, 0, this.w, this.h);
-    }
     g.lineWidth = 2.5;
     g.strokeStyle = `rgba(255,255,255,${(0.95 * k).toFixed(3)})`;
     g.shadowColor = 'rgba(11,21,36,.45)'; g.shadowBlur = 6;
@@ -2113,7 +1622,7 @@ export default class Slalom {
 
   linePick(S) {
     const pick = hintLine();
-    if (pick !== 'slip' || !S || S.mode !== 'course' || S.practice || !firstOn('help')) return pick;
+    if (pick !== 'slip' || !S || S.mode !== 'course' || S.practice) return pick;
     const s = statsOf('course', S.course, S.remix);
     return (s.won || 0) >= 2 && !(s.medal > 0) ? 'always' : pick;
   }
@@ -2122,8 +1631,7 @@ export default class Slalom {
   showHint(quiet = false) {
     const S = this.S;
     if (this.dead || !S || S.ended) return;
-    const hold = HINTS.button === 'hold';
-    const pausedHere = hold && S.started && this.loop.held && this.banner.shown && !this.mapEl;
+    const pausedHere = S.started && this.loop.held && this.banner.shown && !this.mapEl;
     if (!quiet && !pausedHere && (this.mapEl || this.banner.shown || (typeof document !== 'undefined' && document.querySelector('.scrim:not(.going)')))) return;
     const reach = Math.max(this.linePick(S) === 'always' ? HINT.reach + 2 : HINT.reach, S.started ? 0 : (S.world && S.world.lead) || 0);
     this.lineTo = passed(S) + reach;
@@ -2133,7 +1641,7 @@ export default class Slalom {
     sound.play('select');
     let say = aheadWords(S);
     if (S.mirror) say = say.replace(/\b(left|right)\b/g, w => (w === 'left' ? 'right' : 'left'));
-    if (hold && S.started) {
+    if (S.started) {
       this.hintSay = say;
       if (!this.loop.held) this.loop.hold(); else this.showBanner();
       this.draw(0);
@@ -2161,18 +1669,17 @@ export default class Slalom {
     this.showMap(back);
   }
 
-  onTitle() { if (!this.mapEl && !this.dead) this.pickRun(); }
 
   showMap(back = null) {
-    if (!(firstOn('back') && this.scoreEl && this.S && this.S.ended)) this.closeScore();
+    if (!(this.scoreEl && this.S && this.S.ended)) this.closeScore();
     this.closeMap();
     const signs = mapSigns({ mode: this.mode, course: this.course, hill: onHill(this.S) });
-    if (backOn('tell')) for (const s of signs) if (s.id === 'daily') s.fresh = todayNew();
+    for (const s of signs) if (s.id === 'daily') s.fresh = todayNew();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) for (const s of signs) { const kind = worldKind(s.id); if (s.open && kind && !worldKept(kind)) s.far = 'Connect once to get it'; }
     const map = trailMap(signs, {
-      pin: backOn('list'),
+      pin: true,
       look: { text: MAP.text },
-      season: [pastSeasons(localStorage).length ? seasonName(seasonNow(localStorage)) : '', FLOW.season !== 'off' && seasonSkied() > 0 ? `${this.seasonFar()} skied` : ''].filter(Boolean).join(' · ') || null,
+      season: [pastSeasons(localStorage).length ? seasonName(seasonNow(localStorage)) : '', seasonSkied() > 0 ? `${this.seasonFar()} skied` : ''].filter(Boolean).join(' · ') || null,
       runs: allRuns().map((name, r) => (r < RUNS.length ? name + ' run' : name)),
       onPick: s => this.mapPick(s),
       onClose: () => this.closeMap(),
@@ -2186,16 +1693,9 @@ export default class Slalom {
     if (typeof document !== 'undefined') document.body.classList.add('sl-mapped');
     this.banner.hide();
     this.feelSync();
-    this.shell.tool('hint', { disabled: true });
   }
 
   clearMedal(c) {
-    if (!c) return [];
-    if (CLEAR.fin === 'hero') {
-      if (c.m) return [el('div', { class: 'sl-sc-hero' }, CARD.medalHero(c.m, c.fresh, false))];
-      if (CLEAR.none !== 'next') return [];
-      return [el('div', { class: 'sl-sc-hero none' }, el('i', { class: 'sl-sc-empty', 'aria-hidden': 'true' }), el('b', { text: 'No medal' }), el('small', { text: `${MEDALS[1]} at ${c.firstAt}` }))];
-    }
     const row = el('div', { class: 'sl-sc-ladder', role: 'img', 'aria-label': c.m ? `${MEDALS[c.m]} medal` : 'No medal' });
     for (const r of c.rungs) {
       const n = el('div', { class: 'sl-sc-rung medal' + (r.m === c.m ? ' won' : r.m < c.m ? ' under' : '') });
@@ -2205,97 +1705,60 @@ export default class Slalom {
       if (r.m === c.m && c.fresh) { n.classList.add('fresh'); n.prepend(el('i', { class: 'sl-sc-new', text: 'New' })); }
       row.append(n);
     }
-    return [row];
+    return row;
   }
 
   openScore(o) {
     this.retryHide();
     this.closeScore();
-    const icon = id => {
-      const d = SCORE_ICONS[id];
-      if (!d) return el('span', { class: 'sl-sc-ic' });
-      const n = el('span', { class: 'sl-sc-ic' });
-      n.innerHTML = `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-      return n;
-    };
-    const nb = (o.badges || []).length;
-    const rows = (o.rows || []).map((r, i) => el('div', { class: 'sl-sc-row', style: `--i:${nb + i}` }, icon(r.id),
-      el('span', { class: 'sl-sc-lab' }, r.label, ...(r.sub ? [el('small', { text: r.sub })] : [])),
-      el('span', { class: 'sl-sc-val', text: r.text != null ? r.text : r.each ? `${fmtNum(r.count)} × ${fmtNum(r.each)}` : fmtNum(r.value) })));
-    const bdg = (o.badges || []).map((b, i) => el('div', { class: 'sl-sc-badge' + (b.got ? ' got' : ''), style: `--i:${i}`, 'aria-label': b.got ? b.label : `${b.label}: not this time, ${b.why}` },
-      icon(b.id), el('b', { text: b.label }), ...(b.got ? [] : [el('small', { text: b.why })])));
-    const n0 = rows.length + bdg.length;
-    const tots = (o.totals || []).map((t, i) => el('div', { class: 'sl-sc-tot' + (t.cls ? ' ' + t.cls : ''), style: `--i:${n0 + i}` },
-      el('span', { class: 'sl-sc-lab' }, t.label, ...(t.sub ? [el('small', { text: t.sub })] : [])),
-      el('span', { class: 'sl-sc-num' }, t.text, ...(t.medal ? [medalArt(t.medal)] : []))));
-    const subLines = o => {
-      if (o.head == null || BADGES.look !== 'line') return o.sub ? [el('p', { class: 'sl-sc-sub', text: o.sub })] : [];
-      return [...badgeParts(this.S, o.head, o.grow ? o.grow.badges : null).map(line => {
-        const p = el('p', { class: 'sl-sc-sub' + (BADGES.miss === 'faint' ? ' faint' : '') });
-        line.forEach((b, i) => {
-          if (i) p.append(el('span', { class: 'sl-sc-dot', text: ' · ', 'aria-hidden': 'true' }));
-          p.append(b.miss ? el('s', { class: 'sl-sc-miss', text: b.text, 'aria-label': `${b.text}: not this time` }) : el('span', { text: b.text }));
-        });
-        return p;
-      }), ...(o.grow && o.grow.means ? [el('p', { class: 'slf-means', text: o.grow.means })] : [])];
-    };
     this.lastScore = o;
-    const acts = (o.actions || []).map(it => {
+    const acts = o.actions.map(it => {
       const b = el('button', { type: 'button', class: 'sl-sc-act' + (it.primary ? ' primary' : '') + (it.quiet ? ' quiet' : '') + (it.stays ? ' sm-new' : ''), text: it.label });
       b.addEventListener('click', e => { e.stopPropagation(); it.onTap(); });
       return b;
     });
-    const fin = o.stay && (finOn(this.S) || !!o.hill);
-    const box = fin ? this.finScore(o, subLines, acts) : el('div', { class: 'sl-score', role: 'dialog', 'aria-label': o.title },
-      el('div', { class: 'sl-sc-in' },
-        ...(o.wren && WREN_SHOW.finish !== 'none' ? [o.wren.card ? postcardNode(o.wren.card, 'sl-sc-wren card')
-          : WREN_SHOW.finish === 'face' ? wrenNode({ ...o.wren, wear: { ...o.wren.wear, poles: false }, crop: 'face', pose: 'lean', face: true }, 'sl-sc-wren face')
-          : wrenNode({ ...o.wren, crop: WREN_SHOW.finish === 'full' || WREN_SHOW.finish === 'react' ? 'full' : 'bust', flow: 'finish' }, 'sl-sc-wren ' + WREN_SHOW.finish)] : []),
-        el('h2', { class: 'sl-sc-title', text: o.title }),
-        ...(CLEAR.fin === 'hero' || CLEAR.fin === 'ladder' ? this.clearMedal(o.clear) : []),
-        ...subLines(o),
-        ...(o.clear && CLEAR.fin !== 'icon' && CLEAR.best === 'on' && o.clear.have > o.clear.m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[o.clear.have]}` })] : []),
-        ...(bdg.length ? [el('div', { class: 'sl-sc-badges' }, ...bdg)] : []),
-        ...(rows.length ? [el('div', { class: 'sl-sc-rows' }, ...rows)] : []),
-        el('div', { class: 'sl-sc-tots' }, ...tots),
-        ...(acts.length ? [el('div', { class: 'sl-sc-acts look-' + SCORE_ACTS.look, style: `--i:${n0 + tots.length}` }, ...acts)] : []),
-        ...(o.next ? [el('p', { class: 'sl-sc-next', style: `--i:${n0 + tots.length + 1}`, text: o.next })] : [])));
-    box.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target.closest('.sl-sc-act')) return; e.preventDefault(); if (!o.stay) this.closeScore(); });
+    const box = this.finScore(o, acts);
+    box.addEventListener('pointerdown', e => { e.stopPropagation(); if (!e.target.closest('.sl-sc-act')) e.preventDefault(); });
     box.addEventListener('touchstart', e => { if (e.target.closest('.sl-sc-act')) e.stopPropagation(); }, { passive: true });
-    if (o.stay) box.classList.add('stay');
-    if (acts.length) box.classList.add('acts');
     this.wrap.append(box);
     this.scoreEl = box;
-    if (RACE.fin) { RACE.fin.hide = true; this.draw(0); }
-    document.documentElement.classList.add(!fin ? 'sl-scoring' : box.classList.contains('kind-day') ? 'sl-fin-day' : 'sl-fin-dark');
+    document.documentElement.classList.add(box.classList.contains('kind-day') ? 'sl-fin-day' : 'sl-fin-dark');
     requestAnimationFrame(() => box.classList.add('on'));
-    if (fin) this.finShow(box);
+    this.finShow(box);
   }
-  herSky(kind, sun = 1) { return { kind, sun, scene: headOn() ? sceneOf(mountain(kind), sun) : null }; }
-  finScore(o, subLines, acts) {
-    if (o.hill) {
-      return finBox({ title: o.title, kind: o.kind, medal: 0, sun: o.sun, time: o.time, sub: o.under, near: o.near, hill: o.hill, lines: [], stats: o.stats, goals: o.goals, next: o.next, acts, calm: this.calm,
-        wren: WREN_SHOW.finish === 'none' ? null : wrenNode({ ...o.wren, wear: { ...o.wren.wear, poles: false }, crop: 'face', pose: 'lean', face: true, sky: this.herSky(o.kind, o.sun) }, 'sl-sc-wren face') });
-    }
-    const day = opensOn() && this.S.mode === 'daily' ? this.S.day : null, kept = day && statsOf('daily');
-    const S = this.S, c = o.clear || {}, time = (o.totals || []).find(t => t.label === 'Time') || {}, m = c.m || 0, beat = o.wren && o.wren.beat;
-    const next = m < 4 ? medalTime(S, m + 1) : null;
+  scoreLines(o) {
+    const { badges = null, means = '' } = o.grow || {};
+    return [...badgeParts(this.S, o.head, badges).map(line => {
+      const p = el('p', { class: 'sl-sc-sub faint' });
+      line.forEach((b, i) => {
+        if (i) p.append(el('span', { class: 'sl-sc-dot', text: ' · ', 'aria-hidden': 'true' }));
+        p.append(b.miss ? el('s', { class: 'sl-sc-miss', text: b.text, 'aria-label': `${b.text}: not this time` }) : el('span', { text: b.text }));
+      });
+      return p;
+    }), ...(means ? [el('p', { class: 'slf-means', text: means })] : [])];
+  }
+  herFace(o, kind, sun = 1) {
+    return wrenNode({ ...o.wren, wear: { ...o.wren.wear, poles: false }, crop: 'face', pose: 'lean', face: true, sky: { kind, sun, scene: headOn() ? sceneOf(mountain(kind), sun) : null } }, 'sl-sc-wren face');
+  }
+  finScore(o, acts) {
+    const both = { title: o.title, time: o.time, sub: o.under, stats: o.stats, acts, calm: this.calm };
+    if (o.hill) return finBox({ ...both, kind: o.kind, medal: 0, sun: o.sun, near: o.near, hill: o.hill, lines: [], goals: o.goals, next: o.next, wren: this.herFace(o, o.kind, o.sun) });
+    const S = this.S, day = S.mode === 'daily' ? S.day : null, kept = day && statsOf('daily');
+    const c = o.clear, m = c.m, medalAt = o.wren.beat ? 5 : m, next = m < 4 ? medalTime(S, m + 1) : null;
     const eve = o.ending ? new Evening({ courses: this.courseList(), whole: o.ending === 'all', calm: this.calm, words: endWords(o.ending, seasonNow(localStorage).n) }) : null;
-    const wren = !o.wren || WREN_SHOW.finish === 'none' ? null : o.wren.card && !albumOn() ? postcardNode(o.wren.card, 'sl-sc-wren card')
-      : wrenNode({ ...o.wren, wear: { ...o.wren.wear, poles: false }, crop: 'face', pose: 'lean', face: true, sky: this.herSky(eve ? eve.kind : lightFor(S, o.title), SUN[beat ? 5 : m]) }, 'sl-sc-wren face');
+    const kind = eve ? eve.kind : lightFor(S, o.title);
     return finBox({
-      title: o.title, sky: eve, kind: eve ? eve.kind : lightFor(S, o.title), medal: beat ? 5 : m, time: time.text || '', sub: time.sub || '',
+      ...both, sky: eve, kind, medal: medalAt,
       near: next != null ? nearWords(total(S), m, next, MEDALS[m + 1] === 'Diamond' ? 'Diamond' : MEDALS[m + 1].toLowerCase(), m + 1 >= CLEAN.gates && S.missed ? 'every gate' : m + 1 >= 4 && S.falls ? 'no falls' : '') : '',
-      wren, ladder: c.rungs && CLEAR.fin === 'ladder' ? this.clearMedal(c)[0] : null,
-      lines: [...subLines(o), ...(CLEAR.best === 'on' && c.have > m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[c.have]}` })] : [])],
-      stats: [...(o.totals || []).filter(t => t.label !== 'Time'), ...(o.rows || [])].map(r => [r.label, r.text != null ? r.text : fmtNum(r.value), r.best]),
+      wren: this.herFace(o, kind, SUN[medalAt]), ladder: this.clearMedal(c),
+      lines: [...this.scoreLines(o), ...c.have > m ? [el('p', { class: 'sl-sc-held', text: `Your best here: ${MEDALS[c.have]}` })] : []],
       ask: o.ask,
-      next: day ? [OPENS.week === 'line' ? dailyLine(kept, day) : '', (kept.days || 0) <= 3 || OPENS.week !== 'row' ? 'A new course every day.' : ''].filter(Boolean).join(' ') : o.next, acts, calm: this.calm,
-      date: day ? `${weekdayName(day)}, ${dateOf(day)}` : o.date || '', week: day && OPENS.week === 'row' ? weekRow(kept.week || {}, day, BEAT.rung + 0.5) : null,
+      next: day ? ((kept.days || 0) <= 3 ? 'A new course every day.' : '') : o.next,
+      date: day ? `${weekdayName(day)}, ${dateOf(day)}` : o.date, week: day ? weekRow(kept.week || {}, day, BEAT.rung + 0.5) : null,
     });
   }
   finShow(box) {
-    const F = box.fin, S = this.S, again = () => { if (box.isConnected) fitFin(box); else removeEventListener('resize', again); };
+    const F = box.fin, again = () => { if (box.isConnected) fitFin(box); else removeEventListener('resize', again); };
     fitFin(box); addEventListener('resize', again);
     if (box.classList.contains('eve')) {
       document.documentElement.classList.add('sl-eve');
@@ -2321,8 +1784,8 @@ export default class Slalom {
       F.clock = C;
     } else if (C) C.drop();
     const card = this.lastScore && this.lastScore.wren && this.lastScore.wren.card;
-    if (card && albumOn() && F.sky) F.card = arriveCard(box, card, { course: S.course, nameOf: courseName, at: this.calm ? 0.8 : (F.landed || BEAT.rung) + 1.6 });
-    if (card && firstOn('keep')) F.timers.push(setTimeout(() => this.keepIt(box), this.calm ? 1500 : 6400));
+    if (card && F.sky) F.card = arriveCard(box, card, { course: S.course, nameOf: courseName, at: this.calm ? 0.8 : (F.landed || BEAT.rung) + 1.6 });
+    if (card) F.timers.push(setTimeout(() => this.keepIt(box), this.calm ? 1500 : 6400));
   }
   keepIt(box) {
     if (!box.isConnected || box.classList.contains('way') || !this.shell || !this.shell.iosTab || store.get('tip:slalom:home', false)) return;
@@ -2331,13 +1794,12 @@ export default class Slalom {
     if (n.getBoundingClientRect().bottom > low.getBoundingClientRect().top + 4) { if (last) n.replaceWith(last); else n.remove(); } else this.homeTip();
   }
   wayDue(won, opened, run) {
-    if (!firstOn('way')) return;
-    if (opened) this.due = FIRST.way === 'first' ? null : { kind: 'run', opened, run };
+    if (opened) this.due = { kind: 'run', opened, run };
     else if (won && !store.get('first:way', false) && !pastSeasons(localStorage).length && this.courseList().filter(c => c.medal).length <= 1) this.due = { kind: 'first' };
   }
   onUp(then, after) {
     const D = this.due, box = this.scoreEl; this.due = null;
-    if (!D || !box || !box.fin || box.classList.contains('way')) { if (!(box && box.classList.contains('way'))) then(); return; }
+    if (!D || !box || box.classList.contains('way')) { if (!(box && box.classList.contains('way'))) then(); return; }
     store.set('first:way', true);
     const list = this.courseList(), s = Math.max(box.clientWidth / 920, 0.424), sat = parseFloat(getComputedStyle(box.fin.sky.c).scrollMarginTop) || 0, S = this.S;
     const runs = D.kind === 'run' ? list.map((c, i) => (runOf(c.n) === D.run || (D.run === 2 && runOf(c.n) >= RUNS.length) ? i : -1)).filter(i => i >= 0) : [];
@@ -2349,18 +1811,12 @@ export default class Slalom {
     const b = this.scoreEl;
     if (!b) return;
     this.scoreEl = null;
-    if (b.fin) {
-      b.fin.sky.stop(); if (b.fin.hill) b.fin.hill.stop(); for (const t of b.fin.timers || []) clearTimeout(t); if (b.fin.clock) b.fin.clock.drop(); if (b.fin.card) b.fin.card();
-      document.documentElement.classList.remove('sl-fin-day', 'sl-fin-dark', 'sl-eve');
-      if (part && !this.calm) mistSound(true);
-      b.classList.add(part && !this.calm ? 'parting' : 'gone'); b.setAttribute('aria-hidden', 'true');
-      setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst')) c.width = c.height = 1; }, part && !this.calm ? 900 : 260);
-      return;
-    }
-    if (RACE.fin && RACE.fin.hide) { RACE.fin.hide = false; if (this.S) this.draw(0); }
-    document.documentElement.classList.remove('sl-scoring');
-    b.classList.remove('on');
-    setTimeout(() => b.remove(), 220);
+    const F = b.fin, mist = part && !this.calm;
+    F.sky.stop(); if (F.hill) F.hill.stop(); for (const t of F.timers || []) clearTimeout(t); if (F.clock) F.clock.drop(); if (F.card) F.card();
+    document.documentElement.classList.remove('sl-fin-day', 'sl-fin-dark', 'sl-eve');
+    if (mist) mistSound(true);
+    b.classList.add(mist ? 'parting' : 'gone'); b.setAttribute('aria-hidden', 'true');
+    setTimeout(() => { b.remove(); for (const c of b.querySelectorAll('.fin-sky, .sl-burst')) c.width = c.height = 1; }, mist ? 900 : 260);
   }
   closeMap() {
     this.closeMapCard();
@@ -2378,58 +1834,13 @@ export default class Slalom {
     if (!s.open) { this.shell.toast(`${lockWhy(s.run).replace(/ to open$/, '')} opens ${runWord(s.run)}.`); return; }
     if (s.far && navigator.onLine === false) { this.shell.toast(`Connect once to get ${s.name}. Then it stays, even with no signal.`); return; }
     const rx = mode === 'course' && remixOpen(n) && (s.remix != null ? !!s.remix : this.mode === 'course' && this.course === n && this.remix);
-    const go = remix => { this.closeMap(); this.setRun(mode, n, !!remix); };
-    if (FLOW.chrome === 'full') { go(rx); return; }
-    if (TIDY.mapcard === 'start') { this.mapStart(mode, n, s.name, go, rx); return; }
-    const S = mode === 'course' ? newCourse(n) : mode === 'daily' ? newDaily(dayOf()) : null;
-    const st = mode === 'open' ? stats.get('slalom-open') : statsOf(mode, n);
-    const box = mode === 'open' ? this.mapOpenBox() : el('div', { class: 'sl-start sl-mapcard' });
-    if (S) {
-      const fresh = structuredClone(S), h = Math.round(clamp((typeof innerHeight === 'number' ? innerHeight : 800) * 0.25, 140, 200));
-      box.append(CARD.vignette(() => structuredClone(fresh), { h, sig: mode === 'course' ? sigOf(n) : null, short: (st.won || 0) > 0 }));
-    }
-    if (S) box.append(CARD.chips(goalChips(S, st)));
-    const best = mode === 'open' ? (st.bestScore == null ? '' : `${fmtNum(st.bestScore)} gates`) : st.bestTime == null ? '' : fmtRun(st.bestTime) + (st.medal ? ' · ' + MEDALS[st.medal] : '');
-    this.shell.dialog({
-      title: s.name,
-      node: box, nodeFirst: true,
-      text: mode === 'course' ? SIGS[sigOf(n)].how : mode === 'daily' ? `A new course every day, shortest and easiest on Monday, longest and hardest on Sunday. ${weekdayName(dayOf())}’s plays like ${RUNS[likeOf(dayOf())]}.` : null,
-      center: true,
-      rows: mode === 'open' ? null : [['Best', best || 'Not yet skied']],
-      actions: [
-        { label: 'Close' },
-        { label: 'Go', primary: true, onTap: () => { go(false); if (this.S && !this.S.started) this.go(); } },
-      ],
-    });
+    this.closeMap(); this.setRun(mode, n, !!rx);
   }
 
-  mapStart(mode, n, name, go, remix = false) {
-    this.closeMapCard();
-    const S = mode === 'course' ? newCourse(n, remix) : mode === 'daily' ? newDaily(dayOf()) : null;
-    const card = el('div', { class: 'rt-banner sl-mapstart' + (darkOf(S) ? ' sl-dark' : ''), role: 'button' });
-    const text = S ? this.intro(S) : '', more = S ? this.introMore(S, rx => { if (!!rx !== !!remix) this.mapStart(mode, n, name, go, !!rx); }) : this.mapOpenBox();
-    card.append(el('b', { text: mode === 'course' ? (remix ? remixName(n) : name) : nameOf(mode, n) }));
-    if (text) card.append(el('span', { text }));
-    if (more) card.append(el('div', { class: 'rt-more' }, more));
-    card.append(el('i', { text: 'Tap to go' }));
-    goButton(card);
-    const x = el('button', { class: 'sl-mapstart-x', type: 'button', 'aria-label': 'Close', html: X_ICON });
-    x.addEventListener('click', e => { e.stopPropagation(); this.closeMapCard(); });
-    card.append(x);
-    card.addEventListener('click', () => { this.closeMapCard(); go(remix); if (this.S && !this.S.started) this.go(); });
-    const scrim = el('div', { class: 'sl-mapscrim' }, card);
-    scrim.addEventListener('click', e => { if (e.target === scrim) this.closeMapCard(); });
-    for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) scrim.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    this.mapCardKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); this.closeMapCard(); } };
-    window.addEventListener('keydown', this.mapCardKey, true);
-    (this.mapEl || this.wrap).append(scrim);
-    this.mapCard = scrim;
-  }
   closeMapCard() {
     if (!this.mapCard) return;
     this.mapCard.remove();
     this.mapCard = null;
-    window.removeEventListener('keydown', this.mapCardKey, true);
   }
 
   setPace(k) {
@@ -2441,16 +1852,7 @@ export default class Slalom {
 
   menu() {
     this.loop.hold();
-    if (FLOW.chrome === 'full') return this.tiers();
-    return [
-      { label: 'Courses', hint: this.S ? this.nameHere(this.S) : nameOf(this.mode, this.course), onTap: () => this.pickRun() },
-      ...(this.mode === 'course' && nextCourse(this.course) != null ? [{ label: 'Next course', hint: courseName(nextCourse(this.course)), onTap: () => this.setRun('course', nextCourse(this.course)) }] : []),
-      { label: 'Start over', onTap: () => this.askNew() },
-      ...(this.mode === 'course' && remixOpen(this.course) ? [{ label: courseName(this.course), seg: [[false, 'Course'], [true, 'Remix']].map(([rx, name]) => ({ label: name, checked: () => !!(this.S && this.S.remix) === rx, onTap: () => this.setRemix(rx) })) }] : []),
-      ...(this.mode === 'open' ? [{ label: 'Open hill', seg: [[false, 'Scored'], [true, 'Free ride']].map(([free, name]) => ({ label: name, checked: () => freeOn() === free, onTap: () => this.setFree(free) })) }] : []),
-      { label: 'Pace ghost', seg: PACE_MODES.map(([k, name]) => ({ label: name, checked: () => this.ghostMode === k, onTap: () => this.setPace(k) })) },
-      { label: 'Statistics', onTap: () => this.showStats() },
-    ];
+    return this.tiers();
   }
   tiers() {
     const S = this.S, live = !!S && S.started && !S.ended, nx = this.mode === 'course' ? nextCourse(this.course) : onFrom(this.mode);
@@ -2458,17 +1860,17 @@ export default class Slalom {
     const kind = this.mode === 'open'
       ? { label: 'Open hill', note: 'Free ride has no score.', seg: [[false, 'Scored'], [true, 'Free ride']].map(([free, name]) => ({ label: name, checked: () => freeOn() === free, onTap: () => this.setFree(free) })) }
       : this.mode === 'course'
-        ? { label: courseName(this.course), note: remixOpen(this.course) ? (worldKind(this.course) ? 'Mirrored, with tighter gates, and faster.' : 'Mirrored, in other light, and faster.') : `A ${REMIX.unlock} medal here opens its remix.`,
+        ? { label: courseName(this.course), note: remixOpen(this.course) ? (worldKind(this.course) ? 'Mirrored, with tighter gates, and faster.' : 'Mirrored, in other light, and faster.') : `A gold medal here opens its remix.`,
           seg: [[false, 'Course'], [true, 'Remix']].map(([rx, name]) => ({ label: name, off: !remixOpen(this.course), checked: () => !!(this.S && this.S.remix) === rx, onTap: () => this.setRemix(rx) })) }
-        : { label: nameOf(this.mode, this.course), note: 'Today’s course has no remix.', seg: [{ label: 'Course', off: true, checked: true }, { label: 'Remix', off: true, checked: false }] };
+        : { label: nameOf(this.mode, this.course), note: 'Today’s course has no remix.', seg: [{ label: 'Course', off: true, checked: () => true }, { label: 'Remix', off: true, checked: () => false }] };
     const slips = !!S && S.mode === 'course' && S.ended && !!(S.missed || S.falls || (S.world && S.world.sunk));
-    const glass = menusOn(), says = glass && MENUS.first === 'says', done = !!S && S.ended, title = !!this.startScr;
-    const move = !says || !done ? 'first' : nx != null && timed(S) && medal(S, total(S)) > 0 ? 'next' : 'again';
-    const first = says && done ? { pic: 'flag', label: 'Your score' } : says && !live ? { pic: 'ski', label: 'Ski' } : { pic: 'play', label: 'Resume' };
+    const done = !!S && S.ended, title = !!this.startScr;
+    const move = !done ? 'first' : nx != null && timed(S) && medal(S, total(S)) > 0 ? 'next' : 'again';
+    const first = done ? { pic: 'flag', label: 'Your score' } : !live ? { pic: 'ski', label: 'Ski' } : { pic: 'play', label: 'Resume' };
     const firstTap = () => {
-      if (live) { if (glass && MENUS.resume === 'count') this.countIn(); else this.showBanner(); }
-      else if (says && title && this.startScr && this.startScr.outAt == null) this.startScr.leave();
-      else if (says && S && !done && !title) this.countIn();
+      if (live) { this.countIn(); }
+      else if (title && this.startScr && this.startScr.outAt == null) this.startScr.leave();
+      else if (S && !done && !title) this.countIn();
     };
     return [
       { top: true, primary: move === 'first', ...first, onTap: firstTap },
@@ -2478,25 +1880,25 @@ export default class Slalom {
       { more: true, ...kind },
       { more: true, label: 'Practice a part', off: !slips, onTap: () => { const b = this.practiceLine(S, this.falls); if (b && b.click) b.click(); } },
       { more: true, label: 'Pace ghost', seg: PACE_MODES.map(([k, name]) => ({ label: name, checked: () => this.ghostMode === k, onTap: () => this.setPace(k) })) },
-      { more: true, label: 'Statistics', onTap: () => this.showStats() },
+      { more: true, label: 'Statistics', onTap: () => this.showWinter() },
       { end: true, label: 'Settings', onTap: () => this.shell.settings() },
     ];
   }
 
   askSeason() {
-    const [title, text, go] = seasonQuestion(localStorage), s = summary(localStorage), say = keepOn() && KEEP.ask === 'lines';
-    this.shell.dialog({ title, ...(say ? { node: askNode(s, this.courseNums(), questionLines(localStorage)), nodeFirst: true } : { text }), actions: [{ label: 'Cancel' }, { label: go, primary: true, onTap: () =>
+    const [title, go] = seasonQuestion(localStorage), s = summary(localStorage);
+    this.shell.dialog({ title, node: askNode(s, this.courseNums(), questionLines(localStorage)), nodeFirst: true, actions: [{ label: 'Cancel' }, { label: go, primary: true, onTap: () =>
       this.newSeason(() => startSeason(localStorage), n => `Season ${n} starts now. Every course is fresh.`, { s, large: seasonName({ n: topSeason(localStorage) + 1 }, 'number'), full: true }) }] });
   }
 
   askSwitch(s) {
-    const [title, text, go] = switchQuestion(localStorage, s), say = keepOn() && KEEP.ask === 'lines';
-    this.shell.dialog({ title: say ? title.replace(/^Go back/, 'Back') : title, ...(say ? { node: askNode(s, this.courseNums(), switchLines(localStorage, s)), nodeFirst: true } : { text }), actions: [{ label: 'Cancel' }, { label: go, primary: true, onTap: () =>
+    const [title, go] = switchQuestion(s);
+    this.shell.dialog({ title, node: askNode(s, this.courseNums(), switchLines(localStorage, s)), nodeFirst: true, actions: [{ label: 'Cancel' }, { label: go, primary: true, onTap: () =>
       this.newSeason(() => switchSeason(localStorage, s.n), () => `Back in ${seasonName(s)}. Everything is as you left it.`, { s, large: seasonName(s, 'number'), come: true }) }] });
   }
 
   newSeason(change, note, show = null) {
-    if (show && keepOn() && KEEP.begin === 'snow') { this.between(change, note, show); return; }
+    if (show) { this.between(change, note, show); return; }
     this.destroy();
     this.S = null;
     const n = change();
@@ -2518,17 +1920,10 @@ export default class Slalom {
     B.play().then(go);
   }
 
-  seasonOpen(s) {
-    const back = canPlay(localStorage, s.n);
-    if (keepOn() && KEEP.shelf === 'pictures' && albumOn()) { this.seasonPage(s, back); return; }
-    this.shell.dialog({ title: seasonName(s), text: seasonDates(s), rows: seasonRows(s),
-      actions: back ? [{ label: 'Close' }, { label: `Play ${seasonName(s)}`, primary: true, onTap: () => this.askSwitch(s) }] : [{ label: 'Close', primary: true }] });
-  }
-
-  seasonPage(s, back) {
+  seasonPage(s) {
     const runs = allRuns(), nums = this.courseNums(), sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, light = lightOf(s.n);
     const courses = nums.map(n => { const c = s.courses && s.courses[n]; return { name: courseName(n), medal: c ? c[1] || 0 : 0, time: c && c[0] != null ? fmtRun(c[0]) : '', done: !!c && c[0] != null, group: runOf(n) < RUNS.length ? runs[runOf(n)] + ' run' : runs[runOf(n)] }; });
-    const b = back ? el('button', { class: 'btn kp-back', type: 'button', text: `Go back to ${seasonName(s)}` }) : null;
+    const b = canPlay(localStorage, s.n) ? el('button', { class: 'btn kp-back', type: 'button', text: `Go back to ${seasonName(s)}` }) : null;
     if (b) b.addEventListener('click', () => this.askSwitch(s));
     const node = winterPage({ courses, remixes: [], kind: light, lit: light === 'dusk' ? 0.34 : 1, dark: document.documentElement.classList.contains('mn-dark') || darkOf(this.S), top: sat + 96, kept: [seasonName(s), seasonSpan(s)],
       facts: [[`${s.goals || 0}`, 'Goals met'], [fmtNum(s.open || 0), 'Open hill gates'], [`${courses.filter(c => c.done).length}`, 'Courses finished']], more: [], foot: b });
@@ -2545,50 +1940,6 @@ export default class Slalom {
     return courseLine().filter(n => stats.get(courseKey(n)).won > 0).length;
   }
 
-  showStats() {
-    if (albumOn() && ALBUM.stats === 'winter') { this.showWinter(); return; }
-    const open = stats.get('slalom-open'), daily = stats.get('slalom-daily');
-    const node = shelf(localStorage, {
-      onOpen: s => this.seasonOpen(s),
-      onStart: () => this.askSeason(),
-    });
-    const nums = courseLine(), courses = nums.map(n => stats.get(courseKey(n)));
-    const count = m => courses.filter(s => (s.medal || 0) >= m).length;
-    const remixes = nums.filter(n => remixOpen(n));
-    const now = pastSeasons(localStorage).length ? ' this season' : '';
-    this.shell.dialog({
-      title: 'Statistics',
-      node, nodeFirst: true,
-      groups: [
-        ...(WREN_SHOW.card === 'stats' ? [{ name: 'Wren', node: wrenBoard(this.finishedCourses()), rows: [] }]
-          : WREN_SHOW.card === 'postcards' ? [{ name: 'Postcards', node: wrenBoard(this.finishedCourses(), { her: false }), rows: [] }] : []),
-        { name: 'Best times' + now, rows: courses.map((s, i) => [courseName(nums[i]), fmtRun(s.bestTime) + (s.medal ? ' · ' + MEDALS[s.medal] : '')]) },
-        { name: 'Courses' + now, rows: [
-          ['Gold medals', `${count(3)} of ${courses.length}`],
-          ['Goals met', `${courses.reduce((n, s) => n + goalsMet(s).filter(Boolean).length, 0)} of ${courses.reduce((n, s) => n + goalsMet(s).length, 0)}`],
-          ['Any medal', `${count(1)} of ${courses.length}`],
-          ...(quickFound(courses.length) > 0 ? [['Quick lines found', `${quickFound(courses.length)} of ${quickTotal(courses.length)}`]] : []),
-          ...(count(4) > 0 ? [[LINE.name + 's beaten', `${nums.filter(n => lineBeaten({ mode: 'course', course: n })).length} of ${courses.length}`]] : []),
-          ['Finishes', fmtNum(courses.reduce((n, s) => n + s.won, 0))],
-          ['Clean runs', fmtNum(courses.reduce((n, s) => n + (s.clean || 0), 0))],
-          ['Smooth runs', fmtNum(courses.reduce((n, s) => n + (s.smooth || 0), 0))],
-          ...(FLOW.season !== 'off' ? [['Skied', this.seasonFar()]] : []),
-          ...(COLLECT.on || seasonRibbons() ? [['Ribbons', fmtNum(seasonRibbons())]] : []),
-        ] },
-        ...(remixes.length ? [{ name: 'Remixes' + now, rows: remixes.map(n => { const r = statsOf('course', n, true); return [remixName(n), fmtRun(r.bestTime) + (r.medal ? ' · ' + MEDALS[r.medal] : '')]; }) }] : []),
-        { name: 'Today’s course', rows: [
-          ['Days skied', fmtNum(daily.days || 0)],
-          ['Days with a medal', fmtNum(daily.medals || 0)],
-        ] },
-        { name: 'Open hill', rows: [
-          ['Times played', fmtNum(open.played)],
-          ['Most gates', open.bestScore == null ? '–' : fmtNum(open.bestScore)],
-          ['Most in a row', fmtNum(open.bestStreak || 0)],
-        ] },
-      ],
-      actions: [{ label: 'Close', primary: true }],
-    });
-  }
 
   showWinter() {
     const st = localStorage, open = stats.get('slalom-open'), daily = stats.get('slalom-daily'), nums = courseLine();
@@ -2603,8 +1954,8 @@ export default class Slalom {
       courses: nums.map((n, i) => ({ ...row(courseName(n), all[i]), group: runOf(n) < RUNS.length ? runs[runOf(n)] + ' run' : runs[runOf(n)] })),
       remixes: nums.filter(n => remixOpen(n)).map(n => row(remixName(n), statsOf('course', n, true))),
       facts: [
-        ...(FLOW.season !== 'off' ? [[this.seasonFar(), 'Skied']] : []),
-        ...(COLLECT.on || seasonRibbons() ? [[fmtNum(seasonRibbons()), 'Ribbons']] : []),
+        [this.seasonFar(), 'Skied'],
+        [fmtNum(seasonRibbons()), 'Ribbons'],
         [fmtNum(sum(s => s.clean || 0)), 'Clean runs'],
         [fmtNum(sum(s => s.smooth || 0)), 'Smooth runs'],
         [open.bestScore == null ? '0' : fmtNum(open.bestScore), 'Open hill gates'],
@@ -2621,7 +1972,7 @@ export default class Slalom {
         ['Open hill, most in a row', fmtNum(open.bestStreak || 0)],
         ['Today’s course, days with a medal', fmtNum(daily.medals || 0)],
       ],
-      shelf: shelf(st, { onOpen: s => this.seasonOpen(s), onStart: () => this.askSeason(), rest: !played, lean: true, pictures: keepOn() && KEEP.shelf === 'pictures' ? list => gallery(list, nums, { onOpen: s => this.seasonOpen(s), nameOf: s => seasonName(s), datesOf: s => seasonSpan(s) }) : null }),
+      shelf: shelf(st, { onStart: () => this.askSeason(), rest: !played, pictures: list => gallery(list, nums, { onOpen: s => this.seasonPage(s), nameOf: s => seasonName(s), datesOf: s => seasonSpan(s) }) }),
     });
     this.shell.dialog({ title: 'Statistics', node, nodeFirst: true, actions: [{ label: 'Close', primary: true }] });
   }

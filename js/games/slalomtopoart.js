@@ -3,7 +3,7 @@ import { drawTree, drawShadow } from './slalomtrees.js';
 import { drawRock, drawRockShadow } from './slalomthings.js';
 import { drawnSize } from './slalompaper.js';
 import { job, need, pending } from './slalomwork.js';
-import { DEPTH, DEPTH_GEN, LOOK as DLOOK, leanX } from './slalomdepth.js';
+import { LOOK as DLOOK, leanX } from './slalomdepth.js';
 
 let IDS = 0;
 const WOOD = 48, WOODS = new WeakMap(), SIDES = [[-18, 36], [64, 118]];
@@ -19,22 +19,19 @@ function* woodsPic(S, k, side, u, dpr, shade, done) {
   c.setTransform(r, 0, 0, r, 0, 0);
   floor(c, S, side, y0, x0, top, u);
   let n = 0;
-  const tip = DEPTH.lean;
   for (const pass of [0, 1]) for (const t of list) {
     c.save(); c.translate((t.x - x0) * u, (t.y - top) * u);
-    if (pass && tip) c.transform(1, 0, leanX(t.x), 1, 0, 0);
+    if (pass) c.transform(1, 0, leanX(t.x), 1, 0, 0);
     const rk = 1.25 * drawnSize('rock', t.x * 3 + t.y) / 1.075;
     if (t.kind === 'rock') { if (pass) drawRock(c, u, S, t, rk, dpr); else drawRockShadow(c, u, S, t, rk, shade(t.x, t.y), dpr); }
     else if (pass) drawTree(c, u, S, t, 1.3, 0, dpr, 0); else drawShadow(c, u, S, t, 1.3, shade(t.x, t.y), dpr);
     c.restore();
     if (++n % 6 === 0) yield;
   }
-  if (DEPTH.blue) {
-    const a = DLOOK.blue, inner = side ? 78 : 22, outer = side ? 118 : -18;
-    const gr = c.createLinearGradient((inner - x0) * u, 0, (outer - x0) * u, 0);
-    gr.addColorStop(0, 'rgba(70,96,138,0)'); gr.addColorStop(0.55, `rgba(70,96,138,${(a * 0.75).toFixed(3)})`); gr.addColorStop(1, `rgba(62,86,128,${a.toFixed(3)})`);
-    c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = gr; c.fillRect(0, 0, W * u, H * u); c.restore();
-  }
+  const a = DLOOK.blue, inner = side ? 78 : 22, outer = side ? 118 : -18;
+  const gr = c.createLinearGradient((inner - x0) * u, 0, (outer - x0) * u, 0);
+  gr.addColorStop(0, 'rgba(70,96,138,0)'); gr.addColorStop(0.55, `rgba(70,96,138,${(a * 0.75).toFixed(3)})`); gr.addColorStop(1, `rgba(62,86,128,${a.toFixed(3)})`);
+  c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = gr; c.fillRect(0, 0, W * u, H * u); c.restore();
   done({ cv, x0, top, W, H });
 }
 function reaches(S, side, y0) {
@@ -77,7 +74,7 @@ function floor(c, S, side, y0, x0, top, u) {
 export function drawWoods(g, S, top, bottom, sx, sy, u, dpr, shade) {
   if (!hasWoods(S)) return;
   let c = WOODS.get(S);
-  if (!c || c.gen !== GEN.n || c.dgen !== DEPTH_GEN.n || c.u !== u || c.dpr !== dpr) { c = { gen: GEN.n, dgen: DEPTH_GEN.n, u, dpr, m: new Map(), id: ++IDS }; WOODS.set(S, c); }
+  if (!c || c.gen !== GEN.n || c.u !== u || c.dpr !== dpr) { c = { gen: GEN.n, u, dpr, m: new Map(), id: ++IDS }; WOODS.set(S, c); }
   const k0 = Math.floor((top - 6) / WOOD);
   for (let k = k0; k * WOOD <= bottom + 160; k++) for (const side of [0, 1]) {
     const key = (k + 4) * 2 + side, jk = `woods:${c.id}:${key}`;

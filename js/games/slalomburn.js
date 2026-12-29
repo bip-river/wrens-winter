@@ -29,9 +29,8 @@ export function moving(W, b, t) { for (const q of b.tr) { const at = W.at[q[0]];
 export function by(p, x, y) { const dx = p[3] - p[0], dy = p[4] - p[1], h2 = dx * dx + dy * dy, s = h2 > 0.01 ? clamp(((x - p[0]) * dx + (y - p[1]) * dy) / h2, 0, 1) : 0, h = Math.sqrt(h2); return [s, Math.hypot(x - p[0] - dx * s, y - p[1] - dy * s), p[2] + (p[5] - p[2]) * s, h, h ? Math.abs(dy) / h : 0]; }
 
 const wig = (x, k) => 2.2 * Math.sin(x * 0.11 + k) + 1.3 * Math.sin(x * 0.27 + 2 * k);
-export const rimAt = x => G.cliff.y + wig(x, 4.1), GIANT = BODIES.findIndex(b => b.t === G.giant), giantOf = W => pose(W, BODIES[GIANT], 1e9);
+export const rimAt = x => G.cliff.y + wig(x, 4.1), GIANT = BODIES.findIndex(b => b.t === G.giant);
 export const side = x => ss((Math.abs(x - G.cliff.way[0]) - G.cliff.way[1] + 5) / 10);
-export const lowAt = () => 0;
 export function highAt(x, y) { const e = y - rimAt(x), H = G.cliff.high; return e <= 0 ? H : e < H ? H - e : 0; }
 
 const fresh = () => ({ at: STANDS.map(() => null), said: STANDS.map(() => 0), hop: null, buf: null, up: 0, eye: 0, tap: null, wide: 1, hit: {}, low: {}, past: {}, stay: null, down: -9, top: 1, near: 0, run: 0, off: 0, sign: null, lit: 0, flew: 0, close: 0, over: 0, hops: 0 });
@@ -69,7 +68,7 @@ const air = (S, F, ev, big) => { S.air = F; S.flight = { air: F, zone: null, jum
 const P0 = [], P1 = [], P2 = [];
 const close = (S, b, a = 30, c = 30) => b.lo - c < S.y && b.hi + a > S.y;
 function felled(S, W, i, why, ev, down) {
-  const b = BODIES[i]; W.tap = null; W.hop = null; W.buf = null; W.up = 0; S.air = 0; say(W, S, why, i, r1(S.x), r1(S.y)); if (!down) { W.hit[i] = 1; return; }
+  W.tap = null; W.hop = null; W.buf = null; W.up = 0; S.air = 0; say(W, S, why, i, r1(S.x), r1(S.y)); if (!down) { W.hit[i] = 1; return; }
   down(S, 'log', null, S.x); const f = S.fall; let go = 12; W.hit[i] = 1;
   for (let n = 0; n < 4; n++) BODIES.forEach((q, j) => { if (j === GIANT || !close(S, q, 4, 40)) return; const p = pose(W, q, S.time + 0.7, P2); if (!p) return; const [s, d, z, h] = by(p, S.x, S.y + go); if (h > 3 && z - thick(q, s) < 9 && d < thick(q, s) + 4.5) { W.hit[j] = 1; go += 3; } });
   if (f) { f.dist = Math.max(f.dist || 0, go); f.t = Math.max(f.t || 0, 0.55); f.how = why === 'hit' ? 'tumble' : 'face'; }

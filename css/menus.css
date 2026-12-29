@@ -27,12 +27,11 @@ html.mn-dark .mn-pane::after { background: color(srgb .8 .9 1 / .16); }
 .mn-shade { position: absolute; inset: 0; z-index: 73; pointer-events: none; opacity: 0; transition: opacity .3s ease-out;
   background: linear-gradient(color(srgb .09 .16 .26 / .1), color(srgb .09 .16 .26 / .2)); }
 html.mn-dark .mn-shade { background: linear-gradient(color(srgb .02 .04 .08 / .28), color(srgb .02 .04 .08 / .44)); }
-html.mn-soft .mn-shade { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 .mn-shade.on { opacity: 1; }
 html.mn .sl-wrap:has(> .mn-shade.on) > :is(.sl-pause, .sl-retry, .sl-start-courses) { opacity: 0; transition: opacity .2s; pointer-events: none; }
-html.mn-word .sl-starting .sl-pause { width: auto; padding: 0 16px 0 14px; display: flex; align-items: center; gap: 10px; border-radius: 34px; }
-html.mn-word .sl-starting .sl-pause::after { content: 'Menu'; font: 600 17px/1 Jost, system-ui, sans-serif; letter-spacing: .02em; }
-html.mn-word .sl-wrap:has(> .sl-opening.out) .sl-pause::after { opacity: 0; transition: opacity .3s; }
+html.mn .sl-starting .sl-pause { width: auto; padding: 0 16px 0 14px; display: flex; align-items: center; gap: 10px; border-radius: 34px; }
+html.mn .sl-starting .sl-pause::after { content: 'Menu'; font: 600 17px/1 Jost, system-ui, sans-serif; letter-spacing: .02em; }
+html.mn .sl-wrap:has(> .sl-opening.out) .sl-pause::after { opacity: 0; transition: opacity .3s; }
 @keyframes mn-in { from { opacity: 0; } }
 @keyframes mn-out { to { opacity: 0; } }
 @keyframes mn-rise { from { transform: translateY(var(--mn-far, 100%)); } }
@@ -98,7 +97,6 @@ html.mn.mn.mn .menu-sw { min-height: 58px; padding: 6px 10px; border-radius: 0; 
 html.mn.mn.mn .menu-sw + .menu-sw { padding-left: 18px; box-shadow: inset 1px 0 0 var(--mn-line); }
 html.mn.mn.mn .menu-sw svg { color: inherit; opacity: .72; stroke-width: 1.5; }
 html.mn .menu-wides { grid-template-columns: minmax(0, 1fr); }
-html.mn .menu-more { gap: 0; }
 html.mn.mn.mn .menu-wide .hint.chev::after, html.mn.mn.mn .set-row.chev .set-hint::after { color: var(--mn-soft); opacity: .8; }
 html.mn.mn.mn .menu-note { font-size: 14px; color: var(--mn-soft); }
 html.mn.mn.mn .sheet.mn-more { padding-top: 10px; min-height: calc(var(--mn-tall, 0) * 1px); }

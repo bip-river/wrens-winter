@@ -5,13 +5,6 @@ import { courseLine, coursesOf, runOf, dayOf, likeOf } from './slalomhill.js';
 import { courseKey, nextCourse, runOpen, dailyStats } from './slalomscore.js';
 import { places, METAL } from './slalomwinter.js';
 
-export const BACK = { look: 'known', title: 'next', flags: 'light', list: 'pinned', tell: 'new', on: 'climb', offer: 'first', left: 'title', sound: true };
-export function setBack(o = {}) { for (const k of Object.keys(BACK)) if (typeof o[k] === typeof BACK[k]) BACK[k] = o[k]; return BACK; }
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '', m = h.match(/[#&]back=(\{[^}]*\})/);
-  if (m) setBack(JSON.parse(m[1]));
-} catch {  }
-export const backOn = k => BACK.look === 'known' && !['last', 'none', 'plain', 'like', 'again', 'score', false].includes(BACK[k]);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -24,7 +17,7 @@ export function climb() {
 }
 export function pickUp({ mode = 'course', course = 1, remix = false } = {}, day = dayOf()) {
   const same = { mode, course, remix };
-  if (!backOn('title') || mode === 'open') return same;
+  if (mode === 'open') return same;
   if (mode === 'daily') { const d = dailyStats(day), n = climb(); return !(d.played > 0 || d.won > 0) || n == null ? same : { mode: 'course', course: n, remix: false }; }
   if (!wonIt(course) || store.get('back:stay', 0) === course) return same;
   const run = coursesOf(runOf(course)), over = run.slice(0, run.indexOf(course)), unmet = over.length > 1 && over.every(c => !(stats.get(courseKey(c)).played > 0));
@@ -36,12 +29,12 @@ export function goingBack(mode, course) {
   const n = wonIt(course) ? course : 0;
   if (store.get('back:stay', 0) !== n) store.set('back:stay', n);
 }
-export const onFrom = mode => (backOn('on') && mode === 'daily' ? climb() : null);
+export const onFrom = mode => mode === 'daily' ? climb() : null;
 
 
 export const todayNew = (day = dayOf()) => { const d = dailyStats(day); return !(d.played > 0 || d.won > 0); };
 export function offerToday(finishes, day = dayOf()) {
-  if (!backOn('offer') || finishes < 3 || !dayBegins(finishes, day) || store.get('back:day', 0) === day) return false;
+  if (finishes < 3 || !dayBegins(finishes, day) || store.get('back:day', 0) === day) return false;
   if (!runOpen(likeOf(day))) return false;
   store.set('back:day', day);
   return todayNew(day);
@@ -62,7 +55,7 @@ export class Flags {
     this.runs = [[]]; courses.forEach((c, i) => { if (c.done) this.runs.at(-1).push(i); else if (this.runs.at(-1).length) this.runs.push([]); });
   }
   hear(q, W, x) {
-    if (!BACK.sound) return; const pan = clamp((x / W - 0.5) * 1.2, -0.6, 0.6);
+    const pan = clamp((x / W - 0.5) * 1.2, -0.6, 0.6);
     sfx('poletick', { gain: 0.42, rate: 0.72 + 0.02 * (q % 5), lp: 2600, pan }); sfx('plop1', { delay: 0.05, gain: 0.26, rate: 0.9, lp: 1300, pan });
   }
   saw() { if (this.told) return; this.told = true; store.set('back:flags', this.list.filter(c => c.done).map(c => c.n)); }

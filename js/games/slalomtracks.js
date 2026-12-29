@@ -1,4 +1,4 @@
-import { DEPTH, LOOK as DLOOK } from './slalomdepth.js';
+import { LOOK as DLOOK } from './slalomdepth.js';
 import { stopAt } from './slalomlife.js';
 
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -63,7 +63,7 @@ export function tracks(g, u, trail, o, down, sx, sy, surf = null, from = null) {
   const st = o.stop && !o.stop.stand && !down ? o.stop : null, last = runs[runs.length - 1];
   if (st && last.length) { const at = stopAt(st, st.t), X = o.x + st.dx - at.x, Y = o.y + st.dy - at.y; for (let i = 0; i < 26 && st.T * i / 26 < st.t - 0.01; i++) { const p = stopAt(st, st.T * i / 26); if (Y + p.y > last[last.length - 1].y + 0.4) last.push({ x: X + p.x, y: Y + p.y, scrape: p.k }); } last.push({ x: X + at.x, y: Y + at.y, scrape: at.k }); }
   else if (!down && last.length) { while (last.length && last[last.length - 1].y > o.y - 0.4) last.pop(); last.push({ x: o.x, y: o.y }); }
-  const total = trail.length, T = TRACK, cut = Math.min(1.4, T.depth * (DEPTH.tracks ? DLOOK.tracks : 1)); let seen = 0;
+  const total = trail.length, T = TRACK, cut = Math.min(1.4, T.depth * DLOOK.tracks); let seen = 0;
   g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
   for (const [r, pts] of runs.entries()) {
     const n = pts.length, age = i => clamp((seen + i) / total, 0.15, 1);

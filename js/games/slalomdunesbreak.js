@@ -3,7 +3,7 @@ import { crown, highAt, run, wayAt } from './slalomdunes.js';
 import { SUN, litAt } from './slalomcamelart.js';
 import { resting, restPics } from './slalomrest.js';
 
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const BREAK = {

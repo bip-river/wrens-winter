@@ -165,7 +165,7 @@ export function things(S, o, u, sx, sy, top, bottom, w, h) {
   });
   { const [x, y] = G.arch; if (y > top - 60 && y - 40 < bottom) { if (!W.arch) stand('arch', x, y, 38); else { stand('arch_0', x, y, 30); stand('arch_1', x, y, 30); pieces(out, S, R, { s: { 0: A.s.arch_2, 1: A.s.arch_3, 2: A.s.arch_4, 3: A.s.arch_5 } }, '', 4, x, y, W.arch, [0, 30], 31, sx, sy, u, { whirl: 0.22, to: RUBBLE.arch, frail: RUBBLE.frail }); } } }
   flock(out, S, R, A, sx, sy, u, top, bottom);
-  const P = G.perch, up = !b.on, bx = b.x + (up && W.wake ? 0.5 * Math.sin((R.d - W.wake) * 13) * ss((R.d - W.wake) / 0.7) : 0), bh = b.h;
+  const up = !b.on, bx = b.x + (up && W.wake ? 0.5 * Math.sin((R.d - W.wake) * 13) * ss((R.d - W.wake) / 0.7) : 0), bh = b.h;
   if (b.y > top - 30 && b.y - bh - 24 < bottom) out.push({ y: up ? b.y + 0.05 : b.y + 1.5, real: g => stone(g, S, R, A, bx, b.y, bh, b.q, sx, sy, u) });
   if (W.jam && W.past) { const y = G.jam; if (y > top - 8 && y - 80 < bottom) { out.push({ y: y - 30, real: g => { const k = ss((R.d - W.jam) / 0.35); g.globalAlpha = k; g.translate(sx(50), sy(y)); drawSpr(g, A.s.heap, u); g.globalAlpha = 1; } }); } }
   if (R.jam) curtains(out, S, R, sx, sy, u, top, bottom);

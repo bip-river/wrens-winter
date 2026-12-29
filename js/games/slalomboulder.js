@@ -1,7 +1,6 @@
 import { lateness, noChip } from './slalomheadshow.js';
 import { resting } from './slalomrest.js';
 
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
 const noise = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), q = v => v * v * (3 - 2 * v), a = q(x - i), b = q(y - j), c = q(z - k), l = (p, r, t) => p + (r - p) * t, h = (u, v, w) => hash(i + u, j + v, k + w);

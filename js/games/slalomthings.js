@@ -188,7 +188,7 @@ function paintLog(g, half, v, place, bark = 'brown') {
   BARK = BARKS[bark] || BARK0;
   const rnd = rng(v * 53.7 + half * 3.1 + 7), r = 1.35 + rnd() * 0.35, wet = place === 'spring';
   const L = half, taper = 0.12 + rnd() * 0.12;
-  const yTop = x => -r * (1 - taper * (x + L) / (2 * L)) * 1, yBot = x => r * (1 - taper * (x + L) / (2 * L)) * 0.95;
+  const yTop = x => -r * (1 - taper * (x + L) / (2 * L)), yBot = x => r * (1 - taper * (x + L) / (2 * L)) * 0.95;
   g.fillStyle = 'rgba(110,135,165,.32)';
   g.beginPath(); g.moveTo(-L + 0.6, yBot(-L) + 0.2); g.lineTo(L + 0.6, yBot(L) + 0.2); g.lineTo(L + 1.3, yBot(L) + 1.3); g.lineTo(-L + 1.3, yBot(-L) + 1.4); g.closePath(); g.fill();
   const body = () => { g.beginPath(); g.moveTo(-L, yTop(-L)); for (let x = -L; x <= L; x += 1) g.lineTo(x, yTop(x) + (rnd() - 0.5) * 0.06); g.lineTo(L, yBot(L)); for (let x = L; x >= -L; x -= 1) g.lineTo(x, yBot(x)); g.closePath(); };

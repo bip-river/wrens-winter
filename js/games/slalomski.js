@@ -1,7 +1,7 @@
 import { clamp } from '../core/util.js';
 import {
-  AIR, BANK, BANKS, BANKS_MORE, BERM, BONUS, BRIDGE, CAMBER, CRESTS, EDGE, FALL, FLAG_HIT, FLATS,
-  GRACE, ICE, ICE_AIM, driftOf, JUMPS, MOGULS, PENALTY, POND, POND_AIM, POND_REF, SETTER, SKIER,
+  AIR, BANK, BANKS, BANKS_MORE, BERM, BONUS, BRIDGE, CAMBER, CRESTS, EDGE, FALL, FLATS,
+  GRACE, ICE, ICE_AIM, driftOf, JUMPS, MOGULS, PENALTY, POND, POND_REF, SETTER, SKIER,
   SKIM, SLIDE_DECEL, SLUSH, SLUSH_AIM, SLUSH_CALM, SLUSH_FLOW, TIGHT, TUNE, WALL, WIDE,
   addGate, bankAt, bendOf, bridgeAt, buildAt, bumpAt, chancesLeft, creekY, grade, gustAt, heightAt,
   blobAt, blobReach, corniceY, ridgeTop, ridgeBot, inPatch, inZoneAt, landHow, lightOf2, logHit, lookFeed, onFlat, onPond, onSlush, onWall, passed, polesAt, pondAt, r1,
@@ -23,7 +23,7 @@ import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
 import { roofAim, roofStep, roofTall } from './slalomroof.js';
-import { RIDE, railAhead, railCatch, railStep, railX, sunupAt } from './slalomrides.js';
+import { RIDE, railAhead, railCatch, railStep, sunupAt } from './slalomrides.js';
 
 export const clockOf = S => (onHill(S) ? 0 : S.time - (S.t0 || 0));
 export const total = S => Math.round((clockOf(S) + Math.max(0, S.missed - (S.caught || 0)) * PENALTY - (S.bonus || 0)) * 100) / 100;
@@ -438,18 +438,14 @@ function stepOn(S, dt) {
     gate.at = S.time;
     if (made) { S.made++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else { S.missed++; S.streak = 0; S.flow = 0; gate.off = S.x < (gate.kind === 'single' ? gate.pole : gate.x) ? -1 : 1; }
     ev.push({ gate, made, streak: S.streak, last: timed(S) && gate.n === S.gates.length, ...(over ? { flown: true } : {}) });
-    const mode = S.flagHit || FLAG_HIT.mode, hit = mode === 'none' || flying || gate.pipe ? null : polesAt(gate, S.x)[0] || (gate.topNear ? { x: gate.x, i: 0 } : null);
+    const hit = flying || gate.pipe ? null : polesAt(gate, S.x)[0] || (gate.topNear ? { x: gate.x, i: 0 } : null);
     if (hit) {
       S.touched = (S.touched || 0) + 1;
       const v = Math.hypot(S.vx, S.speed) || 1, k = clamp(1 - Math.abs(S.x - hit.x) / TUNE.pole, 0, 1);
-      gate.hit = { i: hit.i, x: hit.x, at: S.time, ux: S.vx / v, uy: S.speed / v, a: clamp((0.45 + 0.9 * k) * Math.min(1, v / 24), 0.3, 1.35), dir: Math.sign(S.vx) || 1, mode };
-      if (mode === 'fall') { const st = wayDown(S, 'pole'); goDown(S, 'pole', hit, S.x, st); ev.push({ fall: gate, pole: true, ...(st ? { hit: st.hit } : {}) }); }
-      else {
-        const most = S.hitCost != null ? S.hitCost : mode === 'flex' ? TUNE.hitCost : FLAG_HIT.cost[mode];
-        S.speed *= 1 - most * (0.3 + 0.7 * k);
-        S.vx += Math.sign(S.x - hit.x || 1) * (1 - k) * TUNE.nudge * v;
-        ev.push({ pole: gate, mode, square: k });
-      }
+      gate.hit = { i: hit.i, x: hit.x, at: S.time, ux: S.vx / v, uy: S.speed / v, a: clamp((0.45 + 0.9 * k) * Math.min(1, v / 24), 0.3, 1.35), dir: Math.sign(S.vx) || 1 };
+      S.speed *= 1 - (S.hitCost ?? TUNE.hitCost) * (0.3 + 0.7 * k);
+      S.vx += Math.sign(S.x - hit.x || 1) * (1 - k) * TUNE.nudge * v;
+      ev.push({ pole: gate, square: k });
     } else if (!flying) {
       const near = polesAt(gate, S.x, TUNE.flap).find(p => (S.x - p.x) * (gate.kind === 'single' ? gate.pass : p.i % 2 ? -1 : 1) > 0);
       if (near) gate.flap = { i: near.i, at: S.time };
@@ -648,7 +644,6 @@ export function line(S, count = 4) {
 }
 
 export const HINT = { reach: 4 };
-export const setHint = o => Object.assign(HINT, o);
 export function skied(S, count = HINT.reach) {
   const T = structuredClone(S), goal = T.next + count, pts = [{ x: T.x, y: T.y, t: T.time }]; T.guess = true;
   for (let i = 0; i < 60 * 15 && !T.ended && T.next < goal; i++) {
@@ -660,8 +655,8 @@ export function skied(S, count = HINT.reach) {
   return S.world ? worldLine(S, pts) : pts;
 }
 
+
 export const HINT_SKATE = { share: 0.7, add: 0.3 };
-export const setHintSkate = o => Object.assign(HINT_SKATE, o);
 const skateFlick = () => FLATS.flick * HINT_SKATE.share + HINT_SKATE.add;
 export const HUMAN = { sigmas: [0.3, 0.25, 0.2, 0.16, 0.12, 0.08, 0.05, 0.03, 0.02], tail: 1.2, max: 20 };
 export function humanRun(S0, y1) {
@@ -786,7 +781,7 @@ export function follow(S) {
     const lx = rp.x + rp.tan * (S.y - rp.y);
     aim = lx + S.speed * rp.tan / TUNE.follow + (lx - S.x) * 1.2;
   }
-  const pw = POND_AIM.on && S.down === 0 ? pondAt(S) : null;
+  const pw = S.down === 0 ? pondAt(S) : null;
   if (pw) {
     if (S.pondAimFor !== pw.y0) { S.pondAimFor = pw.y0; S.pondAim = aim; }
     aim = S.pondAim;

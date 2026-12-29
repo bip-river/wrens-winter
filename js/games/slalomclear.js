@@ -1,22 +1,5 @@
 import { keep } from './slalompalette.js';
 
-export const CLEAR = { fin: 'ladder', none: 'next', best: 'on', list: 'medal', empty: 'on', goals: 'off', start: 'words', keep: 'on', trail: 'true' };
-export const CLEAR_KEYS = {
-  fin: ['icon', 'word', 'hero', 'ladder'], none: ['quiet', 'next'], best: ['off', 'on'],
-  list: ['ring', 'medal', 'word'], empty: ['off', 'on'], goals: ['on', 'off'],
-  start: ['none', 'mark', 'words', 'post'], keep: ['off', 'on'], trail: ['calm', 'true'],
-};
-export function setClear(o = {}) {
-  for (const k of Object.keys(CLEAR_KEYS)) if (CLEAR_KEYS[k].includes(o[k])) CLEAR[k] = o[k];
-  if (typeof document !== 'undefined') document.documentElement.classList.toggle('sl-keepmark', CLEAR.keep === 'on');
-  return CLEAR;
-}
-try {
-  const h = typeof location !== 'undefined' ? decodeURIComponent('') : '';
-  const m = h.match(/[#&]clear=(\{[^}]*\})/);
-  if (m) setClear(JSON.parse(m[1]));
-} catch {  }
-
 export const RUN_WORD = ['Green run', 'Blue run', 'Black run', 'Double black', 'Backcountry', 'Spring'];
 const MARK = [
   { color: '#2f8a4a', path: 'M12,6.6 a5.4,5.4 0 1 0 0.01,0 Z' },
@@ -46,7 +29,7 @@ export function drawRunMark(g, run, x, y, r, a = 1, night = false) {
     else { g.fillStyle = M.color; g.fill(pathOf(M.path)); }
     g.restore();
   };
-  if (CLEAR.trail === 'true') keep(draw); else draw();
+  keep(draw);
 }
 
 export function drawRunLine(g, run, x, y, L, a, night) {
@@ -66,29 +49,6 @@ export function drawRunLine(g, run, x, y, L, a, night) {
   g.restore();
 }
 
-export function drawRunPost(g, run, x, y, u, night = false) {
-  const h = u * 9, w = u * 0.7, r = u * 3.1;
-  g.save();
-  g.fillStyle = night ? 'rgba(0,0,0,.22)' : 'rgba(40,60,90,.14)';
-  g.beginPath(); g.ellipse(x + u * 3, y + u * 0.3, u * 3.8, u * 0.8, 0.12, 0, Math.PI * 2); g.fill();
-  g.fillStyle = night ? '#3a2c22' : '#6b4a33';
-  g.fillRect(x - w / 2, y - h, w, h);
-  g.fillStyle = night ? '#4a392c' : '#86603f';
-  g.fillRect(x - w / 2, y - h, w * 0.38, h);
-  g.fillStyle = night ? '#c9d3e2' : '#ffffff';
-  g.beginPath(); g.ellipse(x, y, u * 1.3, u * 0.5, 0, 0, Math.PI * 2); g.fill();
-  const bx = x, by = y - h - r * 0.55;
-  g.fillStyle = night ? '#2a3442' : '#f4f6f8';
-  g.strokeStyle = night ? '#141b25' : 'rgba(22,38,58,.35)'; g.lineWidth = Math.max(1, u * 0.12);
-  const s = r * 1.35;
-  g.beginPath();
-  if (g.roundRect) g.roundRect(bx - s, by - s, s * 2, s * 2, u * 0.35); else g.rect(bx - s, by - s, s * 2, s * 2);
-  g.fill(); g.stroke();
-  g.fillStyle = night ? '#c9d3e2' : '#ffffff';
-  g.fillRect(bx - s * 0.9, by - s - u * 0.18, s * 1.8, u * 0.32);
-  drawRunMark(g, run, bx, by, r, 1, night);
-  g.restore();
-}
 
 export function runMarkSvg(run, size = 18) {
   const M = MARK[run];

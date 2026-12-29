@@ -18,9 +18,8 @@ import { LAY as LONGWAY_LAY } from './slalomlongwaylay.js';
 import { LAY as GLADE_LAY } from './slalomgladelay.js';
 import { LAY as FLOWERS_LAY } from './slalomflowerslay.js';
 import { LAY as BRAIDS_LAY } from './slalombraidslay.js';
-import { trackFor } from './slalommusic.js';
+import { likeOf, runOf } from './slalomhill.js';
 
-export const SONG = { on: true, volume: 1 };
 export const UNIT = 62;
 export const TIGHT = 0.62 * UNIT, LONG = 5;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -126,7 +125,8 @@ export const REGIONS = {
   open: { name: 'Open hill', key: -1, lead: 'piano', leads: ['piano', 'soloflute', 'solocello', 'bells', 'solohorn', 'soloviolin'], sing: ['flute', 'cello', 'fiddle'] },
 };
 const OCTAVE = { flute: 12, farhorn: -12 };
-export const regionOf = S => (REGIONS[trackFor(S)] ? trackFor(S) : 'blue');
+const RUNS = ['green', 'blue', 'black', 'double', 'back', 'spring'];
+export const regionOf = S => (S.mode === 'open' ? 'open' : RUNS[S.mode === 'daily' ? likeOf(S.day) : runOf(S.course)] || 'green');
 const LEADS = ['piano', 'soloflute', 'solocello', 'bells', 'solohorn', 'soloviolin'];
 export const bandOf = r => { const P = { ...BAND }; for (const [k, p] of Object.entries(REGIONS[r].part || {})) P[k] = { ...P[k], ...p }; const Q = REGIONS[r], keep = [...Q.sing, Q.lead, ...(Q.leads || [])]; for (const k of ['cello', 'flute', 'fiddle', 'glassy', 'farhorn', ...LEADS]) if (!keep.includes(k)) delete P[k]; return P; };
 const FIRST = [['strings', 'Strings'], ['halo', 'Bells'], ['second', 'A second tune'], ['pizz', 'Plucked strings']], ORDERS = [[0, 1, 2, 3], [1, 0, 3, 2], [0, 3, 1, 2]];
@@ -471,7 +471,7 @@ export async function loadSong(region = 'blue', ac = new (window.OfflineAudioCon
   await loadNotes(ac, banksOf(region), () => (hurry() ? 0 : 20)); await loadNotes(ac, ALL, () => 20);
 }
 let live = null, on = () => true, asked = false, again = 0, failed = false;
-export const singing = () => SONG.on && on();
+export const singing = () => on();
 export const songFailed = () => singing() && failed && !songReady();
 const LEVELS = { full: 1, card: 1, quiet: 1, deep: 0.8, duck: 0.42, hush: 0 }, ASLEEP = 180;
 export function follow(game, sound, { allowed, scene = () => null, medal } = {}) {
@@ -487,7 +487,7 @@ export function follow(game, sound, { allowed, scene = () => null, medal } = {})
     const dst = S && sound.musicOut(); if (!dst) return;
     if (!live || live.ac !== dst.ac) { live = { ac: dst.ac, song: createSong(dst.ac, dst.out, { gain: 0, medal, run: store.get('song:runs', 0) | 0, counted: n => store.set('song:runs', n % 1000) }) }; set = ''; }
     if (now - looked > 120) { looked = now; sc = scene() || { level: 'full', moving: true }; }
-    const t = dst.ac.currentTime, tired = !sc.moving && now - touched > ASLEEP * 1000, v = (tired ? 0 : LEVELS[sc.level] ?? 1) * SONG.volume, top = sc.level === 'duck' || sc.level === 'deep' ? sc.top || 0 : 0;
+    const t = dst.ac.currentTime, tired = !sc.moving && now - touched > ASLEEP * 1000, v = (tired ? 0 : LEVELS[sc.level] ?? 1), top = sc.level === 'duck' || sc.level === 'deep' ? sc.top || 0 : 0;
     if (!tired) slept = 0; else if (!slept) slept = now; else if (now - slept > 9000) return;
     if (`${v} ${top}` !== set) { live.song.volume(v, t, top, set === '' ? 0.6 : tired ? 6 : v > 0 && set.startsWith('0 ') ? 1.2 : 0.9); set = `${v} ${top}`; }
     live.song.frame(S, t); sound.awake();
