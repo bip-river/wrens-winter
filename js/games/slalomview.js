@@ -3,8 +3,10 @@ import { Coin } from './slalomcoin.js';
 import { across, downhill, drawTracks } from './slalomrun.js';
 import { LAY as wideHill, PICS as widePics } from './slalomwideopenlay.js';
 import { LAY as gladeHill, PICS as gladePics } from './slalomgladelay.js';
+import { LAY as appleHill, PICS as applePics } from './slalomorchardlay.js';
 import { LAY as liftHill, PICS as liftPics } from './slalomliftlinelay.js';
 import { LAY as raceHill, PICS as racePics } from './slalomracelay.js';
+import { PICS as funnelPics } from './slalomfunnellay.js';
 import { LAY as larchHill, PICS as larchPics } from './slalomlarchlay.js';
 import { PICS as dunePics } from './slalomduneslay.js';
 import { LAY as moonHill, PICS as moonPics } from './slalommoonlesslay.js';
@@ -16,8 +18,10 @@ import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
 export const VIEWS = {
   1: { at: '01-wide-open', near: 0.4766, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
   2: { at: '02-birch-glade', near: 0.4744, snow: '#cfb0bd', ink: 'dark', sky: 'dark', sun: [4, 24, '255,204,140'], air: 'needles', ski: [0.492, 0.619], pics: gladePics, trees: gladeHill.trees },
+  3: { at: '03-metronome', near: 0.3811, snow: '#e7e5ee', ink: 'dark', sky: 'dark', sun: [96, 22, '255,226,170'], air: 'few', ski: [0.492, 0.622], pics: applePics, trees: appleHill.trees.map(([x, y, , k, , s]) => [x, y, `t${k}0`, s]) },
   4: { at: '04-lift-line', near: 0.4927, snow: '#5d53a7', ink: 'light', sky: 'light', shade: '54,34,120', sun: [92, 40, '255,150,130'], air: 'snow', ski: [0.448, 0.634], pics: liftPics, trees: liftHill.trees, isles: () => roofs() },
   5: { at: '05-giant-slalom', near: 0.4855, snow: '#cea1b6', ink: 'dark', sky: 'dark', sun: [96, 28, '255,196,110'], air: 'few', ski: [0.492, 0.631], pics: racePics, trees: raceHill.trees },
+  6: { at: '06-the-funnel', near: 0.4716, snow: '#f3e2ef', ink: 'dark', sky: 'dark', sun: [4, 22, '255,214,170'], air: 'few', ski: [0.492, 0.619], pics: funnelPics },
   7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles', ski: [0.49, 0.625], pics: larchPics, trees: larchHill.trees },
   18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
   22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
