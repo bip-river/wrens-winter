@@ -1737,7 +1737,7 @@ export default class Slalom {
     const eve = o.ending ? new Evening({ courses: this.courseList(), whole: o.ending === 'all', calm: this.calm, words: endWords(o.ending) }) : null;
     const kind = eve ? eve.kind : finLight(S, o.title);
     const view = eve ? null : placeOf(S), at = view && c.rungs.map(r => medalTime(S, r.m));
-    const line = view && threadOf({ m, at, time: total(S), names: MEDALS, texts: c.rungs.map(r => r.time), fresh: c.fresh, capped: m < 4 && total(S) <= at[m] });
+    const line = view && threadOf({ m, at, time: total(S), names: MEDALS, texts: c.rungs.map(r => r.time), also: c.rungs.map(r => r.too), fresh: c.fresh, capped: m < 4 && total(S) <= at[m] });
     return finBox({
       ...both, view, line, sky: eve, kind, medal: medalAt, run: view ? this.tape : null, fin: S.finish, mirror: !!S.mirror,
       near: next != null ? nearWords(total(S), m, next, MEDALS[m + 1] === 'Diamond' ? 'Diamond' : MEDALS[m + 1].toLowerCase(), m + 1 >= CLEAN.gates && S.missed ? 'every gate' : m + 1 >= 4 && S.falls ? 'no falls' : '') : '',

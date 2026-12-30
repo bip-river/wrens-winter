@@ -28,7 +28,17 @@ import { LAY as pillowHill, PICS as pillowPics } from './slalompillowslay.js';
 import { PICS as ridgePics } from './slalomridgelay.js';
 import { LAY as braidHill, PICS as braidPics } from './slalombraidslay.js';
 import { PICS as cliffPics } from './slalomclifflay.js';
+import { PICS as forksPics } from './slalomforkslay.js';
+import { PICS as icePics } from './slalomglacierlay.js';
+import { LAY as chuteHill, PICS as chutePics } from './slalomavalanchelay.js';
+import { PICS as trainPics } from './slalomtrainlay.js';
+import { LAY as bathHill, PICS as bathPics } from './slalommonkeyslay.js';
+import { PICS as ribbonPics } from './slalomwhitepics.js';
+import { PICS as reinPics } from './slalomreinlay.js';
+import { PICS as lavaPics } from './slalometnalay.js';
 
+const floePics = { dir: 'ends/13-drift-ice', p: 3, x0: -12, x1: 112, y0: -64, strip: 480, g: [0, 1, 2, 3, 4, 5].map(k => `hill-${k}.webp`) };
+const chuteSmall = { ...chutePics, spr: [0, 1, 2, 3].map(k => ['whole' + k, `../ends/20-the-avalanche/tree-${k}.webp`, -0.7, -38 / 30, 1.4, 56 / 30]) };
 export const VIEWS = {
   1: { at: '01-wide-open', near: 0.4633, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
   2: { at: '02-birch-glade', near: 0.4611, snow: '#cfb0bd', ink: 'dark', sky: 'dark', sun: [4, 24, '255,204,140'], air: 'needles', ski: [0.492, 0.619], pics: gladePics, trees: gladeHill.trees },
@@ -42,10 +52,15 @@ export const VIEWS = {
   10: { at: '10-beaver-ponds', near: 0.4866, snow: '#efdced', ink: 'dark', sky: 'light', shade: '30,84,170', sun: [-6, 12, '255,226,176', 0.6], air: 'few', ski: [0.738, 0.616], pics: pondPics },
   11: { at: '11-the-log-yard', near: 0.3427, snow: '#dcc9da', ink: 'dark', sky: 'dark', sun: [2, 20, '255,224,176', 0.7], air: 'few', head: 0.33, ski: [0.507, 0.621], pics: yardPics },
   12: { at: '12-first-light', near: 0.3355, snow: '#a097d9', ink: 'dark', sky: 'dark', sun: [52, 35, '255,226,170', 0.4], air: 'few', head: 0.34, ski: [0.538, 0.61], pics: dawnPics, trees: dawnHill.trees },
+  13: { at: '13-drift-ice', near: 0.4388, snow: '#a199dd', ink: 'dark', sky: 'light', shade: '58,50,130', veil: 0.6, sun: [96, 34, '255,200,140', 0.8], air: 'snow', ski: [0.563, 0.629], pics: floePics },
   14: { at: '14-the-giants', near: 0.4655, snow: '#f2cfc8', ink: 'dark', sky: 'light', shade: '34,20,22', sun: [96, 4, '255,214,150', 0.8], air: 'few', ski: [0.504, 0.621], pics: giantPics, trees: [...giantHill.big, ...giantHill.trees] },
   15: { at: '15-the-steam-basins', near: 0.4911, snow: '#e0d4ed', ink: 'dark', sky: 'light', shade: '24,70,150', veil: 0.58, sun: [4, 22, '255,226,186'], air: 'few', head: 0.3, ski: [0.5, 0.629], pics: basinPics, trees: basinHill.trees },
   16: { at: '16-the-pillows', near: 0.355, snow: '#dab4ea', ink: 'dark', sky: 'light', shade: '34,70,150', veil: 0.62, sun: [4, 26, '255,214,180'], air: 'few', head: 0.355, ski: [0.516, 0.617], pics: pillowPics, trees: pillowHill.wood },
+  17: { at: '17-the-forks', near: 0.4683, snow: '#bbbcf1', ink: 'dark', sky: 'light', shade: '22,62,150', sun: [4, 22, '255,226,190'], air: 'snow', ski: [0.738, 0.628], pics: forksPics },
   18: { at: '18-the-cornice', near: 0.4694, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
+  19: { at: '19-glacier', near: 0.4616, snow: '#8885f3', ink: 'dark', sky: 'light', shade: '58,34,120', sun: [98, 28, '255,170,140', 0.6], air: 'few', head: 0.3, ski: [0.733, 0.617], pics: icePics },
+  20: { at: '20-the-avalanche', near: 0.4733, snow: '#e0defa', ink: 'dark', sky: 'light', shade: '18,58,140', veil: 0.64, sun: [2, 14, '255,232,200'], air: 'snow', head: 0.33, ski: [0.547, 0.634], pics: chuteSmall, trees: chuteHill.trees.map(([x, y, h, k]) => [x, y, 'whole' + k, h]) },
+  21: { at: '21-big-air', near: 0.4583, snow: '#9a91ea', ink: 'dark', sky: 'light', shade: '76,36,120', sun: [98, 30, '255,180,170', 0.6], air: 'few', head: 0.2, ski: [0.78, 0.622], pics: trainPics },
   22: { at: '22-moonless', near: 0.4638, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
   23: { at: '23-the-ridge', near: 0.4694, snow: '#b399e3', ink: 'dark', sky: 'light', shade: '86,42,120', veil: 0.62, sun: [84, 34, '255,196,180', 0.5], air: 'snow', ski: [0.548, 0.629], pics: ridgePics },
   24: { at: '24-the-ice-sheet', near: 0.4505, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow', ski: [0.49, 0.608], pics: meltPics, under: '#2f7196', isles: path => rafts(path) },
@@ -53,7 +68,11 @@ export const VIEWS = {
   27: { at: '27-the-burn', near: 0.4538, snow: '#5d57a6', ink: 'light', sky: 'light', shade: '24,26,76', sun: [30, 56, '255,130,60', 0.35], air: 'embers', fire: [0.33, 0.53, 0.08], ski: [0.503, 0.617], pics: burnPics, trees: burnHill.firs.map(([x, y, k, i]) => [x, y, 's' + i, k]) },
   28: { at: '28-the-wall', near: 0.4672, snow: '#d3b7e6', ink: 'dark', sky: 'light', shade: '40,42,126', veil: 0.68, sun: [96, 24, '255,190,170', 0.6], air: 'snow', ski: [0.724, 0.638], pics: cliffPics },
   29: { at: '29-first-flowers', near: 0.4744, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
+  30: { at: '30-snow-monkeys', near: 0.3022, snow: '#a1a3f1', ink: 'dark', sky: 'light', shade: '26,50,130', sun: [96, 24, '255,214,190', 0.5], air: 'snow', ski: [0.73, 0.625], pics: bathPics, trees: bathHill.trees },
   31: { at: '31-down-to-the-sea', near: 0.4683, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
+  32: { at: '32-ribbons-of-snow', near: 0.4738, snow: '#dab0cd', ink: 'dark', sky: 'light', shade: '52,48,130', veil: 0.6, sun: [4, 22, '255,206,160', 0.8], air: 'few', ski: [0.558, 0.633], pics: ribbonPics },
+  33: { at: '33-reindeer-drive', near: 0.4011, snow: '#9f9be7', ink: 'dark', sky: 'light', shade: '66,48,130', veil: 0.6, sun: [98, 32, '255,200,170', 0.7], air: 'few', ski: [0.743, 0.622], pics: reinPics },
+  34: { at: '34-mount-etna', near: 0.4772, snow: '#5c66d2', ink: 'light', sky: 'light', shade: '40,14,70', sun: [30, 27, '255,120,60', 0.35], air: 'embers', fire: [0.34, 0.26, 0.05], head: 0.3, ski: [0.567, 0.634], pics: lavaPics, under: '#e2611f' },
   35: { at: '35-polar-star', near: 0.4516, snow: '#bdb0de', ink: 'dark', sky: 'light', shade: '38,58,140', sun: [4, 26, '255,190,140'], air: 'few', ski: [0.52, 0.62], pics: polePics, herd: 1 },
 };
 export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
@@ -192,12 +211,12 @@ export class Held {
   stop() { this.off = true; }
 }
 
-export function threadOf({ m, at, time, names, texts, fresh, capped = false }) {
+export function threadOf({ m, at, time, names, texts, also = [], fresh, capped = false }) {
   let x = -0.5; const n = at.length;
   if (time <= at[0]) { let i = 0; while (i < n - 1 && time <= at[i + 1]) i++; x = i >= n - 1 ? n - 1 + 0.43 + clamp((at[n - 1] - time) / 4, 0, 1) * 0.05 : i + 0.45 + 0.37 * (at[i] - time) / (at[i] - at[i + 1]); } else x = -0.32 - 0.12 * clamp((time - at[0]) / Math.max(2, (at[0] - at[1]) * 2), 0, 1);
   if (capped) x = Math.min(x, m - 1 + 0.82);
   const pos = i => `${((i + 0.5) / n * 100).toFixed(2)}%`, row = el('div', { class: 'sl-sc-ladder fv-line', role: 'img', 'aria-label': m ? `${names[m]} medal` : 'No medal', style: `--you:${pos(x)};--n:${n};--lead:${m ? 0 : 0.46}` }, el('i', { class: 'fv-rail' }), ...(m === n ? [] : [el('i', { class: 'fv-you' })]));
-  at.forEach((_, i) => { const k = i + 1; row.append(el('div', { class: 'sl-sc-rung medal fv-stop' + (k === m ? ' won' : k < m ? ' under' : ''), 'data-m': k }, el('span', { class: 'sl-sc-rart medal fv-art' }, el('i')), el('b', { text: names[k] }), el('small', { text: texts[i] }))); });
+  at.forEach((_, i) => { const k = i + 1; row.append(el('div', { class: 'sl-sc-rung medal fv-stop' + (k === m ? ' won' : k < m ? ' under' : ''), 'data-m': k }, el('span', { class: 'sl-sc-rart medal fv-art' }, el('i')), el('b', { text: names[k] }), el('small', { text: texts[i] }), ...(also[i] ? [el('small', { text: also[i] })] : []))); });
   if (fresh && m) row.querySelector('.won').append(el('i', { class: 'fv-new', text: 'New' }));
   return row;
 }
