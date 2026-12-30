@@ -68,12 +68,14 @@ import * as reindeer from './slalomreindeer.js';
 import * as reindeerArt from './slalomreinart.js';
 import * as white from './slalomwhite.js';
 import * as whiteArt from './slalomwhiteart.js';
+import * as road from './slalomroad.js';
+import * as roadArt from './slalomroadart.js';
 import * as polar from './slalompolar.js';
 import * as polarArt from './slalompolarart.js';
 import { restBut } from './slalomrest.js';
 import { openPictures, bringPictures, storePictures, picturesReady, shareHere, nearPictures, restPictures, hasPictures } from './slalompictures.js';
 
-export const WORLDS = { larches, polar: { ...polar, ...polarArt }, etna: { ...etna, ...etnaArt }, reindeer: { ...reindeer, ...reindeerArt }, monkeys: { ...monkeys, ...monkeysArt }, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt }, white: { ...white, ...whiteArt } };
+export const WORLDS = { larches, road: { ...road, ...roadArt }, polar: { ...polar, ...polarArt }, etna: { ...etna, ...etnaArt }, reindeer: { ...reindeer, ...reindeerArt }, monkeys: { ...monkeys, ...monkeysArt }, braids: { ...braids, ...braidsArt }, beavers: { ...beavers, ...beaversArt }, glade: { ...glade, ...gladeArt }, bowl: { ...bowl, ...bowlArt }, giants: { ...giants, ...giantsArt }, glacier, sea, funnel: { ...funnel, ...funnelArt }, train: { ...train, ...trainArt }, race: { ...race, ...raceArt }, longway: { ...longway, ...longwayArt }, ridge: { ...ridge, ...ridgeArt }, flowers: { ...flowers, ...flowersArt }, pillows: { ...pillows, ...pillowsArt }, open: { ...open, ...openArt }, lift: { ...lift, ...liftArt }, orchard: { ...orchard, ...orchardArt }, lake: { ...lake, ...lakeArt }, dawn: { ...dawn, ...dawnArt }, burn: { ...burn, ...burnArt }, cliff: { ...cliff, ...cliffArt }, dunes: { ...dunes, ...dunesArt }, moonless: { ...moonless, ...moonlessArt }, yard: { ...yard, ...yardArt }, avalanche: { ...avalanche, ...avalancheArt }, basins: { ...basins, ...basinsArt }, melt: { ...melt, ...meltArt }, forks: { ...forks, ...forksArt }, floe: { ...floe, ...floeArt }, white: { ...white, ...whiteArt } };
 export const PICTURED = () => Object.values(WORLDS).flatMap(W => [W.PICS, ...(W.SKIES || []), ...(W.LEADS_IN || [])]);
 const of = S => WORLDS[S.world.kind], pics = S => (of(S).picsFor ? of(S).picsFor(S) : of(S).PICS);
 
@@ -81,6 +83,7 @@ export const layWorld = (S, P, L) => WORLDS[P.world].lay(S, P, L);
 export const worldStep = (S, dt, ev, down) => { tapStep(S); of(S).step(S, dt, ev, down); };
 export const worldPath = S => (of(S).path ? of(S).path(S) : null);
 export const taped = S => !(S.world && of(S).untied);
+export const finish = S => (S.world && of(S).finish ? of(S).finish(S) : null);
 export const restAt = S => (S.world ? of(S).restAt : null);
 export const worldWait = (S, calm) => { const W = of(S), w = calm ? W.WAIT_CALM || 0 : W.WAIT || 2600; return typeof w === 'function' ? w(S) : w; };
 export const worldWords = (S, g) => (of(S).words ? of(S).words(S, g) : null);
@@ -172,6 +175,7 @@ export const under = part('under', 60), over = part('over'), height = part('heig
 export const lost = (S, x, y) => !!(S.world && of(S).lost) && of(S).lost(S, x, y);
 export const holed = (S, x, y) => !!(S.world && of(S).holed) && of(S).holed(S, x, y);
 export const after = (S, e, calm) => (S.world && of(S).after ? of(S).after(S, e, calm) : null), taken = (S, y, e) => (S.world && of(S).taken ? of(S).taken(S, y, e) : 0), sweeps = (g, S, ...a) => { if (S.world && of(S).sweeps) of(S).sweeps(g, S, ...a); };
+export const apiece = part('apiece', false);
 export const ends = part('ends', false);
 export const cut = part('cut', null);
 export const deep = part('deep');

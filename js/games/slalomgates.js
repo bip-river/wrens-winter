@@ -34,7 +34,7 @@ export const DOWN = { takes: 0.36, apart: 0.07, turn: 1.05, puff: 0.8 };
 export function downOf(S, q, i, n = 2, wide = false) {
   if (q.state !== 2 || q.at == null) return null;
   const off = q.off || 1, s = S.time - q.at - DOWN.apart * (off > 0 ? n - 1 - i : i), lay = s - DOWN.takes; if (s <= 0) return null;
-  const flat = lay < 0 ? (s / DOWN.takes) ** 2 : 1 - 0.13 * Math.abs(Math.sin(lay * 15)) * Math.exp(-lay * 11), th = flat * Math.PI / 2, to = wide ? 0 : -off * DOWN.turn;
+  const flat = lay < 0 ? (s / DOWN.takes) ** 2 : 1 - 0.13 * Math.abs(Math.sin(lay * 15)) * Math.exp(-lay * 11), th = flat * Math.PI / 2, to = q.lie ?? (wide ? 0 : -off * DOWN.turn);
   return { ax: Math.asin(Math.sin(th) * Math.sin(to)), ay: Math.atan2(Math.sin(th) * Math.cos(to), Math.cos(th)), flat, lay };
 }
 export const given = (a, by) => (a && a.flat != null ? onDown(a, by) : a || by);
@@ -91,10 +91,10 @@ const sizeOf = A => (A && A.s ? once(A.s, () => ({ long: A.wide ? 0 : Math.max(.
 const footOf = (A, see, x, y) => (see ? see.at(x, y) : { x, y: y - (A.lies ? A.lies(x, y) : 0), k: 1 });
 function pic(g, A, u, i, p, im = A.im, paint = null) { const [x, y, w, h, a, b] = A.s[i]; if (paint) g.drawImage(redone(im, A.s[i], paint), 0, 0, w, h, a * u, b * u, w / p * u, h / p * u); else g.drawImage(im, x, y, w, h, a * u, b * u, w / p * u, h / p * u); }
 export const drawGate = (g, S, q, A, at) => keep(A.draw || draw, null, A.draw ? [g, S, q, at] : [g, S, q, A, at]);
-function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, passing }) {
+function draw(g, S, q, A, { u, sx, sy, lean, tilt, see, part, only = null, passing }) {
   const size = sizeOf(A), now = gateNow(S, q), t = S.time || 0, [lost, won] = q.let ? [0, 0] : fate(now);
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = footOf(A, see, x, y); return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: given(lean(i), brushed(S, q, [x, y, f], size, passing)), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => !p.a || !p.a.gone), long = -A.s[0][5];
+  const posts = (A.posts || postsOf)(q).map(([x, y, f], i) => { const p = footOf(A, see, x, y); return { q0: x, x: sx(p.x), y: sy(p.y), k: p.k, f, i, a: given(lean(i), brushed(S, q, [x, y, f], size, passing)), m: clothAt(now, q, t, i), was: clothWas(now, q, i) }; }).filter(p => (only == null || p.i === only) && (!p.a || !p.a.gone)), long = -A.s[0][5];
   const droop = A.sun || A.wide ? 0 : SOFT.droop * now.soft, wind = A.sun ? windOn(now, q.n) : null;
   const cloth = (m, was, at, p, im, paint, wind) => { const piece = m => (wind ? streaming(g, A, u, at + m, p, im, paint, wind) : pic(g, A, u, at + m, p, im, paint)); if (!was) return piece(m); const a = g.globalAlpha; g.globalAlpha = a * Math.min(1, 2 * was[1]); piece(was[0]); g.globalAlpha = a * Math.min(1, 2 - 2 * was[1]); piece(m); g.globalAlpha = a; };
   g.save(); g.globalCompositeOperation = A.mix || 'darken'; g.globalAlpha *= 0.82;

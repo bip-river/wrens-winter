@@ -186,10 +186,10 @@ export function ropeLine(g, u, pts, n) {
 }
 
 
-export function drawFinish(g, u, sx, y, t, font, colors, part = 'all') {
-  const { red, ink } = colors, L = sx(10), R = sx(90), W = R - L;
-  if (part !== 'cloth') finishBase(g, u, L, R, W, y, part !== 'line');
-  if (part === 'all' || part === 'cloth') finishCloth(g, u, sx, L, R, W, y, t, font, red, ink);
+export function drawFinish(g, u, sx, y, t, font, colors, part = 'all', own = null) {
+  const { red, ink } = colors, L = sx(own ? own.from : 10), R = sx(own ? own.to : 90), W = R - L;
+  if (part !== 'cloth') finishBase(g, u, L, R, W, y, part !== 'line' && !(own && !own.posts));
+  if (part === 'all' || part === 'cloth') { if (own && own.before) own.before(g, u, sx, y); const cloth = () => finishCloth(g, u, sx, L, R, W, y - (own ? own.up : 0) * u, t, font, red, ink); if (own && own.wrap) own.wrap(cloth); else cloth(); }
 }
 function finishBase(g, u, L, R, W, y, posts) {
   g.fillStyle = SHADE + '.3)'; g.fillRect(L, y + 0.3 * u, W, 1.1 * u);

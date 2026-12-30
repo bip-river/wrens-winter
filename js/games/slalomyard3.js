@@ -11,7 +11,8 @@ export function pace(t) {
   return PACE.s;
 }
 const BONES = 48, AIR = 3, DEEP = 2048, f = v => v.toFixed(5), unit = v => { const l = Math.hypot(...v); return v.map(a => a / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const TO = unit([-SUN[0], -SUN[1], 1]), SIDE = unit(cross([0, 0, 1], TO)), OVER = cross(TO, SIDE);
+const under = SUN => { const TO = unit([-SUN[0], -SUN[1], 1]), SIDE = unit(cross([0, 0, 1], TO)); return { SUN, TO, SIDE, OVER: cross(TO, SIDE) }; };
+export const YARD = { sun: SUN, warm: [3.60, 2.45, 1.35], sky: [0.30, 0.38, 0.86], snow: [0.95, 0.70, 0.62], sat: 1.12 };
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
@@ -26,14 +27,14 @@ ${LEANS}void main(){ mat3x4 m = mat3x4(0.); for (int i = 0; i < 4; i++) { int k 
 const SHAPE = `${HEAD}layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; uniform vec4 uAt, uBox; uniform float uTurn; out vec2 vU;
 ${LEANS}void main(){ vec3 p = aP * vec3(uTurn, 1., 1.) * uAt.w + uAt.xyz; vU = aU; vec2 q = leaned(p); gl_Position = vec4((q.x - uBox.x) / uBox.z * 2. - 1., 1. - (q.y - uBox.y) / uBox.w * 2., -(p.y - uAt.y + p.z - uAt.z) / 400., 1.); }`;
 const PAINT = `${HEAD}in vec2 vU; uniform sampler2D uPic; out vec4 o; void main(){ vec3 c = texture(uPic, vU).rgb; float l = dot(c, vec3(.3, .59, .11)); c += pow(1. - smoothstep(0., .34, l), 1.5) * vec3(.085, .070, .115); o = vec4(c, 1.); }`;
-const LIT = `${HEAD}in vec3 vN, vB, vS, vG; in vec4 vC; flat in int vK; uniform vec4 uCast, uDirt; uniform vec4 uPal[32]; uniform vec4 uHow[32]; uniform sampler2DShadow uDark; uniform sampler2D uCloth; uniform float uDim; uniform vec3 uTile; out vec4 o;
-const vec3 SUN = vec3(${TO.map(f).join(',')}), SEE = vec3(0., .70711, .70711), WARM = vec3(3.60, 2.45, 1.35), SKY = vec3(.30, .38, .86), SNOW = vec3(.95, .70, .62);
+const lit = (TO, L) => `${HEAD}in vec3 vN, vB, vS, vG; in vec4 vC; flat in int vK; uniform vec4 uCast, uDirt; uniform vec4 uPal[32]; uniform vec4 uHow[32]; uniform sampler2DShadow uDark; uniform sampler2D uCloth; uniform float uDim; uniform vec3 uTile; out vec4 o;
+const vec3 SUN = vec3(${TO.map(f).join(',')}), SEE = vec3(0., .70711, .70711), WARM = vec3(${L.warm.map(f)}), SKY = vec3(${L.sky.map(f)}), SNOW = vec3(${L.snow.map(f)}), FALLEN = vec3(${(L.fell || [0.80, 0.83, 0.90]).map(f)});
 const mat3 ASK = mat3(.80, .36, -.48, -.60, .48, -.64, 0., .80, .60);
 float h1(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y), mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float shade(vec3 q){ float s = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(uDark, vec3(clamp(q.xy + vec2(i, j) * ${f(1.3 / DEEP)}, uTile.xy, uTile.xy + uTile.z), q.z)); return s / 9.; }
 vec3 around(vec3 r){ return mix(SNOW * .95, mix(vec3(.86, .86, .92), SKY * 1.1, smoothstep(.0, .8, r.z)), smoothstep(-.15, .12, r.z)); }
-vec3 finish(vec3 c){ c = pow(max(c, 0.), vec3(1. / 2.2)); c = mix(c, .82 + (1. - exp(-(c - .82) / .2)) * .18, step(.82, c)); float l = dot(c, vec3(.3, .59, .11)); c = l + (c - l) * 1.12; return clamp((c - .5) * 1.05 + .5, 0., 1.); }
+vec3 finish(vec3 c){ c = pow(max(c, 0.), vec3(1. / 2.2)); c = mix(c, .82 + (1. - exp(-(c - .82) / .2)) * .18, step(.82, c)); float l = dot(c, vec3(.3, .59, .11)); c = l + (c - l) * ${f(L.sat)}; return clamp((c - .5) * 1.05 + .5, 0., 1.); }
 void main(){
   if (uCast.w > .5) { o = vec4(1.); return; }
   vec3 N = normalize(vN); float inside = gl_FrontFacing ? 1. : .35; if (!gl_FrontFacing) N = -N; if (dot(N, SEE) < 0.) N = normalize(N - SEE * dot(N, SEE) * 1.02); int k = vK & 31, piece = vK >> 5; vec4 P = uPal[k], H = uHow[k]; float line = 0.; if (piece > 0) { vec3 sewn = texture(uCloth, vec2((float(piece) + clamp(vC.z, .02, .98)) / 8., 1. - clamp(vC.w, .01, .99))).rgb; P = mix(P, uPal[k + 1], step(.5, sewn.g)); H = mix(H, uHow[k + 1], step(.5, sewn.g)); P = mix(P, uPal[3], sewn.r); H = mix(H, uHow[3], sewn.r); line = sewn.b; }
@@ -44,7 +45,7 @@ void main(){
   vec3 c = P.rgb * mix(1., .62 + .76 * (w1 * .6 + w2 * .4), H.z); float rough = P.a, metal = H.x, glow = H.y;
   c *= 1. - .62 * line;
 
-  float low = smoothstep(uDirt.y, 0., vB.z + (w1 - .5) * uDirt.y * .9), dirt = uDirt.x * clamp(low * (.35 + .9 * w2) + (1. - ao) * .55 * w1, 0., .9) * H.w; c = mix(c, vec3(.20, .165, .135), dirt * .8); float much = step(.3, uDirt.w), fell = mix(.8 * smoothstep(.77 - uDirt.w, .92 - uDirt.w, w1 * .65 + w2 * .35) * smoothstep(.6, .95, N.z), uDirt.w * smoothstep(.74, .92, N.z + (w1 - .5) * .7 + (n3(ASK * vB * .8 + 3.) - .5) * 1.5), much) * smoothstep(.35, .75, ao) * H.w; c = mix(c, vec3(.80, .83, .90), fell); rough = mix(rough, 1., max(dirt, fell)); metal *= 1. - max(dirt, fell);
+  float low = smoothstep(uDirt.y, 0., vB.z + (w1 - .5) * uDirt.y * .9), dirt = uDirt.x * clamp(low * (.35 + .9 * w2) + (1. - ao) * .55 * w1, 0., .9) * H.w; c = mix(c, vec3(.20, .165, .135), dirt * .8); float much = step(.3, uDirt.w), fell = mix(.8 * smoothstep(.77 - uDirt.w, .92 - uDirt.w, w1 * .65 + w2 * .35) * smoothstep(.6, .95, N.z), min(1., uDirt.w * ${f(L.deep || 1)}) * smoothstep(.74, .92, N.z + (w1 - .5) * .7 + (n3(ASK * vB * .8 + 3.) - .5) * 1.5), much) * smoothstep(.35, .75, ao) * H.w; c = mix(c, FALLEN, fell); rough = mix(rough, 1., max(dirt, fell)); metal *= 1. - max(dirt, fell);
   float l = max(dot(N, SUN), 0.), s = shade(vS + vec3(0., 0., -.0016 - .004 * (1. - l))) * smoothstep(0., .10, dot(N, SUN)) * uDim; vec3 r = reflect(-SEE, N), hv = normalize(SUN + SEE);
   float up = N.z * .5 + .5; vec3 amb = mix(mix(vec3(.085, .085, .20), vec3(.25, .25, .60), up * up) + vec3(.17, .19, .34) * max(dot(N, vec3(-.62, .35, .70)), 0.), mix(SNOW * vec3(.62, .60, .66), SKY * 1.02 + .10, up), uDim) * mix(ao * ao, ao, .55 * uDim);
   vec3 q = c * (amb + WARM * l * s) * (1. - .65 * metal);
@@ -59,11 +60,12 @@ export function unpack(buf) {
   for (const m of Object.values(it.meshes || it.solids)) for (const k of ['p', 'n', 'c', 'i', 'w', 't', 'u']) if (m[k]) m[k] = read(m[k]); for (const c of Object.values(it.clips || {})) { c.q = read(c.q); c.h = read(c.h); } if (it.cloth) it.cloth.d = read(it.cloth.d); for (const m of Object.values(it.solids || {})) m.im = b.slice(at0 + m.im[0], at0 + m.im[0] + m.im[1]); return it;
 }
 
-export function openYard(it) {
+export function openYard(it, light = YARD) {
+  const { SUN, TO, SIDE, OVER } = under(light.sun);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'high-performance' }); if (!gl) return null;
   const made = (V, L) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, V], [gl.FRAGMENT_SHADER, L]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const at = {}; return [p, n => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n)))]; };
-  const [p, U] = made(BODY, LIT), [ps, Us] = made(SHAPE, PAINT), mesh = {};
+  const [p, U] = made(BODY, lit(TO, light)), [ps, Us] = made(SHAPE, PAINT), mesh = {};
   for (const [name, m] of Object.entries(it.meshes)) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v); const put = (a, i, n, type, norm) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, type, norm, 0, 0); };
     put(m.p, 0, 3, gl.SHORT, true); put(m.n, 1, 3, gl.BYTE, true); put(m.c, 2, 4, gl.UNSIGNED_BYTE, true); put(m.i, 3, 4, gl.UNSIGNED_BYTE, false); put(m.w, 4, 4, gl.UNSIGNED_BYTE, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.t, gl.STATIC_DRAW); mesh[name] = { v, n: m.t.length, fit: m.fit };
@@ -145,11 +147,15 @@ export function stand(P, J, x, y, z, a, k, X) {
 const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
 export const looks = (list, dirt) => { const pal = new Float32Array(128), how = new Float32Array(128); list.forEach(([c, dull = 0.9, metal = 0, glow = 0, uneven = 0.35, dirty = 1], i) => { pal.set([...lin(c), dull], i * 4); how.set([metal, glow, uneven, dirty], i * 4); }); return { pal, how, dirt }; };
 
-let ONE = null, lost = 0;
-resting(() => { const it = ONE; ONE = null; return it && it.gl; });
-export function theYard(buf) {
-  if (SHOW.off || typeof document === 'undefined') return null;
-  if (ONE && ONE.lost()) { ONE = null; if (lost++ > 2) SHOW.off = true; }
-  if (!ONE && buf && !SHOW.off) try { ONE = openYard(unpack(buf)); if (!ONE) SHOW.off = true; else if (!SHOW.any && noChip(ONE.gl)) { ONE = null; SHOW.off = true; } } catch (e) { ONE = null; SHOW.off = true; SHOW.why = String(e && e.message || e); }
-  return ONE;
+const KEPT = [];
+resting(() => KEPT.map(f => f()));
+export function keeper(light, soft = false) {
+  let one = null, lost = 0, off = false, why = null; KEPT.push(() => { const it = one; one = null; return it && it.gl; });
+  const give = buf => {
+    if (SHOW.off || off || typeof document === 'undefined') return null;
+    if (one && one.lost()) { one = null; if (lost++ > 2) off = true; }
+    if (!one && buf && !off) try { one = openYard(unpack(buf), light); if (!one) off = true; else if (!SHOW.any && !soft && noChip(one.gl)) { one = null; off = true; } } catch (e) { one = null; off = true; why = SHOW.why = String(e && e.message || e); }
+    return one;
+  }; give.off = () => SHOW.off || off; return give;
 }
+export const theYard = keeper();

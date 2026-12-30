@@ -1,5 +1,5 @@
 
-const VERSION = '0.171.0';
+const VERSION = '0.172.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -241,6 +241,7 @@ const FILES = [
   'assets/windows/33.webp',
   'assets/windows/34.webp',
   'assets/windows/35.webp',
+  'assets/windows/36.webp',
   'assets/windows/4.webp',
   'assets/windows/5.webp',
   'assets/windows/6.webp',
@@ -565,6 +566,10 @@ const FILES = [
   'js/games/slalomridgelay.js',
   'js/games/slalomrig.js',
   'js/games/slalomrise.js',
+  'js/games/slalomroad.js',
+  'js/games/slalomroad3.js',
+  'js/games/slalomroadart.js',
+  'js/games/slalomroadlay.js',
   'js/games/slalomroof.js',
   'js/games/slalomroofart.js',
   'js/games/slalomrun.js',

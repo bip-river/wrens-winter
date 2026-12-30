@@ -170,6 +170,9 @@ SETTLED[34] = MOUNT_ETNA;
 export const POLAR_STAR = { world: 'polar', level: 'back', over: [0, 13, 6, 0.9, 0.2] };
 SETTLED[35] = POLAR_STAR;
 
+export const MOUNTAIN_ROAD = { world: 'road', fast: 20, level: 'double', over: [0, 20.42, 10.42, 4.92, 2.02] };
+SETTLED[36] = MOUNTAIN_ROAD;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

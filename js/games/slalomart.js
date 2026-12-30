@@ -1178,7 +1178,7 @@ export function drawScene(g, view, S, o) {
     if (S.mode !== 'open' && !S.world) RA.drawCrowd(g, u, sx, sy, S.finish, S, live, REAL.crowd.level, F ? F.joy : 0);
     finFont = `700 ${2.6 * u}px "Libre Caslon Text", Georgia, serif`;
     const gone = S.ended && o.stop ? WD.taken(S, S.finish, o.stop.t) : 0;
-    if (gone < 1) { g.save(); g.globalAlpha *= 1 - gone; WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, !F ? 'all' : gone > 0 ? 'line' : 'base'), sx, sy, u); g.restore(); }
+    if (gone < 1) { g.save(); g.globalAlpha *= 1 - gone; WD.dimmed(g, S, [sx(0), y - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, y, live, finFont, { red: RED, ink: INK }, !F ? 'all' : gone > 0 ? 'line' : 'base', WD.finish(S)), sx, sy, u); g.restore(); }
   }
 
   for (const c of S.cornices || []) {
@@ -1219,7 +1219,7 @@ export function drawScene(g, view, S, o) {
   if (S.bear && S.bear.y > top - 10 && S.bear.y < bottom + 10) things.push({ y: S.bear.y, bear: S.bear });
   for (const F of o.flags || []) if (F.x != null && F.y > top - 4 && F.y < bottom + 12) things.push({ y: F.y, real: gg => drawFlag(gg, u, sx(F.x), sy(F.y), F.t, { e: F.e, whip: F.whip || 0, dark, a: F.a ?? 1, k: 1.2 }) });
   for (const t of S.obs) if (!t.edge && t.kind !== 'block' && t.y > top - 6 && t.y < bottom + 12) things.push({ y: (t.bend && S.time - t.bend.at < 0.7) || (S.down > 0 && S.fall && S.fall.o === t) ? Math.min(t.y, o.y - 0.02) : t.y, t });
-  for (const gate of S.gates) if (gate.y > far0 - 4 && gate.y < far1 + (S.world && WD.lifts(S) ? 22 : 8) && !WD.unseen(S, gate)) things.push({ y: gate.y, gate });
+  for (const gate of S.gates) if (gate.y > far0 - 4 && gate.y < far1 + (S.world && WD.lifts(S) ? 22 : 8) && !WD.unseen(S, gate)) { if (gate.kind === 'closed' && S.world && WD.apiece(S)) things.push({ y: gate.y - gate.h / 2, gate, only: 1 }, { y: gate.y + gate.h / 2, gate, only: 0 }); else things.push({ y: gate.y, gate }); }
   if (o.ghost && o.ghost.show > 0.01 && o.ghost.y > top - 6 && o.ghost.y < bottom + 6) things.push({ y: o.ghost.y - 0.01, ghost: true });
   for (const c of S.cornices || []) if (c.y > top - 24 && c.y < bottom + 6) things.push({ y: c.y, edge: c });
   for (const c of S.crests || []) if (c.y > top - 4 && c.y < bottom + 2) things.push({ y: c.y, post: c });
@@ -1250,15 +1250,15 @@ export function drawScene(g, view, S, o) {
   for (const t of S.powders && S.powders.length && !WD.ownPowder(S) ? S.obs : []) if (t.burst != null && S.time - t.burst < 1.7 && t.y > top - 6) things.push({ y: Math.max(t.y, o.y) + 0.02, real: gg => { gg.translate(sx(t.x), sy(t.y)); drawGhostFall(gg, u, t, S.time - t.burst); } });
   if (S.plume && S.plume.length && !(S.down > 0) && !WD.ownPowder(S)) things.push({ y: o.y + 0.01, real: gg => drawPlumes(gg, u, S, sx, sy, true) });
   const ownGates = WD.gateArt(S);
-  if (!S.ended) for (const it of [...things]) if (it.gate && it.y > o.y && it.y - o.y - (it.gate.h || 0) / 2 < 17) {
-    if (ownGates && !ownGates.draw && hill.some(t => t.y > o.y - 0.05 && t.y < it.y)) { things.push({ y: it.y, gate: it.gate, part: 'flag' }); it.part = 'shadow'; }
+  if (!S.ended) for (const it of [...things]) if (it.gate && it.y > o.y && it.y - o.y - (it.only == null ? (it.gate.h || 0) / 2 : 0) < 17) {
+    if (ownGates && !ownGates.draw && hill.some(t => t.y > o.y - 0.05 && t.y < it.y)) { things.push({ y: it.y, gate: it.gate, part: 'flag', only: it.only }); it.part = 'shadow'; }
     it.y = o.y - 0.05;
   }
   const by = ownGates && !ownGates.draw && hill.find(t => t.over != null);
-  if (by) for (const it of [...things]) if (it.gate && it.part !== 'flag' && Math.abs(it.gate.y - by.over) < 45) { if (!it.part) things.push({ y: it.y, gate: it.gate, part: 'flag' }); it.part = 'shadow'; it.y = Math.min(it.y, by.y - 0.01); }
+  if (by) for (const it of [...things]) if (it.gate && it.part !== 'flag' && Math.abs(it.gate.y - by.over) < 45) { if (!it.part) things.push({ y: it.y, gate: it.gate, part: 'flag', only: it.only }); it.part = 'shadow'; it.y = Math.min(it.y, by.y - 0.01); }
   const skiers = S.world ? WD.passers(S) : null, knocked = (q, i) => (q.hit && q.hit.i === i && q.hit.mode === 'down' ? P.poleTilt(q.hit, S.time) : null);
   const flat = things.some(it => it.part === 'flag') && g.getTransform(), her = [];
-  const flags = (it, gg = g) => WD.below(gg, S, o, it.gate.y, sx, sy, () => drawGate(gg, S, it.gate, ownGates, { u, sx, sy, tilt: tiltOn(gg), see: SEE, part: it.part, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || knocked(it.gate, i), passing: skiers }));
+  const flags = (it, gg = g) => WD.below(gg, S, o, it.gate.y, sx, sy, () => drawGate(gg, S, it.gate, ownGates, { u, sx, sy, tilt: tiltOn(gg), see: SEE, part: it.part, only: it.only, lean: i => blown(WD.bends(S, it.gate, i), downOf(S, it.gate, i, postsOf(it.gate).length, !!ownGates.wide)) || knocked(it.gate, i), passing: skiers }));
   const hang = it => hung(g, it.gate, ownGates, { u, sx, sy, see: SEE }, gg => flags(it, gg), gg => { for (const f of her) { gg.save(); f(gg); gg.restore(); } });
   things.sort((a, b) => a.y - b.y);
   const nextGate = S.gates[S.next];
@@ -1496,7 +1496,7 @@ export function drawScene(g, view, S, o) {
     if (cut) drawTape(g, u, sx, sy, S, cut, live, cut.e, cut.v, cut.vx, dark);
     else if (gone < 1 && WD.taped(S)) drawTape(g, u, sx, sy, S, her, live, o.stop ? o.stop.t : null, o.stop ? o.stop.hit ?? o.stop.v0 : S.speed || 0, o.stop ? o.stop.vx0 : S.vx || 0, dark);
     if (gone > 0) { g.restore(); g.save(); WD.sweeps(g, S, o.stop.t, sx, sy, u, (q, k, X, y) => K.drawFinish(q, k, X, y, live, `700 ${2.6 * k}px "Libre Caslon Text", Georgia, serif`, { red: RED, ink: INK }, 'cloth'), K.finishPost); }
-    else WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth'), sx, sy, u); g.restore();
+    else WD.dimmed(g, S, [sx(0), sy(S.finish) - 14 * u, 100 * u, 24 * u], g => K.drawFinish(g, u, sx, sy(S.finish), live, finFont, { red: RED, ink: INK }, 'cloth', WD.finish(S)), sx, sy, u); g.restore();
   }
   if (WD.front(g, S, o, u, sx, sy, top, bottom)) for (const it of things) if (it.part === 'flag') hang(it);
   for (const it of visits) if (it.kind === 'birds' && it.state === 'up') VA.drawFlying(g, u, S, it, sx, sy, !!o.calm);

@@ -976,7 +976,7 @@ export default class Slalom {
     if (wet(S) || bare(S)) { if (this.trail.length && !this.trail[this.trail.length - 1].gap) this.trail.push({ gap: true, x: S.x, y: S.y }); }
     else if (!was && S.down === 0 && S.speed > 4 && !flying) {
       const last = this.trail[this.trail.length - 1];
-      if (!last || last.gap || S.y - last.y > 1.4) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });
+      if (!last || last.gap || S.y - last.y > 1.4 || (S.world && Math.abs(S.x - last.x) > 1.8)) this.trail.push(S.flow >= 5 ? { x: S.x, y: S.y, glow: 1 } : S.fl && S.fl.in ? { x: S.x, y: S.y, f: S.float || 0 } : { x: S.x, y: S.y });
     }
     while (this.trail.length && this.trail[0].y < S.y - 60) this.trail.shift();
     { const W = this.way, b = W[W.length - 1]; if (S.down > 0 || (b && (S.y < b.y || Math.hypot(S.x - b.x, S.y - b.y) > 8))) W.length = 0; else if (!b || S.y - b.y > 1.2) { W.push({ x: S.x, y: S.y }); if (W.length > 40) W.shift(); } }

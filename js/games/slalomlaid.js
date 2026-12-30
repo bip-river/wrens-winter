@@ -69,4 +69,6 @@ export const LAID = {
   '34r': {"par":40.1,"fast":40.1},
   '35': {"par":41.13,"fast":41.13,"plan":{"all":0,"tries":0,"stat":{},"items":[]}},
   '35r': {"par":41.63,"fast":41.63,"plan":{"all":0,"tries":0,"stat":{},"items":[]}},
+  '36': {"par":44.33,"fast":44.23},
+  '36r': {"par":43.57,"fast":43.57},
 };

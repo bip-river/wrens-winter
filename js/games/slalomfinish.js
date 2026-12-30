@@ -2,7 +2,7 @@ import { el } from '../core/util.js';
 import { keep } from './slalompalette.js';
 import { RIBBON } from './slalomcollectart.js';
 import { Summit, lightFor } from './slalomsummit.js';
-import { byLamps, dusky } from './slalomworlds.js';
+import { byLamps, dusky, finish } from './slalomworlds.js';
 import { View, viewFor, warmView } from './slalomview.js';
 import { drawHill, hillSize } from './slalomrun.js';
 
@@ -38,9 +38,9 @@ export const closing = t => ease((t - 0.1) / 1.8);
 const POSTS = [10.4, 89.6], HIGH = 1.5, N = 22, GIVE = 0.045, REACH = 1.7;
 const G = 34, DRAG = 3.6, STEP = 1 / 120;
 export class Tape {
-  constructor(fy) { this.fy = fy; this.halves = null; this.t = 0; this.x = 50; }
+  constructor(fy, ends = POSTS) { this.fy = fy; this.ends = ends; this.halves = null; this.t = 0; this.x = 50; }
   whole(t, hx, hy) {
-    const [L, R] = POSTS, P = [], n = N * 2, push = Math.max(0, hy + REACH - (this.fy - HIGH));
+    const [L, R] = this.ends, P = [], n = N * 2, push = Math.max(0, hy + REACH - (this.fy - HIGH));
     const at = clamp(hx, L + 3, R - 3), to = Math.min(6, push);
     for (let i = 0; i <= n; i++) {
       const x = L + (R - L) * i / n, f = i / n, sag = Math.sin(Math.PI * f);
@@ -50,7 +50,7 @@ export class Tape {
     return P;
   }
   part(hx, hy, v, vx) {
-    const [L, R] = POSTS, P = this.whole(0, hx, hy), at = clamp(hx, L + 3, R - 3), w = P;
+    const [L, R] = this.ends, P = this.whole(0, hx, hy), at = clamp(hx, L + 3, R - 3), w = P;
     const y = x => { const i = clamp((x - L) / (R - L) * (w.length - 1), 0, w.length - 1.001), j = Math.floor(i), f = i - j; return [w[j].y + (w[j + 1].y - w[j].y) * f, w[j].z + (w[j + 1].z - w[j].z) * f]; };
     this.x = at; this.t = 0;
     this.halves = [-1, 1].map(s => {
@@ -88,8 +88,8 @@ export class Tape {
     }
   }
 }
-const TAPES = new WeakMap();
-export const tapeOf = S => { let T = TAPES.get(S); if (!T) TAPES.set(S, T = new Tape(S.finish)); return T; };
+const TAPES = new WeakMap(), endsOf = S => { const f = finish(S); return f ? [f.from + 0.4, f.to - 0.4] : POSTS; };
+export const tapeOf = S => { let T = TAPES.get(S); if (!T) TAPES.set(S, T = new Tape(S.finish, endsOf(S))); return T; };
 
 export function drawTape(g, u, sx, sy, S, her, live, e, v, vx, dark = 0) {
   const T = tapeOf(S);
