@@ -1,5 +1,5 @@
 
-const VERSION = '0.170.0';
+const VERSION = '0.171.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -240,6 +240,7 @@ const FILES = [
   'assets/windows/32.webp',
   'assets/windows/33.webp',
   'assets/windows/34.webp',
+  'assets/windows/35.webp',
   'assets/windows/4.webp',
   'assets/windows/5.webp',
   'assets/windows/6.webp',
@@ -515,6 +516,7 @@ const FILES = [
   'js/games/slalommooseshow.js',
   'js/games/slalommooseway.js',
   'js/games/slalomnames.js',
+  'js/games/slalomnarwhals.js',
   'js/games/slalomnature.js',
   'js/games/slalomopen.js',
   'js/games/slalomorchard.js',
@@ -536,6 +538,11 @@ const FILES = [
   'js/games/slalompillowslay.js',
   'js/games/slalompipe.js',
   'js/games/slalompipeart.js',
+  'js/games/slalompolar.js',
+  'js/games/slalompolarart.js',
+  'js/games/slalompolarlay.js',
+  'js/games/slalompolarpod.js',
+  'js/games/slalompolarsea.js',
   'js/games/slalomposes.js',
   'js/games/slalompractice.js',
   'js/games/slalomrace.js',

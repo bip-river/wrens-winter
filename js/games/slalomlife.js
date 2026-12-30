@@ -32,7 +32,7 @@ export const WEATHER_OF = {
   larches: 'clear', deep: 'dust', lake: 'clear', tight: 'flurries', yard: 'clear', dawn: 'clear',
   field: 'clear', giants: 'clear', fork3: 'clear', rollers: 'clear', floe: 'clear', cornice: 'clear',
   narrows: 'clear', kickers: 'clear', moonless: 'clear', ridge: 'blowing', glacier: 'clear', melt: 'clear',
-  delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', monkeys: 'clear', sea: 'clear', white: 'clear', reindeer: 'clear', etna: 'clear',
+  delay: 'clear', bridge: 'dust', burn: 'clear', wall: 'clear', flowers: 'clear', monkeys: 'clear', sea: 'clear', white: 'clear', reindeer: 'clear', etna: 'clear', polar: 'clear',
 };
 const KINDS = ['clear', 'clear', 'dust', 'light', 'flurries', 'flurries', 'steady', 'heavy', 'powder', 'blowing', 'graupel'];
 const OPEN_KINDS = ['light', 'flurries', 'steady', 'powder', 'flurries', 'blowing', 'graupel', 'heavy'];

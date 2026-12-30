@@ -167,6 +167,9 @@ SETTLED[33] = REINDEER_DRIVE;
 export const MOUNT_ETNA = { world: 'etna', fast: 16, level: 'black', over: [0, 12.5, 4.5, 0.9, 0.2] };
 SETTLED[34] = MOUNT_ETNA;
 
+export const POLAR_STAR = { world: 'polar', level: 'back', over: [0, 13, 6, 0.9, 0.2] };
+SETTLED[35] = POLAR_STAR;
+
 export function layPlan(S, P) {
   const L = {
     gates: [], y: 0, parts: [], end: null,

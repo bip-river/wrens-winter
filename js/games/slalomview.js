@@ -18,6 +18,7 @@ import { LAY as burnHill, PICS as burnPics } from './slalomburnlay.js';
 import { PICS as dunePics } from './slalomduneslay.js';
 import { LAY as moonHill, PICS as moonPics } from './slalommoonlesslay.js';
 import { PICS as meltPics } from './slalommeltlay.js';
+import { PICS as polePics } from './slalompolarlay.js';
 import { RAFTS, half } from './slalommelt.js';
 import { LAY as flowerHill, PICS as flowerPics } from './slalomflowerslay.js';
 import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
@@ -53,6 +54,7 @@ export const VIEWS = {
   28: { at: '28-the-wall', near: 0.4672, snow: '#d3b7e6', ink: 'dark', sky: 'light', shade: '40,42,126', veil: 0.68, sun: [96, 24, '255,190,170', 0.6], air: 'snow', ski: [0.724, 0.638], pics: cliffPics },
   29: { at: '29-first-flowers', near: 0.4744, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
   31: { at: '31-down-to-the-sea', near: 0.4683, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
+  35: { at: '35-polar-star', near: 0.4516, snow: '#bdb0de', ink: 'dark', sky: 'light', shade: '38,58,140', sun: [4, 26, '255,190,140'], air: 'few', ski: [0.52, 0.62], pics: polePics, herd: 1 },
 };
 export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
 const FEET = 0.655;
@@ -66,7 +68,7 @@ const picture = src => { const i = new Image(); i.decoding = 'async'; i.src = sr
 export function warmView(v) {
   if (!v || typeof Image === 'undefined') return null;
   if (!kept || kept.v !== v) {
-    const K = kept = { v, soft: picture(file(v, 'soft')), relief: picture(file(v, 'medal')), far: picture(file(v, 'far')), near: picture(file(v, 'near')) };
+    const K = kept = { v, soft: picture(file(v, 'soft')), relief: picture(file(v, 'medal')), far: picture(file(v, v.herd ? 'herd' : 'far')), near: picture(file(v, 'near')), herd: v.herd ? import('./slalomnarwhals.js').then(m => (m.warmHerd(`courses/ends/${v.at}/`), m), () => null) : null };
     Promise.all([K.soft.ready, K.relief.ready, K.far.ready, K.near.ready]).then(p => { if (kept === K && !p.every(Boolean)) kept = null; });
   }
   return kept;
@@ -117,7 +119,7 @@ export class View {
     const img = (i, c) => { const n = i.cloneNode(); n.className = c; n.alt = ''; n.draggable = false; return n; };
     this.far = img(K.far, 'fv-far'); this.near = img(K.near, 'fv-near'); this.wait = Promise.all([K.far.ready, K.near.ready]);
     this.stage = el('div', { class: 'fv-stage' }, this.far, this.near); this.near.style.top = v.near * 100 + '%';
-    this.path = downhill(run, fin); this.fin = fin; this.mirror = mirror; this.tracks = el('canvas', { class: 'fv-near fv-tracks' }); if (drawTracks(this.tracks, v, this.path, mirror)) { this.tracks.style.top = v.near * 100 + '%'; this.stage.append(this.tracks); } else this.tracks = null;
+    this.path = downhill(run, fin); this.fin = fin; this.mirror = mirror; this.tracks = el('canvas', { class: 'fv-near fv-tracks' }); if (drawTracks(this.tracks, v, this.path, mirror)) { this.tracks.style.top = v.near * 100 + '%'; this.stage.append(this.tracks); } else this.tracks = null; this.herdOf = K.herd; this.herd = null;
     this.air = calm ? null : new Air(v.air, v.fire);
     this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${((v.sun[3] || 1) * (0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1))).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? v.veil || 0.5 : 0.28}` },
       img(K.soft, 'fv-wide'), this.stage, el('i', { class: 'fv-sun' }), el('i', { class: 'fv-top' }), el('i', { class: 'fv-low' }), ...(this.air ? [this.air.c] : []));
@@ -130,24 +132,33 @@ export class View {
   }
   start() {
     this.wait.then(p => {
-      if (this.off || !this.c.isConnected) return; if (!p.every(Boolean)) { this.c.classList.add('bare'); return; } this.c.classList.add('up'); const t0 = performance.now(); let was = t0;
+      if (this.off || !this.c.isConnected) return; if (!p.every(Boolean)) { this.c.classList.add('bare'); return; } this.c.classList.add('up'); if (this.herdOf && !this.calm) this.herdOf.then(m => m && this.wake(m)); const t0 = performance.now(); let was = t0;
       const frame = now => {
         if (this.off || !this.c.isConnected) return; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - was) / 1000); was = now;
         this.x += (this.tx - this.x) * Math.min(1, dt * 5); this.y += (this.ty - this.y) * Math.min(1, dt * 5); if (!this.held) { this.tx *= 1 - dt * 1.2; this.ty *= 1 - dt * 1.2; }
         const e = Math.exp(-t / 2.4), M = (n, z, d) => { n.style.transform = `translate3d(${(this.x * d).toFixed(2)}px, ${(this.y * d * 0.4 + e * z * 60).toFixed(2)}px, 0) scale(${(1 + e * z).toFixed(4)})`; };
-        const r = this.room; M(this.far, 0.03, 8 * r); M(this.near, 0.13, 22 * r); if (this.tracks) M(this.tracks, 0.13, 22 * r);
+        const r = this.room; M(this.far, 0.03, 8 * r); if (this.herd) { M(this.herd.c, 0.03, 8 * r); this.herd.step(dt); this.herd.size(this.fine()); this.herd.draw(); this.pace(now); } M(this.near, 0.13, 22 * r); if (this.tracks) M(this.tracks, 0.13, 22 * r);
         this.air.draw(this.W, this.H, t, dt, this.on); requestAnimationFrame(frame);
       };
       if (!this.calm) requestAnimationFrame(frame);
     });
   }
+  async wake(m, go = 1) {
+    const h = new m.Herd(`courses/ends/${this.v.at}/`), out = () => this.off || !this.c.isConnected, say = t => { this.stage.dataset.herd = t; };
+    const again = why => { h.close(); h.c.remove(); if (this.herd === h) this.herd = null; say('painted: ' + why); if (!out() && go < 2) setTimeout(() => out() || this.wake(m, go + 1), 500); };
+    say('painted: waiting'); const ok = await Promise.race([h.ready, new Promise(no => setTimeout(() => { h.why = 'slow'; no(false); }, 15000))]); if (out()) { h.close(); return; } if (!ok) { again(h.why); return; } h.gone = () => again('lost');
+    try { h.size(this.fine()); if (!h.drawn()) { again('blank'); return; } } catch (e) { again(String(e)); return; }
+    h.c.style.opacity = 0; this.far.after(h.c); this.herd = h; say('alive'); requestAnimationFrame(() => { h.c.style.opacity = 1; });
+  }
+  fine() { return (this.on ? this.on.w : 600) * Math.min(3, window.devicePixelRatio || 1) / 1200 * (this.less || 1); }
+  pace(now) { const P = this.pc || (this.pc = { t: now, n: 0 }); if (++P.n < 50) return; const ms = (now - P.t) / P.n; P.t = now; P.n = 0; if (ms > 23 && ms < 400 && (this.less || 1) > 0.45) this.less = (this.less || 1) * 0.75; }
   look(node) {
     if (this.calm) return; let x0 = null, y0 = 0;
     node.addEventListener('pointerdown', e => { if (e.target.closest('button, .fv-medal, .won .fv-art')) return; x0 = e.clientX; y0 = e.clientY; this.held = true; });
     node.addEventListener('pointermove', e => { if (x0 != null) { this.tx = clamp((e.clientX - x0) / 90, -1, 1); this.ty = clamp((e.clientY - y0) / 120, -1, 1); } });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(n, () => { x0 = null; this.held = false; });
   }
-  stop() { this.off = true; }
+  stop() { this.off = true; const h = this.herd; this.herd = null; if (h) setTimeout(() => h.close(), 900); }
 }
 
 export class Held {
