@@ -572,10 +572,8 @@ export function drawSkier(g, u, info) {
       if (idle != null && idle < 2.2) d += 0.6 * Math.sin(idle * Math.PI * 2 * 1.35 + (sd > 0 ? Math.PI : 0)) * Math.max(0, 1 - idle / 2.2);
       if (WT && WT.skis) d += WT.skis[sd > 0 ? 1 : 0];
       let x = skisX + sd * sx, a = 0, lift2 = 0;
-      if (TK && TK.daffy) { d += sd * TK.dir * 2.6 * TK.daffy; lift2 = Math.max(0, sd * TK.dir) * 0.7 * TK.daffy; }
       if (TK && TK.spread) { a = -sd * 0.55 * TK.spread; x += sd * 0.6 * TK.spread; }
-      if (TK && TK.grab) { const own = sd === (TK.dir || 1); a = sd * (own ? 0.24 : 0.12) * TK.grab; d -= 0.3 * TK.grab; lift2 = (own ? 0.6 : 0.3) * TK.grab; }
-      if (TK && TK.cross) { a = sd * 0.46 * TK.cross; d += 1.1 * TK.cross; lift2 = 0.35 * TK.cross; }
+      if (TK && TK.star) { a = -sd * 0.95 * TK.star; x += sd * 2 * TK.star; }
       if (sk && sd === -sk.dir) { const e = Math.sin(sk.q * Math.PI); a = sd * 0.6 * e; x += sd * 0.9 * e; lift2 = e; d -= 0.8 * e; }
       return { x, d, a, lift: lift2 };
     };
@@ -671,13 +669,8 @@ export function drawSkier(g, u, info) {
       }
       if (air) { hx += (sd * 3.0 - hx) * air; hy += (0.9 - hy) * air; tx += (sd * 4.2 - tx) * air; ty += (-1.8 - ty) * air; }
       if (TK && TK.arms) { const q = TK.arms; hx += (sd * 1.15 - hx) * q; hy += (1.1 - hy) * q; tx += (sd * 1.5 - tx) * q; ty += (-3.9 - ty) * q; }
-      if (TK && TK.grab) {
-        const q = TK.grab;
-        if (sd === (TK.dir || 1)) { hx += (sd * 0.7 - hx) * q; hy += (-2.1 - hy) * q; tx += (sd * 2.4 - tx) * q; ty += (-5.2 - ty) * q; }
-        else { hx += (sd * 3.2 - hx) * q; hy += (0.7 - hy) * q; tx += (sd * 4.8 - tx) * q; ty += (-1.2 - ty) * q; }
-      }
       if (TK && TK.spread) { const q = TK.spread; hx += (sd * 3.6 - hx) * q; hy += (0.2 - hy) * q; tx += (sd * 5.6 - tx) * q; ty += (-0.6 - ty) * q; }
-      if (TK && TK.daffy) { const q = TK.daffy, f = sd * TK.dir; hx += (sd * 2.2 - hx) * q; hy += ((f > 0 ? 2.8 : -0.6) - hy) * q; tx += (sd * 2.6 - tx) * q; ty += ((f > 0 ? 5.0 : -4.2) - ty) * q; }
+      if (TK && TK.star) { const q = TK.star; hx += (sd * 3.6 - hx) * q; hy += (1.6 - hy) * q; tx += (sd * 7 - tx) * q; ty += (3.4 - ty) * q; }
       if (sk) { const e = Math.sin(sk.q * Math.PI); if (sd === sk.dir) { hy += 0.8 * e; } else { hx += sd * 0.6 * e; hy -= 0.6 * e; } }
       if (TK && TK.reach) { const q = TK.reach; hx += (sd * 2.5 - hx) * q; hy += (2.3 - hy) * q; tx += (sd * 3.3 - tx) * q; ty += (-2.4 - ty) * q; }
       if (absorb) { const q = absorb; hx += (sd * 2.3 - hx) * q; hy += (2.7 - hy) * q; tx += (sd * 2.9 - tx) * q; ty += (-3.0 - ty) * q; }

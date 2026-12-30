@@ -345,9 +345,9 @@ html.sl-night .sl-start-courses::before { background: radial-gradient(closest-si
 .sl-starting .sm-map { z-index: 75; }
 @media (prefers-reduced-motion: reduce) { .sl-start-courses { transition: opacity .2s; transform: none; } }
 html.sl-buttons-right.sl-full .sl-pause { left: auto; right: calc(var(--sar, 0px) + 2px); }
-html.sl-buttons-right.sl-retry-pause .sl-retry, html.sl-buttons-right .slf-resume { left: auto; right: calc(var(--sar, 0px) + 74px); }
+html.sl-buttons-right .sl-retry, html.sl-buttons-right .slf-resume { left: auto; right: calc(var(--sar, 0px) + 74px); }
 html.sl-buttons-right .sl-start-courses { right: auto; left: calc(var(--sal, 0px) + 6px); }
-html.sl-buttons-right.mn-word .sl-starting .sl-pause { flex-direction: row-reverse; padding: 0 14px 0 16px; }
+html.mn.sl-buttons-right .sl-starting .sl-pause { flex-direction: row-reverse; padding: 0 14px 0 16px; }
 .sl-wren svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sl-wren.moving:not(.live) svg { transform-origin: 50% 100%; animation: sl-wren-breath 8.4s ease-in-out infinite; }
 .sl-wren.moving:not(.live) .w-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: sl-wren-blink 5.3s infinite; }

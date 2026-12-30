@@ -6,15 +6,14 @@ export const TRICKS = { hang: 1.15, seen: 3, shown: 10, room: 0.12 };
 
 export const KINDS = {
   spin: { dur: 0.42, ribbons: 2, word: '360' },
-  grab: { dur: 0.36, ribbons: 1, word: 'Grab' },
-  daffy: { dur: 0.36, ribbons: 1, word: 'Daffy' },
-  spread: { dur: 0.36, ribbons: 1, word: 'Spread eagle' },
-  spin7: { dur: 0.48, ribbons: 3, word: '720' },
-  cross: { dur: 0.38, ribbons: 2, word: 'Iron cross' },
+  star: { dur: 0.46, ribbons: 1, word: 'Spread eagle' },
+  spin7: { dur: 0.6, ribbons: 3, word: '720' },
+  spin10: { dur: 0.86, ribbons: 4, word: '1080' },
 };
-export const ORDER = ['spin', 'grab'];
-export const LEARN = [{ kind: 'daffy', at: 10 }, { kind: 'spread', at: 20 }, { kind: 'spin7', at: 30 }, { kind: 'cross', at: 40 }];
-const CLEAN = { spin: 0.86, grab: 0.45, daffy: 0.45, spread: 0.45, spin7: 0.88, cross: 0.45 };
+export const ORDER = ['spin', 'star'];
+const BIGGEST = ['spin10', 'spin7', 'spin', 'star'];
+export const LEARN = [{ kind: 'spin7', at: 10 }, { kind: 'spin10', at: 25 }];
+const CLEAN = { spin: 0.86, star: 0.4, spin7: 0.9, spin10: 0.92 };
 
 const SEEN = 'tricks:up', SHOWN = 'tricks:shown', LANDED = 'tricks:landed';
 const seen = () => store.get(SEEN, 0) || 0;
@@ -31,13 +30,14 @@ function tr(S) { return S.tr || (S.tr = { cur: null, flight: [], n: 0, next: 0, 
 function start(S, dir) {
   const T = tr(S);
   if (!(S.air > 0) || (T.cur && !T.cur.sent)) return false;
-  const list = S.sim ? ORDER : listNow(), first = list.length > ORDER.length ? list.length - 1 : 0, n = list.length;
+  const list = S.sim ? ORDER : listNow();
   const piped = !!(S.flight && S.flight.pipe), more = TRICKS.hang > 1 && !T.hung && !piped && !S.world ? TRICKS.hang : 1;
-  const at = i => list[(first + T.next + i) % n], need = i => KINDS[at(i)].dur * CLEAN[at(i)]; let i = 0;
-  while (i < n && S.air * more < need(i) + 0.02) i++;
-  if (i === n) { i = 0; for (let k = 1; k < n; k++) if (need(k) < need(i)) i = k; }
-  const kind = onHill(S) ? 'spin' : at(i);
-  T.next += i + 1;
+  const need = k => KINDS[k].dur * CLEAN[k];
+  const can = BIGGEST.filter(k => list.includes(k) && S.air * more >= need(k) + 0.02), done = (T.did || []).slice(can.length > 2 ? -2 : -1);
+  const pick = can.find(k => !done.includes(k)) || can[0] || list.reduce((a, k) => (need(k) < need(a) ? k : a));
+  const kind = onHill(S) ? 'spin' : pick;
+  T.did = [...done, kind];
+  T.next++;
   T.side = !!(S.flight && S.flight.jump);
   T.cur = { kind, dir: dir || (T.next % 2 ? 1 : -1), at: S.time, dur: onHill(S) ? clamp(S.air - 0.24, KINDS[kind].dur, 0.78) : KINDS[kind].dur };
   if (more > 1) {
@@ -64,7 +64,7 @@ export function trickStep(S) {
   if (S.time - T.cur.at >= T.cur.dur) { if (!T.cur.sent) T.flight.push(T.cur); T.cur = null; }
 }
 
-export function trickLost(S) { const T = S.tr; if (T) Object.assign(T, { cur: null, hung: false, side: false, flight: [], sk: null }); }
+export function trickLost(S) { const T = S.tr; if (T) Object.assign(T, { cur: null, hung: false, side: false, flight: [], sk: null, shut: null }); }
 export function trickLand(S) {
   const T = S.tr;
   if (!T) return null;
@@ -77,6 +77,7 @@ export function trickLand(S) {
   }
   const side = T.side;
   T.sk = sketchy ? { at: S.time, kind: c.kind, dir: c.dir || 1, rem: rest(c, S.time), v: shapeOf(c, S.time) } : null;
+  T.shut = c && !sketchy ? { at: S.time, kind: c.kind, dir: c.dir || 1, rem: rest(c, S.time), v: shapeOf(c, S.time) } : null;
   T.cur = null; T.hung = false; T.side = false;
   const landed = T.flight.slice();
   T.flight = [];
@@ -104,7 +105,7 @@ export function trickLand(S) {
 }
 
 const ss = p => p * p * (3 - 2 * p);
-const TURN = { spin: 2 * Math.PI, spin7: 4 * Math.PI };
+const TURN = { spin: 2 * Math.PI, spin7: 4 * Math.PI, spin10: 6 * Math.PI };
 const spinAt = (c, p) => (c.dir || 1) * TURN[c.kind] * ss(Math.pow(p, 1.15));
 const progress = (c, t) => clamp((t - c.at) / c.dur, 0, 1);
 function rest(c, t) {
@@ -112,8 +113,8 @@ function rest(c, t) {
   const left = (c.dir || 1) * TURN[c.kind] - spinAt(c, progress(c, t));
   return Math.sign(left) * (Math.abs(left) % (2 * Math.PI));
 }
-const shapeOf = (c, t) => Math.sin(Math.PI * progress(c, t)) ** 0.6;
-const TUCK = { spin: 0.45, spin7: 0.6, grab: 1, daffy: 0, spread: 0, cross: 0.35 };
+const shapeOf = (c, t) => { const p = progress(c, t); return ss(clamp(Math.min(p / 0.3, (1 - p) / 0.3), 0, 1)); };
+const TUCK = { spin: 0.45, star: 0, spin7: 0.6, spin10: 0.7 };
 
 export function trickPose(S) {
   const T = S.tr, c = T && T.cur, out = {};
@@ -128,12 +129,11 @@ export function trickPose(S) {
       out.tuck = TUCK[c.kind] * q * (1 - (out.reach || 0));
       if (TURN[c.kind]) {
         out.spin = spinAt(c, p);
-        out.lead = dir * (c.kind === 'spin7' ? 0.7 : 0.55) * Math.sin(Math.PI * Math.min(1, p * 1.1)) ** 0.8;
+        out.lead = dir * (c.kind === 'spin' ? 0.55 : 0.7) * Math.sin(Math.PI * Math.min(1, p * 1.1)) ** 0.8;
         out.arms = Math.sin(Math.PI * clamp(p * 1.15, 0, 1)) ** 0.5;
         const spot = ss(clamp((p - 0.5) / 0.3, 0, 1));
         if (spot) out.look = clamp(dir * TURN[c.kind] - out.spin - out.lead, -1.3, 1.3) * spot;
-      } else if (c.kind === 'cross') { out.cross = q; out.spread = q * 0.7; }
-      else { out[c.kind] = q; if (c.kind !== 'grab') out.ext = Math.max(out.ext || 0, q * 0.8); }
+      } else { out[c.kind] = q; out.ext = Math.max(out.ext || 0, q * 0.8); }
     }
     return Object.keys(out).length ? out : null;
   }
@@ -142,21 +142,28 @@ export function trickPose(S) {
   if (sk && e < 0.9) {
     const dur = 0.3 + 0.12 * Math.abs(sk.rem);
     if (sk.rem && e < dur) { out.skiA = -sk.rem * (1 - ss(e / dur)) ** 1.4; out.lead = -out.skiA * 0.65; out.skid = 1 - e / dur; }
-    if (sk.v && e < 0.22) { const v = sk.v * (1 - e / 0.22); if (sk.kind === 'cross') { out.cross = v; out.spread = v * 0.7; } else if (!TURN[sk.kind]) out[sk.kind] = v; out.dir = sk.dir; }
+    if (sk.v && e < 0.22) { const v = sk.v * (1 - e / 0.22); if (!TURN[sk.kind]) out[sk.kind] = v; out.dir = sk.dir; }
     out.mill = { e, a: ss(Math.min(1, e / 0.08)) * (1 - e / 0.9) ** 1.2, dir: sk.dir };
     out.absorb = e < 0.35 ? Math.sin(Math.PI * Math.min(1, e / 0.35)) : 0;
     return out;
   }
   const hard = clamp(((S.flew || 0.5) - 0.2) / 0.7, 0.3, 1), up = 0.3 + 0.28 * hard, held = 0.1 + 0.07 * hard;
+  const shut = lastOf(S, e);
   if (e < held + up + 0.3) {
     const a = e < 0.08 ? ss(e / 0.08) : e < held ? 1 : e < held + up ? 1 - ss((e - held) / up) : 0, over = e > held + up * 0.7 ? Math.sin(Math.PI * clamp((e - held - up * 0.7) / (0.3 + up * 0.3), 0, 1)) * 0.3 * hard : 0;
-    if (a > 0.01 || over > 0.01) return { absorb: a * (0.75 + 0.65 * hard), ...(over > 0.01 ? { ext: over } : {}) };
+    if (a > 0.01 || over > 0.01) return { absorb: a * (0.75 + 0.65 * hard), ...(over > 0.01 ? { ext: over } : {}), ...shut };
   }
-  return null;
+  return shut;
+}
+const SHUT = 0.2;
+function lastOf(S, e) {
+  const q = S.tr && S.tr.shut; if (!q || q.at !== S.landAt || !(e >= 0 && e < SHUT)) return null;
+  const k = 1 - ss(e / SHUT); return TURN[q.kind] ? (q.rem ? { skiA: -q.rem * k, lead: q.rem * k * 0.65, dir: q.dir } : null) : { [q.kind]: q.v * k, dir: q.dir };
 }
 
 export function trickOver(S, own) {
   const T = S.tr, c = S.air > 0 ? T && T.cur : null, late = !(S.air > 0) && T && T.sk && T.sk.at === S.landAt ? S.time - S.landAt : 9;
+  if (!c && late >= 0.9 && !(S.air > 0) && lastOf(S, S.time - (S.landAt ?? -9))) { const q = trickPose(S), out = { ...own }; for (const [k, v] of Object.entries(q)) if (k !== 'absorb' && k !== 'ext') out[k] = k === 'dir' ? v : (out[k] || 0) + v; return out; }
   if (!c && late >= 0.9) return own;
   const p = c ? progress(c, S.time) : 0, w = c ? ss(clamp(Math.min(p, 1 - p) / 0.18, 0, 1)) : 1 - ss(clamp((late - 0.6) / 0.3, 0, 1)), out = {};
   for (const [k, v] of Object.entries(own || {})) out[k] = typeof v === 'number' ? v * (1 - w) : v;

@@ -25,7 +25,7 @@ html.sl-night .slf-tail { background: linear-gradient(90deg, #ffffff59, #ffffff0
 .sl-score.fin.way.parting .slf-way { opacity: 0; transition: opacity .3s ease; }
 .sl-score.fin.way.parting .slf-way .wt-hill { transform: scale(1.06); transition: transform .8s ease-out; }
 .slf-resume { position: absolute; z-index: 62; left: calc(var(--sal, 0px) + 74px); bottom: calc(var(--sab, 0px) + 16px); display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 700 16.5px/1 Jost, system-ui, sans-serif; color: #0f1d2e; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; isolation: isolate; -webkit-tap-highlight-color: transparent; }
-.slf-resume::before { content: ""; position: absolute; inset: -4px -10px; z-index: -1; border-radius: 999px; background: radial-gradient(closest-side, #f7fafde6 0 56%, #f7fafd00 100%); }
+.slf-resume::before { content: ""; position: absolute; inset: -4px -10px; z-index: -1; pointer-events: none; border-radius: 999px; background: radial-gradient(closest-side, #f7fafde6 0 56%, #f7fafd00 100%); }
 .slf-resume.on { opacity: 1; transform: none; pointer-events: auto; }
 .slf-resume:active { transform: scale(.96); }
 .slf-resume:focus-visible { outline: 3px solid #2d5f86; outline-offset: 2px; }

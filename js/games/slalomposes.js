@@ -44,10 +44,8 @@ export function skiing(info, s, i) {
     if (sk && sd === -sk.dir) { yaw = -sd * 0.42 * se; x += sd * 0.75 * se; z = 0.75 * se; y -= 0.55 * se; pitch = -0.1 * se; }
     if (sk && sd === sk.dir) r += sk.dir * 0.12 * se;
     if (TK) {
-      if (TK.daffy) { const f = sd * TK.dir; y += f * 2.0 * TK.daffy; z += (f > 0 ? 0.9 : 0.8) * TK.daffy; pitch += (f > 0 ? 0.75 : -0.7) * TK.daffy; }
       if (TK.spread) { yaw += -sd * 0.5 * TK.spread; x += sd * 1.15 * TK.spread; z += 0.3 * TK.spread; r += -sd * 0.25 * TK.spread; }
-      if (TK.grab) { const to = TK.dir || 1, own = sd === to, q = TK.grab; yaw += to * 0.62 * q; x += to * 0.5 * q; y += (own ? -0.2 : -0.75) * q; z += (own ? 0.3 : -0.1) * q; pitch += 0.16 * q; r -= to * 0.3 * q; }
-      if (TK.cross) { yaw = sd * 0.46 * TK.cross; y += 0.7 * TK.cross; z += (0.4 + (sd > 0 ? 0.22 : 0)) * TK.cross; pitch += 0.3 * TK.cross; }
+      if (TK.star) { yaw += -sd * 0.95 * TK.star; x += sd * 2.1 * TK.star; y += 0.2 * TK.star; z += 0.7 * TK.star; r += -sd * 0.35 * TK.star; }
       z += 1.25 * tuck; pitch += 0.1 * tuck + (TK.tips || 0);
     }
     if (air && !TK) { z += 0.35 * air; pitch += 0.06 * air; }
@@ -72,11 +70,10 @@ export function skiing(info, s, i) {
   if (stp) { z -= 0.55 * sK * sUp; z += (3.9 - z) * (1 - sUp); py += 0.35 * (1 - sUp); }
   if (wl) { px += wl.dir * 0.55 * wq; z -= 0.95 * wq; }
   P.p = turn([px, py, z], bodyA); P.p[2] = z;
-  const nod = (1 - 0.6 * (1 - sUp)) * lerp(idle != null ? 0.36 + 0.25 * bob : 0.62 + 0.12 * fast + 0.2 * fl, 1.3, m) + 0.55 * pushK + 0.5 * absorb + 0.3 * tuck + 0.3 * (TK && TK.grab || 0) - 0.12 * ext - 0.12 * air * (1 - tuck) + 0.42 * set - 0.2 * spring;
+  const nod = (1 - 0.6 * (1 - sUp)) * lerp(idle != null ? 0.36 + 0.25 * bob : 0.62 + 0.12 * fast + 0.2 * fl, 1.3, m) + 0.55 * pushK + 0.5 * absorb + 0.3 * tuck - 0.12 * ext - 0.12 * air * (1 - tuck) + 0.42 * set - 0.2 * spring;
   const tall = 0.22 * D;
   let tip = ins * 0.3 * (1 - m), back = -ins * 0.42 * (1 - m), twist = 0;
   if (sk) { tip += sk.dir * 0.12 * se; }
-  if (TK && TK.grab) tip += (TK.dir || 1) * 0.3 * TK.grab;
   if (TK && TK.lead) twist += TK.lead; if (WT && WT.turn) twist += WT.turn;
   let nodP = (nod - tall) * 0.55, nodC = (nod - tall) * 0.5;
   if (wk && wk.style === 'back') { nodP -= 0.55 * wk.h; nodC += 0.25 * wk.h; }
@@ -125,10 +122,9 @@ export function skiing(info, s, i) {
     if (TK) {
       const go = (q, a, b) => { hx += (a[0] - hx) * q; hy += (a[1] - hy) * q; h += (a[2] - h) * q; tx += (b[0] - tx) * q; ty += (b[1] - ty) * q; tz += (b[2] - tz) * q; };
       if (TK.arms) go(TK.arms, [sd * 0.75, 1.5, z + 1.2], [sd * 1.5, -3.2, z + 0.4]);
-      if (TK.grab) { if (sd === (TK.dir || 1)) go(TK.grab, [sd * 2.0, -0.75, z - 1.05], [sd * 4.6, -4.2, z + 0.6]); else go(TK.grab, [sd * 3.0, 1.0, z + 2.0], [sd * 5.6, -1.2, z + 2.6]); }
       if (TK.spread) go(TK.spread, [sd * 3.0, 0.7, z + 1.9], [sd * 6.4, -0.8, z + 1.6]);
+      if (TK.star) go(TK.star, [sd * 3.3, 1.5, z + 2.0], [sd * 7.2, 3.4, z + 1.9]);
       if (TK.wing) go(TK.wing, [sd * 2.85, 0.5, z + 1.9], [sd * 3.8, -4.4, z + 1.7]);
-      if (TK.daffy) { const f = sd * TK.dir; go(TK.daffy, [sd * 1.9, f > 0 ? -0.4 : 2.8, z + 1.2], [sd * 2.6, f > 0 ? -4.4 : 5.4, z + 0.6]); }
       if (TK.reach) go(TK.reach, [sd * 2.2, 2.4, z + 0.4], [sd * 3.3, -2.4, z - 2]);
       if (TK.pick) { if (sd === TK.to) go(TK.pick, [sd * 2.5, 0.7, z + 3.2], [sd * 3.6, -2.4, z + 1.4]); else go(TK.pick, [sd * 2.7, 1.5, z + 0.9], [sd * 4.8, -0.6, z + 1.8]); }
       if (TK.wave && (sd === TK.to || TK.to === 0)) { const w = Math.sin((TK.ph || 0) - (TK.to === 0 && sd > 0 ? 1.1 : 0)); go(TK.wave, [sd * (3.75 - 0.4 * w * w), 0.7 + 2.3 * w, z + 2.7], [sd * 2.7, 0.3 + 0.8 * w, z + 0.3]); }

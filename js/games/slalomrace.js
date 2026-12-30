@@ -6,7 +6,7 @@ const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const r1 = v => Math.round(v * 10) / 10;
 
 export const WALL = { steep: 1.2, low: 0.18, high: 0.86, fast: 0.335, arc: 0.1, secs: 4, keep: 1.4, push: 26, carry: 0.5, drop: 0.5 };
-export const HAY = { skis: 3.8, room: 1.7, cost: 0.18, held: 0.35, back: 15, spare: 0.7, slide: 75 };
+export const HAY = { skis: 3.8, room: 1.7, touch: 2, cost: 0.18, held: 0.35, back: 15, spare: 0.7, slide: 75, tips: 3, last: 13 };
 export const SIDES = { net: 5.6, rope: 13.8, soon: 46, back: 80, room: 2.6, long: 15 };
 const IN = [1, -1].map(s => G.trees.map(([x, y]) => [s > 0 ? x : 100 - x, y]).filter(([x, y]) => x > SIDES.net - SIDES.room && x < 40 && y > 0 && y < G.fin));
 export const edges = y => IN.map((L, i) => { const a = L.reduce((q, t) => Math.max(q, t[0] + SIDES.room - 6 * ss((Math.abs(y - t[1]) - 3) / SIDES.long)), lerp(SIDES.net, SIDES.rope, ss((y - G.fin + 92 + SIDES.soon) / SIDES.soon))); return i ? 100 - a : a; });
@@ -19,6 +19,9 @@ export const tallAt = (b, y) => (y <= b.y0 || y >= b.y1 ? 0 : row(b.T, (y - b.y0
 export const rimAt = (b, y) => footAt(b, y) + b.side * b.wide;
 export const upAt = (b, x, y) => (x - footAt(b, y)) * b.side / b.wide;
 export const reach = b => b.wide - (b.hay ? HAY.skis : 0);
+const nearest = (b, y) => (b.hay && (footAt(b, y + HAY.tips) - footAt(b, y)) * b.side < 0 ? footAt(b, y + HAY.tips) : footAt(b, y));
+export const edgeAt = (b, y) => nearest(b, y) + b.side * (b.wide - (b.hay ? HAY.touch : HAY.room));
+export const balesAt = (b, y) => !!b.hay && y > b.y0 + b.hay[0] * (b.y1 - b.y0) && y < b.y0 + b.hay[1] * (b.y1 - b.y0) - HAY.last;
 export const rideAt = (b, x, y) => (x - footAt(b, y)) * b.side / reach(b);
 export const bankOn = y => { for (const b of BANKS) if (y > b.y0 && y < b.y1) return b; return null; };
 const SIN = Math.sin(WALL.steep), COS = Math.cos(WALL.steep);
@@ -103,15 +106,15 @@ function snow(S, W, dt, ev) {
   if (W.on !== b.id) { if (W.on) off(S, W); W.on = b.id; W.q[b.id] = { sum: 0, t: 0, hay: 0 }; }
   let u = rideAt(b, S.x, S.y); const m = footAt(b, S.y) - footAt(b, S.y - S.speed * dt);
   shove(S, m * WALL.carry * k * ss((u + 0.1) / 0.4));
-  const most = footAt(b, S.y) + b.side * (reach(b) - HAY.room), past = (S.x - most) * b.side, over = (S.tx - most) * b.side - 3;
+  const most = edgeAt(b, S.y), past = (S.x - most) * b.side, over = (S.tx - most) * b.side - 3;
   if (k > (S.y < (b.y0 + b.y1) / 2 ? 0.05 : 0.3)) {
     if (over > 0) { S.tx -= b.side * over; S.carry = (S.carry || 0) - b.side * over; }
     if (past > 0) {
-      S.x -= b.side * Math.min(past, (HAY.slide + Math.max(0, S.vx * b.side)) * dt); const bales = b.hay && S.y > b.y0 + b.hay[0] * (b.y1 - b.y0) && S.y < b.y0 + b.hay[1] * (b.y1 - b.y0), fresh = S.time > W.held + HAY.spare;
+      S.x -= b.side * Math.min(past, (HAY.slide + Math.max(0, S.vx * b.side)) * dt); const bales = balesAt(b, S.y), fresh = S.time > W.held + HAY.spare;
       if (bales && fresh) {
         W.hay++; W.q[b.id].hay++; W.held = S.time + HAY.held; W.arc = 0; W.fling *= 0.4; S.speed *= 1 - HAY.cost; S.vx = -b.side * HAY.back; S.stumble = { at: S.time, side: -b.side }; S.flow = 0;
         shove(S, 0); const t = (S.tx - (most - b.side * 5)) * b.side; if (t > 0) { S.tx -= b.side * t; S.carry -= b.side * t; }
-        ev.push({ wobble: true, scrape: true }); say(W, S, 'hay', r1(S.x + b.side * (HAY.room + HAY.skis)), r1(S.y), b.side);
+        ev.push({ wobble: true, scrape: true }); say(W, S, 'hay', r1(rimAt(b, S.y)), r1(S.y), b.side);
       } else if (S.vx * b.side > 0) S.vx = 0;
     }
   }

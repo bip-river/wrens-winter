@@ -635,7 +635,7 @@ export default class Slalom {
     const ready = !this.dead && !!S && !S.ended && !this.mapEl && !this.scoreEl && !this.banner.shown;
     haptics.dragging(ready);
     this.resumeSync();
-    if (this.vibe && this.vibe.layer) this.vibe.layer(this.startScr ? 71 : 50);
+    if (this.vibe && this.vibe.layer) this.vibe.layer(this.startScr && this.startScr.outAt == null ? 71 : 50);
   }
 
   resumeSync() { if (!this.resumeBtn) return; const on = this.waiting(); this.resumeBtn.classList.toggle('on', on); if (on) this.retryHide(); }
@@ -1021,7 +1021,7 @@ export default class Slalom {
       if (e.jump || e.off != null) this.trail.push({ gap: true, x: S.x, y: S.y });
       if (e.land && !e.soft && !wet(S) && !leafy(S) && !green(S)) { const L = this.trail, q = L[L.length - 1], land = clamp((S.flew - 0.2) / 0.75, 0.12, 1); if (!q || q.gap) L.push({ x: S.x, y: S.y, land }); else if (L.length < 2 || L[L.length - 2].gap) q.land = land; }
       if (e.tricked && e.tricked.word) {
-        this.hud.pin(e.tricked.word, 'good', { x: S.x, y: S.y }, 1.8);
+        this.hud.pin(e.tricked.word, 'good', { x: S.x + (S.x > 50 ? -17 : 17), y: S.y + Math.min(48, S.speed * 0.5) }, 1.8);
         takeSound('ribbon', Math.min(8, e.tricked.n || 1), 0, false, true);
         haptics.run(feelOf('slalom', 'gate'));
       }

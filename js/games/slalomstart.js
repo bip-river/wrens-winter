@@ -250,6 +250,7 @@ export class StartScreen {
     const g = this.game;
     if (e) { this.went = true; g.down(e); }
     else this.goAfter = 'count';
+    if (g.feelSync) g.feelSync();
   }
 
   dur() {
