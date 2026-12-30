@@ -21,6 +21,12 @@ import { PICS as meltPics } from './slalommeltlay.js';
 import { RAFTS, half } from './slalommelt.js';
 import { LAY as flowerHill, PICS as flowerPics } from './slalomflowerslay.js';
 import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
+import { LAY as giantHill, PICS as giantPics } from './slalomgiantslay.js';
+import { LAY as basinHill, PICS as basinPics } from './slalombasinslay.js';
+import { LAY as pillowHill, PICS as pillowPics } from './slalompillowslay.js';
+import { PICS as ridgePics } from './slalomridgelay.js';
+import { LAY as braidHill, PICS as braidPics } from './slalombraidslay.js';
+import { PICS as cliffPics } from './slalomclifflay.js';
 
 export const VIEWS = {
   1: { at: '01-wide-open', near: 0.4633, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
@@ -35,10 +41,16 @@ export const VIEWS = {
   10: { at: '10-beaver-ponds', near: 0.4866, snow: '#efdced', ink: 'dark', sky: 'light', shade: '30,84,170', sun: [-6, 12, '255,226,176', 0.6], air: 'few', ski: [0.738, 0.616], pics: pondPics },
   11: { at: '11-the-log-yard', near: 0.3427, snow: '#dcc9da', ink: 'dark', sky: 'dark', sun: [2, 20, '255,224,176', 0.7], air: 'few', head: 0.33, ski: [0.507, 0.621], pics: yardPics },
   12: { at: '12-first-light', near: 0.3355, snow: '#a097d9', ink: 'dark', sky: 'dark', sun: [52, 35, '255,226,170', 0.4], air: 'few', head: 0.34, ski: [0.538, 0.61], pics: dawnPics, trees: dawnHill.trees },
+  14: { at: '14-the-giants', near: 0.4655, snow: '#f2cfc8', ink: 'dark', sky: 'light', shade: '34,20,22', sun: [96, 4, '255,214,150', 0.8], air: 'few', ski: [0.504, 0.621], pics: giantPics, trees: [...giantHill.big, ...giantHill.trees] },
+  15: { at: '15-the-steam-basins', near: 0.4911, snow: '#e0d4ed', ink: 'dark', sky: 'light', shade: '24,70,150', veil: 0.58, sun: [4, 22, '255,226,186'], air: 'few', head: 0.3, ski: [0.5, 0.629], pics: basinPics, trees: basinHill.trees },
+  16: { at: '16-the-pillows', near: 0.355, snow: '#dab4ea', ink: 'dark', sky: 'light', shade: '34,70,150', veil: 0.62, sun: [4, 26, '255,214,180'], air: 'few', head: 0.355, ski: [0.516, 0.617], pics: pillowPics, trees: pillowHill.wood },
   18: { at: '18-the-cornice', near: 0.4694, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
   22: { at: '22-moonless', near: 0.4638, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
+  23: { at: '23-the-ridge', near: 0.4694, snow: '#b399e3', ink: 'dark', sky: 'light', shade: '86,42,120', veil: 0.62, sun: [84, 34, '255,196,180', 0.5], air: 'snow', ski: [0.548, 0.629], pics: ridgePics },
   24: { at: '24-the-ice-sheet', near: 0.4505, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow', ski: [0.49, 0.608], pics: meltPics, under: '#2f7196', isles: path => rafts(path) },
+  26: { at: '26-creek-crossing', near: 0.4638, snow: '#d6bce6', ink: 'dark', sky: 'light', shade: '34,66,150', veil: 0.62, sun: [96, 28, '255,214,180', 0.7], air: 'few', ski: [0.723, 0.633], pics: braidPics, trees: braidHill.trees },
   27: { at: '27-the-burn', near: 0.4538, snow: '#5d57a6', ink: 'light', sky: 'light', shade: '24,26,76', sun: [30, 56, '255,130,60', 0.35], air: 'embers', fire: [0.33, 0.53, 0.08], ski: [0.503, 0.617], pics: burnPics, trees: burnHill.firs.map(([x, y, k, i]) => [x, y, 's' + i, k]) },
+  28: { at: '28-the-wall', near: 0.4672, snow: '#d3b7e6', ink: 'dark', sky: 'light', shade: '40,42,126', veil: 0.68, sun: [96, 24, '255,190,170', 0.6], air: 'snow', ski: [0.724, 0.638], pics: cliffPics },
   29: { at: '29-first-flowers', near: 0.4744, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
   31: { at: '31-down-to-the-sea', near: 0.4683, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
 };
@@ -107,7 +119,7 @@ export class View {
     this.stage = el('div', { class: 'fv-stage' }, this.far, this.near); this.near.style.top = v.near * 100 + '%';
     this.path = downhill(run, fin); this.fin = fin; this.mirror = mirror; this.tracks = el('canvas', { class: 'fv-near fv-tracks' }); if (drawTracks(this.tracks, v, this.path, mirror)) { this.tracks.style.top = v.near * 100 + '%'; this.stage.append(this.tracks); } else this.tracks = null;
     this.air = calm ? null : new Air(v.air, v.fire);
-    this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${((v.sun[3] || 1) * (0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1))).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? 0.5 : 0.28}` },
+    this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${((v.sun[3] || 1) * (0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1))).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? v.veil || 0.5 : 0.28}` },
       img(K.soft, 'fv-wide'), this.stage, el('i', { class: 'fv-sun' }), el('i', { class: 'fv-top' }), el('i', { class: 'fv-low' }), ...(this.air ? [this.air.c] : []));
   }
   place(words, time = 0) {
@@ -149,7 +161,7 @@ export class Held {
     c.addEventListener('pointermove', this.turn = e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d) + Math.abs(e.clientY - y); y = e.clientY; const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
     this.free = () => { x = null; this.held = false; this.v = 0; };
     this.drop = (tap = true) => { if (x == null) return; x = null; this.held = false; this.land = false; if (moved < 6) this.v = tap ? 8.2 : 0; this.wake(); };
-    c.addEventListener('pointerup', () => this.drop()); c.addEventListener('pointercancel', () => this.drop());
+    c.addEventListener('pointerup', () => this.drop()); c.addEventListener('pointercancel', () => this.drop(false));
   }
   start(wait = 0) { this.free(); this.yaw = this.calm || !this.m ? 0 : -Math.PI * 2; this.t0 = performance.now() + wait * 1000; this.land = !this.calm && !!this.m; this.wake(); }
   wake() { if (this.on || this.off) return; this.on = true; this.was = performance.now(); requestAnimationFrame(n => this.frame(n)); }
