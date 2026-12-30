@@ -150,6 +150,7 @@ export function aheadWords(S, out = null) {
 
 const RETRY = 4;
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const TAPS = 400;
 const SLIDE = 10;
 const COUNT_IN = { ran: false };
 
@@ -871,7 +872,7 @@ export default class Slalom {
     this.early = null;
     if (this.loop.held) { this.go(); if (this.loop.held) { if (this.getting.waits) { this.early = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; this.catchThumb(e); } return; } }
     const asked = tapTouch(S); if (asked) haptics.run(feelOf('slalom', 'gate'));
-    const d = this.finger(e); this.catchThumb(e); if (this.drag) return;
+    const d = this.finger(e); this.catchThumb(e); if (this.drag) { if (asked) d.tap = performance.now(); return; }
     this.drag = d; S.lifted = null;
     if (asked) this.drag.tx0 = S.tx;
   }
@@ -879,7 +880,7 @@ export default class Slalom {
     let from = null, slid = false, second = -1e9;
     const at = (t, f) => b.addEventListener(t, f, { passive: true });
     at('touchstart', e => e.stopPropagation());
-    at('pointerdown', e => { e.stopPropagation(); slid = false; from = e.pointerType === 'mouse' && e.button !== 0 ? null : { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; });
+    at('pointerdown', e => { e.stopPropagation(); if (this.drag && this.drag.id !== e.pointerId && !this.loop.held && tapTouch(this.S)) { from = null; slid = true; haptics.run(feelOf('slalom', 'gate')); return; } slid = false; from = e.pointerType === 'mouse' && e.button !== 0 ? null : { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; });
     at('pointermove', e => {
       const S = this.S;
       if (!slid && from && from.pointerId === e.pointerId && !this.drag && S && S.started && !S.ended && !this.loop.held && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > SLIDE) { this.drag = this.finger(from); S.lifted = null; slid = true; this.catchThumb(e); }
@@ -922,6 +923,7 @@ export default class Slalom {
     if (!d || this.loop.held) return;
     d.at = e.clientX; d.y = e.clientY;
     if (d !== this.drag) {
+      if (this.drag && d.tap && performance.now() - d.tap < TAPS) d.from = [d.at, d.y];
       if (this.drag && Math.hypot(d.at - d.from[0], d.y - d.from[1]) <= SLIDE) { this.went(d, e.timeStamp || performance.now()); return; }
       this.takes(d);
     }
