@@ -1,5 +1,6 @@
 import { el } from '../core/util.js';
 import { Coin } from './slalomcoin.js';
+import { keep } from './slalompalette.js';
 import { across, downhill, drawTracks } from './slalomrun.js';
 import { LAY as wideHill, PICS as widePics } from './slalomwideopenlay.js';
 import { LAY as gladeHill, PICS as gladePics } from './slalomgladelay.js';
@@ -8,6 +9,12 @@ import { LAY as liftHill, PICS as liftPics } from './slalomliftlinelay.js';
 import { LAY as raceHill, PICS as racePics } from './slalomracelay.js';
 import { PICS as funnelPics } from './slalomfunnellay.js';
 import { LAY as larchHill, PICS as larchPics } from './slalomlarchlay.js';
+import { LAY as bowlHill, PICS as bowlPics } from './slalombowllay.js';
+import { LAY as lakeHill, PICS as lakePics } from './slalomlakelay.js';
+import { PICS as pondPics } from './slalombeaverslay.js';
+import { PICS as yardPics } from './slalomyardlay.js';
+import { LAY as dawnHill, PICS as dawnPics } from './slalomdawnlay.js';
+import { LAY as burnHill, PICS as burnPics } from './slalomburnlay.js';
 import { PICS as dunePics } from './slalomduneslay.js';
 import { LAY as moonHill, PICS as moonPics } from './slalommoonlesslay.js';
 import { PICS as meltPics } from './slalommeltlay.js';
@@ -16,18 +23,24 @@ import { LAY as flowerHill, PICS as flowerPics } from './slalomflowerslay.js';
 import { LAY as seaHill, PICS as seaPics } from './slalomsealong.js';
 
 export const VIEWS = {
-  1: { at: '01-wide-open', near: 0.4766, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
-  2: { at: '02-birch-glade', near: 0.4744, snow: '#cfb0bd', ink: 'dark', sky: 'dark', sun: [4, 24, '255,204,140'], air: 'needles', ski: [0.492, 0.619], pics: gladePics, trees: gladeHill.trees },
-  3: { at: '03-metronome', near: 0.3811, snow: '#e7e5ee', ink: 'dark', sky: 'dark', sun: [96, 22, '255,226,170'], air: 'few', ski: [0.492, 0.622], pics: applePics, trees: appleHill.trees.map(([x, y, , k, , s]) => [x, y, `t${k}0`, s]) },
-  4: { at: '04-lift-line', near: 0.4927, snow: '#5d53a7', ink: 'light', sky: 'light', shade: '54,34,120', sun: [92, 40, '255,150,130'], air: 'snow', ski: [0.448, 0.634], pics: liftPics, trees: liftHill.trees, isles: () => roofs() },
-  5: { at: '05-giant-slalom', near: 0.4855, snow: '#cea1b6', ink: 'dark', sky: 'dark', sun: [96, 28, '255,196,110'], air: 'few', ski: [0.492, 0.631], pics: racePics, trees: raceHill.trees },
-  6: { at: '06-the-funnel', near: 0.4716, snow: '#f3e2ef', ink: 'dark', sky: 'dark', sun: [4, 22, '255,214,170'], air: 'few', ski: [0.492, 0.619], pics: funnelPics },
-  7: { at: '07-golden-larches', near: 0.4854, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles', ski: [0.49, 0.625], pics: larchPics, trees: larchHill.trees },
-  18: { at: '18-the-cornice', near: 0.484, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
-  22: { at: '22-moonless', near: 0.4785, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
-  24: { at: '24-the-ice-sheet', near: 0.4653, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow', ski: [0.49, 0.608], pics: meltPics, under: '#2f7196', isles: path => rafts(path) },
-  29: { at: '29-first-flowers', near: 0.4896, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
-  31: { at: '31-down-to-the-sea', near: 0.4833, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
+  1: { at: '01-wide-open', near: 0.4633, snow: '#c3dbf9', ink: 'dark', sky: 'light', shade: '26,66,132', sun: [4, 22, '255,226,176'], air: 'few', ski: [0.492, 0.619], pics: widePics, trees: wideHill.trees },
+  2: { at: '02-birch-glade', near: 0.4611, snow: '#cfb0bd', ink: 'dark', sky: 'dark', sun: [4, 24, '255,204,140'], air: 'needles', ski: [0.492, 0.619], pics: gladePics, trees: gladeHill.trees },
+  3: { at: '03-metronome', near: 0.3811, snow: '#e7e5ee', ink: 'dark', sky: 'dark', sun: [96, 22, '255,226,170'], air: 'few', head: 0.33, ski: [0.492, 0.622], pics: applePics, trees: appleHill.trees.map(([x, y, , k, , s]) => [x, y, `t${k}0`, s]) },
+  4: { at: '04-lift-line', near: 0.4794, snow: '#5d53a7', ink: 'light', sky: 'light', shade: '54,34,120', sun: [92, 40, '255,150,130'], air: 'snow', ski: [0.448, 0.634], pics: liftPics, trees: liftHill.trees, isles: () => roofs() },
+  5: { at: '05-giant-slalom', near: 0.4722, snow: '#cea1b6', ink: 'dark', sky: 'dark', sun: [96, 28, '255,196,110'], air: 'few', ski: [0.492, 0.631], pics: racePics, trees: raceHill.trees },
+  6: { at: '06-the-funnel', near: 0.4583, snow: '#f3e2ef', ink: 'dark', sky: 'dark', sun: [4, 22, '255,214,170'], air: 'few', ski: [0.492, 0.619], pics: funnelPics },
+  7: { at: '07-golden-larches', near: 0.4705, snow: '#c3c8ec', ink: 'dark', sky: 'dark', sun: [4, 20, '255,206,130'], air: 'needles', ski: [0.49, 0.625], pics: larchPics, trees: larchHill.trees },
+  8: { at: '08-powder-bowl', near: 0.2738, snow: '#dedefa', ink: 'dark', sky: 'light', shade: '26,66,150', sun: [98, 16, '255,232,196', 0.7], air: 'needles', head: 0.27, ski: [0.5, 0.632], pics: bowlPics, trees: [...bowlHill.trees, ...bowlHill.ghosts.map(([x, y, , , i, k]) => [x, y, 'g' + i, k])] },
+  9: { at: '09-glass-lake', near: 0.2761, snow: '#4c59bd', ink: 'light', sky: 'light', shade: '20,22,84', sun: [100, 30, '255,140,130', 0.4], air: 'few', head: 0.29, ski: [0.5, 0.626], pics: lakePics, trees: [...[...lakeHill.firs, ...lakeHill.wood].map(([x, y, i, k]) => [x, y, 'f' + i, k]), ...lakeHill.drowned.map(([x, y, i, k]) => [x, y, 's' + i, k])] },
+  10: { at: '10-beaver-ponds', near: 0.4866, snow: '#efdced', ink: 'dark', sky: 'light', shade: '30,84,170', sun: [-6, 12, '255,226,176', 0.6], air: 'few', ski: [0.738, 0.616], pics: pondPics },
+  11: { at: '11-the-log-yard', near: 0.3427, snow: '#dcc9da', ink: 'dark', sky: 'dark', sun: [2, 20, '255,224,176', 0.7], air: 'few', head: 0.33, ski: [0.507, 0.621], pics: yardPics },
+  12: { at: '12-first-light', near: 0.3355, snow: '#a097d9', ink: 'dark', sky: 'dark', sun: [52, 35, '255,226,170', 0.4], air: 'few', head: 0.34, ski: [0.538, 0.61], pics: dawnPics, trees: dawnHill.trees },
+  18: { at: '18-the-cornice', near: 0.4694, snow: '#e2d9e6', ink: 'dark', sky: 'light', shade: '38,74,140', sun: [4, 26, '255,200,130'], air: 'sand', ski: [0.495, 0.625], pics: dunePics },
+  22: { at: '22-moonless', near: 0.4638, snow: '#2f449c', ink: 'light', sky: 'light', shade: '14,18,62', sun: [30, 58, '255,140,90'], air: 'few', ski: [0.49, 0.62], pics: moonPics, trees: moonHill.trees, tint: '#6272c4' },
+  24: { at: '24-the-ice-sheet', near: 0.4505, snow: '#c6d9fa', ink: 'dark', sky: 'light', shade: '32,72,150', sun: [4, 22, '255,226,176'], air: 'snow', ski: [0.49, 0.608], pics: meltPics, under: '#2f7196', isles: path => rafts(path) },
+  27: { at: '27-the-burn', near: 0.4538, snow: '#5d57a6', ink: 'light', sky: 'light', shade: '24,26,76', sun: [30, 56, '255,130,60', 0.35], air: 'embers', fire: [0.33, 0.53, 0.08], ski: [0.503, 0.617], pics: burnPics, trees: burnHill.firs.map(([x, y, k, i]) => [x, y, 's' + i, k]) },
+  29: { at: '29-first-flowers', near: 0.4744, snow: '#e4ecf6', ink: 'dark', sky: 'light', shade: '22,78,168', low: 1, sun: [6, 14, '255,226,160'], air: 'petals', ski: [0.49, 0.632], sway: 0.4, pics: flowerPics, trees: flowerHill.trees },
+  31: { at: '31-down-to-the-sea', near: 0.4683, snow: '#5e54ae', ink: 'light', sky: 'light', shade: '66,30,110', sun: [68, 42, '255,196,120'], air: 'snow', ski: [0.445, 0.64], pics: seaPics, trees: seaHill.trees, under: '#16405c', isles: () => floes() },
 };
 export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
 const FEET = 0.655;
@@ -53,23 +66,36 @@ const AIR = {
   few: { n: 26, make: () => ({ r: 0.6 + some() ** 3 * 1.6, vx: -4 + some() * 6, vy: 10 }) },
   needles: { n: 22, make: () => ({ r: 1 + some() * 1.1, vx: 9 + some() * 12, vy: 15, turn: some() * 7, spin: -1.5 + some() * 3, c: ['#d9962f', '#e8b04a', '#b9741f'][some() * 3 | 0] }) },
   petals: { n: 13, make: () => ({ r: 1.5 + some() * 1.5, vx: 10 + some() * 14, vy: 9, turn: some() * 7, spin: -1 + some() * 2, c: ['#ffffff', '#f6c9d8', '#fff1c4'][some() * 3 | 0] }) },
+  embers: { n: 20, even: true, make: () => ({ r: 0.75 + some() ** 2 * 1.4, life: 2.6 + some() * 3.4, age: -some() * 6, from: some() - 0.5, lean: 0.02 + some() * 0.10, up: 0.10 + some() * 0.17 }) },
   sand: { n: 30, make: () => ({ r: 0.5 + some() * 0.6, vx: 150 + some() * 190, vy: 0, long: 24 + some() * 60, low: 0.40 + some() * 0.24 }) },
 };
 class Air {
-  constructor(kind) { this.k = AIR[kind] || AIR.snow; this.kind = kind; this.c = el('canvas', { class: 'fv-air' }); this.P = null; }
-  draw(W, H, t, dt) {
+  constructor(kind, fire = null) { this.k = AIR[kind] || AIR.snow; this.kind = kind; this.fire = fire; this.c = el('canvas', { class: 'fv-air' }); this.P = null; }
+  draw(W, H, t, dt, on) {
     const c = this.c, q = Math.min(2, window.devicePixelRatio || 1); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
-    if (!this.P) this.P = Array.from({ length: Math.round(this.k.n * clamp(W * H / 330000, 0.8, 2)) }, () => ({ ...this.k.make(), x: some(), y: some(), w: some() * 7 }));
+    if (!this.P) this.P = Array.from({ length: Math.round(this.k.n * (this.k.even ? 1 : clamp(W * H / 330000, 0.8, 2))) }, () => ({ ...this.k.make(), x: some(), y: some(), w: some() * 7 }));
     const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); const up = Math.min(1, t / 2.5);
+    if (this.fire) { if (on) keep(() => this.sparks(g, t, dt, on, up), null, []); return; }
     for (const p of this.P) {
       const near = p.r / 2; p.x += (p.vx * (0.5 + near) + Math.sin(t * 0.8 + p.w) * 7) * dt / W; p.y += p.vy * (0.6 + near) * dt / H;
       if (p.y > 1.03) { p.y = -0.03; p.x = some(); } if (p.x > 1.12) p.x = -0.12; if (p.x < -0.12) p.x = 1.12;
       const x = p.x * W, y = (p.low || p.y) * H;
       if (p.long) { const a = 0.34 * up * Math.sin(Math.PI * clamp(p.x, 0, 1)), l = g.createLinearGradient(x - p.long, 0, x, 0); l.addColorStop(0, 'rgba(246,206,170,0)'); l.addColorStop(1, `rgba(246,206,170,${a.toFixed(3)})`); g.strokeStyle = l; g.lineWidth = p.r; g.beginPath(); g.moveTo(x - p.long, y + 2 * Math.sin(t + p.w)); g.lineTo(x, y); g.stroke(); continue; }
-      if (p.c) { g.save(); g.translate(x, y); g.rotate(p.turn + p.spin * t); g.globalAlpha = 0.9 * up; g.fillStyle = p.c; const s = Math.abs(Math.sin(t * 1.3 + p.w)) * 0.6 + 0.4; g.beginPath(); if (this.kind === 'needles') g.ellipse(0, 0, p.r * 4.2, p.r * 0.62, 0, 0, 7); else g.ellipse(0, 0, p.r * 1.7, p.r * s, 0, 0, 7); g.fill(); g.restore(); continue; }
+      if (p.c) { g.save(); g.translate(x, y); g.rotate(p.turn + p.spin * t); g.globalAlpha = 0.9 * up * (this.kind === 'needles' ? clamp((0.60 - p.y) / 0.08, 0, 1) : 1); g.fillStyle = p.c; const s = Math.abs(Math.sin(t * 1.3 + p.w)) * 0.6 + 0.4; g.beginPath(); if (this.kind === 'needles') g.ellipse(0, 0, p.r * 3.1, p.r * 0.44, 0, 0, 7); else g.ellipse(0, 0, p.r * 1.7, p.r * s, 0, 0, 7); g.fill(); g.restore(); continue; }
       g.globalAlpha = up * (p.r > 2 ? 0.5 : 0.85) * (p.y < 0.26 || p.y > 0.58 ? 0.42 : 1); g.fillStyle = '#fff';
        g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill(); g.globalAlpha = 1;
     }
+  }
+  sparks(g, t, dt, on, up) {
+    const [fx, fy, fw] = this.fire, k = clamp(on.w / 560, 0.8, 1.6); g.lineCap = 'round';
+    for (const p of this.P) {
+      p.age += dt; if (p.age > p.life) Object.assign(p, this.k.make(), { age: 0 }); if (p.age < 0) continue;
+      const at = a => { const q = 1 - (1 - a) ** 1.6; return [on.x + (fx + p.from * fw * (1 - 0.3 * a) + p.lean * a + 0.008 * Math.sin(a * 11 + p.w)) * on.w, on.y + (fy - p.up * q) * on.h]; };
+      const a = p.age / p.life, [x, y] = at(a), [u, v] = at(Math.max(0, a - 0.02)), glow = up * Math.min(1, a / 0.06) * (1 - a) ** 0.8 * (0.7 + 0.3 * Math.sin(t * 9 + p.w * 5)), r = p.r * k * (1 - 0.45 * a);
+      g.globalAlpha = glow * 0.22; g.fillStyle = '#ff6a1a'; g.beginPath(); g.arc(x, y, r * 3.4, 0, 7); g.fill();
+      g.globalAlpha = glow; g.strokeStyle = a < 0.4 ? '#ffc266' : '#ff8a34'; g.lineWidth = r * 1.5; g.beginPath(); g.moveTo(u, v); g.lineTo(x, y - 0.1); g.stroke();
+    }
+    g.globalAlpha = 1;
   }
 }
 
@@ -80,14 +106,15 @@ export class View {
     this.far = img(K.far, 'fv-far'); this.near = img(K.near, 'fv-near'); this.wait = Promise.all([K.far.ready, K.near.ready]);
     this.stage = el('div', { class: 'fv-stage' }, this.far, this.near); this.near.style.top = v.near * 100 + '%';
     this.path = downhill(run, fin); this.fin = fin; this.mirror = mirror; this.tracks = el('canvas', { class: 'fv-near fv-tracks' }); if (drawTracks(this.tracks, v, this.path, mirror)) { this.tracks.style.top = v.near * 100 + '%'; this.stage.append(this.tracks); } else this.tracks = null;
-    this.air = calm ? null : new Air(v.air);
-    this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${(0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1)).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? 0.5 : 0.28}` },
+    this.air = calm ? null : new Air(v.air, v.fire);
+    this.c = el('div', { class: 'fin-sky view' + (v.low ? ' thick' : ''), 'aria-hidden': 'true', style: `--sun:${((v.sun[3] || 1) * (0.25 + 0.75 * clamp((sun - 0.4) / 0.6, 0, 1))).toFixed(2)};--sun-at:${v.sun[0]}% ${v.sun[1]}%;--sun-c:${v.sun[2]};--shade:${v.shade || '255,255,255'};--shade-k:${v.shade ? 0.5 : 0.28}` },
       img(K.soft, 'fv-wide'), this.stage, el('i', { class: 'fv-sun' }), el('i', { class: 'fv-top' }), el('i', { class: 'fv-low' }), ...(this.air ? [this.air.c] : []));
   }
-  place(words) {
+  place(words, time = 0) {
     const W = this.c.clientWidth, H = this.c.clientHeight; if (!W) return; this.W = W; this.H = H;
-    const low = H < 480 && W > H, at = low ? H * 0.86 : words || H * 0.62, h = low ? W * 0.6 * 1.5 : Math.max(at / FEET, H * 0.93, Math.min(W * 1.5, H * 2.3)) * 1.05, w = h / 1.5, s = this.stage.style;
-    s.width = w + 'px'; s.height = h + 'px'; s.left = (low ? -w * 0.04 : -(w - W) * (w < W ? 0.5 : 0.6)) + 'px'; s.top = Math.min(at - FEET * h, -6) + 'px'; this.c.classList.toggle('wide', low || w < W + 8); this.c.classList.toggle('low', low);
+    const low = H < 480 && W > H, at = low ? H * 0.86 : words || H * 0.62, least = Math.max(at / FEET, H * 0.93), clear = this.v.head && time ? (at - time) / (FEET - this.v.head) * 0.92 : 1e9;
+    const h = low ? W * 0.6 * 1.5 : Math.max(least, Math.min(W * 1.5, H * 2.3, W > H * 0.9 ? clear : 1e9)) * 1.05, w = h / 1.5, s = this.stage.style;
+    s.width = w + 'px'; s.height = h + 'px'; s.left = (low ? -w * 0.04 : -(w - W) * (w < W ? 0.5 : 0.6)) + 'px'; s.top = Math.min(at - FEET * h, -6) + 'px'; this.on = { x: low ? -w * 0.04 : -(w - W) * (w < W ? 0.5 : 0.6), y: Math.min(at - FEET * h, -6), w, h }; this.room = low || w < W + 8 ? 1 : clamp(((w - W) * 0.4 - 1) / 22, 0.1, 1); this.c.classList.toggle('wide', low || w < W + 8); this.c.classList.toggle('low', low);
   }
   start() {
     this.wait.then(p => {
@@ -96,15 +123,15 @@ export class View {
         if (this.off || !this.c.isConnected) return; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - was) / 1000); was = now;
         this.x += (this.tx - this.x) * Math.min(1, dt * 5); this.y += (this.ty - this.y) * Math.min(1, dt * 5); if (!this.held) { this.tx *= 1 - dt * 1.2; this.ty *= 1 - dt * 1.2; }
         const e = Math.exp(-t / 2.4), M = (n, z, d) => { n.style.transform = `translate3d(${(this.x * d).toFixed(2)}px, ${(this.y * d * 0.4 + e * z * 60).toFixed(2)}px, 0) scale(${(1 + e * z).toFixed(4)})`; };
-        M(this.far, 0.03, 8); M(this.near, 0.13, 22); if (this.tracks) M(this.tracks, 0.13, 22);
-        this.air.draw(this.W, this.H, t, dt); requestAnimationFrame(frame);
+        const r = this.room; M(this.far, 0.03, 8 * r); M(this.near, 0.13, 22 * r); if (this.tracks) M(this.tracks, 0.13, 22 * r);
+        this.air.draw(this.W, this.H, t, dt, this.on); requestAnimationFrame(frame);
       };
       if (!this.calm) requestAnimationFrame(frame);
     });
   }
   look(node) {
     if (this.calm) return; let x0 = null, y0 = 0;
-    node.addEventListener('pointerdown', e => { if (e.target.closest('button, .fv-medal')) return; x0 = e.clientX; y0 = e.clientY; this.held = true; });
+    node.addEventListener('pointerdown', e => { if (e.target.closest('button, .fv-medal, .won .fv-art')) return; x0 = e.clientX; y0 = e.clientY; this.held = true; });
     node.addEventListener('pointermove', e => { if (x0 != null) { this.tx = clamp((e.clientX - x0) / 90, -1, 1); this.ty = clamp((e.clientY - y0) / 120, -1, 1); } });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(n, () => { x0 = null; this.held = false; });
   }
@@ -117,12 +144,14 @@ export class Held {
     this.hang = el('div', { class: 'fv-hang' }, c);
     this.n = el('div', { class: 'fv-medal' + (m ? '' : ' none'), role: 'img', 'aria-label': label }, this.hang);
     let x = null, y = 0, moved = 0, last = 0;
-    c.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; moved = 0; last = e.timeStamp; this.v = 0; this.held = true; try { c.setPointerCapture(e.pointerId); } catch {  } e.preventDefault(); this.wake(); });
-    c.addEventListener('pointermove', e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d) + Math.abs(e.clientY - y); y = e.clientY; const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
-    const up = () => { if (x == null) return; x = null; this.held = false; this.land = false; if (moved < 6) this.v = 8.2; this.goal = null; this.wake(); };
-    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    this.grab = e => { x = e.clientX; y = e.clientY; moved = 0; last = e.timeStamp; this.v = 0; this.held = true; this.wake(); };
+    c.addEventListener('pointerdown', e => { this.grab(e); try { c.setPointerCapture(e.pointerId); } catch {  } e.preventDefault(); });
+    c.addEventListener('pointermove', this.turn = e => { if (x == null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d) + Math.abs(e.clientY - y); y = e.clientY; const w = d / (c.clientWidth || 240) * 3.1; this.yaw += w; this.v = this.v * 0.5 + 0.5 * w / Math.max(0.008, (e.timeStamp - last) / 1000); last = e.timeStamp; });
+    this.free = () => { x = null; this.held = false; this.v = 0; };
+    this.drop = (tap = true) => { if (x == null) return; x = null; this.held = false; this.land = false; if (moved < 6) this.v = tap ? 8.2 : 0; this.wake(); };
+    c.addEventListener('pointerup', () => this.drop()); c.addEventListener('pointercancel', () => this.drop());
   }
-  start(wait = 0) { this.yaw = this.calm || !this.m ? 0 : -Math.PI * 2; this.t0 = performance.now() + wait * 1000; this.land = !this.calm && !!this.m; this.wake(); }
+  start(wait = 0) { this.free(); this.yaw = this.calm || !this.m ? 0 : -Math.PI * 2; this.t0 = performance.now() + wait * 1000; this.land = !this.calm && !!this.m; this.wake(); }
   wake() { if (this.on || this.off) return; this.on = true; this.was = performance.now(); requestAnimationFrame(n => this.frame(n)); }
   frame(now) {
     this.on = false; if (this.off || !this.n.isConnected) return; const dt = Math.min(0.04, Math.max(0, (now - this.was) / 1000)); this.was = now; const t = (now - this.t0) / 1000;

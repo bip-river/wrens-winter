@@ -181,7 +181,7 @@ function fitView(box) {
   for (let i = 0; i < 9 && gap() < want; i++) { if (!i) box.classList.add('snug'); else box.style.setProperty('--fin-k', (k0 * (1 - 0.045 * i)).toFixed(3)); }
   const turn = box.querySelector('.fv-turn'), more = rest && turn ? Math.min(56, Math.max(0, rest.offsetHeight - turn.offsetHeight)) : 0;
   n.style.setProperty('--low', low.offsetHeight + more + 'px');
-  V.place(low.getBoundingClientRect().top - box.getBoundingClientRect().top - more - (H > 740 ? 12 : 4));
+  V.place(low.getBoundingClientRect().top - box.getBoundingClientRect().top - more - (H > 740 ? 12 : 4), top.offsetTop + top.offsetHeight);
   if (box.classList.contains('open')) placeHill(box);
 }
 function placeHill(box) {
@@ -283,7 +283,7 @@ export function nearWords(time, m, next, name, asks = '') {
   const d = time - next;
   if (d <= 0) return asks ? `Fast enough for ${name}: it asks for ${asks}` : '';
   if (m > 0 && d > 1) return '';
-  return `${d < 10 ? d.toFixed(2) : Math.round(d)} s from ${name}`;
+  const r = Math.round(d); return `${d < 10 ? `${d.toFixed(2)} s` : r < 60 ? `${r} s` : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`} from ${name}`;
 }
 
 export function askLine(q, then = '') {

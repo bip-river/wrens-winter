@@ -1794,22 +1794,28 @@ export default class Slalom {
     const held = F.held = new Held({ coin, m, calm, label: `${MEDALS[m]} medal. Turn it with a finger` });
     const over = el('div', { class: 'fv-hold' + (m === 4 ? ' diamond' : ''), role: 'dialog', 'aria-label': `${MEDALS[m]} medal` }, held.n, el('p', { text: MEDALS[m] }));
     const art = won.querySelector('.fv-art'); art.setAttribute('role', 'button'); art.tabIndex = 0; art.setAttribute('aria-label', `Hold the ${MEDALS[m].toLowerCase()} medal`);
-    let first = this.firstHeld(box), back = 0;
+    let first = this.firstHeld(box), back = 0, still = 0;
     const rest = s => { clearTimeout(back); if (first) F.timers.push(back = setTimeout(() => { if (box.isConnected) down(); }, s * 1000)); };
     const key = e => { if (e.key === 'Escape' && over.isConnected && !first) { e.preventDefault(); e.stopPropagation(); down(); art.focus({ preventScroll: true }); } };
     const turned = () => { if (!over.isConnected) { removeEventListener('resize', turned); return; } if (box.clientHeight > 500) this.holdRoom(box, over, first); else if (first) down(); };
     const up = () => {
       over.classList.remove('away'); over.classList.toggle('first', first); this.holdRoom(box, over, first); box.append(over);
       held.n.getAnimations().forEach(q => q.cancel()); held.n.style.animation = 'none'; const r = art.getBoundingClientRect(), a = held.n.getBoundingClientRect(); held.n.style.animation = ''; over.style.setProperty('--fx', `${(r.left + r.width / 2 - a.left - a.width / 2).toFixed(1)}px`); over.style.setProperty('--fy', `${(r.top + r.height / 2 - a.top - a.height / 2).toFixed(1)}px`); over.style.setProperty('--fs', (art.firstElementChild.offsetWidth / held.n.firstElementChild.offsetWidth || 0.2).toFixed(3));
-      held.off = held.on = false; held.start(0); addEventListener('resize', turned); addEventListener('keydown', key, true); if (!first) { over.tabIndex = -1; over.focus({ preventScroll: true }); }
+      still = performance.now() + 350; held.off = held.on = false; held.start(0); addEventListener('resize', turned); addEventListener('keydown', key, true); if (!first) { over.tabIndex = -1; over.focus({ preventScroll: true }); }
     };
     const down = () => {
       if (over.classList.contains('away') || !over.isConnected) return; clearTimeout(back); first = false; over.classList.add('away'); if (!calm) { const s = over.style; held.n.animate([{ transform: 'none' }, { transform: `translate(${s.getPropertyValue('--fx')}, ${s.getPropertyValue('--fy')}) scale(${s.getPropertyValue('--fs')})` }], { duration: 360, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' }); } box.classList.remove('holding'); removeEventListener('keydown', key, true); removeEventListener('resize', turned);
       setTimeout(() => { held.stop(); over.remove(); line.classList.remove('coming'); }, calm ? 160 : 380);
     };
-    art.addEventListener('click', up); art.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(); } }); over.addEventListener('click', e => { if (!e.target.closest('.fv-coin')) down(); });
+    let press = 0, on = null, lifted = false;
+    const lift = e => { clearTimeout(press); press = 0; if (over.isConnected) return; lifted = true; up(); held.land = false; held.yaw = 0; held.grab(e); };
+    art.addEventListener('pointerdown', e => { if (over.isConnected || e.button) return; lifted = false; on = e; clearTimeout(press); press = setTimeout(() => on && lift(on), 220); try { art.setPointerCapture(e.pointerId); } catch {  } });
+    art.addEventListener('pointermove', e => { if (!on) return; if (lifted) held.turn(e); else if (Math.hypot(e.clientX - on.clientX, e.clientY - on.clientY) > 9) lift(e); });
+    for (const n of ['pointerup', 'pointercancel']) art.addEventListener(n, () => { clearTimeout(press); on = null; if (lifted) { held.drop(false); still = performance.now() + 350; } });
+    art.addEventListener('contextmenu', e => e.preventDefault());
+    art.addEventListener('click', () => { if (lifted) lifted = false; else if (!over.isConnected) up(); }); art.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(); } }); over.addEventListener('click', e => { if (!e.target.closest('.fv-coin') && performance.now() > still) down(); });
     if (!first) return;
-    line.classList.add('coming'); box.classList.add('holding'); over.addEventListener('pointerdown', () => clearTimeout(back)); over.addEventListener('pointerup', e => { if (e.target.closest('.fv-coin')) rest(FIN.stay + 1); });
+    line.classList.add('coming'); box.classList.add('holding'); over.addEventListener('pointerdown', () => clearTimeout(back)); for (const n of ['pointerup', 'pointercancel']) over.addEventListener(n, () => rest(FIN.stay + 1));
     F.timers.push(setTimeout(() => { if (box.isConnected) { up(); rest(FIN.stay); } }, Math.max(0, F.landed - 0.25) * 1000 - (performance.now() - F.t0)));
   }
   keepIt(box) {
