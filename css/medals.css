@@ -1,0 +1,37 @@
+.md-spot { position: relative; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.md-spot.quiet:focus-visible { outline: none; }
+.md-well { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.md-face { position: absolute; inset: 0; border-radius: 50%; background-size: 400% 100%; background-repeat: no-repeat; opacity: 0; transition: opacity .35s ease-out, transform .18s ease-out; }
+.md-face.in { opacity: 1; }
+.md-spot:active .md-face { transform: scale(.955); }
+.md-face.plain { inset: 3%; background: radial-gradient(circle at 34% 28%, color(srgb 1 1 1 / .55), transparent 46%), var(--metal); box-shadow: inset 0 0 0 2px color(srgb 1 1 1 / .3); }
+.plain.m1 { --metal: color(srgb .72 .42 .22); } .plain.m2 { --metal: color(srgb .66 .7 .76); } .plain.m3 { --metal: color(srgb .84 .64 .2); } .plain.m4 { --metal: color(srgb .1 .2 .52); }
+.md-spot:not(.none) .md-well::before { content: ''; position: absolute; inset: 3.1%; border-radius: 50%; }
+.md-gleam { position: absolute; inset: var(--rim, 13px); overflow: hidden; pointer-events: none; mix-blend-mode: soft-light; }
+.md-gleam::before { content: ''; position: absolute; inset: -20% -60%; background: linear-gradient(115deg, transparent 42%, color(srgb 1 .97 .9 / .85) 50%, transparent 58%); transform: translateX(-75%); }
+.md-case.lit .md-gleam::before { transform: translateX(75%); transition: transform 2.1s cubic-bezier(.4, .1, .5, 1) .25s; }
+.md-case { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 5), var(--cell, 60px)); padding: var(--rim, 11px); margin: 8px 0 26px; background: none; min-height: 100px; }
+.md-back { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px color(srgb .06 .08 .18 / .5)) drop-shadow(0 14px 16px color(srgb .06 .1 .24 / .32)); }
+.md-case > * { opacity: 0; transition: opacity .3s; }
+.md-case.in > * { opacity: 1; }
+.md-case .md-spot { width: var(--cell); height: var(--cell); }
+.md-case .md-well { position: absolute; inset: 5.6%; width: auto; }
+.md-case .md-well::before { box-shadow: 0 0 1px .5px color(srgb .05 0 .07 / .6), 1px 2px 3px color(srgb .03 0 .06 / .8), 3px 6px 9px color(srgb .03 0 .06 / .5); }
+.md-case .next .md-well { border-radius: 50%; background: radial-gradient(circle at 60% 64%, color(srgb 1 .74 .80 / .17), color(srgb 1 .74 .80 / .07) 50%, transparent 68%); }
+.md-spot.none:active .md-well { background: radial-gradient(circle, color(srgb 1 .8 .9 / .26), transparent 70%); border-radius: 50%; }
+html .scrim.center.pc-view.pc-view.pc-view.pc-view.pc-view.pc-view.pc-view.md-view { grid-template-rows: auto auto; align-content: center; gap: 26px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+.md-veil { position: absolute; inset: 0; background: radial-gradient(70% 46% at 50% 42%, color(srgb .15 .2 .32 / .66), color(srgb .05 .085 .165 / .8)); -webkit-backdrop-filter: blur(12px) saturate(1.15); backdrop-filter: blur(12px) saturate(1.15); }
+.md-coin { position: relative; width: min(80vw, 52vh, 460px); height: min(80vw, 52vh, 460px); z-index: 1; will-change: transform; }
+.md-coin .md-face { transition: opacity .2s; }
+.md-coin .md-face.gone { opacity: 0; }
+.md-coin .fv-medal { --coin: min(80vw, 52vh, 460px); position: absolute; inset: 0; }
+.md-hollow { position: absolute; inset: 4%; background: url('../assets/medals/well.webp') center / 100% 100% no-repeat; }
+.md-say { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; color: #fff; padding: 0 24px; }
+.md-say b { font: 500 26px/1.15 Jost, system-ui, sans-serif; }
+.md-say span { font: 400 18px/1.3 Jost, system-ui, sans-serif; color: color(srgb 1 1 1 / .82); }
+.md-say:has(.md-go) span { max-width: 300px; min-height: 2.6em; text-wrap: balance; }
+.md-go { margin-top: 12px; min-width: 168px; min-height: 52px; border: 0; border-radius: 999px; background: color(srgb 1 1 1 / .92); color: #16263a; font: 500 18px/1 Jost, system-ui, sans-serif; cursor: pointer; }
+.md-go:active { background: color(srgb 1 1 1 / .74); }
+.md-go:disabled { background: color(srgb 1 1 1 / .12); color: color(srgb 1 1 1 / .5); cursor: default; }
+@media (max-height: 560px) { html .scrim.center.pc-view.pc-view.pc-view.pc-view.pc-view.pc-view.pc-view.md-view { grid-template: auto / auto auto; justify-content: center; gap: 40px; padding-top: 16px; padding-bottom: 16px; } .md-coin, .md-coin .fv-medal { --coin: 74vh; } .md-coin { width: 74vh; height: 74vh; } }
+@media (prefers-reduced-motion: reduce) { .md-face, .md-case > *, .md-gleam::before { transition: none; } }

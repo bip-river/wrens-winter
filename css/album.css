@@ -8,13 +8,8 @@
 .wt-small { margin-top: 4px; min-height: 24px; display: flex; align-items: center; gap: 7px; font-size: 17px; color: var(--ink-soft); }
 .wt-cap.pick .wt-small { color: var(--ink); font-variant-numeric: tabular-nums; }
 .wt-art { display: inline-grid; place-items: center; line-height: 0; }
-.wt-medals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 16px 0 4px; }
-.wt-medal { display: grid; justify-items: center; row-gap: 3px; }
-.wt-medal .wt-art { height: 52px; align-items: end; }
-.wt-medal b, .wt-facts b { font: 500 23px/1.1 Jost, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.wt-medal small, .wt-facts small { font-size: 14px; color: var(--ink-soft); }
-.wt-medal.none .wt-art { opacity: .3; filter: grayscale(1); }
-.wt-medal.none b { opacity: .5; }
+.wt-facts b { font: 500 23px/1.1 Jost, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.wt-facts small { font-size: 14px; color: var(--ink-soft); }
 .dialog.page .wt h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 10px; padding: 0; border: 0; font: 500 14px/1.2 Jost, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
 .dialog.page .wt h3 small { font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
 .dialog.page .wt h4 { margin: 16px 0 2px; font: 500 13px/1.2 Jost, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }

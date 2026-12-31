@@ -158,6 +158,8 @@ const COUNT_IN = { ran: false };
 
 laidTimes(); laidRibbons();
 const worldKind = n => (n >= 1 ? (planOf({ mode: 'course', course: n }) || {}).world : null) || null;
+const farOff = s => { if (typeof navigator === 'undefined' || navigator.onLine !== false || !s.open) return false; const kind = worldKind(s.id); return !!kind && !worldKept(kind); };
+const opensWith = r => `${lockWhy(r).replace(/ to open$/, '')} opens ${runWord(r)}.`;
 
 export default class Slalom {
   constructor(ctx) {
@@ -1664,7 +1666,7 @@ export default class Slalom {
     this.closeMap();
     const signs = mapSigns({ mode: this.mode, course: this.course, hill: onHill(this.S) });
     for (const s of signs) if (s.id === 'daily') s.fresh = todayNew();
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) for (const s of signs) { const kind = worldKind(s.id); if (s.open && kind && !worldKept(kind)) s.far = 'Connect once to get it'; }
+    for (const s of signs) if (farOff(s)) s.far = 'Connect once to get it';
     const map = trailMap(signs, {
       pin: true,
       look: { text: MAP.text },
@@ -1866,7 +1868,7 @@ export default class Slalom {
     if (performance.now() - this.mapAt < 400) return;
     if (s.run === 'hill') { this.closeMap(); this.setRun('course', 1, false, true); return; }
     const mode = s.run === 'daily' ? 'daily' : s.run === 'open' ? 'open' : 'course', n = mode === 'course' ? s.id : this.course;
-    if (!s.open) { this.shell.toast(`${lockWhy(s.run).replace(/ to open$/, '')} opens ${runWord(s.run)}.`); return; }
+    if (!s.open) { this.shell.toast(opensWith(s.run)); return; }
     if (s.far && navigator.onLine === false) { this.shell.toast(`Connect once to get ${s.name}. Then it stays, even with no signal.`); return; }
     const rx = mode === 'course' && remixOpen(n) && (s.remix != null ? !!s.remix : this.mode === 'course' && this.course === n && this.remix);
     this.closeMap(); this.setRun(mode, n, !!rx);
@@ -1949,9 +1951,10 @@ export default class Slalom {
     const row = (name, s) => ({ name, medal: s.medal || 0, time: s.bestTime == null ? '' : fmtRun(s.bestTime), done: s.won > 0 });
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
     const node = winterPage({
+      go: { why: n => (runOpen(runOf(n)) ? '' : opensWith(runOf(n))), ski: n => { const s = mapSigns().find(q => q.id === n); if (!s) return; if (farOff(s)) s.far = true; else document.getElementById('overlay').replaceChildren(); this.mapAt = 0; this.mapPick(s); } },
       st, won, nameOf: courseName, dark: document.documentElement.classList.contains('mn-dark') || darkOf(this.S), top: sat + 96,
       whole: whole ? { node: hung(this.courseList(), { onOpen: () => lastNight(this.courseList(), this.calm) }), day: dayWords(whole.at) } : null,
-      courses: nums.map((n, i) => ({ ...row(courseName(n), all[i]), group: runOf(n) < RUNS.length ? runs[runOf(n)] + ' run' : runs[runOf(n)] })),
+      courses: nums.map((n, i) => ({ n, ...row(courseName(n), all[i]), group: runOf(n) < RUNS.length ? runs[runOf(n)] + ' run' : runs[runOf(n)] })),
       remixes: nums.filter(n => remixOpen(n)).map(n => row(remixName(n), statsOf('course', n, true))),
       facts: [
         [this.far(), 'Skied'],

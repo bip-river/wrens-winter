@@ -4,6 +4,7 @@ import { keep } from './slalompalette.js';
 import { Summit } from './slalomsummit.js';
 import { medalSvg, diamondSvg } from './slalomcards.js';
 import { cardRow, album, cardOpen } from './slalomalbum.js';
+import { medalPlace, medalUp } from './slalommedals.js';
 
 const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,7 +47,7 @@ export class Climb {
       if (!this.c.isConnected) { if (this.t > 0) return; requestAnimationFrame(step); return; }
       if (!this.size()) { requestAnimationFrame(step); return; }
       const dt = this.last ? Math.min(0.05, (ms - this.last) / 1000) : 0; this.last = ms; this.t = still ? 9 : this.t + dt;
-      const sc = this.c.closest('.dialog'), seen = (!sc || sc.scrollTop < this.H) && !cardOpen();
+      const sc = this.c.closest('.dialog'), seen = (!sc || sc.scrollTop < this.H) && !cardOpen() && !medalUp();
       if (seen) { const busy = this.t < 0.35 + gap * n + 0.8 || !still; if (busy || this.stale) { this.stale = false; this.draw(); } }
       requestAnimationFrame(step);
     };
@@ -135,14 +136,13 @@ export function winterPage(o) {
     cap.classList.add('pick'); big.textContent = c.name; small.replaceChildren(...(c.done ? [...(c.medal ? [art(c.medal, 20)] : []), [c.time, NAMES[c.medal]].filter(Boolean).join(' · ')] : ['Not yet']));
   } });
   rest();
-  const count = m => o.courses.filter(c => c.medal === m).length;
-  const medals = el('div', { class: 'wt-medals' }, [1, 2, 3, 4].map(m => { const n = el('b'), k = count(m); rolls(n, String(k)); return el('div', { class: 'wt-medal' + (k ? '' : ' none') }, art(m, m === 4 ? 38 : 34), n, el('small', { text: NAMES[m] })); }));
+  const medals = medalPlace(o.courses.map(c => (c === next ? { ...c, next: true } : c)), o.go);
   const cards = album(o.st, o.won), got = cards.filter(c => c.got).length;
   const facts = el('div', { class: 'wt-facts' }, o.facts.map(([v, l]) => { const n = el('b'); rolls(n, v); return el('div', {}, n, el('small', { text: l })); }));
   const list = () => { const out = []; let g = null; for (const c of o.courses) { if (c.group !== g) { g = c.group; if (g) out.push(el('h4', { text: g })); } out.push(timeRow(c)); } if (o.remixes.length) { out.push(el('h4', { text: 'Remixes' })); for (const r of o.remixes) out.push(timeRow(r)); } return out; };
   const page = el('div', { class: 'wt' + (o.dark ? ' dark' : '') },
     el('div', { class: 'wt-top' }, climb.c, cap),
-    medals,
+    ...medals,
     ...(o.whole ? [el('h3', {}, 'Your mountain', el('small', { text: o.whole.day })), o.whole.node] : []),
     el('h3', {}, 'Postcards', el('small', { text: `${got} of ${cards.length}` })), cardRow(o.st, o.won, o.nameOf),
     facts,

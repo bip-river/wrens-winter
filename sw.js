@@ -1,5 +1,5 @@
 
-const VERSION = '0.177.1';
+const VERSION = '0.178.0';
 const CACHE = 'slalom-' + VERSION;
 const AUDIO = 'slalom.audio.song-1';
 const WAIT_MS = 2500;
@@ -40,6 +40,8 @@ const FILES = [
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon-maskable-512.png',
+  'assets/medals/case.webp',
+  'assets/medals/well.webp',
   'assets/opening/cloud-1.webp',
   'assets/opening/cloud-2.webp',
   'assets/opening/cloud-far.webp',
@@ -257,6 +259,7 @@ const FILES = [
   'css/album.css',
   'css/app.css',
   'css/first.css',
+  'css/medals.css',
   'css/menus.css',
   'css/slalom.css',
   'css/theme.css',
@@ -486,6 +489,7 @@ const FILES = [
   'js/games/slalommarten.js',
   'js/games/slalommartenlay.js',
   'js/games/slalommeasure.js',
+  'js/games/slalommedals.js',
   'js/games/slalommelt.js',
   'js/games/slalommeltart.js',
   'js/games/slalommeltice.js',

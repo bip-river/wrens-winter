@@ -231,7 +231,7 @@ export function strike(line, coin, m) {
   }
 }
 export const day = d => d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' });
-export async function coinFor({ v, name, m, time, medal, size = 900 }) {
+export async function coinFor({ v, name, m, time, medal, when = day(new Date()), size = 900 }) {
   const K = warmView(v), [relief, soft] = await Promise.all([K.relief.ready, K.soft.ready, document.fonts && document.fonts.load ? Promise.all([document.fonts.load('500 40px Jost'), document.fonts.load('700 40px Jost')]).catch(() => 0) : 0]);
-  return new Coin({ m, front: relief ? { relief, name, foot: 'Wren’s Winter' } : { flake: true, name, foot: 'Wren’s Winter' }, back: m ? { big: time, small: day(new Date()), word: medal.toUpperCase(), name } : { flake: true, name }, env: soft }, size);
+  return new Coin({ m, front: relief ? { relief, name, foot: 'Wren’s Winter' } : { flake: true, name, foot: 'Wren’s Winter' }, back: m ? { big: time, small: when, word: medal.toUpperCase(), name } : { flake: true, name }, env: soft }, size);
 }
