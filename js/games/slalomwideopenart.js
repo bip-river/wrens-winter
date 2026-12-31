@@ -2,7 +2,7 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { DOGS, FROST as ICY, HORSES, play, want } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { hidesHer, isUp, opening, seated, seenAt, sheetUp, standUp, stood, through } from './slalomrise.js';
+import { drawnAt, hidesHer, isUp, opening, seated, seenAt, sheetUp, standUp, stood, through } from './slalomrise.js';
 import { hasPictures, openPictures, storePictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { PICS, LAY as G } from './slalomwideopenlay.js';
@@ -27,8 +27,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const RISE = { cols: 4, lo: -2, hi: 14, eye: 230, down: 75 };
-const DRAWN = new WeakMap();
-const above = (S, o) => { if (o) DRAWN.set(S, o); if (!(S.air > 0 || S.world.over)) return 0; const d = DRAWN.get(S), at = d && Math.abs(d.y - S.y) < 2 ? d : S; return Math.max(0, (S.world.up || 0) - driftAt(at.x, at.y)); };
+const above = (S, o) => { const at = drawnAt(S, o); if (!(S.air > 0 || S.world.over)) return 0; return Math.max(0, (S.world.up || 0) - driftAt(at.x, at.y)); };
 export const seats = seated(driftAt, above);
 export const FEEL = { high: SNOWS, gain: 10, hop: 4, thump: 10, fall: 110, level: S => S.world.up > 0 };
 const TREE = v => Math.max(0, -0.9 * v), STACK = v => Math.max(0, 0.64 * (4.8 - v)), HUT = [-18.4, -9, 0, 9, 18.4], house = tilt => [d => [-29.7, 30], d => [-23.6 + tilt * d, 23], d => [5.6 + tilt * d, 6.6], d => [12.2 + tilt * d, 0]];

@@ -2,7 +2,7 @@ import { keep } from './slalompalette.js';
 import { snowGlints } from './slalomglints.js';
 import { play } from '../core/sfx.js';
 import { turn } from '../core/turn.js';
-import { hidesHer, seated, seenAt, standUp, stood, isUp, through } from './slalomrise.js';
+import { drawnAt, hidesHer, seated, seenAt, standUp, stood, isUp, through } from './slalomrise.js';
 import { openPictures } from './slalompictures.js';
 import { bell } from './slalomsong.js';
 import { wildLoad, wildSound } from './slalomwildsound.js';
@@ -23,7 +23,7 @@ const SUN = G.sun, SHADE = '#8498d8', PRINT = '#8096d2', FAR = 16, CREEK = G.cre
 export const SNOW = '#c3cce4', snowAt = y => (y < CREEK.y - 200 ? SNOW : '#f4f1ee');
 
 export const RISE = { cols: 4, lo: -7, hi: 9, eye: 230, down: 75 };
-const above = S => (S.air > 0 ? max(0, (S.world.up || 0) - driftAt(S.x, S.y)) : 0);
+const above = (S, o) => { const at = drawnAt(S, o); return S.air > 0 ? max(0, (S.world.up || 0) - driftAt(at.x, at.y)) : 0; };
 export const seats = seated(driftAt, above);
 export const FEEL = { high: SWELLS, gain: 4, hop: 3.5, thump: 10, fall: 125, level: S => S.world.up > 0 };
 const TREE = v => max(0, -0.9 * v);
@@ -141,7 +141,7 @@ function poses(S, R, w, e, dt) {
   const to = e[2] + clamp(spin(atan2(w.vx, w.vy) - e[2]), -0.6, 0.6) * ss((w.v - 6) / 18); w.a = spin(w.a + clamp(spin(to - w.a) * 12, -4.5, 4.5) * dt); if (!dt) w.a = e[2];
   const B = w.body, v = w.v * swift(w.a) / k, p = (y - JUMP[0]) / (JUMP[1] - JUMP[0]), left = (JUMP[0] - y) / max(20, w.vy); let hurry = 1, gather = 0, pitch = 0; w.floor = driftAt(x, y);
   if (left > 0 && left < 1.1 && w.v > 30) { const fq = v / B.stride(v), n = max(1, Math.round(fq * left + B.ph - Q.OFF)) + Q.OFF - B.ph; hurry = clamp(n / (fq * left), 0.8, 1.25); gather = ss((0.36 - left) / 0.2); }
-  if (p > 0 && p < 1) { if (!w.fly && dt) ring(R, 5, x, y - w.floor, 1.5, 16, 8, i); w.fly = max(p, 0.001); w.up = 5.6 * (w.kind === 'calf' ? 0.8 : 1) * sin(PI * p); pitch = 0.36 * (1 - 1.9 * p); B.leap(p); }
+  if (p > 0 && p < 1) { if (!w.fly && dt) ring(R, 5, x, y - w.floor, 1.5, 16, 8, i); w.fly = max(p, 0.001); w.up = 5.6 * (w.kind === 'calf' ? 0.8 : 1) * sin(PI * p) + max(0, driftAt(x, JUMP[0]) * (1 - p * p) - w.floor); pitch = 0.36 * (1 - 1.9 * p); B.leap(p); }
   else { if (w.fly && p >= 1) { ring(R, 8, x + sin(w.a) * 3, y + 3, 2, 24, 26, i); if (abs(y - R.y) < 60) snd(() => play('thud1', { gain: i ? 0.24 : 0.45, rate: 0.8 + 0.1 * hash(i), pan: panOf(R, x), lp: 1400 })); } w.fly = null; w.up = 0; }
   const run = w.v > 3, heard = W.heard != null, off = W.off != null, home = R.end != null, since = home && e.since != null ? R.t - R.end - e.since : -1, calls = R.call != null && !i ? R.clock - R.call : 9;
   if (home && !i && since > 0.3 && R.told !== 1) { R.told = 1; R.call = t; snd(() => wildSound('elk')); }
@@ -338,6 +338,7 @@ export function stance(S) {
 function holds(S) {
   const W = S.world; if (S.down > 0 || S.ended) return null; const ln = clamp(S.vx / 62, -0.95, 0.95), hump = (x, c, w) => max(0, 1 - ((x - c) / w) ** 2);
   if (W.hop && S.air > 0) { const q = clamp(1 - S.air / W.hop.T, 0, 1); return { as: 'leap', lift: 0.4 * sin(PI * q), ln: ln * 0.7, trick: { ext: hump(q, 0.04, 0.2) + 0.7 * hump(q, 0.94, 0.2), tuck: 0.8 * hump(q, 0.3, 0.26), spread: 0.95 * hump(q, 0.58, 0.4) } }; }
+  if (S.landAt != null && !(S.air > 0) && S.y > CREEK.y && S.time - S.landAt < 0.6) { const e = S.time - S.landAt; return { as: 'land', lift: 0, ln, trick: { absorb: 1.25 * (e < 0.13 ? 1 : 1 - ss((e - 0.13) / 0.45)) } }; }
   if (S.time - W.shone < 1.5 && !(S.air > 0) && !W.set) return { as: 'sun', lift: 0, ln, trick: { ext: 0.3, spread: 0.62 * hump(S.time - W.shone, 0.75, 0.9) } };
   if (W.set > 0 && !(S.air > 0)) return { as: 'set', lift: 0, ln, trick: { absorb: 0.85 * ss((S.time - W.set) / 0.12) } };
   return null;
