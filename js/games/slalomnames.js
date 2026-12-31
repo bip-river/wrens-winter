@@ -198,7 +198,7 @@ export function drawCourseName(g, t, sx, sy, w) {
     if (a > 0.01) underName(g, { ...t.under, t: tt }, X, base + L * 1.42, L, a, night);
   } else if (t.run != null) {
     const a = E((tt - 0.45) / 0.6) * (t.alpha == null ? 1 : t.alpha) * (blow ? 1 - clamp(blow.t / 0.9, 0, 1) : 1);
-    drawRunLine(g, t.run, X, base + L * 1.35, L, a, night);
+    drawRunLine(g, t.run, X, base + L * 1.35, L, a, night, t.remix ? 'Remix' : '');
   }
   g.restore();
 }

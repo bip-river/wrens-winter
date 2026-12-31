@@ -19,7 +19,7 @@ import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from '
 installPalette();
 installCut();
 
-export const VERSION = '0.178.0';
+export const VERSION = '0.179.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');
@@ -117,8 +117,8 @@ function menuSheet(title, items, face = 'menu') {
   };
   const ready = (b, it) => { if (it.off) { b.disabled = true; b.classList.add('off'); } else b.addEventListener('click', tap(it)); return b; };
   const card = it => el('button', { class: 'menu-act' + (it.primary ? ' primary' : ''), type: 'button', html: art(it.pic) }, el('span', { text: it.label }), el('small', { text: it.hint || '', hidden: !it.hint }));
-  const row = it => el('button', { class: 'menu-wide' + (it.note ? ' noted' : ''), type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: it.label }), el('span', { class: 'hint chev' }), it.note ? el('small', { class: 'menu-note', text: it.note }) : null);
-  const segCard = ({ label, seg: opts, note }) => {
+  const row = it => el('button', { class: 'menu-wide' + (it.note ? ' noted' : '') + (it.way ? ' way' : '') + (it.locked ? ' shut' : ''), type: 'button', role: 'menuitem' }, el('span', { class: 'menu-name', text: it.label }), el('span', { class: 'hint chev' }), it.note ? el('small', { class: 'menu-note', text: it.note }) : null);
+  const segCard = ({ label, seg: opts, note, way }) => {
     const seg = el('div', { class: 'sheet-seg', role: 'group', 'aria-label': label });
     for (const o of opts) {
       const b = el('button', { type: 'button', text: o.label });
@@ -128,7 +128,7 @@ function menuSheet(title, items, face = 'menu') {
       seg.append(b);
     }
     marks.push(() => knob(seg, opts.findIndex(isOn), opts.length));
-    return el('div', { class: 'menu-wide col' }, el('div', { class: 'menu-row' }, el('span', { class: 'menu-name', text: label }), seg), note ? el('small', { class: 'menu-note', text: note }) : null);
+    return el('div', { class: 'menu-wide col' + (way ? ' way' : '') }, el('div', { class: 'menu-row' }, el('span', { class: 'menu-name', text: label }), seg), note ? el('small', { class: 'menu-note', text: note }) : null);
   };
   const wide = it => (it.seg ? segCard(it) : ready(row(it), it));
   if (more) box.append(navBar('More', { back: s._back, close }), el('div', { class: 'menu-wides' }, items.filter(i => i.more).map(wide)));
@@ -147,8 +147,8 @@ function menuSheet(title, items, face = 'menu') {
       sw('Sounds', 'sound', () => switches.sounds, () => { switches.setSounds(!switches.sounds); if (switches.sounds) sound.play('tap'); }));
     const go = row({ label: 'More' });
     go.addEventListener('click', () => { close(); openMore(); });
-    box.append(el('div', { class: 'grab', 'aria-hidden': 'true' }), el('div', { class: 'menu-head' }, el('h2', { class: 'sheet-title', text: title }), x),
-      el('div', { class: 'menu-hand n' + hand.length }, hand), el('div', { class: 'menu-wides' }, sws, go, items.filter(i => i.end).map(wide)));
+    box.append(el('div', { class: 'grab', 'aria-hidden': 'true' }), el('div', { class: 'menu-head' }, el('h2', { class: 'sheet-title', text: title.replace(/ remix$/, '') }, ...(/ remix$/.test(title) ? [el('small', { text: 'Remix' })] : [])), x),
+      el('div', { class: 'menu-hand n' + hand.length }, hand), el('div', { class: 'menu-wides' }, items.filter(i => i.way).map(wide), sws, go, items.filter(i => i.end).map(wide)));
   }
   redraw();
   s.append(box);

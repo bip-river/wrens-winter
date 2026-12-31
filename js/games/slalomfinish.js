@@ -297,7 +297,7 @@ export function askLine(q, then = '') {
 export function finBox(o) {
   if (o.view && !o.sky) return viewBox(o);
   const sky = o.sky || new Sky(o.kind, o.medal, o.calm, o.sun);
-  const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet'));
+  const main = o.acts.filter(b => !b.classList.contains('quiet')), news = o.acts.filter(b => b.classList.contains('news')), quiet = o.acts.filter(b => b.classList.contains('quiet') && !b.classList.contains('news'));
   const time = el('span', { class: 'fin-time', text: o.time });
   const rungs = o.ladder ? [...o.ladder.querySelectorAll('.sl-sc-rung')] : [];
   let at = BEAT.rung, landed = null;
@@ -324,7 +324,7 @@ export function finBox(o) {
         ...(o.week ? [o.week] : []),
         ...(o.ask ? [askLine(o.ask, o.next)] : o.next ? [el('p', { class: 'sl-sc-next', text: o.next })] : []))),
     el('div', { class: 'fin-acts sl-sc-acts' },
-      el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
+      ...news, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)));
   box.fin = { sky, time, landed, hill: o.hill || null };
   return box;
 }
@@ -332,7 +332,7 @@ export function finBox(o) {
 function viewBox(o) {
   const v = o.view, sky = new View(v, { calm: o.calm, sun: SUN[o.medal] ?? 1, run: o.run, fin: o.fin, mirror: o.mirror });
   const hill = sky.path.length > 8 ? el('canvas', { class: 'fv-hill', role: 'img', 'aria-label': 'Your line down the whole hill', width: '0', height: '0' }) : null;
-  const main = o.acts.filter(b => !b.classList.contains('quiet')), quiet = o.acts.filter(b => b.classList.contains('quiet')), time = el('span', { class: 'fin-time', text: o.time });
+  const main = o.acts.filter(b => !b.classList.contains('quiet')), news = o.acts.filter(b => b.classList.contains('news')), quiet = o.acts.filter(b => b.classList.contains('quiet') && !b.classList.contains('news')), time = el('span', { class: 'fin-time', text: o.time });
   let at = BEAT.rung, landed = null;
   for (const n of o.line.querySelectorAll('.sl-sc-rung')) if (n.matches('.under, .won')) { n.style.setProperty('--at', at.toFixed(2) + 's'); if (n.matches('.won')) landed = at + 0.24; at += BEAT.gap; }
   const rest = (landed || BEAT.rung) + BEAT.rest - 0.1, stats = o.stats.length ? [el('dl', { class: 'fin-stats' + (o.week && o.stats.length === 1 ? ' one' : '') }, ...o.stats.map(([l, x, best]) => el('div', {}, el('dt', { text: l }), el('dd', { text: x }, ...(best ? [el('small', { text: best })] : [])))))] : [];
@@ -344,7 +344,7 @@ function viewBox(o) {
   const box = el('div', { class: `sl-score fin stay vw kind-${sky.kind}${o.calm ? ' calm' : ''}`, role: 'dialog', 'aria-label': o.title, style: `--rest:${rest.toFixed(2)}s;--mist:${v.snow};--sky-ink:${ink};--rib:${own(MID)};--rib-lo:${own(LOW)};--rib-hi:${own(HIGHL)}` },
     el('div', { class: 'fin-fog', 'aria-hidden': 'true' }, el('div', { class: 'fin-puffs' }, el('i'), el('i'))), sky.c,
     el('div', { class: 'sl-sc-in' }, el('div', { class: 'fv-top-part' }, ...top), low),
-    el('div', { class: 'fin-acts sl-sc-acts' }, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)), ...(hill ? [hill] : []));
+    el('div', { class: 'fin-acts sl-sc-acts' }, ...news, el('div', { class: 'fin-main' }, ...main), el('div', { class: 'fin-quiet' }, ...quiet)), ...(hill ? [hill] : []));
   if (flip) flip.addEventListener('click', () => { const open = box.classList.toggle('open'); flip.textContent = open ? 'Medals' : 'More'; flip.setAttribute('aria-expanded', String(open)); if (open) placeHill(box); });
   sky.look(box); box.fin = { sky, time, landed, pool: v.snow, hill: null, ink };
   return box;

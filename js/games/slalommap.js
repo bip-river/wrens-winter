@@ -13,7 +13,6 @@ export const RUN_LOOK = [
   { color: '#3d9a9c', mark: 'wave' },
   { color: '#7a4f9c', mark: 'peaks' },
 ];
-const MEDAL_COL = ['', '#c9874f', '#aeb8c1', '#e6b94a', '#7fcbe3'];
 
 function markSvg(look, size = 24, col) {
   const c = col || look.color;
@@ -35,25 +34,35 @@ function markSvg(look, size = 24, col) {
 export const subOf = (s, marks, long) => (!s.open ? s.why : marks === 'full' ? [s.best, s.goals && s.goals[1] ? `${s.goals[0]} of ${s.goals[1]}${long ? ' goals' : ''}` : ''].filter(Boolean).join(' · ') : marks === 'medal' ? s.best || '' : '');
 const lookOf = s => (s.run === 'daily' ? (s.like != null && RUN_LOOK[s.like] ? RUN_LOOK[s.like] : { mark: 'flag' }) : s.run === 'open' ? { mark: 'bowl' } : s.run === 'hill' ? { mark: 'house', color: '#1f6f78' } : RUN_LOOK[s.sign ?? s.run]);
 export const runMark = (run, size = 20) => markSvg(lookOf({ run }), size);
-const labelOf = s => [s.name, s.runName, s.signName, s.open ? s.far || '' : s.why, s.medal ? ['', 'bronze', 'silver', 'gold', 'Diamond'][s.medal] + ' medal' : '', s.best, s.goals && s.goals[1] ? `${s.goals[0]} of ${s.goals[1]} goals` : '',
-  s.open && s.rx ? 'remix open' + (s.rx.medal ? ', remix ' + ['', 'bronze', 'silver', 'gold', 'Diamond'][s.rx.medal] : '') + (s.rx.best ? ' ' + s.rx.best : '') : ''].filter(Boolean).join(', ');
-const RX_SVG = '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2 4h7.2M7.4 2.2 9.2 4 7.4 5.8M10 8H2.8M4.6 6.2 2.8 8l1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const labelOf = s => [s.name, s.runName, s.signName, s.open ? s.far || '' : s.why, s.medal ? ['', 'bronze', 'silver', 'gold', 'Diamond'][s.medal] + ' medal' : '', s.best, s.goals && s.goals[1] ? `${s.goals[0]} of ${s.goals[1]} goals` : ''].filter(Boolean).join(', ');
 function plateOf(s) {
   const p = el('span', 'sm-plate');
   p.innerHTML = markSvg(lookOf(s), 24, s.open ? null : '#9aa5b1');
-  if (s.open && s.rx) {
-    const b = el('span', 'sm-rx' + (s.rx.medal ? ' m' + s.rx.medal : ''));
-    b.innerHTML = RX_SVG;
-    if (s.rx.medal) b.style.setProperty('--sm-ring', MEDAL_COL[s.rx.medal]);
-    p.append(b);
-  }
   return p;
 }
 export const windowOf = id => `assets/windows/${id}.webp`;
 export const NIGHT = new Set([9, 12, 22, 23, 27, 28, 31, 34]);
 const signClass = (base, s) => base + (s.open ? s.far ? ' far' : '' : ' locked') + (s.here ? ' here' : '') + (s.medal === 4 ? ' diamond' : '');
 
+const TURN_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8.500h14M14.500 5 18 8.500 14.500 12M20 15.500H6M9.500 12 6 15.500 9.500 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+const MEDAL_NAMES = ['', 'bronze', 'silver', 'gold', 'Diamond'];
+const SEEN = { 1: 74, 2: 57, 3: 73, 4: 78, 5: 68, 6: 65, 7: 62, 8: 50, 9: 78, 10: 67, 11: 60, 12: 63, 13: 58, 14: 76, 15: 62, 16: 73, 17: 63, 18: 73, 19: 65, 20: 50, 21: 64, 22: 65, 23: 77, 24: 68, 26: 82, 27: 75, 28: 72, 29: 62, 30: 72, 31: 64, 32: 77, 33: 77, 34: 43, 35: 71, 36: 60 };
+const cut = (n, wide, across) => { const W = 366, at = ((SEEN[n] ?? 60) / 100 * W - wide * across) / (W - wide); return `${Math.round(Math.max(0, Math.min(1, at)) * 100)}% center`; };
+const DOOR = 92;
+export const opensBy = name => `Gold on ${name} opens its remix.`;
+const IS = 'Mirrored, tighter gates, faster';
+const spoken = s => (!s.rx ? opensBy(s.name) : [`${s.name} remix`, s.rx.medal ? MEDAL_NAMES[s.rx.medal] + ' medal' : '', s.rx.best || IS].filter(Boolean).join(', '));
+function beside(s, pick) {
+  const b = el('button', 'sm-row sm-door' + (s.rx ? '' : ' locked') + (s.here && s.onRemix ? ' here' : '') + (NIGHT.has(s.id) ? ' night' : '')), t = el('span', 'sm-doorw'), w = el('img', 'sm-win turned'), k = el('span', 'sm-mark');
+  b.type = 'button'; b.setAttribute('aria-label', spoken(s)); b.addEventListener('click', () => pick({ ...s, remix: true }));
+  w.alt = ''; w.loading = 'lazy'; w.decoding = 'async'; w.addEventListener('error', () => w.remove()); w.src = windowOf(s.id);
+  t.append(el('b', null, 'Remix'), el('small', null, s.rx ? s.rx.best || 'Mirrored' : 'Gold first'));
+  k.innerHTML = !s.rx ? LOCK_SVG : s.rx.medal ? (s.rx.medal === 4 ? diamondSvg(22) : medalSvg(s.rx.medal, 18)) : TURN_SVG;
+  w.style.objectPosition = cut(s.id, DOOR, 0.5);
+  b.append(w, k, t);
+  return b;
+}
 function listView(signs, look, pick, runNames, pin = null, order = runNames.map((_, r) => r)) {
   const page = el('div', 'sm-list');
   const tag = s => {
@@ -64,7 +73,6 @@ function listView(signs, look, pick, runNames, pin = null, order = runNames.map(
     if (s.far) t.append(el('small', null, s.far));
     else if (s.fresh) t.append(el('small', 'sm-new', 'New today' + (/^Like /.test(s.best || '') ? ', like ' + s.best.slice(5) : '')));
     else if (sub || word) { const sm = el('small'); if (word) { sm.append(el('b', 'sm-word', word)); if (sub) sm.append(' · '); } if (sub) sm.append(sub); t.append(sm); }
-    if (s.open && s.rx) t.append(el('small', 'sm-rxline', 'Remix' + (s.rx.best ? ': ' + s.rx.best + (s.rx.medal ? ' · ' + ['', 'Bronze', 'Silver', 'Gold', 'Diamond'][s.rx.medal] : '') : ' open')));
     return t;
   };
   const row = s => {
@@ -83,8 +91,10 @@ function listView(signs, look, pick, runNames, pin = null, order = runNames.map(
     }
     if (!s.open) { const k = el('span', 'sm-lock'); k.innerHTML = LOCK_SVG; b.append(k); }
     b.setAttribute('aria-label', labelOf(s));
-    b.addEventListener('click', () => pick(s));
-    return b;
+    b.addEventListener('click', () => pick({ ...s, remix: false }));
+    if (!s.open || !(s.rx || s.medal > 0)) return b;
+    const p = el('div', 'sm-pair'); win.style.objectPosition = cut(s.id, 366 - DOOR - 6, 0.66); if (s.here && s.onRemix) b.classList.remove('here');
+    p.append(b, beside(s, pick)); return p;
   };
   const sheet = (head, mark, line, rows, locked) => {
     const sec = el('section', 'sm-sheet' + (locked ? ' locked' : ''));

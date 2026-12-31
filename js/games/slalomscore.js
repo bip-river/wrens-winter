@@ -577,7 +577,7 @@ export function mapSigns(here = {}) {
       const x = remixOpen(n) ? stats.get(keyOf('course', n, true)) : null;
       out.push({ id: n, run: r, k, n: ns.length, name: courseName(n), runName: r < RUNS.length ? runName + ' run' : runName, open, why, ...(signOf(n) !== r ? { sign: signOf(n), signName: RUNS[signOf(n)] } : {}),
         medal: s.medal || 0, goals: s.won > 0 ? [met.filter(Boolean).length, met.length] : null, best: s.bestTime != null ? fmtRun(s.bestTime) : '',
-        here: here.mode === 'course' && here.course === n && !here.hill,
+        here: here.mode === 'course' && here.course === n && !here.hill, onRemix: !!here.remix,
         ...(x ? { rx: { medal: x.medal || 0, best: x.bestTime != null ? fmtRun(x.bestTime) : '' } } : {}) });
     });
   });

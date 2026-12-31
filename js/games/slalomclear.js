@@ -33,8 +33,8 @@ export function drawRunMark(g, run, x, y, r, a = 1, night = false) {
   keep(draw);
 }
 
-export function drawRunLine(g, run, x, y, L, a, night) {
-  const word = (RUN_WORD[run] || '').toUpperCase();
+export function drawRunLine(g, run, x, y, L, a, night, also = '') {
+  const word = [RUN_WORD[run], also].filter(Boolean).join(' · ').toUpperCase();
   if (!word || a <= 0.01) return;
   const px = Math.max(11, L * 0.44);
   g.save();
