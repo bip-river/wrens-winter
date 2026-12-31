@@ -47,9 +47,10 @@ const signClass = (base, s) => base + (s.open ? s.far ? ' far' : '' : ' locked')
 const TURN_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8.500h14M14.500 5 18 8.500 14.500 12M20 15.500H6M9.500 12 6 15.500 9.500 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 const MEDAL_NAMES = ['', 'bronze', 'silver', 'gold', 'Diamond'];
-const SEEN = { 1: 74, 2: 57, 3: 73, 4: 78, 5: 68, 6: 65, 7: 62, 8: 50, 9: 78, 10: 67, 11: 60, 12: 63, 13: 58, 14: 76, 15: 62, 16: 73, 17: 63, 18: 73, 19: 65, 20: 50, 21: 64, 22: 65, 23: 77, 24: 68, 26: 82, 27: 75, 28: 72, 29: 62, 30: 72, 31: 64, 32: 77, 33: 77, 34: 43, 35: 71, 36: 60 };
-const cut = (n, wide, across) => { const W = 366, at = ((SEEN[n] ?? 60) / 100 * W - wide * across) / (W - wide); return `${Math.round(Math.max(0, Math.min(1, at)) * 100)}% center`; };
+const SEEN = { 1: 74, 2: 57, 3: 75, 4: 78, 5: 68, 6: 65, 7: 62, 8: 50, 9: 78, 10: 67, 11: 60, 12: 63, 13: 58, 14: 76, 15: 62, 16: 73, 17: 63, 18: [63, 72], 19: 65, 20: 50, 21: 64, 22: 65, 23: 77, 24: 68, 26: 82, 27: 75, 28: 72, 29: 62, 30: 72, 31: 64, 32: 77, 33: 82, 34: 43, 35: 71, 36: 60 };
+const cut = (n, wide, across, door) => { const W = 366, at = ([SEEN[n] ?? 60].flat().at(door ? -1 : 0) / 100 * W - wide * across) / (W - wide); return `${Math.round(Math.max(0, Math.min(1, at)) * 100)}% center`; };
 const DOOR = 92;
+const LONG = 16;
 export const opensBy = name => `Gold on ${name} opens its remix.`;
 const IS = 'Mirrored, tighter gates, faster';
 const spoken = s => (!s.rx ? opensBy(s.name) : [`${s.name} remix`, s.rx.medal ? MEDAL_NAMES[s.rx.medal] + ' medal' : '', s.rx.best || IS].filter(Boolean).join(', '));
@@ -59,7 +60,7 @@ function beside(s, pick) {
   w.alt = ''; w.loading = 'lazy'; w.decoding = 'async'; w.addEventListener('error', () => w.remove()); w.src = windowOf(s.id);
   t.append(el('b', null, 'Remix'), el('small', null, s.rx ? s.rx.best || 'Mirrored' : 'Gold first'));
   k.innerHTML = !s.rx ? LOCK_SVG : s.rx.medal ? (s.rx.medal === 4 ? diamondSvg(22) : medalSvg(s.rx.medal, 18)) : TURN_SVG;
-  w.style.objectPosition = cut(s.id, DOOR, 0.5);
+  w.style.objectPosition = cut(s.id, DOOR, 0.5, true);
   b.append(w, k, t);
   return b;
 }
@@ -93,7 +94,7 @@ function listView(signs, look, pick, runNames, pin = null, order = runNames.map(
     b.setAttribute('aria-label', labelOf(s));
     b.addEventListener('click', () => pick({ ...s, remix: false }));
     if (!s.open || !(s.rx || s.medal > 0)) return b;
-    const p = el('div', 'sm-pair'); win.style.objectPosition = cut(s.id, 366 - DOOR - 6, 0.66); if (s.here && s.onRemix) b.classList.remove('here');
+    const p = el('div', 'sm-pair' + (s.name.length > LONG ? ' long' : '')); win.style.objectPosition = cut(s.id, 366 - DOOR - 6, 0.66); if (s.here && s.onRemix) b.classList.remove('here');
     p.append(b, beside(s, pick)); return p;
   };
   const sheet = (head, mark, line, rows, locked) => {

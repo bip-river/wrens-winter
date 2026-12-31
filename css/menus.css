@@ -175,6 +175,7 @@ html.mn.mn.mn .sm-row { flex: none; min-height: 76px; margin-bottom: 8px; paddin
 .sm-win { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; z-index: -2; pointer-events: none; }
 .sm-row::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #f8f9fdf5 0, #f8f9fde0 max(36%, 132px), #f8f9fd66 max(56%, 196px), #f8f9fd00 max(72%, 236px)); }
 html.mn.mn.mn .sm-row.night { background: #16203c; color: #fff; }
+.sm-pair.long > .sm-row:not(.sm-door):not(.night)::before { background: linear-gradient(90deg, #f8f9fdf5 0, #f8f9fdeb 50%, #f8f9fdb8 68%, #f8f9fd59 79%, #f8f9fd00 90%); }
 .sm-row.night::before { background: linear-gradient(90deg, #0f1836f2 0, #0f1836cc max(36%, 132px), #0f183655 max(56%, 196px), #0f183600 max(72%, 236px)); }
 html.mn.mn.mn .sm-row.here { background: #e6ebf2; box-shadow: 0 1px 4px #1b24452e; }
 html.mn.mn.mn .sm-row.here.night { background: #16203c; }
