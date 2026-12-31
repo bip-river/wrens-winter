@@ -42,7 +42,16 @@ export function mix(A, B, k) {
     on: two(A.on, B.on, lerp), held: two(A.held, B.held, lerp), tip: two(A.tip, B.tip, mixv), arc: two(A.arc, B.arc, lerp), elbow: mixv(A.elbow, B.elbow, k) };
 }
 
-const LONG = { torso: 2.35, hip: 0.5, shoulder: 0.9, thigh: 2.0, shin: 1.75, upper: 1.4, fore: 1.2, ankle: 0.55 };
+const HERS = { torso: 2.42, hip: 0.44, shoulder: 0.84, thigh: 2.15, shin: 1.88, upper: 1.46, fore: 1.26, ankle: 0.55, head: 0.79, neck: [0.38, 0.5], leg: [0.48, 0.38, 0.36], arm: [0.4, 0.32, 0.27],
+  wide: [0.73, 0.66, 0.71, 0.82, 0.8], deep: [0.6, 0.53, 0.56, 0.6, 0.54], high: [0.5, 0.47, 0.47, 0.47, 0.42], collar: [0.44, 0.38], elbow: 0.75 };
+const THEIRS = { torso: 2.35, hip: 0.5, shoulder: 0.9, thigh: 2.0, shin: 1.75, upper: 1.4, fore: 1.2, ankle: 0.55, head: 0.86, neck: [0.34, 0.56], leg: [0.55, 0.43, 0.4], arm: [0.46, 0.37, 0.3],
+  wide: [0.86, 0.8, 0.84, 0.94, 0.9], deep: [0.68, 0.62, 0.64, 0.68, 0.62], high: [0.5, 0.46, 0.46, 0.46, 0.42], collar: [0.5, 0.43], elbow: 1 };
+const LEG = (HERS.thigh + HERS.shin) / (THEIRS.thigh + THEIRS.shin);
+function stood(P) {
+  const m = mixv(P.foot[0], P.foot[1], 0.5), up = P.p[2] - Math.min(P.foot[0][2], P.foot[1][2]), w = ease((up - 1.1) / 1.7), k = LEG - 1;
+  const d = mul(sub(P.p, m), k * w), h = v => add(v, d, ease((v[2] - 0.5) / 1.6)), f = v => { const e = sub(v, P.p); return [v[0] + e[0] * k * (1 - w), v[1] + e[1] * k * (1 - w), v[2]]; };
+  return { ...P, p: add(P.p, d), hand: P.hand.map(h), foot: P.foot.map(f) };
+}
 const POLE = 5;
 const SKI = { tail: -3.45, tip: 4.3 };
 
@@ -71,7 +80,8 @@ let last = null;
 export const lastRig = () => last;
 
 export function shape(P, o = {}) {
-  const K = inks(o.jacket, o.helmet), B = BODY.build, r = v => v * B, R = rig;
+  const K = inks(o.jacket, o.helmet), B = BODY.build, r = v => v * B, R = rig, LONG = OTHERS.has(o.jacket) ? THEIRS : HERS, [l0, l1, l2] = LONG.leg, [a0, a1, a2] = LONG.arm;
+  if (LONG === HERS) P = stood(P);
   R.set(BODY.tilt); last = R;
   const [ps, pf, pu] = axes(P.q), cq = qm(P.q, face(P.chest[0], P.chest[1], P.chest[2])), [cs, cf, cu] = axes(cq), hq = qm(cq, face(P.head[0], P.head[1], P.head[2])), [hs, hf, hu] = axes(hq);
   const boots = [0, 1].map(i => {
@@ -84,15 +94,15 @@ export function shape(P, o = {}) {
     const sd = i ? 1 : -1, hip = add(add(P.p, ps, sd * r(LONG.hip)), pu, r(-0.1));
     const way = add(add(mul(pf, 1), b.sf, 0.45), ps, sd * 0.16), knee = joint(hip, b.ankle, r(LONG.thigh), r(LONG.shin), way);
     const side = mul(ps, sd);
-    R.limb(hip, knee, r(0.55), r(0.42), (t, q) => (q > 0.86 ? K.pl : t > 0.9 ? K.pd : K.pants), { ref: side });
+    R.limb(hip, knee, r(l0), r(l1), (t, q) => (q > 0.86 ? K.pl : t > 0.9 ? K.pd : K.pants), { ref: side });
     const top = add(b.ankle, unit(sub(knee, b.ankle)), r(0.62));
-    R.limb(knee, top, r(0.43), r(0.4), (t, q) => (t < 0.16 ? K.pd : q > 0.86 ? K.pl : K.pants), { ref: side });
+    R.limb(knee, top, r(l1 + 0.01), r(l2), (t, q) => (t < 0.16 ? K.pd : q > 0.86 ? K.pl : K.pants), { ref: side });
     R.limb(top, b.ankle, r(0.39), r(0.4), t => (t > 0.2 && t < 0.36) || (t > 0.62 && t < 0.78) ? K.bl : K.boot, { gloss: 0.3 });
     R.limb(add(add(b.ankle, b.sn, r(-0.2)), b.sf, r(-0.34)), add(add(b.ankle, b.sn, r(-0.26)), b.sf, r(0.62)), r(0.37), r(0.33), t => (t > 0.42 && t < 0.56 ? K.bl : K.boot), { gloss: 0.3 });
   });
   const mid = add(P.p, pu, r(LONG.torso * 0.46)), neck = add(mid, cu, r(LONG.torso * 0.54));
   const at = t => { const u = 1 - t; return [0, 1, 2].map(i => u * u * (P.p[i] - pu[i] * r(0.12)) + 2 * u * t * mid[i] + t * t * neck[i]); };
-  const RINGS = [[0.02, 0.86, 0.68, 0.5], [0.26, 0.8, 0.62, 0.46], [0.48, 0.84, 0.64, 0.46], [0.69, 0.94, 0.68, 0.46], [0.88, 0.9, 0.62, 0.42]];
+  const RINGS = [0.02, 0.26, 0.48, 0.69, 0.88].map((t, i) => [t, LONG.wide[i], LONG.deep[i], LONG.high[i]]);
   if (K.wool) [[0.02, 1.0, 0.84, 0.62], [0.26, 0.9, 0.72, 0.5], [0.48, 0.88, 0.7, 0.48]].forEach((q, i) => { RINGS[i] = q; });
   const knit = (x, y, z) => { const a = Math.atan2(y, x) * 7 / Math.PI, q = Math.abs(a - Math.floor(a) - 0.5); return z > 0.1 && z < 0.66 ? (q * 1.7 + Math.abs(z - 0.38) * 2.2 < 0.62 ? K.cream : K.h) : z > 0.66 && z < 0.8 || z < 0.1 && z > -0.02 ? K.cream : K.j; };
   RINGS.forEach(([t, w, d, h], i) => {
@@ -102,8 +112,8 @@ export function shape(P, o = {}) {
     R.egg(c, mul(s, r(w)), mul(f, r(d)), mul(u, r(h)), paint, { cast: i !== 1 && i !== 2 });
   });
   if (K.wool) R.limb(add(neck, cu, r(-0.16)), add(add(neck, cu, r(0.34)), hu, r(0.06)), r(0.74), r(0.6), t => (t * 5 % 1 < 0.3 ? K.cream : K.h), { cast: false, puff: 2, deep: 0.3 });
-  else R.limb(add(neck, cu, r(-0.1)), add(add(neck, cu, r(0.3)), hu, r(0.06)), r(0.5), r(0.43), t => (t > 0.86 ? K.cream : K.jl), { cast: false });
-  const H = add(add(neck, cu, r(0.34)), hu, r(0.56)), hr = r(0.86);
+  else R.limb(add(neck, cu, r(-0.1)), add(add(neck, cu, r(LONG.neck[0] - 0.04)), hu, r(0.06)), r(LONG.collar[0]), r(LONG.collar[1]), t => (t > 0.86 ? K.cream : K.jl), { cast: false });
+  const H = add(add(neck, cu, r(LONG.neck[0])), hu, r(LONG.neck[1])), hr = r(LONG.head);
   R.egg(H, mul(hs, hr * 0.96), mul(hf, hr * 1.08), mul(hu, hr), (x, y, z) => {
     if (y > 0.12 && z < 0.06 + 0.12 * (1 - y) - 0.2 * (y < 0.4 ? (0.4 - y) * 2.5 : 0)) return -1;
     if (z < -0.42) return -1;
@@ -130,22 +140,23 @@ export function shape(P, o = {}) {
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1, sh = add(add(neck, cs, sd * r(LONG.shoulder)), cu, r(-0.26)), most = r(LONG.upper + LONG.fore) * 0.985;
     let hd = bar ? mixv(P.hand[i], add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)), P.bar.k == null ? 1 : P.bar.k) : P.hand[i], shift = null; if (P.hold) { const { a, k, z } = P.hold, to = add(add([neck[0], neck[1], z], [Math.sin(a), Math.cos(a), 0], r(2.2)), [Math.cos(a), -Math.sin(a), 0], sd * r(0.8)); shift = mul(sub(to, hd), k); hd = add(hd, shift); }
+    if (LONG === HERS && !bar && !P.hold) hd = add(hd, sub(hd, sh), 0.05 * ease((hd[2] - 0.5) / 1.6));
     const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
-    const way = add(add(mul(cs, sd * P.elbow[0]), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
-    R.limb(sh, el, r(0.46), r(0.37), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });
+    const way = add(add(mul(cs, sd * P.elbow[0] * LONG.elbow), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
+    R.limb(sh, el, r(a0), r(a1), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });
     const wrist = mixv(el, hd, 0.86);
-    R.limb(el, wrist, r(0.37), r(0.3), t => (t > 0.86 ? K.cream : K.j), { puff: 2, deep: 0.28 });
+    R.limb(el, wrist, r(a1), r(a2), t => (t > 0.86 ? K.cream : K.j), { puff: 2, deep: 0.28 });
     const fore = unit(sub(hd, el));
     R.limb(add(hd, fore, r(-0.12)), add(hd, fore, r(0.3)), r(0.3), r(0.26), t => (t < 0.12 ? K.gl : K.glove), { gloss: 0.12 });
     hands.push({ hd, el, sh, fore, tip: P.held[i] > 0.5 ? pole(R, K, add(hd, fore, r(0.16)), shift ? add(P.tip[i], shift) : P.tip[i]) : null });
   }
-  const locks = typeof o.braid === 'function' ? o.braid({ nape, H, hr, neck, p: P.p, chest: { cs, cf, cu }, B }) : o.braid;
+  const locks = typeof o.braid === 'function' ? o.braid({ nape, H, hr, neck, p: P.p, chest: { cs, cf, cu }, B, back: r(LONG.deep[3]) + 0.205 }) : o.braid;
   if (locks && locks.length > 1) braid(R, K, locks, r);
   for (const [w, a, z, gone, far = 1] of o.snow || []) {
     const fall = [0, -gone * 1.6, -gone * gone * 5], q = 1 - gone, c0 = Math.cos(a), s0 = Math.sin(a);
     let c, out;
     if (w === 0) { out = unit(add(add(mul(hs, s0 * 0.8), hf, c0 * 0.8), hu, 0.75)); c = add(H, out, hr * 1.0); }
-    else { const [s, f] = axes(qmix(P.q, cq, w)); out = unit(add(mul(s, s0), f, c0)); c = add(at(w), out, r((0.68 + 0.16 * Math.abs(s0)) * far)); }
+    else { const [s, f] = axes(qmix(P.q, cq, w)); out = unit(add(mul(s, s0), f, c0)); c = add(at(w), out, r((LONG.deep[3] + 0.16 * Math.abs(s0)) * far)); }
     const v = unit(cross(out, Math.abs(out[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v2 = cross(out, v);
     R.egg(add(c, fall), mul(v, r(z * 1.25 * q)), mul(v2, r(z * q)), mul(out, r(z * 0.6 * q)), () => 0xf3f7fc, { cast: false });
   }

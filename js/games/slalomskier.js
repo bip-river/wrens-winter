@@ -887,7 +887,7 @@ function tress(s, now, here, at, speed) {
         q.x = p.x + dx * m; q.y = p.y + dy * m; q.z = p.z + dz * m;
         off(q, H, at.hr * 1.08 + 0.12);
         const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], f = clamp(((q.x - a[0]) * bx + (q.y - a[1]) * by + (q.z - a[2]) * bz) / (bx * bx + by * by + bz * bz || 1), 0, 1);
-        off(q, [a[0] + bx * f, a[1] + by * f, a[2] + bz * f], 0.98);
+        off(q, [a[0] + bx * f, a[1] + by * f, a[2] + bz * f], at.back);
         const bed = Math.min(0.2, at.nape[2] + 0.4); if (q.z < bed) q.z = bed;
         if (at.over) { const g = over(at, i, here), f = 1 - Math.exp(-9 * h); q.x += (g[0] - q.x) * f; q.y += (g[1] - q.y) * f; q.z += (g[2] - q.z) * f; }
         q.vx = (q.x - was[i][0]) / h; q.vy = (q.y - was[i][1]) / h; q.vz = (q.z - was[i][2]) / h;
