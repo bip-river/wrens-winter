@@ -36,6 +36,7 @@ import { LAY as bathHill, PICS as bathPics } from './slalommonkeyslay.js';
 import { PICS as ribbonPics } from './slalomwhitepics.js';
 import { PICS as reinPics } from './slalomreinlay.js';
 import { PICS as lavaPics } from './slalometnalay.js';
+import { PICS as roadPics } from './slalomroadlay.js';
 
 const floePics = { dir: 'ends/13-drift-ice', p: 3, x0: -12, x1: 112, y0: -64, strip: 480, g: [0, 1, 2, 3, 4, 5].map(k => `hill-${k}.webp`) };
 const chuteSmall = { ...chutePics, spr: [0, 1, 2, 3].map(k => ['whole' + k, `../ends/20-the-avalanche/tree-${k}.webp`, -0.7, -38 / 30, 1.4, 56 / 30]) };
@@ -74,6 +75,7 @@ export const VIEWS = {
   33: { at: '33-reindeer-drive', near: 0.4011, snow: '#9f9be7', ink: 'dark', sky: 'light', shade: '66,48,130', veil: 0.6, sun: [98, 32, '255,200,170', 0.7], air: 'few', ski: [0.743, 0.622], pics: reinPics },
   34: { at: '34-mount-etna', near: 0.4894, snow: '#5c66d2', ink: 'light', sky: 'light', shade: '40,14,70', sun: [30, 27, '255,120,60', 0.35], air: 'embers', fire: [0.34, 0.26, 0.05], head: 0.3, ski: [0.567, 0.634], pics: lavaPics, under: '#e2611f' },
   35: { at: '35-polar-star', near: 0.4516, snow: '#bdb0de', ink: 'dark', sky: 'light', shade: '38,58,140', sun: [4, 26, '255,190,140'], air: 'few', ski: [0.52, 0.62], pics: polePics, herd: 1 },
+  36: { at: '35-winter-road', near: 0.4927, snow: '#d4bdee', ink: 'dark', sky: 'light', shade: '38,58,140', veil: 0.62, sun: [92, 30, '255,206,170', 0.5], air: 'few', head: 0.385, ski: [0.733, 0.641], pics: roadPics },
 };
 export const viewFor = S => (S && S.mode === 'course' && VIEWS[S.course]) || null;
 const FEET = 0.655;
