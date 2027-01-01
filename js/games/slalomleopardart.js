@@ -1,5 +1,5 @@
 import { play } from '../core/sfx.js';
-import { WAY, leopardStep, shade } from './slalomleopard.js';
+import { leopardStep, shade } from './slalomleopard.js';
 import { comes } from './slalomcliff.js';
 import { LeopardBody, STAND } from './slalomleopardbody.js';
 import { LIGHT, SHOW, pace, theLeopard } from './slalomleopardshow.js';

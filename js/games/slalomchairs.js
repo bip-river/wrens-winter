@@ -87,17 +87,11 @@ export function whoRides(id, down, seats, full) {
   const a = Math.floor(hash(id + 3) * RIDERS.length);
   return Array.from({ length: seats }, (_, i) => (i === 0 || hash(id * 2.9 + i * 1.3) < (seats === 2 ? 0.62 : 0.5) ? RIDERS[(a + i * 3 + Math.floor(hash(id + i) * 2)) % RIDERS.length] : null));
 }
-export function drawChair(g, X, Y, k, dpr, down, who, seats, t, id, joy = 0) {
+export function drawChair(g, X, Y, k, dpr, down, who, seats, t, id) {
   const s = k * Math.min(dpr, 3), sway = Math.sin(t * 1.1 + id * 2.1) * 0.022;
   if (!able()) return;
   const q = stamp(`${down ? 'd' : 'u'}|${seats}|${who.map(r => (r ? RIDERS.indexOf(r) : '-')).join('')}|${s.toFixed(1)}`, s, down, who, seats);
   g.save(); g.translate(X, Y); g.rotate(sway);
-  if (joy > 0.02 && !down) who.forEach((r, i) => {
-    if (!r) return; const x = (seats === 2 ? (i ? 0.93 : -0.93) : -W2(seats) + 2 * W2(seats) * (i + 0.5) / seats), sd = i % 2 ? 1 : -1, w = Math.sin(t * 9 + i * 2 + id) * 0.35 * joy, a = sd * (0.5 + w), y = 2.95, L = 1.55 * joy, hx = x + sd * 0.6 + Math.sin(a) * L, hy = y - Math.cos(a) * L;
-    g.lineCap = 'round'; g.strokeStyle = tone(r[0], sd < 0 ? 1.1 : 0.85); g.lineWidth = 0.42 * k; g.beginPath(); g.moveTo((x + sd * 0.55) * k, y * k); g.lineTo(hx * k, hy * k); g.stroke();
-    g.strokeStyle = '#2b2f36'; g.lineWidth = 0.1 * k; g.beginPath(); g.moveTo((hx - Math.sin(a + 0.9 * sd) * 0.5) * k, (hy + Math.cos(a + 0.9 * sd) * 0.5) * k); g.lineTo((hx + Math.sin(a + 0.9 * sd) * 1.7) * k, (hy - Math.cos(a + 0.9 * sd) * 1.7) * k); g.stroke();
-    g.fillStyle = '#26221f'; g.beginPath(); g.arc(hx * k, hy * k, 0.24 * k, 0, 7); g.fill();
-  });
   g.drawImage(q.pic, -q.bx * k, -B.up * k, q.w * k, q.h * k);
   g.restore();
 }

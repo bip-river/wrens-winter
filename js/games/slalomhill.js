@@ -1019,7 +1019,6 @@ export const newCourse = (n, remix = false) => {
     if (!fresh) {
       const h = remixHarder(n), light = remixLight(n);
       if (light) S.light = light; else delete S.light;
-      if (S.sunup || S.sundown) for (const k of ['sunup', 'sundown', 'dark', 'dawn']) delete S[k];
       S.fast = (S.fast || 0) + h.fast;
       for (const g of S.gates) for (const a of [g, g.alt, g.alt2]) if (a && a.w > 0 && g.kind !== 'single' && g.kind !== 'closed') a.w = Math.round(a.w * h.wide * 100) / 100;
     }

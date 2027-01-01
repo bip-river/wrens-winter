@@ -19,7 +19,7 @@ import { startMenus, watchWrap, leave, pull, knob, say, MUFFLED, X_ICON } from '
 installPalette();
 installCut();
 
-export const VERSION = '0.181.0';
+export const VERSION = '0.182.0';
 
 const $ = id => document.getElementById(id);
 const play = $('play'), overlay = $('overlay');

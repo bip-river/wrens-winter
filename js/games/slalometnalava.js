@@ -101,13 +101,12 @@ function open(P, line, drifts, holes, over) {
 const ready = P => P && P.stream && P.deep && P.sea && P.who, SEEN = { at: -1e9, from: 0 };
 export function lava(g, P, line, G, box, t, sx, sy, u, dots, high = null, calm = false, wells = []) {
   const y0 = line[0].y, y1 = line.at(-1).y; if (box[1] > y1 + 10 || box[1] + box[3] < y0 - 10 || !ready(P)) return;
-  if (!IT || (IT.it && IT.it.gl.isContextLost() && IT.n < 3)) { const n = IT ? IT.n + 1 : 0; try { IT = { n, it: open(P, line, G.rafts, G.pits, G.over) }; } catch (e) { IT = { n: 9, it: null, why: String(e && e.message || e) }; } }
+  if (!IT || (IT.it && IT.it.gl.isContextLost() && IT.n < 3)) { const n = IT ? IT.n + 1 : 0; try { IT = { n, it: open(P, line, G.rafts, G.pits, G.over) }; } catch { IT = { n: 9, it: null }; } }
   const a = Math.max(box[1], y0 - 12), b = Math.min(box[1] + box[3], y1 + 12); if (b <= a) return; const own = [box[0], a, box[2], b - a]; if (b > LAKE.y) { if (t - SEEN.at > 3) SEEN.from = t; SEEN.at = t; }
   if (IT.it && !IT.it.gl.isContextLost()) { const q = IT.it.draw(own, Math.min(SHARP, dots), t, high, calm, t - SEEN.from, 0, wells); g.drawImage(IT.it.canvas, 0, 0, ...q, sx(own[0]), sy(a), own[2] * u, own[3] * u); return; }
   plain(g, P, line.filter(p => p.y > a - 20 - p.h && p.y < b + 20 + p.h), G.pits.filter(q => q[1] < b && q[3] > a), t, sx, sy, u);
 }
 export function again(g, box, t, sx, sy, u, dots, high) { if (!IT || !IT.it || IT.it.gl.isContextLost()) return false; const q = IT.it.draw(box, Math.min(SHARP, dots), t, high, false, t - SEEN.from, 1); g.drawImage(IT.it.canvas, 0, 0, ...q, sx(box[0]), sy(box[1]), box[2] * u, box[3] * u); return true; }
-export const why = () => IT && IT.why;
 
 const FLAT = new Map();
 resting(() => { const it = IT; IT = null; FLAT.clear(); return it && it.it && it.it.gl; });

@@ -89,7 +89,7 @@ const TALL = 2.6, up3 = (sx, sy, x, y, z) => { const e = eyeNow(); if (!e) retur
 export const ground = (...a) => keep(grounds, null, a);
 function grounds(g, S, o, top, bottom, sx, sy, u) {
   if (LOOK.eye) LOOK.eye.up *= TALL;
-  const R = runOf(S, o), W = S.world; g.save(); g.lineCap = 'round';
+  const R = runOf(S, o); g.save(); g.lineCap = 'round';
   const from = L => { let i = L.faint || 0; while (i < L.length && (L[i][1] < top - 8 || L[i][1] > bottom + 8)) i++; return i; };
   for (const [col, off, w] of [['rgba(255,255,255,.50)', 0.22, 0.34], ['rgba(64,108,212,.42)', 0, 0.40], ['rgba(48,86,190,.25)', -0.06, 0.20]]) { let any = 0; g.strokeStyle = col; g.lineWidth = w * u; g.lineJoin = 'round'; g.beginPath();
     for (const L of R.ruts) for (const s of [-1.22, 1.22]) { let X0 = null, Y0 = 0; for (let i = from(L); i < L.length; i++) { const [x, y, a] = L[i]; if (y < top - 8 || y > bottom + 8) { X0 = null; continue; } const X = sx(x + cos(a) * s + off), Y = sy(y - sin(a) * s + off * 0.6); if (X0 == null) g.moveTo(X, Y); else g.quadraticCurveTo(X0, Y0, (X0 + X) / 2, (Y0 + Y) / 2); X0 = X; Y0 = Y; any++; } if (X0 != null) g.lineTo(X0, Y0); }

@@ -16,13 +16,11 @@ import { collectGuard, collectStep } from './slalomcollect.js';
 import { nearFrom, sortedObs } from './slalomtopo.js';
 import { IMPACT, fallFrom, hitAnimal, hitThing, meet, severity, STUFF, wobStep } from './slalomimpact.js';
 import { trickLand, trickLost, trickStep } from './slalomtricks.js';
-import { worldAboard, worldEdges, worldFlown, worldJudge, worldLed, worldLine, worldPath, worldRiding, worldSolid, worldStep } from './slalomworlds.js';
+import { worldAboard, worldEdges, worldFlown, worldGlides, worldJudge, worldLed, worldLine, worldLineUp, worldPath, worldRiding, worldSolid, worldStep } from './slalomworlds.js';
 import { onHill } from './slalomgranshill.js';
 import { FLOAT, floatPath, floatStep, ghostBurst, powderAt } from './slalomfloat.js';
 import { herdMove, herdPath, herdStep } from './slalomherd.js';
 import { pipeAim, pipeFly, pipeLand, pipeLean, pipePump, pipeRound, pipeStep, pipeTurn } from './slalompipe.js';
-import { roofAim, roofStep, roofTall } from './slalomroof.js';
-import { RIDE, railAhead, railCatch, railStep, sunupAt } from './slalomrides.js';
 
 export const clockOf = S => (onHill(S) ? 0 : S.time - (S.t0 || 0));
 export const total = S => Math.round((clockOf(S) + Math.max(0, S.missed - (S.caught || 0)) * PENALTY - (S.bonus || 0)) * 100) / 100;
@@ -47,7 +45,7 @@ export function under(S) {
   if (S.world && S.world.snow) return S.world.snow === 'ice' ? 'ice' : null;
   for (const p of S.patches || []) {
     if (p.kind === 'zone' || Math.abs(p.y - S.y) > blobReach(p).y || !inPatch(p, S.x, S.y)) continue;
-    if (p.kind === 'berm' && (S.x - p.x) * p.side < -2) { if (p.long) continue; if (BANKS_MORE.chop < 1) return 'chop'; continue; }
+    if (p.kind === 'berm' && (S.x - p.x) * p.side < -2) { if (BANKS_MORE.chop < 1) return 'chop'; continue; }
     return p.kind;
   }
   if (S.powders && powderAt(S)) return 'powder';
@@ -274,8 +272,6 @@ function stepOn(S, dt) {
       if (crash) { trickLost(S); badLanding(S, ev); return felled(S, ev, dt); }
       if (tk) ev.push({ tricked: tk });
     }
-  } else if (S.rail) {
-    railStep(S, dt, g.speed, ev);
   } else {
     if (S.hold && S.time < S.hold) S.tx = across(S, laneX(S, S.y + 3));
     else S.hold = false;
@@ -353,14 +349,13 @@ function stepOn(S, dt) {
     if (on === 'berm' && (BERM.bank || BERM.sling)) {
       const p = S.patches.find(q => q.kind === 'berm' && inPatch(q, S.x, S.y));
       if (p) banked = bankAt(p, S.x, S.y);
-      if (p && !p.long && BANKS.lip && banked >= BANKS.lip && !(S.lipAt > S.time - 0.8) && S.vx * p.side > 0) {
+      if (p && BANKS.lip && banked >= BANKS.lip && !(S.lipAt > S.time - 0.8) && S.vx * p.side > 0) {
         S.lipAt = S.time; S.speed *= 0.7; S.sling = 0; S.vx *= 0.3;
         S.stumble = { at: S.time, side: p.side }; S.flow = 0;
         ev.push({ lip: true, wobble: true });
       }
       if (banked < BANKS.band) banked = 0;
       if (p) S.vx -= p.side * BERM.bank * banked * dt;
-      if (p && p.long && banked > 0.8) S.vx -= p.side * RIDE.hold * (banked - 0.8) * dt;
     }
     if (BERM.sling) S.sling = Math.max(banked * BERM.sling, (S.sling || 0) * Math.exp(-dt / BANKS_MORE.carry));
     if (S.sling && S.sling < (BANKS_MORE.fade || 0)) S.sling = 0;
@@ -418,11 +413,9 @@ function stepOn(S, dt) {
   }
   S.wind = S.down > 0 ? 0 : gustAt(S);
   if (S.wind) S.x += S.wind * dt;
-  if (!S.rail && !(S.flight && S.flight.pipe)) S.x += (S.vx + (S.slip || 0)) * (S.pipes && S.pipes.length ? pipeLean(S) : 1) * dt;
+  if (!(S.flight && S.flight.pipe)) S.x += (S.vx + (S.slip || 0)) * (S.pipes && S.pipes.length ? pipeLean(S) : 1) * dt;
   { const x = across(S, S.x); if (x !== S.x) { S.x = x; S.vx = 0; S.slip = 0; } }
-  if (!S.rail) S.y += S.speed * dt;
-  if (S.rails && !flying && S.down === 0 && !S.rail) railCatch(S, y0, ev);
-  if (S.roofs && S.roofs.length && S.down === 0) roofStep(S, y0, dt, g.speed, ev);
+  S.y += S.speed * dt;
 
   const cg = S.gates[S.next];
   if (cg && cg.kind === 'closed' && cg.top == null && S.y >= cg.y - cg.h / 2) { cg.top = Math.sign(S.x - cg.x) || 1; cg.topNear = !flying && Math.abs(S.x - cg.x) < TUNE.pole; }
@@ -479,14 +472,13 @@ function stepOn(S, dt) {
     }
   }
   if (S.risen && S.speed >= RISE_JUMP.back * g.speed) S.risen = false;
-  if (!flying && !S.rail && S.ramps) {
+  if (!flying && S.ramps) {
     for (const r of S.ramps) {
       if (r.used || r.y <= y0 || r.y > S.y || Math.abs(S.x - r.x) > r.half) continue;
       r.used = true;
       if (S.risen) { S.speed = Math.max(S.speed, g.speed); S.risen = false; }
       S.air = (r.air || AIR) * clamp(S.speed / g.speed, 0.4, 1.3);
-      if (r.roof) S.air = Math.max(S.air, r.air * 0.8);
-      S.flight = { air: S.air, zone: r.zone || null, ...(r.roll && !r.leap ? {} : { jump: true }), ...(r.roof ? { roof: { h: roofTall(S.roofs[r.roof - 1]) } } : {}) };
+      S.flight = { air: S.air, zone: r.zone || null, ...(r.roll && !r.leap ? {} : { jump: true }) };
       S.jumps = (S.jumps || 0) + 1;
       ev.push({ jump: r });
     }
@@ -526,7 +518,7 @@ function stepOn(S, dt) {
       break;
     }
   }
-  if (!(S.air > 0) && !S.rail && S.down === 0 && !(S.world && worldAboard(S))) {
+  if (!(S.air > 0) && S.down === 0 && !(S.world && worldAboard(S))) {
     const sorted = sortedObs(S.obs);
     for (let i = nearFrom(S.obs, S.y - 6); i < S.obs.length; i++) {
       const o = S.obs[i];
@@ -563,7 +555,6 @@ function stepOn(S, dt) {
     if (S.look) lookFeed(S); else if (!S.planner) while (S.gen.y < S.y + 320) addGate(S);
     forget(S);
   }
-  if (S.sunup || S.sundown) Object.assign(S, sunupAt(S));
   collectStep(S, ev, dt);
   return ev;
 }
@@ -642,17 +633,28 @@ export function line(S, count = 4) {
 }
 
 export const HINT = { reach: 4 };
-export function skied(S, count = HINT.reach) {
-  const T = structuredClone(S), goal = T.next + count, pts = [{ x: T.x, y: T.y, t: T.time }]; T.guess = true;
-  for (let i = 0; i < 60 * 15 && !T.ended && T.next < goal; i++) {
-    steer(T, follow(T)); step(T, 1 / 60);
-    if (S.world && ((worldFlown(S, T.y) && !worldFlown(S, S.y)) || worldLed(S, T.y))) return pts;
-    if (i % 3 === 2) pts.push({ x: T.x, y: T.y, t: T.time });
-  }
-  if (T.next >= goal || T.ended) for (let i = 0; i < 12 && !T.ended; i++) { steer(T, follow(T)); step(T, 1 / 60); if (i % 3 === 2) pts.push({ x: T.x, y: T.y, t: T.time }); }
-  return S.world ? worldLine(S, pts) : pts;
+export function scout(S, s = 0) {
+  const T = structuredClone(S); T.guess = true; T.hand = false;
+  return { T, pts: [{ x: T.x, y: T.y, t: T.time, s }], n: 0, gap: false, over: !!T.ended };
 }
-
+export function scoutStep(Q, S, led = false) {
+  const T = Q.T, L = Q.pts;
+  steer(T, follow(T)); step(T, 1 / 60);
+  if (T.ended) Q.over = true;
+  if (!led && S.world && worldLed(S, T.y)) { Q.over = true; return; }
+  if (T.down > 0 || ((T.air > 0 || (T.world && worldFlown(T, T.y))) && !(T.world && worldGlides(T)))) { Q.gap = true; return; }
+  if (++Q.n % 3 && !Q.gap) return;
+  const a = L[L.length - 1], p = { x: T.x, y: T.y, t: T.time, s: a.s + Math.hypot(T.x - a.x, T.y - a.y) };
+  if (T.world) { const z = worldLineUp(T); if (z) p.z = z; if (!z !== !a.z) Q.gap = true; }
+  if (Q.gap) { p.gap = true; Q.gap = false; }
+  L.push(p);
+}
+export function skied(S, count = HINT.reach, led = false) {
+  const Q = scout(S), goal = Q.T.next + count;
+  for (let i = 0; i < 60 * 15 && !Q.over && Q.T.next < goal; i++) scoutStep(Q, S, led);
+  if (Q.T.next >= goal) for (let i = 0; i < 12 && !Q.over; i++) scoutStep(Q, S, led);
+  return S.world ? worldLine(S, Q.pts) : Q.pts;
+}
 
 export const HINT_SKATE = { share: 0.7, add: 0.3 };
 const skateFlick = () => FLATS.flick * HINT_SKATE.share + HINT_SKATE.add;
@@ -747,23 +749,12 @@ export function follow(S) {
     const b = ck.bridges[0], k = clamp((ahead + 24 - creekY(ck, on)) / 14, 0, 1);
     on += (b.x - on) * k;
   }
-  const b = (S.patches || []).find(p => p.kind === 'berm' && !p.long && Math.abs(ahead - p.y) < p.ry * 0.8 && inPatch({ ...p, rx: p.rx + 6 }, on, ahead));
+  const b = (S.patches || []).find(p => p.kind === 'berm' && Math.abs(ahead - p.y) < p.ry * 0.8 && inPatch({ ...p, rx: p.rx + 6 }, on, ahead));
   if (b) {
     const k = 1 - Math.abs(ahead - b.y) / (b.ry * 0.8);
     on += b.side * BANK.ride * k * k * (3 - 2 * k);
     if (Math.abs(ahead - g.y) < 6) on = clamp(on, g.x - g.w / 2 + TUNE.pole + 1.5, g.x + g.w / 2 - TUNE.pole - 1.5);
   }
-  const lb = (S.patches || []).find(p => p.long && Math.abs(ahead - p.y) < p.ry);
-  if (lb) {
-    const v = (ahead - lb.y) / lb.ry, E = lb.rx * Math.sqrt(1 - v * v), k = clamp((1 - Math.abs(v)) / 0.35, 0, 1);
-    on += (lb.x + lb.side * (-2 + (E + 2) * RIDE.high) - on) * k * k * (3 - 2 * k);
-    if (Math.abs(ahead - g.y) < 8) on = clamp(on, g.x - g.w / 2 + 4, g.x + g.w / 2 - 4);
-  }
-  const ra = S.roofs ? roofAim(S, ahead) : null;
-  if (ra) on += (ra.x - on) * ra.k;
-  const rl = railAhead(S);
-  if (rl) on += (rl.x0 - on) * clamp((34 - (rl.y0 - S.y)) / 14, 0, 1);
-  if (S.rail) return S.x;
   const pa = S.pipes ? pipeAim(S, ahead) : null;
   if (pa != null) return across(S, pa);
   let aim = on + (on - S.x) * (sl ? SLUSH_AIM.lean : zig ? SETTER.lean : 0.6);

@@ -116,7 +116,6 @@ const CUES = [
   [/three-way fork/, () => 'Fork: the middle way is quickest'],
   [/lift tower/, () => 'Lift tower: swing wide'],
   [/^On the ice/, () => 'Ice: start each turn early'],
-  [/^A hut, with snow/, () => 'Roof: up the drift, along the top, and off the front'],
   [/^A herd/, () => 'Elk: stay between them, behind the bull'],
   [/^Deep powder/, () => 'Powder: big, round turns carry you faster'],
   [/ramp is angled/, () => 'Angled ramp: come in the way it points'],

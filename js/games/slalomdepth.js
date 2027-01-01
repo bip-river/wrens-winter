@@ -1,7 +1,6 @@
 
 
 export const LOOK = {
-  roof: 0.8,
   lean: { x: 0.3, y: 0.3, cy: 0.42 },
   eye: null,
   leap: { k: 0.07, from: 0.75, to: 1.2, least: 0.84 }, rise: 8, with: 8,

@@ -143,7 +143,7 @@ export const wet = S => LAND.off(S) || !!S.world.leap, carried = S => S.world.up
 export const WAY = { ahead: 4, round: [1, 0.6, 0.75] };
 export const NUDGE = G.nudge || [], LEAD = G.lead || [];
 const way = () => [[0, 50], ...G.gates.map((g, i) => [g[1], g[0] + (NUDGE[i] || 0)]), ...(G.via || []).map(g => [g[1], g[0]])].sort((a, b) => a[0] - b[0]);
-let POINTS = way(); export const nudged = () => { POINTS = way(); LEADS = null; };
+const POINTS = way();
 export function wayAt(y) {
   let k = POINTS.findIndex(p => p[0] > y); if (k < 0) return POINTS.at(-1)[1]; k = max(1, k); const p = POINTS[k - 1], q = POINTS[k], t = clamp((y - p[0]) / (q[0] - p[0]), 0, 1), c = (1 - Math.cos(Math.PI * t)) / 2;
   return lerp(p[1], q[1], lerp(t, c, ashAt(50, y) > 0.3 ? WAY.round[0] : y < FROM ? WAY.round[1] : WAY.round[2]));

@@ -479,7 +479,6 @@ export function feelsOf(events) {
 }
 export function thingY(S) {
   if (S.world) return worldSpot(S);
-  if ((S.roofs || []).length) return S.roofs[0].y0 - S.roofs[0].drift;
   const ys = [];
   const add = (arr, f) => { for (const q of arr || []) { const y = f(q); if (y != null && y > 20) { ys.push(y); break; } } };
   add(S.patches, p => p.y - p.ry); add(S.ramps, r => r.y - 8); add(S.crests, c => c.y); add(S.cornices, c => c.y);

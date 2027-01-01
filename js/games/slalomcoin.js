@@ -1,7 +1,6 @@
 import { keep } from './slalompalette.js';
 import { resting } from './slalomrest.js';
 
-export const METALS = { 1: 'bronze', 2: 'silver', 3: 'gold', 4: 'diamond' };
 const N = 960;
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

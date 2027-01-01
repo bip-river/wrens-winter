@@ -6,7 +6,7 @@ import { setPlan } from './slalomrides.js';
 import { step, steer, follow, line } from './slalomski.js';
 import { drawScene } from './slalomart.js';
 import { hintLine } from './slalomscore.js';
-import { worldBring, worldReady, worldPics, worldDark } from './slalomworlds.js';
+import { worldBring, worldReady, worldPics } from './slalomworlds.js';
 import { switches } from '../core/switches.js';
 
 export const SHOW = { h: 150, from: 40, gates: 8, miss: 2, help: 5.2, fade: 1.1, bold: 1.45, at: -0.03, course: 2, far: 0.72, long: 15 };
@@ -68,7 +68,7 @@ export function settingsShow(at = null) {
     if (!W) return;
     const hint = hintLine(), way = hint === 'always' || (hint === 'slip' && came - helped < SHOW.help && S.missed > 0), u = W / WIDE;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    const cam = drawScene(g, { w: W, h: H, dpr, unit: u }, S, { x: S.x, y: S.y, trail, at: SHOW.at, far, pins: true, line: way ? line(S, 4) : null, bold: SHOW.bold, boldDark: worldDark(S), calm: switches.calm, aside: true });
+    const cam = drawScene(g, { w: W, h: H, dpr, unit: u }, S, { x: S.x, y: S.y, trail, at: SHOW.at, far, pins: true, line: way ? line(S, 4) : null, bold: SHOW.bold, calm: switches.calm, aside: true });
     const M = n && worldPics(S);
     if (M && cam && cam.ox > 0 && !cam.point) { const wide = Math.min(-M.x0, M.x1 - 100) - 0.5, z = 100 / (100 + 2 * wide); if (cam.z < z - 0.002) { far *= z / cam.z; return draw(); } }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

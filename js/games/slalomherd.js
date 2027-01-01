@@ -145,7 +145,7 @@ export function herdMove(S, dt, ev) {
       if (Math.abs(at - wasY) < 40) { const x = e.x; e.x = was; e.y = wasY; const [ax, ay] = weave(S, e, x - was, Math.min(at - wasY, v0 * dt * 1.6), dt); e.x += ax; e.y += ay; }
       e.vx += ((dt ? (e.x - was) / dt : 0) - e.vx) * Math.min(1, dt * 9); e.sp = Math.hypot(e.vx, v0);
       if (!h.band && e.off > HERD.ahead + 6 && !e.lead && S.y < h.y1 - 170) { e.off -= span; e.y = S.y + e.off; e.x = fileX(h, e, e.y); e.wrap = (e.wrap || 0) + 1; }
-      if (!hit && !e.round && !(S.air > 0) && !S.rail && !(e.met > S.time - 0.7) && Math.abs(dy) < 14 && Math.abs(e.x - S.x) < 12) {
+      if (!hit && !e.round && !(S.air > 0) && !(e.met > S.time - 0.7) && Math.abs(dy) < 14 && Math.abs(e.x - S.x) < 12) {
         const b = bodyOf(e, S);
         if (b.d < b.r) {
           e.met = S.time; e.shy = S.time + 0.8; e.shySide = e.x < S.x ? -1 : 1;

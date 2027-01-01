@@ -4,7 +4,7 @@ const AT = [[-0.4, 0.555, 0, 0.2, 0.037, 0], [-0.2, 0.592, 0, 0.2, -0.004, 0], [
   ...[-1, 1].flatMap(k => [[0.255, 0.61, 0.052 * k, 0.11, -0.185, 0.04 * k], [0.365, 0.425, 0.092 * k, -0.103, -0.11, -0.002 * k], [0.262, 0.315, 0.09 * k, 0.03, -0.203, -0.002 * k], [0.292, 0.112, 0.088 * k, 0.053, -0.084, 0.002 * k]]),
   ...[-1, 1].flatMap(k => [[-0.365, 0.515, 0.072 * k, 0.15, -0.17, 0.03 * k], [-0.215, 0.345, 0.102 * k, -0.19, -0.157, -0.014 * k], [-0.405, 0.188, 0.088 * k, 0.043, -0.148, 0], [-0.362, 0.04, 0.088 * k, 0.077, -0.018, 0.002 * k]])];
 const I = Object.fromEntries(BONES.map((b, i) => [b, i])), N = BONES.length;
-const { sin, cos, atan2, hypot, abs, min, max, sqrt, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
+const { sin, cos, atan2, hypot, abs, min, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = hypot(...a) || 1e-9; return [a[0] / l, a[1] / l, a[2] / l]; }, long = i => hypot(AT[i][3], AT[i][4], AT[i][5]), spin = (p, a) => [p[0] * cos(a) - p[1] * sin(a), p[0] * sin(a) + p[1] * cos(a)];
 const axes = (d, side) => { const f = unit(d), r = unit(add(side, f, -dot(side, f))); return [f, cross(r, f), r]; }, REST = AT.map((b, i) => axes([b[3], b[4], b[5]], i > 6 && i < 9 ? [0.45, 0, 1] : [0, 0, 1]));
@@ -34,7 +34,7 @@ export class LeopardBody {
   }
   step(dt, p, o) {
     this.t += dt; const t = this.t, X = [], F = [], c = cos(p.tilt), s = sin(p.tilt), up = [-s, c, 0], tilt = q => { const f = q[0], u = q[1] - 0.48; return [f * c - u * s, 0.48 + f * s + u * c]; };
-    const br = 0.004 * sin(t * (o.breath || 2.4)), put = (b, at, d, side = R_) => { const i = I[b]; X[i] = at; F[i] = axes(d, side); }, R_ = unit([-sin(p.roll) * up[0], -sin(p.roll) * up[1], cos(p.roll)]), across = (q, r) => add([q[0], q[1], 0], R_, r);
+    const br = 0.004 * sin(t * (o.breath || 2.4)), put = (b, at, d, side = R_) => { const i = I[b]; X[i] = at; F[i] = axes(d, side); }, R_ = unit([-sin(p.roll) * up[0], -sin(p.roll) * up[1], cos(p.roll)]);
     const H = tilt(p.hip), S = tilt([p.sho[0], p.sho[1] + br]), dx = S[0] - H[0], dy = S[1] - H[1], L = hypot(dx, dy), nx = -dy / L, ny = dx / L, bow = [0, 0.27, 0.53, 0.77, 1].map(k => { const b = p.arch * 4 * k * (1 - k) + 0.02 * (sin(PI * k)); return [H[0] + dx * k + nx * b, H[1] + dy * k + ny * b, p.bend * 0.16 * (4 * k * (1 - k) - 0.67)]; });
     for (let i = 0; i < 4; i++) put(BONES[i], bow[i], add(bow[i + 1], bow[i], -1));
     let sc = atan2(dy, dx), turn = p.turn, head = p.head, to = null; const N1 = bow[4];

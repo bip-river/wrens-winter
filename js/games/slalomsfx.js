@@ -113,7 +113,6 @@ function fallSound(S, e, o) {
 export function actionSound(e, S, ctx) {
   const side = x => ctx.side(x);
   crowdSound(e, S);
-  if (e.roofOff) play('plop1', { gain: 0.4, rate: 0.85, pan: e.side * 0.3 });
   const sp = fast(S.speed);
   if (e.gate) {
     if (!e.made) { sound.play('gatemiss'); return; }
@@ -251,8 +250,6 @@ export function crowdSound(e, S) {
   const loud = C.level > 1 ? 1.4 : 1;
   if (e.finish) play('cheer', { gain: 0.8 * loud * cheerFor(S), lp: 5500 });
   else if (e.tricked && e.tricked.word && S.finish - S.y < 80) { play('cheer', { gain: 0.55 * loud, lp: 5000 }); play('cowbell', { gain: 0.5 * loud }); }
-  else if (e.jump && e.jump.roof && S.roofs[e.jump.roof - 1].hut !== 'cabin') { const pan = clamp((e.jump.x - 50) / 60, -0.6, 0.6); play('cheer', { gain: 0.42 * loud, rate: 1.05, delay: 0.12, lp: 4600, pan }); play('cowbell', { gain: 0.34 * loud, delay: 0.3, pan }); }
-  else if (e.bankOff && e.bankOff.race > 0.3 && e.q > 0.45) { const pan = e.bankOff.side * 0.5, k = (0.3 + 0.5 * e.q) * Math.min(1, 0.4 + 0.6 * e.bankOff.race); play('cheer', { gain: k * loud, rate: 1.04, lp: 5000, pan }); }
   else if (e.fall && S.finish - S.y < 70) play('ohh', { gain: 0.8 * loud * clamp(1 - (S.finish - S.y - 20) / 50, 0.4, 1), lp: 4500 });
 }
 

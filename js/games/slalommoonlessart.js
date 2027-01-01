@@ -239,6 +239,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, behind = false) {
 
 export { RISE };
 export const FEEL = { high: SNOWS, gain: 1.9, hop: 3, thump: 10, fall: 120, level: S => iceAt(S.x, S.y) };
+export const overlaid = true;
 export const dark = () => true, haze = () => 0.8, cast = () => 0.35, shadow = () => 'rgba(20,30,96,.34)', falls = () => [0.5, 0.3];
 export const wisp = () => ['214,226,255', 1.5];
 export function view(S, o, tall) { const e = o.stop && !o.calm ? ss((o.stop.t - 0.3) / 2.2) : 0, Z = 0.82; return e > 0 ? { e, z: lerp(1, Z, e), top: S.finish + 104 - tall / Z } : null; }

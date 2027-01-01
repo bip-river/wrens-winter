@@ -316,6 +316,7 @@ export function air(g, S, o, u, sx, sy, top, bottom, under = false) {
 }
 
 export const dress = (g, u, S) => { const R = RUNS.get(S), h = R && !(S.air > 0) && !(S.down > 0) ? SNOWS.lifted(R) : 0; if (h) g.translate(0, -h * u); };
+export const overlaid = true;
 export const dark = S => !(S.world.lead > 0 || edgeAt(S.world, 80) > S.y - 44), haze = lampAt;
 export const muffled = S => S.world.rose != null && !(S.world.lead > 0) && S.y > SUNUP.over - 110;
 export const height = above, carried = () => 0;

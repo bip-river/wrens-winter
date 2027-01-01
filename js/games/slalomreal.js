@@ -74,8 +74,7 @@ export const scrubOf = (S, base) => base + (REAL.skid.scrub - base) * calmAt(S, 
 
 export function sunPhase(S, dayPos) {
   if (S.mode === 'open') return dayPos;
-  if (S.light === 'dawn' || S.sunup) return 0.04;
-  if (S.sundown) return 0.92;
+  if (S.light === 'dawn') return 0.04;
   if (S.light === 'dusk' || S.light === 'nightfall') return 0.95;
   if (S.light === 'night') return null;
   const n = S.mode === 'course' ? S.course : (S.seed | 0);

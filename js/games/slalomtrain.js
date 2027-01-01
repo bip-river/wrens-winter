@@ -48,6 +48,8 @@ export function lay(S, P, L) {
   L.part('home', 'Home'); G.gates.home.forEach(put);
 }
 export const flown = (S, y) => y > G.LIP - 6 && y < G.gates.home[0][2] - 40;
+const roofed = S => !!(S.world.on || S.world.hop || S.world.gap);
+export const glides = S => roofed(S) || !(S.air > 0), lineUp = S => (roofed(S) ? TR.h : 0);
 export const keepsThumb = S => !!S.world.lean;
 export const riding = S => { const W = S.world; return !!(W.on || W.hop || W.gap || (W.leap && !W.land) || W.climb || (W.drop && !W.off && !W.rode) || (W.fell && S.time - W.fell < DOWN.calm)); };
 export const WAIT = 5600;

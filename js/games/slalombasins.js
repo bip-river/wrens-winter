@@ -62,6 +62,7 @@ export function path(S) {
 }
 export const keepsThumb = () => true;
 export const flown = (S, y) => y > GEYSER.y && y < BIG.y1 && S.y < BIG.y1;
+export const glides = () => true;
 export const spot = () => GEYSER.y - GEYSER.lead - 60;
 export function words(S) {
   const W = S.world, y = S.y;

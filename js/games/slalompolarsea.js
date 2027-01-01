@@ -1,4 +1,4 @@
-import { SEA, Shoal, warmPod } from './slalompolarpod.js';
+import { Shoal, warmPod } from './slalompolarpod.js';
 const { sin, floor, PI } = Math;
 export const LEAD = { y: 5391, far: 5416 };
 const mid = x => LEAD.far + 0.1 * (x - 50), rnd = n => { const v = sin(n * 127.1 + 311.7) * 43758.5453; return v - floor(v); };

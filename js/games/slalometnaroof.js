@@ -15,7 +15,6 @@ function map() {
   }
   return (MAP = { D, y0, h, x0: X0, w: W });
 }
-export const mapOf = () => (HOLES.length ? map() : null);
 export function near(x, y) {
   if (y < FIRST - 38 || y > LAST + 38) return FARAWAY; const m = map(), u = clamp(x - m.x0, 0, m.w - 1.001), v = clamp(y - m.y0, 0, m.h - 1.001), i = floor(u), j = floor(v), k = j * m.w + i, a = u - i, D = m.D; return lerp(lerp(D[k], D[k + 1], a), lerp(D[k + m.w], D[k + m.w + 1], a), v - j);
 }

@@ -125,7 +125,7 @@ export function rockAt(S, back = 0) {
   roll(c, c.x - b.x, c.y - b.y); return c;
 }
 
-export const paceAt = (S, y) => (S.pace0 || 62) * (1 + 0.06 * ss((y - 860) / 120) + 0.1 * narrow(y));
+export const paceAt = y => 62 * (1 + 0.06 * ss((y - 860) / 120) + 0.1 * narrow(y));
 const SEEN = { from: G.pil.at(-1)[1] + 20, y: 1240, long: 400, back: [150, 80], pull: 1.2, most: 40 };
 const closer = (S, D) => (S.y < SEEN.y || S.y - D < SEEN.from ? 0 : clamp((D - lerp(...SEEN.back, clamp((S.y - SEEN.y) / SEEN.long, 0, 1))) * SEEN.pull, 0, SEEN.most));
 function boulder(S, W, dt, ev) {
@@ -142,7 +142,7 @@ function boulder(S, W, dt, ev) {
     return;
   }
   if (W.jam) return;
-  const R = ROCK.r, D = S.y - b.y, past = !!W.past, pace = paceAt(S, b.y);
+  const R = ROCK.r, D = S.y - b.y, past = !!W.past, pace = paceAt(b.y);
   const want = past ? pace * ROCK.ahead : pace + clamp((D - ROCK.keep[Math.min(2, W.slack || 0)] - (ROCK.back || 0)) * ROCK.pull, -ROCK.less, ROCK.most) + closer(S, D);
   b.v += clamp(want - b.v, -60 * dt, ROCK.pick * dt);
   let to = midAt(b.y + 14); if (past && b.y < S.y + R && b.y > S.y - 40) { const sd = W.aside || Math.sign(b.x - S.x) || 1; to = sd * Math.max(sd * to, sd * S.x + R + 7); }

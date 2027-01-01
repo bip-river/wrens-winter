@@ -80,7 +80,7 @@ const LINE = (() => {
   for (let t = 0; t < 30; t++) for (let i = 1; i < R.n - 1; i++) v[i] = clamp((v[i - 1] + 2 * v[i] + v[i + 1]) / 4, lo[i], hi[i]);
   return { v, X: v.map((_, i) => X(i)), Y: v.map((_, i) => Y(i)) };
 })();
-export const WAY = { every: 0.05, still: 0.02, fear: 7000, miss: 5000, long: 12, side: 7.2, stones: 4.4, bank: 2.6, look: 60, on: 1.2, keep: 4, gain: 4, beam: 20 };
+export const WAY = { every: 0.05, still: 0.02, fear: 7000, miss: 5000, long: 12, side: 7.2, stones: 4.4, bank: 2.6, look: 60, on: 1.2, keep: 4, gain: 4, beam: 20, few: 7 };
 export { LINE };
 const ahead = (q, k, W) => { const L = [[q.x, q.y, sin(q.a), cos(q.a)]], h = WAY.every; let { d, i, o } = q; for (let t = 1; t * h <= WAY.on + 1e-6; t++) { if (!q.out) { d += q.v * (1 - 0.12 * abs(R.K[i])) * h; i = atD(d, i); o += clamp(keeps(W, k, i) - o, -26 * h, 26 * h); } const [x, y] = q.out ? [q.x, q.y] : alongAt(d, clamp(o + (q.push || 0) * Math.exp(-2 * t * h), -(R.W[i] - 3), R.W[i] - 3), i), a = q.out ? q.a : Math.atan2(R.U[i], R.V[i]); L.push([x, y, sin(a), cos(a)]); } return L; };
 const AIMS = [3, 14, 26, 38, 50, 62, 74, 86, 97];
@@ -95,12 +95,12 @@ function by(S, W, near) {
         for (const F of near) { const [qx, qy, ux, uy] = F[min(k + n, F.length - 1)], dx = x - qx, dy = y - qy, f = ((dx * ux + dy * uy) / WAY.long) ** 2 + ((dx * uy - dy * ux) / WAY.side) ** 2; if (f < 1) c += WAY.fear * (1.15 - f); } }
       if (W.plow) { const [lx, ly, on] = lands(S.time + (k + D) * h - W.plow.at - PLOWS.first), q = hypot(x - lx, y - ly) / (PLOW.r + 3); if (on > 0.5 && q < 1) c += WAY.fear * (1.3 - q); }
       M.push({ x, y, t, w, i, a, c, first: p.first ?? a, r: c - WAY.gain * R.D[i] }); }
-    M.sort((a, b) => a.r - b.r); L = []; for (const m of M) { if (L.length >= WAY.beam) break; if (!L.some(q => abs(q.x - m.x) + abs(q.y - m.y) < 0.8 && abs(q.t - m.t) < 6)) L.push(m); }
+    M.sort((a, b) => a.r - b.r); L = []; for (const m of M) { if (L.length >= (S.guess ? WAY.few : WAY.beam)) break; if (!L.some(q => abs(q.x - m.x) + abs(q.y - m.y) < 0.8 && abs(q.t - m.t) < 6)) L.push(m); }
   }
   return L[0].first;
 }
 export function path(S) {
-  const W = S.world; if (W.told != null && W.told === W.plan && S.time >= W.planned && S.time < W.planned + 0.045) return W.told;
+  const W = S.world; if (W.told != null && W.told === W.plan && S.time >= W.planned && S.time < W.planned + (S.guess ? 0.13 : 0.045)) return W.told;
   const near = W.go != null ? W.sleds.map((q, k) => (!q.gone && hypot(q.x - S.x, q.y - S.y) < WAY.look ? ahead(q, k, W) : null)).filter(Boolean) : [];
   W.planned = S.time; return W.told = W.plan = by(S, W, near);
 }

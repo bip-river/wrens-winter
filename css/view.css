@@ -1,4 +1,3 @@
-.sl-score.fin.vw { --press: color-mix(in srgb, var(--sc-ink) 8%, transparent); }
 .vw.kind-moon { --sc-ink: #f1f3fa; }
 .sl-wrap { --bare-ink: #16263a; } .sl-wrap:has(.vw.kind-moon) { --bare-ink: #f1f3fa; }
 .vw .fin-fog { background: linear-gradient(color-mix(in srgb, var(--mist) 0%, transparent), color-mix(in srgb, var(--mist) 70%, transparent) 15%, var(--mist) 32%); }

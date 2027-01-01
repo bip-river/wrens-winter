@@ -7,7 +7,7 @@ import { resting } from './slalomrest.js';
 import { BERG, WATER, ice, level, lying } from './slalomseahigh.js';
 import { foams, made, mist, puff, strip } from './slalomseafoam.js';
 import { sweep, taken } from './slalomseawave.js';
-import { BARS, BELLS, BERGS, BIG, FLEET, HULL, LIP, SHELVES, TOW, boatAt, boatFor, boats, crestAhead, hungAt, trackX } from './slalomseaboat.js';
+import { BARS, BELLS, BERGS, BIG, FLEET, HULL, LIP, SHELVES, TOW, boatAt, boats, hungAt, trackX } from './slalomseaboat.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, TAU = 6.2832;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };

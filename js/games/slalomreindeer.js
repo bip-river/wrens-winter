@@ -1,6 +1,6 @@
 import { hitAnimal } from './slalomimpact.js';
 import { PICS, LAY as G } from './slalomreinlay.js';
-import { A, BACK, FENCES, FIRST, GONE, HERD, MANY, SINCE, ST, V, WITH, X, Y, bankAt, gather, herdRun, wideAt, newHerd, onSeg, peel, setOff } from './slalomreinherd.js';
+import { A, FENCES, FIRST, GONE, HERD, MANY, SINCE, ST, V, WITH, X, Y, bankAt, gather, herdRun, wideAt, newHerd, onSeg, peel, setOff } from './slalomreinherd.js';
 export { G as LAYOUT, PICS };
 const { abs, min, max, sign, hypot, sin } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, r1 = v => Math.round(v * 10) / 10;
 
@@ -84,7 +84,7 @@ function meets(S, W, dt, ev, down, tell) {
 function drive(W, H, to, T) { const need = (to - W.cx) / T; let v = 0, n = 0; for (const h of H) if (h[ST] === WITH) { v += sin(h[A]) * h[V]; n++; } v /= n || 1; return W.cx - clamp(need * 0.5 + (need - v) * 0.42, -27, 27); }
 export function path(S) {
   const W = S.world, H = W.herd; if (W.off == null || S.y > G.fin - 40) return 50;
-  const gate = G.open.find(q => q.y > S.y - 1), past = gate && W.cy > gate.y + 4, room = gate ? gate.y - S.y : 1e9;
+  const gate = G.open.find(q => q.y > S.y - 1), room = gate ? gate.y - S.y : 1e9;
   let x; const g = (G.groups || []).find((q, i) => !(W.round && W.round[i])), far = g ? min(...g.who.map(i => H[i][Y])) - S.y : 1e9;
   const met = W.met && S.time - W.met[0] < 0.6 ? H.filter((h, i) => G.groups[W.met[2]].who.includes(i) && h[Y] < S.y + 30 && h[Y] > S.y - 6 && h[X] * W.met[1] > 50 * W.met[1] - 40 ) : [];
   if (met.length) x = (max(...met.map(h => h[X] * W.met[1])) + 10) * W.met[1];

@@ -1,64 +1,8 @@
 import { layWorld } from './slalomworlds.js';
-import { AIR, WIDE, creekY, r1 } from './slalomhill.js';
+import { AIR, creekY, r1 } from './slalomhill.js';
 import { LEVELS } from './slalomlevel.js';
 
-export const RIDE = {
-  high: 0.62,
-  hold: 520,
-  catch: 4.6,
-  fast: 1.22,
-  off: 17,
-  exit: 0.62,
-  balance: false,
-};
-
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const smooth = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
-
-export const railX = (r, y) => r.x0 + (r.x1 - r.x0) * smooth((y - r.y0) / (r.y1 - r.y0)) + (r.bow || 0) * Math.sin(Math.PI * clamp((y - r.y0) / (r.y1 - r.y0), 0, 1)) ** 2;
-export const railSlope = (r, y) => (railX(r, y + 0.5) - railX(r, y - 0.5));
-export const railAhead = (S, reach = 34) => (S.rails || []).find(r => !r.used && r.y0 > S.y - 1 && r.y0 - S.y < reach);
-
-export function railStep(S, dt, top, ev) {
-  const r = S.rail;
-  if (!r) return false;
-  const off = S.tx - S.x;
-  let drop = 0;
-  if (Math.abs(off) > RIDE.off) drop = Math.sign(off);
-  S.speed += clamp(top * RIDE.fast - S.speed, -60 * dt, 34 * dt);
-  const x0 = railX(r, S.y);
-  S.y += S.speed * dt;
-  S.x = railX(r, Math.min(S.y, r.y1));
-  S.vx = railSlope(r, Math.min(S.y, r.y1)) * S.speed;
-  S.tx = clamp(S.tx + S.x - x0, 3, WIDE - 3); S.carry = (S.carry || 0) + S.x - x0;
-  S.x += (S.tip || 0) * 1.5;
-  if (drop) {
-    S.rail = null; S.railOff = S.time; S.x += drop * 2.4; S.vx += drop * 9; S.tip = 0;
-    ev.push({ railOff: r, side: drop });
-    return false;
-  }
-  if (S.y >= r.y1) {
-    S.rail = null; S.railOff = S.time; S.tip = 0; S.railed = (S.railed || 0) + 1; r.done = true;
-    S.air = RIDE.exit; S.flight = { air: S.air, zone: null, side: true, rail: true };
-    ev.push({ jump: r, railEnd: true });
-  }
-  return true;
-}
-export function railCatch(S, y0, ev) {
-  for (const r of S.rails || []) {
-    if (r.used || r.y0 <= y0 || r.y0 > S.y) continue;
-    if (Math.abs(S.x - r.x0) > RIDE.catch) continue;
-    r.used = true; S.rail = r; S.railAt = S.time; S.tip = 0;
-    S.tx = S.x = r.x0;
-    ev.push({ railOn: r });
-  }
-}
-export function railPose(S) {
-  if (!S.rail) return null;
-  const e = S.time - S.railAt, k = smooth(e / 0.22), left = (S.rail.y1 - S.y) / Math.max(20, S.speed), b = smooth(left / 0.16);
-  const dir = S.rail.x1 >= S.rail.x0 ? 1 : -1;
-  return { skiA: dir * 1.25 * k * b, lead: -dir * 0.75 * k * b + (S.tip || 0) * 0.6, tuck: 0.35 * k, spread: 0.001, tip: S.tip || 0, dir };
-}
 
 export const SETTLED = {};
 export const PLANS = {};
@@ -179,19 +123,13 @@ export function layPlan(S, P) {
     gate(x, dy, w = 27.5) { L.y += dy; const q = { n: L.gates.length + 1, x: r1(x), y: r1(L.y), w, state: 0 }; L.gates.push(q); return q; },
     part(id, name, y = L.y) { L.parts.push({ id, name, y: r1(y), n: L.gates.length }); },
   };
-  S.rails = []; S.pipes = []; S.powders = []; S.herds = []; S.roofs = [];
+  S.pipes = []; S.powders = []; S.herds = [];
   if (P.level) { S.level = P.level; S.hitCost = LEVELS[P.level].pole; }
   (P.lay || layWorld)(S, P, L);
   S.gates = L.gates; S.parts = L.parts;
   S.count = L.gates.length;
   S.gen.y = L.end ?? L.gates[L.gates.length - 1].y; S.gen.n = L.gates.length;
   if (!S.world) scatter(S, P);
-}
-
-export function sunupAt(S) {
-  if (S.sundown) { const [a, b] = S.sundown, q = smooth((S.y - a) / (b - a)); return { dark: 0, dawn: 1 - 0.55 * q }; }
-  const [a, b] = S.sunup, u = clamp((S.y - a) / (b - a), 0, 1), q = u * u * (3 - 2 * u);
-  return { dark: 0.5 * Math.max(0, 1 - q * 1.2), dawn: clamp(q * 1.3 - 0.16, 0, 1) };
 }
 
 function scatter(S, P) {
@@ -203,8 +141,6 @@ function scatter(S, P) {
       if (Math.hypot(x - a.x - u * dx, y - a.y - u * dy) < 21) return true;
     }
     if (S.patches.some(p => Math.abs(x - p.x) < p.rx + 12 && Math.abs(y - p.y) < p.ry + 10)) return true;
-    if (S.rails.some(r => y > r.y0 - 12 && y < r.y1 + 26 && Math.abs(x - railX(r, clamp(y, r.y0, r.y1))) < 17)) return true;
-    if (S.roofs.some(r => y > r.y0 - r.drift - 30 && y < r.y1 + r.fly + 24 && Math.abs(x - r.x) < r.half + 9)) return true;
     if (S.pipes.some(p => y > p.y0 - 14 && y < p.y1 + 16 && Math.abs(x - p.x) < p.half + 9)) return true;
     if (S.pipes.some(p => y > p.y1 - 1 && y < p.y1 + 64 && Math.abs(x - p.x) < p.half + 3)) return true;
     if (S.ramps.some(r => y > r.y - 16 && y < r.y + (r.roll ? 10 : (r.air || AIR) * 60 + 20) && (r.roll || Math.abs(x - r.x) < 26))) return true;

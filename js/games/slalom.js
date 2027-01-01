@@ -49,6 +49,7 @@ import {
 } from './slalomhill.js';
 import { HINT, clockOf, line, rising, skied, steer, step, total } from './slalomski.js';
 import { HILL_NAME, flicked, flicksSoon, fromTheTop, onHill } from './slalomgranshill.js';
+import { AHEAD, Ahead } from './slalomahead.js';
 import { HillHints, hillBell, hillDue, hillSkied } from './slalomgranshillhints.js';
 import { WILD } from './slalomwild.js';
 import { afterFrame } from './slalomwork.js';
@@ -125,7 +126,6 @@ export function aheadWords(S, out = null) {
   else if ((S.creeks || []).some(c => !c.used && c.y > S.y && c.y < g.y)) { at = { x: g.x, y: S.creeks.find(c => !c.used && c.y > S.y && c.y < g.y).y }; say = 'A creek: cross on a snow bridge. The narrow one is on the line; the wide one is safer but longer. Ski straight across it.'; }
   else if ((S.powders || []).some(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)) { at = band(S.powders.find(w => !w.lip && w.y0 > S.y - 2 && w.y0 < g.y)); say = 'Deep powder: big, round turns float you up on it, faster and faster. Go straight and you sink and slow.'; }
   else if ((S.ramps || []).some(r => r.roll && !r.used && between(r))) { const r = S.ramps.find(q => q.roll && !q.used && between(q)); at = band({ y0: r.y }); say = 'A roll: a wave of snow right across the hill, and she hops off it wherever you cross. Point at the next gate before the top.'; }
-  else if ((S.roofs || []).some(r => between({ y: r.y1 }))) { const r = S.roofs.find(q => between({ y: q.y1 })); at = { x: r.x, y: Math.max(S.y + 4, r.y0 - r.drift * 0.5) }; say = 'A hut, with snow drifted right up to its roof. Ski up the drift and along the top, and she flies off the front, over everybody on the deck. Or go round it: the clock doesn’t mind.'; }
   else if ((S.ramps || []).some(r => !r.used && !r.zone && !r.side && between(r))) { at = pt(S.ramps.find(r => !r.used && !r.zone && !r.side && between(r))); say = 'Line up with the ramp before you reach it. It carries you over the log, and you can’t steer in the air.'; }
   else if ((S.cornices || []).some(c => !c.used && between(c))) { at = band({ y0: S.cornices.find(c => !c.used && between(c)).y }); say = 'A cornice is coming. You fly wherever you cross it, so point at the next gate before the edge.'; }
   else if ((S.ridges || []).some(r => r.y1 > S.y && r.y0 < g.y)) { const r = S.ridges.find(q => q.y1 > S.y && q.y0 < g.y); at = { x: r.y0 > S.y ? r.x0 : (r.x0 + r.x1) / 2, y: Math.max(S.y + 4, r.y0) }; say = 'A ridge: keep to the middle of the raised lane, and steer gently. Off the edge is a fall.'; }
@@ -411,7 +411,7 @@ export default class Slalom {
     if (this.hud) this.hud.clear();
     this.way = [];
     this.trail = S.started || S.practice ? [] : tracksIn(S, S.gates[0] && S.gates[0].x > S.x ? -1 : 1);
-    this.lineTo = 0;
+    this.lineTo = 0; this.ahead = null; this.picked = null;
     this.hintSay = null;
     this.prev = { x: S.x, y: S.y };
     this.ghost = null;
@@ -552,6 +552,7 @@ export default class Slalom {
     return pts;
   }
   teachShow(S, c, at) {
+    if (this.ahead) return;
     if (/^Elk/.test(c)) return;
     const y = (at ? at.y : S.y) + TEACH.past;
     let n = S.next;
@@ -958,6 +959,7 @@ export default class Slalom {
     measureStep(S, events);
     skiedAdd(S);
     if (S.world && S.world.sur && S.world.came && !S.world.met) { const k = keyOf(S.mode, S.course, S.remix), s = stats.get(k); if (surpriseSeen(S, s)) stats.put(k, s); }
+    this.lineAhead(S);
     this.inkShow(S);
     this.takeShow(S);
     if (!S.ended) this.cueCheck(S);
@@ -988,9 +990,8 @@ export default class Slalom {
       if (e.wide && this.lead) this.lead.gate(false, true);
       if (e.begins) this.hillDone(S);
       if (e.up && this.drag) { this.drag.x0 = this.drag.at; this.drag.y0 = this.drag.yw = this.drag.y; if (S.world) S.ty = 0; this.drag.tx0 = S.x; this.drag.c0 = S.carry || 0; this.drag.off = 0; }
-      { const pick = S.world && worldAboard(S) ? null : this.linePick(S);
-        if (pick === 'slip' && ((e.gate && !e.made) || e.up)) this.showHint(true);
-        else if (pick === 'always' && (e.up || (e.gate && this.lineTo - passed(S) < 2))) this.showHint(true); }
+      if (((e.gate && !e.made) || e.up) && !this.ahead && !(S.world && worldAboard(S)) && this.linePick(S) === 'slip') this.showHint(true);
+      if (this.ahead && (e.up || e.way)) this.ahead.again();
       if (e.way && this.hintPath && passed(S) < this.lineTo) this.hintPath = skied(S, this.lineTo - passed(S));
       if (((e.gate && !e.made) || e.fall) && S.started && !S.ended && !onHill(S)) { this.retryShow(S); this.teachSlip(S); }
       if (e.tell) this.say(e.tell, 'lost', { x: S.x, y: S.y + 24 });
@@ -1512,7 +1513,7 @@ export default class Slalom {
       cname: this.cnameOf(S),
       fin: finOn(S) ? { joy: stop ? (this.joy || 0) * Math.exp(-stop.t / 1.6) : 0 } : null,
       teach: this.startScr ? null : this.teachNow(S),
-      line: !S.ended && !this.startScr && !this.teach && passed(S) < this.lineTo && !(S.world && S.world.led && !S.helped && this.linePick(S) !== 'always') ? (this.hintPath ? this.lineFrom(S) : line(S, Math.max(1, this.lineTo - passed(S)))) : null,
+      line: S.ended || this.startScr ? null : this.ahead ? this.ahead.points() : !this.teach && passed(S) < this.lineTo && !(S.world && S.world.led && !S.helped) ? (this.hintPath ? this.lineFrom(S) : line(S, Math.max(1, this.lineTo - passed(S)))) : null,
     });
     const top = cam ? cam.top : y - (this.h * (SKIER_AT - at)) / this.unit, z = cam ? cam.z : 1, ox = cam ? cam.ox : 0;
     this.viewBottom = cam && cam.bottom ? cam.bottom : top + this.h / (z * this.unit);
@@ -1611,14 +1612,23 @@ export default class Slalom {
   }
   finishes() { const of = s => Math.max(s.won || 0, s.medal ? 1 : 0); return this.courseNums().reduce((n, c) => n + of(statsOf('course', c)) + of(statsOf('course', c, true)), 0); }
 
+  lineAhead(S, now = false) {
+    if (now || !this.picked || S.time - this.picked.at > 0.3 || S.time < this.picked.at) this.picked = { at: S.time, on: this.linePick(S) === 'always' && !onHill(S) && !S.ended };
+    if (!this.picked.on) { if (this.ahead) { this.ahead = null; this.lineTo = 0; } return; }
+    const reach = clamp((this.viewBottom || 0) - S.y + 10, AHEAD.reach, 320);
+    if (!this.ahead || this.ahead.S !== S) { this.ahead = new Ahead(S, reach); this.teach = null; }
+    this.ahead.tick(reach);
+  }
+
   showHint(quiet = false) {
     const S = this.S;
     if (this.dead || !S || S.ended) return;
     const pausedHere = S.started && this.loop.held && this.banner.shown && !this.mapEl;
     if (!quiet && !pausedHere && (this.mapEl || this.banner.shown || (typeof document !== 'undefined' && document.querySelector('.scrim:not(.going)')))) return;
-    const reach = Math.max(this.linePick(S) === 'always' ? HINT.reach + 2 : HINT.reach, S.started ? 0 : (S.world && S.world.lead) || 0);
+    this.lineAhead(S, true);
+    const reach = Math.max(HINT.reach, S.started ? 0 : (S.world && S.world.lead) || 0);
     this.lineTo = passed(S) + reach;
-    this.hintPath = skied(S, reach);
+    this.hintPath = this.ahead ? null : skied(S, reach, !quiet);
     if (quiet) { if (this.loop.held) this.draw(0); return; }
     if (S.started) S.helped = true;
     sound.play('select');

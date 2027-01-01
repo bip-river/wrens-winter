@@ -1,4 +1,4 @@
-import { eyeNow, isUp, seated, seenAt } from './slalomrise.js';
+import { eyeNow, isUp, seated } from './slalomrise.js';
 import { MORE } from './slalomsealong.js';
 import { keep } from './slalompalette.js';
 import { resting } from './slalomrest.js';
@@ -9,12 +9,10 @@ export let WATER = -9;
 export const GULFED = -24, FLOE = 3, BERG = 5;
 const deep = y => -9 - 24 * (1 - ss((y - 1250) / 800)); export const tide = y => { WATER = deep(y); };
 export const level = y => deep(y) * ss((y - 976) / 126) * (1 - ss((y - 2378 - MORE) / 36));
-export const sea = () => (isUp() ? WATER : 0);
 export function lying(z, sx, sy, u) {
   const E = isUp() && eyeNow(); if (!E) return [sx, sy, u]; const k = 1 / Math.max(0.2, 1 - (z - E[3]) / E[2]);
   return [x => sx(E[0] + (x - E[0]) * k), y => sy(E[1] + (y - E[1]) * k), u * k];
 }
-export const seaAt = (x, y, z) => { const b = sea(); return seenAt(x, y + b, b + z); };
 export const seatsOf = riding => { const on = seated((x, y) => (isUp() ? level(y) : 0), S => riding(S), true); return (S, o, top, bottom) => on(S, o, top, bottom); };
 
 const CUT = new Map();

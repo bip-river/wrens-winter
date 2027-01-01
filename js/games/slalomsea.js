@@ -78,6 +78,7 @@ export function words(S, g) {
   return [`Pass the next flag on its ${g.pass < 0 ? 'left' : 'right'}, the side its flag points to. In between, go straight: it saves up speed.`, { x: g.x, y: g.y }];
 }
 export const flown = (S, y) => y > LAYOUT.rise - 34 && y < LIP;
+export const glides = () => true;
 export const gaps = (S, y0, y1) => y1 > LAYOUT.lip;
 export const led = (S, y) => y > LAYOUT.lip && y < LAYOUT.jetty[0];
 export const wisp = (S, p) => (p.y > LAYOUT.lip && p.y < LAYOUT.jetty[0] && floeAt(p.x, p.y) < 0 ? ['190,240,255', 1.5] : ['28,96,168', 1.45]);

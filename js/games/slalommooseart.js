@@ -5,7 +5,7 @@ import { FLAT, HorseBody } from './slalomhorsebody.js';
 import { drawPlain } from './slalomhorseplain.js';
 import { offEachOther, offHer, offStanding } from './slalomloose.js';
 import { ACT, FROM, METER as K, overAt, partsAt, placeAt, planFor } from './slalommoose.js';
-import { HICS, ROUND, carry, jolt } from './slalommooseway.js';
+import { HICS, ROUND, carry } from './slalommooseway.js';
 import { BASKET, Bough, LOAD, MOOSE, TALL, WAYS } from './slalommoosebody.js';
 import { SUN, pace, theMoose } from './slalommooseshow.js';
 
@@ -52,7 +52,7 @@ function hiccup(M, R, live) { if (live) snd(() => { play('snort2', { gain: 0.55,
 
 const bursts = (R, { puffs }, x, y, n, k, z = 0.4) => { puffs(R, R.t, n, (h, h2) => ({ x: x + 4 * k * (h - 0.5), y: y + 1.5 * (h2 - 0.5), z, vx: 60 * k * (h - 0.5), vy: 26 * k * (h2 - 0.35), vz: (4 + 10 * h2) * k, r: (0.8 + 1.2 * h2) * k, life: 0.32 + 0.3 * h, drag: 2.2, g: 32 }), 0.02); puffs(R, R.t, 2 * n, (h, h2) => ({ dot: 1, c: h2 < 0.35 ? '#d5def5' : '#ffffff', x, y, z, vx: 80 * k * (h - 0.5), vy: 40 * k * (h2 - 0.4), vz: (8 + 22 * Math.random()) * k, r: 0.14 + 0.6 * h2 ** 3, life: 0.45 + 0.35 * h, drag: 0.7, g: 74 }), 0.02); };
 function meets(R, M, h, how, o, live) {
-  const s = sin(M.a), c = cos(M.a), at = M.clock, p = pan(h.x, R), { puffs } = how; M.hit = { k: h.k, at, side: h.side }; M.shoved = { tree: 6, flag: 1.4, basket: 2, drift: 1.4, feet: 2.4 }[h.k] * (o.calm ? 0.5 : 1);
+  const s = sin(M.a), c = cos(M.a), at = M.clock, p = pan(h.x, R); M.hit = { k: h.k, at, side: h.side }; M.shoved = { tree: 6, flag: 1.4, basket: 2, drift: 1.4, feet: 2.4 }[h.k] * (o.calm ? 0.5 : 1);
   if (h.k === 'tree') {
     how.tree(h.x, h.y); M.dumps = { at, x: h.x, y: h.y }; bursts(R, how, h.x + 2.4 * h.side, h.y + 1, 9, 0.6);
     for (let i = 0; i < 4; i++) M.due.push([at + 0.12 + 0.13 * i, 0, () => { const a = hash(h.u * 97 + i * 3.3), b = hash(h.u * 71 + i * 5.9); drops(M, h.x + h.side * (3 + 7 * a), h.y - 2 + 5 * b, 15 + 5 * b, { vx: h.side * (6 + 12 * a), vy: 9 + 16 * b }); }]);

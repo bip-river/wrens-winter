@@ -66,6 +66,7 @@ function terrace(S, W, dt) {
 }
 function down(S, W) { const k = W.k, n = W.got - W.n0; W.k = -1; say(W, S, 'down', -S.pipeSide || 0, n); const L = APPLES.filter(a => a.k === k); if (L.length && L.every(a => W.A[a.i])) { W.rows = (W.rows || 0) + 1; say(W, S, 'row', k, L.length); } }
 
+export const glides = () => true;
 export const WAIT = 8000;
 export const ROWS = [
   [[0, 1]],

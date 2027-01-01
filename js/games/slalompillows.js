@@ -57,6 +57,7 @@ export function lay(S, plan, L) {
 const FIELD = [FIRST.near, GREAT.off];
 export const DOWN = [r1(GREAT.off + 80), r1(GREAT.off + 6 + flight(BURST.most))];
 export const flown = (S, y) => y > FIELD[0] - 4 && (y < DOWN[0] || (y < DOWN[1] && (S.y < GREAT.off || S.world.burst > 0)));
+export const glides = S => S.y < DOWN[0];
 export const keepsThumb = S => !!S.world.hop;
 export const riding = S => { const h = S.world.hop; return !!(h && h.big); };
 export const WAIT = 4200;

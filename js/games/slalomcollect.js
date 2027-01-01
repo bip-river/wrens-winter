@@ -1,5 +1,3 @@
-import { railX } from './slalomrides.js';
-import { ROOF, roofHigh } from './slalomroof.js';
 import { clamp } from '../core/util.js';
 import { store } from '../core/store.js';
 import { WIDE, EDGE, SKIER } from './slalomhill.js';
@@ -33,12 +31,6 @@ export function attachCollect(S) {
 }
 function use(C, P, S) {
   C.items = P.items.map(it => ({ ...it })); C.all = P.all;
-  (S.rails || []).forEach((r, k) => {
-    const by = new Set(C.items.filter(it => it.y > r.y0 - 6 && it.y < r.y1 + 12).map(it => it.s));
-    C.items = C.items.filter(it => !by.has(it.s));
-    for (let j = 0; j < 5; j++) { const y = r.y0 + (r.y1 - r.y0) * (0.28 + 0.155 * j), x = railX(r, y); C.items.push({ x, y, x0: x, kind: 'ribbon', s: 900 + k, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
-    C.items.sort((p, q) => p.y - q.y);
-  });
   for (const p of S.pipes || []) {
     if (p.own) continue;
     C.items = C.items.filter(it => it.y < p.y0 || it.y > p.y1);
@@ -49,12 +41,7 @@ function use(C, P, S) {
     C.items.sort((a, b) => a.y - b.y);
   }
   for (const w of S.powders || []) if (w.bowl) C.items = C.items.filter(it => it.y < w.bowl[0] - 10 || it.y > w.bowl[1]);
-  (S.roofs || []).forEach((r, k) => {
-    C.items = C.items.filter(it => it.y < r.y0 - r.drift - 8 || it.y > r.y1 + (r.fly || 60) * 0.85);
-    for (let j = 0; j < 5; j++) { const y = r.y0 - 8 + (r.y1 - r.y0 + 4) * j / 4, x = r.x; C.items.push({ x, y, x0: x, lift: roofHigh(r, x, y) * ROOF.tilt, kind: 'ribbon', s: 990 + k, j, ph: h01(y) * 6.28, seed: h01(y * 3), shape: 'ride' }); }
-    C.items.sort((a, b) => a.y - b.y);
-  });
-  if ((S.roofs || []).length || (S.rails || []).length || (S.pipes || []).length || (S.powders || []).length) C.all = C.items.length;
+  if ((S.pipes || []).length || (S.powders || []).length) C.all = C.items.length;
   const own = worldStrings(S);
   if (own) { C.items = own.items.map(it => ({ ...it, x0: it.x, kind: 'ribbon', ph: h01(it.y) * 6.28, seed: h01(it.y * 3), shape: 'ride' })); C.all = own.all; }
   C.ready = true;

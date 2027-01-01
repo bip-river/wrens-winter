@@ -88,6 +88,8 @@ export const restAt = S => (S.world ? of(S).restAt : null);
 export const worldWait = (S, calm) => { const W = of(S), w = calm ? W.WAIT_CALM || 0 : W.WAIT || 2600; return typeof w === 'function' ? w(S) : w; };
 export const worldWords = (S, g) => (of(S).words ? of(S).words(S, g) : null);
 export const worldFlown = (S, y) => !!(of(S).flown && of(S).flown(S, y));
+export const worldGlides = S => !!(of(S).glides && of(S).glides(S));
+export const worldLineUp = S => (of(S).lineUp ? of(S).lineUp(S) : 0);
 export const worldLed = (S, y) => !!(of(S).led && of(S).led(S, y));
 export const worldLine = (S, pts) => (of(S).line ? of(S).line(S, pts) : pts);
 export const worldStrings = S => (S.world && of(S).strings ? of(S).strings(S) : null);
@@ -199,6 +201,7 @@ export const torch = part('torch'), bar = part('bar', null), haze = part('haze',
 export const cine = (S, o) => (of(S).cine ? of(S).cine(S, o) : null);
 export const worldView = (S, o, tall) => (of(S).view ? of(S).view(S, o, tall) : null);
 export const up = S => (S.world && of(S).up ? of(S).up(S) : height(S));
+export const worldOverlaid = S => !!(S && S.world && of(S).overlaid);
 export const worldDark = S => !!(S && S.world && of(S).dark && of(S).dark(S));
 export const sunk = (S, X) => (S.world && of(S).sunk ? of(S).sunk(S, X) : null);
 export const rests = (S, x, y) => (S.world && of(S).rests ? of(S).rests(S, x, y) : 0), base = part('base');

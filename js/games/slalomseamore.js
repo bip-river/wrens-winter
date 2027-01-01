@@ -1,7 +1,7 @@
 import { askTap, tapClock, tapSettled } from './slalomtap.js';
 import { LAY as LAYOUT, MORE } from './slalomsealong.js';
 import { TUNE } from './slalomhill.js';
-import { BARS, FLEET, LIP, SHELVES, TOW, barAhead, broken, clears as clearsIce, crestAhead, flung, iceIn, letGo, spring, throws, trackX } from './slalomseaboat.js';
+import { BARS, LIP, SHELVES, TOW, barAhead, broken, clears as clearsIce, crestAhead, iceIn, letGo, spring, throws, trackX } from './slalomseaboat.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 const ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };

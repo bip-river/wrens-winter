@@ -58,6 +58,7 @@ export const path = S => {
   return wayAt(S.tight ? G.way : G.safe, ahead);
 };
 export const flown = () => false;
+export const glides = () => true;
 export const aboard = S => !!S.world.ride;
 export const gaps = (S, y0, y1) => G.leaps.some(l => y1 > l[1] - 4 && y0 < l[3] + 4) || (y1 > G.brook.lip - 6 && y0 < G.brook.land + 6);
 export const keepsThumb = S => !!S.world.hop;

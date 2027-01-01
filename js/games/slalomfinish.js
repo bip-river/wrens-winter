@@ -208,7 +208,7 @@ export function fitWords(b) {
 }
 export function mountain(kind) { if (typeof Image === 'undefined') return null; if (!kept || kept.kind !== kind || kept.failed) kept = new Summit(kind); return kept; }
 export const finLight = (S, name) => { const l = lightFor(S, name); return l === 'day' && (dusky(S) || byLamps(S)) ? 'dusk' : l; };
-export const warmFinish = (S, name) => { if (!finOn(S) || typeof Image === 'undefined') return; warmView(placeOf(S)); mountain(finLight(S, name)).sea(); };
+export const warmFinish = (S, name) => { if (!finOn(S) || typeof Image === 'undefined') return; const v = placeOf(S); if (v) warmView(v); else mountain(finLight(S, name)).sea(); };
 export const SUN = [0.4, 0.55, 0.7, 0.86, 1, 1];
 const PEAK = 358;
 const SEA = 0.585;

@@ -4,8 +4,8 @@ import { gateNow, postsOf, snowUp, topOf } from './slalomgates.js';
 import { LAY as G, PICS } from './slalompolarlay.js';
 import { openPictures } from './slalompictures.js';
 import { water } from './slalompolarsea.js';
-import { SLIDE, bareAt, deepIn, halfOf, leftAt, lipAt, rightAt, runsAt } from './slalompolar.js';
-const { sin, cos, abs, min, max, hypot, floor, exp, atan2, PI } = Math, TAU = 2 * PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { bareAt, halfOf, lipAt, runsAt } from './slalompolar.js';
+const { sin, abs, min, max, hypot, floor, exp, atan2 } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); }, snd = f => { try { f(); } catch {  } }, panAt = x => clamp((x - 50) / 60, -0.6, 0.6);
 export const things = () => [];
 export const SNOW = '#b9cbe9', snowAt = y => (y < G.mouth + 60 ? SNOW : y < G.ice - 60 ? '#f3f2fa' : '#d6e8ef');
@@ -47,7 +47,7 @@ function see(S, R) {
   if (R.dt > 0) { steady(S, R); posts(S, R); } R.bits = R.bits.filter(b => R.d - b.at < b.life); if (R.bits.length > 420) R.bits.splice(0, R.bits.length - 420); return R;
 }
 function steady(S, R) {
-  const W = S.world, v = S.speed || 0, live = S.started && !S.ended && !(S.down > 0), hard = live ? clamp((S.turnA || 0) / 240, 0, 1) * ss(40, 110, v) : 0, side = -Math.sign(S.edgeV || S.vx || 1), ice = S.y > G.ice + 8, off = !!W.leap;
+  const W = S.world, v = S.speed || 0, live = S.started && !S.ended && !(S.down > 0), hard = live ? clamp((S.turnA || 0) / 240, 0, 1) * ss(40, 110, v) : 0, ice = S.y > G.ice + 8, off = !!W.leap;
   if (hard > 0.12 && !off) every(R, 'edge', (ice ? 0.4 : 1.5) * v * hard, (h, h2) => ({ x: R.x + (h - 0.5) * 2, y: R.y - 1, z: 0.3, vx: Math.sign(S.vx || 1) * (6 + 46 * h * hard), vy: v * (0.35 + 0.3 * h2), vz: 4 + 12 * h2 * hard, r: h2 < 0.5 ? 0.16 + 0.18 * h : h2 < 0.72 ? 0.25 + 0.5 * h * hard : 1 + 1.7 * h * hard, life: 0.28 + 0.34 * h2, g: 34, dot: h2 < 0.5, puff: h2 >= 0.72, faint: h2 >= 0.72 ? 0.7 : 1 }));
   if (live && !off && v > 100) every(R, 'wake', (v - 90) * 0.4, (h, h2) => ({ x: R.x + (h - 0.5) * 2.4, y: R.y - 2, z: 0.2, vx: 10 * (h - 0.5), vy: v * 0.55, vz: 2 + 5 * h2, r: 0.9 + 1.2 * h, life: 0.4, g: 12, puff: 1, faint: 0.4 }));
   if (live && W.in_ > 0) { const d = 0.35 + 0.65 * W.in_; every(R, 'clog', 150 * d, (h, h2) => ({ on: 1, x: R.x + (h - 0.5) * 6.5, y: R.y + 1 + 3.5 * h2, z: 0.4, vx: (h - 0.5) * 46, vy: v * (0.75 + 0.35 * h2), vz: 7 + 15 * h2 * d, r: 0.3 + 1.0 * h * h2, life: 0.3 + 0.3 * h2, g: 34 })); every(R, 'clogs', 34 * d, (h, h2) => ({ on: 1, puff: 1, x: R.x + (h - 0.5) * 5, y: R.y + 1 + 4 * h2, z: 0.5, vx: (h - 0.5) * 26, vy: v * 0.85, vz: 5 + 8 * h2, r: 1.8 + 2.2 * h2, life: 0.35 + 0.3 * h, g: 8, faint: 0.85 })); }
@@ -86,7 +86,7 @@ function crown(g, b, t, sx, sy, u) {
   g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 1; line(0.75, 1.1, `rgba(62,88,150,${0.34 + 0.12 * sun})`); line(0.3, 0.42, 'rgba(38,58,118,.62)'); line(-0.12, 0.3, sun > 0.5 ? 'rgba(255,253,248,.95)' : 'rgba(214,228,250,.85)');
 }
 function bed(g, A, b, R, sx, sy, u, top, bottom) {
-  const L = 96, w = 27, y0 = b.y - 7, from = max(y0, top - 4), to = min(b.to, bottom + 4), t = R.d - b.at; if (y0 > bottom || b.to < top) return;
+  const L = 96, w = 27, y0 = b.y - 7, from = max(y0, top - 4), to = min(b.to, bottom + 4); if (y0 > bottom || b.to < top) return;
   if (!A.bed0 || !A.bed1 || to <= from) return; const T = g.getTransform(), s0 = sy(0), s1 = sy(1) - s0, snap = p => ((Math.round(T.f + T.d * (s1 * p + s0)) - T.f) / T.d - s0) / s1, H = A.bed0.im.height, e = min(b.end, b.to), first = y0 + 2 * floor((from - y0) / 2), at = y => runsAt(b, y) + 1.7 * sin(y * 0.037 + b.y) + 0.6 * sin(y * 0.113 + b.n * 2); let was = snap(first);
   for (let p = first + 2; was < to - 0.01; p += 2) {
     const q = min(snap(p), to), m = p - 1, v = ((was - y0) % L + L) % L; if (q <= was) { if (p > to + 3) break; continue; } const k = 0.8 * ss(y0, y0 + 16, m) * (1 - ss(e - 46, e - 2, m)), W = w * (0.8 + 0.2 * ss(y0, y0 + 40, m)) * (1 + 0.08 * sin(m * 0.052 + b.y) + 0.015 * sin(m * 0.131 + b.n)), X = at(m), k2 = at(m + 0.5) - at(m - 0.5);
@@ -161,7 +161,7 @@ export function ground(g, S, o, top, bottom, sx, sy, u) {
 const POLE = 10.6, [FW, FH, FX, FY] = [8, 15, 1.6, 1.6], DARK = new WeakMap();
 const shadeOf = im => { if (typeof document === 'undefined') return null; let c = DARK.get(im); if (!c) { c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#5570b4'; q.fillRect(0, 0, c.width, c.height); DARK.set(im, c); } return c; };
 export function gate(g, S, q, { u, sx, sy, tilt, lean, part }) {
-  const A = art(), now = gateNow(S, q), t = S.time || (typeof performance === 'undefined' ? 0 : performance.now() / 1000), R = RUNS.get(S); if (!A.gate0 || !A.gate1) return;
+  const A = art(), now = gateNow(S, q), t = S.time || (typeof performance === 'undefined' ? 0 : performance.now() / 1000); if (!A.gate0 || !A.gate1) return;
   keep(() => { for (const [i, [x, y]] of postsOf(q).entries()) {
     const a = lean && lean(i); if (a && a.gone) continue; const X = sx(x), Y = sy(y), s = x < q.x ? 0 : 1, sun = sunAt(x, y), im = A.gate0.im, fw = im.width / 16, fh = im.height / 2, k = floor(t * 15 + q.n * 5 + i * 7) % 16, cut = [k * fw, s * fh, fw, fh], box = [(s ? -FX : FX - FW) * u, (FY - FH) * u, FW * u, FH * u], [tx, ty] = a ? topOf(a) : [0, -1];
     if (part !== 'flag') { const c = shadeOf(im), [fx, fy] = fallAt(sun), d = 0.62; if (sun < 0.6) { g.save(); g.globalAlpha *= 0.30 * (1 - sun); g.translate(X, Y + 0.1 * u); g.scale(1, 0.45); const m = g.createRadialGradient(0, 0, 0, 0, 0, 2.1 * u); m.addColorStop(0, 'rgba(40,62,122,1)'); m.addColorStop(1, 'rgba(40,62,122,0)'); g.fillStyle = m; g.beginPath(); g.arc(0, 0, 2.1 * u, 0, 7); g.fill(); g.restore(); }
@@ -200,7 +200,7 @@ export const camera = (S, o) => { const y = S.started ? o.y : 0; return { z: 1 -
 const SUN = G.sun, sunRow = (i, a, f) => { const r = clamp(i, 0, SUN.m.length / SUN.n - 1) * SUN.n; return lerp(+SUN.m[r + a], +SUN.m[r + min(a + 1, SUN.n - 1)], f); };
 export function sunAt(x, y) { const p = clamp((x - SUN.x) / SUN.dx, 0, SUN.n - 1), a = floor(p), q = (y - SUN.y) / SUN.dy, i = floor(q); return ss(0.12, 0.8, lerp(sunRow(i, a, p - a), sunRow(i + 1, a, p - a), q - i) / 9); }
 export const RISE = { cols: 4, lo: -4, hi: 60, eye: 380, down: 90 };
-const FAR = [1.93, 0.77], NEAR = [0.12, 0.3], fallAt = k => [lerp(NEAR[0], 1.0, k), lerp(NEAR[1], 0.4, k)];
+const NEAR = [0.12, 0.3], fallAt = k => [lerp(NEAR[0], 1.0, k), lerp(NEAR[1], 0.4, k)];
 export const falls = S => fallAt(S ? sunAt(S.x, S.y) : 0), shadow = S => (sunAt(S.x, S.y) > 0.5 ? 'rgba(74,100,176,.55)' : 'rgba(58,84,150,.42)');
 export const sunOn = (S, x, y) => { const k = sunAt(x, y), [a, b] = fallAt(k); return { a: atan2(a, b), k: clamp(hypot(a, b), 0.3, 1.2), alpha: 0.25 + 0.75 * k }; };
 export const cast = (x, y) => sunAt(x, y), crumbs = () => '240,246,255', shade = () => '#8ea6da';

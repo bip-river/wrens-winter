@@ -150,11 +150,11 @@ export const looks = (list, dirt) => { const pal = new Float32Array(128), how = 
 const KEPT = [];
 resting(() => KEPT.map(f => f()));
 export function keeper(light, soft = false) {
-  let one = null, lost = 0, off = false, why = null; KEPT.push(() => { const it = one; one = null; return it && it.gl; });
+  let one = null, lost = 0, off = false; KEPT.push(() => { const it = one; one = null; return it && it.gl; });
   const give = buf => {
     if (SHOW.off || off || typeof document === 'undefined') return null;
     if (one && one.lost()) { one = null; if (lost++ > 2) off = true; }
-    if (!one && buf && !off) try { one = openYard(unpack(buf), light); if (!one) off = true; else if (!SHOW.any && !soft && noChip(one.gl)) { one = null; off = true; } } catch (e) { one = null; off = true; why = SHOW.why = String(e && e.message || e); }
+    if (!one && buf && !off) try { one = openYard(unpack(buf), light); if (!one) off = true; else if (!SHOW.any && !soft && noChip(one.gl)) { one = null; off = true; } } catch (e) { one = null; off = true; SHOW.why = String(e && e.message || e); }
     return one;
   }; give.off = () => SHOW.off || off; return give;
 }

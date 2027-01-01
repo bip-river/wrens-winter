@@ -84,6 +84,7 @@ export const path = S => {
 };
 const leanAt = (S, x) => { const B = BALANCE, t = S.time - S.world.on; return B.tip * (x - axisAt(S.y)) / halfAt(S.y) + B.sway[0] * Math.sin(2 * Math.PI * t / B.sway[1]) * ss(t / 0.6); };
 export const flown = (S, y) => y > G.ride.y0 - 40 && y < G.ride.y1 + 90;
+export const glides = () => true;
 export const gaps = (S, y0, y1) => (y1 > G.ride.y0 - 40 && y0 < G.ride.y1 + 90) || G.loads.some(([, y, r]) => y1 > y - r - 14 && y0 < y + r + 10);
 export const keepsThumb = S => !!S.world.lean;
 export function words(S, g) {

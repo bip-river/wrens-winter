@@ -97,7 +97,7 @@ export function chairShadows(g, u, sx, sy, top, bottom, t, xs, kind, sun, dpr = 
   g.beginPath(); for (const x of xs) { g.moveTo(sx(x + dx), sy(top - 10)); g.lineTo(sx(x + dx), sy(bottom + 10)); } g.stroke();
   for (const c of chairsAt(top - dy - 24, bottom - dy, t, xs, kind)) drawChairShadow(g, sx(c.x + dx), sy(c.y + dy + 6), u * LIFT.scale, dpr, c.down, c.who, c.seats, 0.42 * al);
 }
-export function chairs(g, u, sx, sy, top, bottom, t, xs, kind, dpr = 1, joy = null, clear = []) {
+export function chairs(g, u, sx, sy, top, bottom, t, xs, kind, dpr = 1, clear = []) {
   g.strokeStyle = 'rgba(58,64,74,.72)'; g.lineWidth = 0.2 * u;
   g.beginPath(); for (const x of xs) { g.moveTo(sx(x), sy(top - 10)); g.lineTo(sx(x), sy(bottom + 10)); } g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 0.06 * u;
@@ -106,7 +106,7 @@ export function chairs(g, u, sx, sy, top, bottom, t, xs, kind, dpr = 1, joy = nu
     let see = 1;
     for (const w of clear) { const q = Math.max(0, Math.min(1, (Math.max(Math.abs(c.x - w.x) / w.rx, Math.abs(c.y + 8 - w.y) / w.ry) - 0.75) / 0.6)); see = Math.min(see, 1 - 0.72 * (w.k ?? 1) * (1 - q * q * (3 - 2 * q))); }
     g.globalAlpha = see;
-    drawChair(g, sx(c.x), sy(c.y), u * LIFT.scale, dpr, c.down, c.who, c.seats, t, c.id, joy ? joy.k * Math.max(0, 1 - Math.abs(c.y - joy.y) / 110) : 0);
+    drawChair(g, sx(c.x), sy(c.y), u * LIFT.scale, dpr, c.down, c.who, c.seats, t, c.id);
   }
   g.globalAlpha = 1;
 }

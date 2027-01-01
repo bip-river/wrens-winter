@@ -8,7 +8,7 @@ import { LOOK as DLOOK, leanX } from './slalomdepth.js';
 let IDS = 0;
 const WOOD = 48, WOODS = new WeakMap(), SIDES = [[-18, 36], [64, 118]];
 function* woodsPic(S, k, side, u, dpr, shade, done) {
-  const y0 = k * WOOD, top = y0 - 18, H = WOOD + 22 + (S.sunup ? 22 : 0), [x0, x1] = SIDES[side];
+  const y0 = k * WOOD, top = y0 - 18, H = WOOD + 22, [x0, x1] = SIDES[side];
   const list = woodsIn(S, y0, y0 + WOOD).filter(t => side ? t.x > 50 : t.x < 50);
   if (!list.length && !reaches(S, side, y0)) { done({ empty: true }); return; }
   const r = Math.min(dpr, 2), W = x1 - x0;

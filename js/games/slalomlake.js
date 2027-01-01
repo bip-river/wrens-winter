@@ -61,6 +61,7 @@ const drags = (W, vx) => (W.fly ? SWING.air : [lerp(...SWING.side, W.pow) * (W.w
 export const isPass = gate => Math.abs(gate.y - PASS.y) < 3;
 export const judge = (S, g) => { const W = S.world, on = Math.abs(S.x - g.x) <= g.w / 2; return isPass(g) ? on : on && !(W.fly && W.up > 2.5); };
 export const flown = (S, y) => { const W = S.world, f = W.fly; return (!!f && y > f.y) || W.flown.some(([a, b]) => y > a && y < b); };
+export const glides = () => true;
 const RIBBONS = [[2, 312, 16], [5, 1034, 18], [10, 2128, 15]].flatMap(([s, y0, on]) => Array.from({ length: 5 }, (_, j) => ({ x: r1(wayAt(y0 + on * j)), y: y0 + on * j, s, j })));
 export const strings = () => ({ all: RIBBONS.length, items: RIBBONS });
 export const keepsThumb = () => true, twoWay = true;

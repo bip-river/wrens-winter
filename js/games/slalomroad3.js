@@ -1,5 +1,5 @@
 import { keeper, looks, pose, stand, JOINTS } from './slalomyard3.js';
-const { sin, cos, abs, min, max, sign, hypot, PI, exp, sqrt } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const { sin, cos, abs, min, max, hypot, PI, exp, sqrt } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const LIGHT = { sun: [1.45, 0.75], warm: [2.80, 2.46, 1.98], sky: [0.34, 0.48, 0.90], snow: [0.86, 0.90, 0.98], fell: [0.72, 0.81, 0.98], deep: 2.3, sat: 1.10 };
 export const theRoad = keeper(LIGHT, true);
 export const WHO = 4.7, RIDE = 5.7, PLOWN = 3.65, LONG = [1.22, 1.42];

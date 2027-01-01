@@ -37,7 +37,6 @@ function spanAt(S, y, path) {
     if (y > r.y - 50 && y < r.y + 8) take(r.x - (r.half || 5) - 4, r.x + (r.half || 5) + 4);
     const z = r.zone; if (z && Math.abs(z.y - y) < (z.ry || 6) + 14) take(z.x - (z.rx || 8) - 4, z.x + (z.rx || 8) + 4);
   }
-  for (const r of S.roofs || []) if (y > r.y0 - r.drift - 16 && y < r.y1 + r.fly + 10) take(r.x - r.half - 7, r.x + r.half + 7);
   for (const o of S.obs || []) if (o.kind === 'tower' && Math.abs(o.y - y) < 30) take(o.x - 8, o.x + 8);
   if (lo === Infinity) {
     const g = y < gs[0].y ? gs[0] : gs[gs.length - 1];

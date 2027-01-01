@@ -73,7 +73,7 @@ export function leopardStep(S, R, tell) {
   let s = null; const due = (LIP - y) / v, q = S.world.tap, tapped = l ? l.e > 0 : q && q.t != null && !fell;
   const leaps = (from, up, T) => { const her = l ? l.at + aloft(l) : t + due + aloft(toCome(S)); L.flight = flight(t, from, up, T || clamp(her + 0.06 - t - up, 0.9, 2.3)); L.act = 'leap'; L.runs = null; L.off = [from.x, from.y]; };
   if (L.act === 'run' || L.act === 'beside') {
-    const q = L.runs, rock = L.act === 'run', x0 = q.x, y0 = q.y, at = () => boundAt(rock ? q.y : q.y - q.y1, !rock), [n0, , , how, b0] = at(), p0 = n0 % 1;
+    const q = L.runs, rock = L.act === 'run', x0 = q.x, at = () => boundAt(rock ? q.y : q.y - q.y1, !rock), [n0, , , how, b0] = at(), p0 = n0 % 1;
     if (!rock) { const was = q.side; if (R.x > 77) q.side = -1; else if (R.x < 44) q.side = 1; if (q.side !== was) q.over = true; if (q.over && (q.x - R.x) * q.side > 17) q.over = false; }
     const lead = rock ? list([[1826, WHEN.lead], [1950, 12], [2050, 2], [2110, 14], [2200, 32], [2330, 24], [2420, 6], [2470, 12]], q.y) : q.over ? -44 : 5 + 20 * ss((R.x - 62) / 14) * (q.side > 0 ? 1 : 0) + 36 * ss((q.y - 2945) / 70);
     const aim = (fell || v < 60 ? 90 : v + clamp((y + lead - q.y) * 2.4, -55, L.late ? 110 : 75)) * (how === 'check' && p0 > 0.4 ? 0.66 : how === 'long' && p0 < 0.4 ? 1.12 : how === 'lands' ? 0.62 : how === 'last' ? 0.9 : 1);
