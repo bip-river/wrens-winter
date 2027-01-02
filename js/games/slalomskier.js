@@ -801,7 +801,7 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   if (TK && TK.tell && !down) { const h = out.hands[TK.to > 0 ? 1 : 0], F = R.see([0, 1, 2].map(i => h.hd[i] + 0.8 * h.fore[i])); TK.tell(F[0] * hill / 1.4, F[1] * hill / 1.4, g, u); }
   const M = R.see(out.mouth), W = R.see(out.way), wl = Math.hypot(W[0], W[1]) || 1;
   s.face = { x: M[0], y: M[1], ux: W[0] / wl, uy: W[1] / wl };
-  { const B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }
+  { const big = TK && TK.big && !down ? TK.big : null, B = R.see([0, 1, 2].map(i => out.chest.c[i] - out.chest.cf[i] * 0.75)); s.tie = { x: B[0] * hill, y: B[1] * hill, over: big ? clamp((-R.see(out.chest.cf)[2] - 0.3) / 0.45, 0, 1) * big.q : 0, big }; const q = 1 + lift * 0.28 * Math.sqrt(rise); s.aloft = { x: B[0] * hill * q, y: (B[1] * q - lift * 1.6 * rise) * hill }; }
   const thrown = f && f.toss && t - f.at < f.toss.air ? 1 : 0;
   const vel = f && f.toss ? [0, 0] : f ? [f.vx * (1 - (info.slid ?? 1)) / hill, f.v * (1 - (info.slid ?? 1)) / hill] : stp ? [stp.vx0 * 0.45 * stp.v / hill, stp.v0 * stp.v / hill] : [(s.wx || 0) / hill, (s.wy || 0) / hill];
   const clock = waits ? info.idle - 1000 : t + (stp ? stp.t : 0);
@@ -832,9 +832,19 @@ function drawReal(g, u, info, { head, stp, TK, lift, rise, cast }) {
   const L = info.shade || { a: 0.83, k: 1 }, way = sun || [Math.sin(L.a) * Math.min(1.3, L.k), Math.cos(L.a) * Math.min(1.3, L.k)], up = lift * rise * cast * (sun ? 1.6 : 4.4), down1 = (info.below || 0) * Math.min(0.4, 0.8 / Math.max(0.1, Math.hypot(...way)));
   paint(g, u, info.shade, { sx: up * way[0] + (sun && sun[2] != null ? (info.below || 0) * sun[2] : down1 * way[0]), sy: up * way[1] + (sun && sun[3] != null ? (info.below || 0) * sun[3] : (info.below || 0) + down1 * way[1]), shade: info.noCast ? 0 : 1 - 0.35 * Math.min(1, lift), shadow: info.shadow, cut: info.cut, water: info.water, glow: info.glow,
    
-    lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
+    lifted: lift ? () => { g.translate(0, -lift * 1.6 * rise * u); g.scale(1 + lift * 0.28 * Math.sqrt(rise), 1 + lift * 0.28 * Math.sqrt(rise)); if (P.free && TK && TK.big) inSight(g, u, out, s, TK.big.q, hill, 1 + lift * 0.28 * Math.sqrt(rise)); } : null });
   g.restore();
   if (here && !info.faint) drawSpray(g, u, s, here, true);
+}
+
+const EDGE = { top: 0.05, side: 0.015 };
+function inSight(g, u, out, s, q, hill, grown) {
+  const m = g.getTransform && g.getTransform(), c = g.canvas; if (!m || !c || !c.height || !(m.a > 0 && m.d > 0)) return;
+  const R = lastRig(), far = [out.H, ...out.hands.map(h => h.hd), ...out.boots.flatMap(b => [4.3, -3.45].map(k => [0, 1, 2].map(i => b.c[i] + b.sf[i] * k)))].map(R.see, R), X = far.map(p => m.e + p[0] * u * m.a), Y = far.map(p => m.f + p[1] * u * m.d);
+  const wide = EDGE.side * c.width, dx = Math.max(0, wide - Math.min(...X)) - Math.max(0, Math.max(...X) - c.width + wide), dy = Math.max(0, EDGE.top * c.height - Math.min(...Y));
+  if (!dx && !dy) return;
+  const w = Math.min(1, q * 1.5), x = w * dx / m.a, y = w * dy / m.d; g.translate(x, y);
+  if (s.aloft) { s.aloft.x += x / u * hill * grown; s.aloft.y += y / u * hill * grown; }
 }
 
 function flies(g, u, q, i, e, back, came, hill, side, info, k) {

@@ -47,10 +47,15 @@ const HERS = { torso: 2.42, hip: 0.44, shoulder: 0.84, thigh: 2.15, shin: 1.88, 
 const THEIRS = { torso: 2.35, hip: 0.5, shoulder: 0.9, thigh: 2.0, shin: 1.75, upper: 1.4, fore: 1.2, ankle: 0.55, head: 0.86, neck: [0.34, 0.56], leg: [0.55, 0.43, 0.4], arm: [0.46, 0.37, 0.3],
   wide: [0.86, 0.8, 0.84, 0.94, 0.9], deep: [0.68, 0.62, 0.64, 0.68, 0.62], high: [0.5, 0.46, 0.46, 0.46, 0.42], collar: [0.5, 0.43], elbow: 1 };
 const LEG = (HERS.thigh + HERS.shin) / (THEIRS.thigh + THEIRS.shin);
-function stood(P) {
+export function stood(P) {
   const m = mixv(P.foot[0], P.foot[1], 0.5), up = P.p[2] - Math.min(P.foot[0][2], P.foot[1][2]), w = ease((up - 1.1) / 1.7), k = LEG - 1;
   const d = mul(sub(P.p, m), k * w), h = v => add(v, d, ease((v[2] - 0.5) / 1.6)), f = v => { const e = sub(v, P.p); return [v[0] + e[0] * k * (1 - w), v[1] + e[1] * k * (1 - w), v[2]]; };
   return { ...P, p: add(P.p, d), hand: P.hand.map(h), foot: P.foot.map(f) };
+}
+export function somersault(P, r) {
+  P = stood(P);
+  const at = v => add(P.p, qrot(r, sub(v, P.p))), two = (a, f) => [f(a[0]), f(a[1])];
+  return { ...P, q: qm(r, P.q), hand: two(P.hand, at), foot: two(P.foot, at), ski: two(P.ski, q => qm(r, q)), tip: two(P.tip, at), free: true };
 }
 const POLE = 5;
 const SKI = { tail: -3.45, tip: 4.3 };
@@ -81,16 +86,16 @@ export const lastRig = () => last;
 
 export function shape(P, o = {}) {
   const K = inks(o.jacket, o.helmet), B = BODY.build, r = v => v * B, R = rig, LONG = OTHERS.has(o.jacket) ? THEIRS : HERS, [l0, l1, l2] = LONG.leg, [a0, a1, a2] = LONG.arm;
-  if (LONG === HERS) P = stood(P);
+  if (LONG === HERS && !P.free) P = stood(P);
   R.set(BODY.tilt); last = R;
   const [ps, pf, pu] = axes(P.q), cq = qm(P.q, face(P.chest[0], P.chest[1], P.chest[2])), [cs, cf, cu] = axes(cq), hq = qm(cq, face(P.head[0], P.head[1], P.head[2])), [hs, hf, hu] = axes(hq);
   const boots = [0, 1].map(i => {
     const [ss, sf, sn] = axes(P.ski[i]), wide = 0.36, roll = Math.abs(ss[2]);
-    const c = add(P.foot[i], [0, 0, 1], P.on[i] * roll * wide * 0.8 + 0.1), ankle = add(c, sn, r(LONG.ankle));
+    const c = P.free ? add(P.foot[i], sn, 0.1) : add(P.foot[i], [0, 0, 1], P.on[i] * roll * wide * 0.8 + 0.1), ankle = add(c, sn, r(LONG.ankle));
     return { c, ss, sf, sn, ankle };
   });
   boots.forEach((b, i) => {
-    if (P.on[i] > 0.5) ski(R, K, b.c, P.ski[i], P.arc[i]);
+    if (P.on[i] > 0.5) ski(R, K, b.c, P.ski[i], P.arc[i], P.free);
     const sd = i ? 1 : -1, hip = add(add(P.p, ps, sd * r(LONG.hip)), pu, r(-0.1));
     const way = add(add(mul(pf, 1), b.sf, 0.45), ps, sd * 0.16), knee = joint(hip, b.ankle, r(LONG.thigh), r(LONG.shin), way);
     const side = mul(ps, sd);
@@ -98,7 +103,8 @@ export function shape(P, o = {}) {
     const top = add(b.ankle, unit(sub(knee, b.ankle)), r(0.62));
     R.limb(knee, top, r(l1 + 0.01), r(l2), (t, q) => (t < 0.16 ? K.pd : q > 0.86 ? K.pl : K.pants), { ref: side });
     R.limb(top, b.ankle, r(0.39), r(0.4), t => (t > 0.2 && t < 0.36) || (t > 0.62 && t < 0.78) ? K.bl : K.boot, { gloss: 0.3 });
-    R.limb(add(add(b.ankle, b.sn, r(-0.2)), b.sf, r(-0.34)), add(add(b.ankle, b.sn, r(-0.26)), b.sf, r(0.62)), r(0.37), r(0.33), t => (t > 0.42 && t < 0.56 ? K.bl : K.boot), { gloss: 0.3 });
+    const low = P.free ? 0.14 : 0;
+    R.limb(add(add(b.ankle, b.sn, r(-0.2 + low)), b.sf, r(-0.34)), add(add(b.ankle, b.sn, r(-0.26 + low)), b.sf, r(0.62)), r(0.37), r(0.33), t => (t > 0.42 && t < 0.56 ? K.bl : K.boot), { gloss: 0.3 });
   });
   const mid = add(P.p, pu, r(LONG.torso * 0.46)), neck = add(mid, cu, r(LONG.torso * 0.54));
   const at = t => { const u = 1 - t; return [0, 1, 2].map(i => u * u * (P.p[i] - pu[i] * r(0.12)) + 2 * u * t * mid[i] + t * t * neck[i]); };
@@ -109,7 +115,7 @@ export function shape(P, o = {}) {
     const [s, f, u] = axes(qmix(P.q, cq, clamp(t * 1.15, 0, 1))), c = at(t);
     const paint = K.wool ? (i > 2 ? knit : i === 0 ? (x, y, z) => (z < -0.5 ? K.cream : K.j) : () => K.j) : i === 3 ? (x, y, z) => (Math.abs(z - 0.12) < 0.17 && y < 0.35 ? K.cream : K.j)
       : i === 4 ? (x, y) => (y > 0.5 && Math.abs(x) < 0.09 ? K.jd : K.j) : i === 0 ? (x, y, z) => (z < -0.35 ? K.jd : K.j) : () => K.j;
-    R.egg(c, mul(s, r(w)), mul(f, r(d)), mul(u, r(h)), paint, { cast: i !== 1 && i !== 2 });
+    R.egg(c, mul(s, r(w)), mul(f, r(d)), mul(u, r(h)), paint, { cast: !!P.free || i !== 1 && i !== 2 });
   });
   if (K.wool) R.limb(add(neck, cu, r(-0.16)), add(add(neck, cu, r(0.34)), hu, r(0.06)), r(0.74), r(0.6), t => (t * 5 % 1 < 0.3 ? K.cream : K.h), { cast: false, puff: 2, deep: 0.3 });
   else R.limb(add(neck, cu, r(-0.1)), add(add(neck, cu, r(LONG.neck[0] - 0.04)), hu, r(0.06)), r(LONG.collar[0]), r(LONG.collar[1]), t => (t > 0.86 ? K.cream : K.jl), { cast: false });
@@ -140,7 +146,7 @@ export function shape(P, o = {}) {
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1, sh = add(add(neck, cs, sd * r(LONG.shoulder)), cu, r(-0.26)), most = r(LONG.upper + LONG.fore) * 0.985;
     let hd = bar ? mixv(P.hand[i], add(add(neck, bar, r(2.15)), [Math.cos(P.bar.a), -Math.sin(P.bar.a), 0], sd * r(0.62)), P.bar.k == null ? 1 : P.bar.k) : P.hand[i], shift = null; if (P.hold) { const { a, k, z } = P.hold, to = add(add([neck[0], neck[1], z], [Math.sin(a), Math.cos(a), 0], r(2.2)), [Math.cos(a), -Math.sin(a), 0], sd * r(0.8)); shift = mul(sub(to, hd), k); hd = add(hd, shift); }
-    if (LONG === HERS && !bar && !P.hold) hd = add(hd, sub(hd, sh), 0.05 * ease((hd[2] - 0.5) / 1.6));
+    if (LONG === HERS && !bar && !P.hold) hd = add(hd, sub(hd, sh), 0.05 * (P.free ? 1 : ease((hd[2] - 0.5) / 1.6)));
     const dd = sub(hd, sh), n = Math.hypot(...dd); if (n > most) hd = add(sh, dd, most / n);
     const way = add(add(mul(cs, sd * P.elbow[0] * LONG.elbow), cf, P.elbow[1]), cu, P.elbow[2]), el = joint(sh, hd, r(LONG.upper), r(LONG.fore), way);
     R.limb(sh, el, r(a0), r(a1), t => (t > 0.94 ? K.jd : K.j), { puff: 2, deep: 0.3 });
@@ -148,10 +154,10 @@ export function shape(P, o = {}) {
     R.limb(el, wrist, r(a1), r(a2), t => (t > 0.86 ? K.cream : K.j), { puff: 2, deep: 0.28 });
     const fore = unit(sub(hd, el));
     R.limb(add(hd, fore, r(-0.12)), add(hd, fore, r(0.3)), r(0.3), r(0.26), t => (t < 0.12 ? K.gl : K.glove), { gloss: 0.12 });
-    hands.push({ hd, el, sh, fore, tip: P.held[i] > 0.5 ? pole(R, K, add(hd, fore, r(0.16)), shift ? add(P.tip[i], shift) : P.tip[i]) : null });
+    hands.push({ hd, el, sh, fore, tip: P.held[i] > 0.5 ? pole(R, K, add(hd, fore, r(0.16)), shift ? add(P.tip[i], shift) : P.tip[i], P.free) : null });
   }
   const locks = typeof o.braid === 'function' ? o.braid({ nape, H, hr, neck, p: P.p, chest: { cs, cf, cu }, B, back: r(LONG.deep[3]) + 0.205 }) : o.braid;
-  if (locks && locks.length > 1) braid(R, K, locks, r);
+  if (locks && locks.length > 1) braid(R, K, locks, r, P.free);
   for (const [w, a, z, gone, far = 1] of o.snow || []) {
     const fall = [0, -gone * 1.6, -gone * gone * 5], q = 1 - gone, c0 = Math.cos(a), s0 = Math.sin(a);
     let c, out;
@@ -164,7 +170,7 @@ export function shape(P, o = {}) {
   return { nape, mouth, way: hf, H, neck, hands, boots, hu, hr, chest: { cs, cf, cu, c: at(0.7) }, B };
 }
 
-function ski(R, K, c, q, arc = 0) {
+function ski(R, K, c, q, arc = 0, free = false) {
   const [s, f, n] = axes(q), rows = [], M = 13;
   for (let i = 0; i <= M; i++) {
     const t = i / M, y = lerp(SKI.tail, SKI.tip, t), e = Math.abs(t - 0.47) / 0.53;
@@ -173,8 +179,9 @@ function ski(R, K, c, q, arc = 0) {
     const m = add(add(add(c, f, y), n, up + 0.02), [turnX(f), turnY(f), 0], side);
     rows.push([add(m, s, -w), add(m, s, w), t]);
   }
-  R.plank(rows, (v, t) => (Math.abs(v) > 0.84 ? 0xaab3c0 : Math.abs(v) < 0.2 && t > 0.05 && t < 0.93 ? K.brass : t > 0.82 && t < 0.86 ? K.cream : t < 0.1 ? K.skil : K.ski), v => (Math.abs(v) < 0.12 ? dark(K.base, 0.3) : K.base), { gloss: 0.4 });
-  for (const y of [-1.0, 0.95]) R.limb(add(add(c, f, y), n, 0.14), add(add(c, f, y + 0.22), n, 0.14), 0.24, 0.22, () => 0x9aa3b0, { gloss: 0.4, cast: false });
+  R.plank(rows, (v, t) => (Math.abs(v) > 0.84 ? 0xaab3c0 : Math.abs(v) < 0.2 && t > 0.05 && t < 0.93 ? K.brass : t > 0.82 && t < 0.86 ? K.cream : t < 0.1 ? K.skil : K.ski), (v, t) => (Math.abs(v) < 0.12 ? dark(K.base, 0.3) : !free ? K.base : Math.abs(v) > 0.84 ? 0xdde3ea : mixc(pale(K.base, 0.2), dark(K.base, 0.2), t)), { gloss: 0.4 });
+  if (Math.abs(R.see(n)[2]) < 0.24) for (let i = 1; i < rows.length; i++) { const at = ([a, b]) => mixv(a, b, 0.5); R.limb(at(rows[i - 1]), at(rows[i]), 0.1, 0.1, () => K.skil, { cast: false }); }
+  const on = free ? 0.3 : 0.14; for (const y of [-1.0, 0.95]) R.limb(add(add(c, f, y), n, on), add(add(c, f, y + 0.22), n, on), 0.24, 0.22, () => 0x9aa3b0, { gloss: 0.4, cast: false });
 }
 const turnX = f => f[1] / (Math.hypot(f[0], f[1]) || 1), turnY = f => -f[0] / (Math.hypot(f[0], f[1]) || 1);
 export function loose(g, u, what, c, yaw, roll, light, o = {}) {
@@ -184,8 +191,8 @@ export function loose(g, u, what, c, yaw, roll, light, o = {}) {
   g.save(); paint(g, u, light, { shade: 0.8 }); g.restore();
 }
 
-function pole(R, K, h, to) {
-  let d = sub(to, h); const flat = Math.hypot(d[0], d[1]), L = POLE, dry = h[2] > 0.05;
+function pole(R, K, h, to, free) {
+  let d = sub(to, h); const flat = Math.hypot(d[0], d[1]), L = POLE, dry = !free && h[2] > 0.05;
   if (flat < L && dry) { const z = Math.sqrt(L * L - flat * flat); if (to[2] < h[2] && to[2] <= 0.3) d[2] = -Math.min(z, h[2] - 0.02); }
   const u = unit(d), tip = add(h, u, L), end = dry && tip[2] < 0 && u[2] < 0 ? add(h, u, h[2] / -u[2]) : tip;
   R.limb(add(h, u, -0.35), add(h, u, 0.5), 0.15, 0.12, () => 0x26272e, { cast: false });
@@ -195,7 +202,7 @@ function pole(R, K, h, to) {
   return end;
 }
 
-function braid(R, K, pts, r) {
+function braid(R, K, pts, r, whole) {
   const len = []; let all = 0;
   for (let i = 1; i < pts.length; i++) { const d = Math.hypot(...sub(pts[i], pts[i - 1])); len.push(d); all += d; }
   if (all < 0.2) return;
@@ -203,7 +210,7 @@ function braid(R, K, pts, r) {
   const n = Math.max(4, Math.round(all / 0.27));
   for (let i = 0; i < n; i++) {
     const t = (i + 0.3) / n, [c, d] = at(t * 0.86), sd = i % 2 ? 1 : -1, w = r(lerp(0.3, 0.19, t)), s = unit(cross(d, [0, 0, 1])), a = unit(add(d, s, sd * -0.75)), b = cross(a, [0, 0, 1]);
-    R.egg(add(c, s, sd * w * 0.36), mul(a, w * 1.15), mul(unit(b), w * 0.66), [0, 0, w * 0.75], sd > 0 ? () => K.hl : () => K.hair, { cast: i % 2 === 0 });
+    R.egg(add(c, s, sd * w * 0.36), mul(a, w * 1.15), mul(unit(b), w * 0.66), [0, 0, w * 0.75], sd > 0 ? () => K.hl : () => K.hair, { cast: !!whole || i % 2 === 0 });
   }
   const [e, d] = at(0.9), [e2] = at(1);
   R.limb(add(e, d, -0.05), add(e, d, 0.09), r(0.19), r(0.19), () => K.band, { cast: false });

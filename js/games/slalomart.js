@@ -1170,6 +1170,7 @@ export function drawScene(g, view, S, o) {
       const under = S.world ? WD.sunk(S, (x, y) => [x * u, y * u]) : null;
       if (!under) {
         things.push({ y: o.y + (S.ended && o.stop ? o.stop.dy : 0) + on - 0.02, hers: true, real: gg => { withHer(gg); drawTail(gg, u, S, { ...worn, tie: body ? M.tie : null, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
+        if (body && M.tie && M.tie.over > 0) things.push({ y: o.y + on + 0.01, hers: true, real: gg => { withHer(gg); gg.globalAlpha *= M.tie.over; drawTail(gg, u, S, { ...worn, tie: M.tie, deep: S.world ? WD.deep(S) : 0 }, sx, sy); } });
         things.push({ y: o.y + on + 0.02, hers: true, real: gg => { withHer(gg); drawPops(gg, u, S, sx, sy); drawTies(gg, u, S, worn, sx, sy); } });
       }
     }

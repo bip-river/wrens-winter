@@ -1,7 +1,7 @@
 
 import { LIFE } from './slalomlife.js';
 import { PUSH } from './slalomsetoff.js';
-import { BODY, pose, mix, face, facing, qm, qaxis, qrot, turn, add, ease } from './slalombody.js';
+import { BODY, pose, mix, face, facing, qm, qaxis, qrot, turn, add, ease, somersault } from './slalombody.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, q) => a + (b - a) * q;
@@ -155,7 +155,33 @@ export function skiing(info, s, i) {
     P.hand[n][2] = h; P.tip[n][2] = tz;
   });
   P.elbow = [1, lerp(-0.5, 0.1, m), lerp(-0.55, -0.9, m)];
+  if (TK && TK.big) return aloft(P, TK.big, skis);
   return TK && TK.trip ? mix(P, tripped(TK.reel || 0, TK.side || 0), TK.trip) : P;
+}
+
+const wide = f => [f(-1), f(1)];
+const SHAPES = {
+  flip: B => {
+    const up = ease(1 - B.p / 0.25), look = ease((B.p - 0.5) / 0.25), on = hump(B.p);
+    return pose({ p: [0, 0, 4.72], q: face(0, 0, -0.1), chest: [0, 0, -0.34 - 0.16 * on], head: [0, 0, -0.5 - 0.25 * look], foot: wide(s => [s * (0.5 + 0.3 * on), -0.5 * on, 0.05 * on]), ski: wide(s => face(s * -0.07 * on)),
+      hand: wide(s => [s * lerp(3.5, 2.3, up), lerp(-0.4, 0.9, up), lerp(8.7, 9.9, up)]), tip: wide(s => [s * lerp(7.6, 5.2, up), lerp(-2.4, -1.6, up), lerp(10.9, 13, up)]), elbow: [0.2, -0.3, -0.6] });
+  },
+  loop: B => pose({ p: [0, 0, 4.5], q: face(0, 0, -0.04), chest: [0.16 * B.dir, 0.1 * B.dir, -0.14], head: [0.1 * B.dir, 0.18 * B.dir, -0.3], foot: wide(s => [s * 1.5, 0, 0.05]), ski: wide(s => face(0, -s * 0.16)),
+    hand: wide(s => [s * 3.1, 0.3, 9.3]), tip: wide(s => [s * 6.4, -1.4, 12.6]), elbow: [0.5, -0.4, -0.3] }),
+  swan: B => {
+    const k = 1.3, z = 4.72, l = [2.28, 2.3], u = clamp((B.p - 0.06) / 0.72, 0, 1), open = 1 - (1 - u) ** 2.6, w = lerp(1.3, -0.36, open) + 0.04 * Math.sin(B.t * 6), R = 3.05, rise = ease((B.p - 0.55) / 0.2);
+    return pose({ p: [0, 0, z], q: face(0, 0, 0), chest: [0, 0, -0.46 - 0.3 * rise], head: [0, 0, -0.8 - 0.15 * rise], foot: wide(s => [s * 0.55, -l[1] * Math.sin(k), z - l[0] - l[1] * Math.cos(k)]), ski: wide(s => qm(qaxis(0, 0, 1, -s * 0.13 * open), qaxis(1, 0, 0, -k))),
+      hand: wide(s => [s * (0.9 + R * Math.cos(w)), -0.7, 7.6 + R * Math.sin(w)]), tip: wide(s => [s * (0.9 + (R + 5) * Math.cos(w - 0.3 * open)), -1.8, 7.6 + (R + 5) * Math.sin(w - 0.3 * open)]), elbow: [0.2, -0.5, 0.2] });
+  },
+};
+const OVER = {
+  flip: B => qm(qaxis(0, 0, 1, 0.24 * B.dir * hump(B.p)), qaxis(1, 0, 0, B.a)),
+  loop: B => qm(qaxis(1, 0, 0, 0.3 * B.q), qaxis(0, 1, 0, B.dir * B.a)),
+  swan: B => qm(qaxis(0, 1, 0, B.dir * 0.16 * Math.sin(B.p * 6.3) * B.q), qaxis(1, 0, 0, -B.a)),
+};
+function aloft(P, B, yaw) {
+  const z = qaxis(0, 0, 1, yaw), back = qaxis(0, 0, 1, -yaw);
+  return somersault(mix(P, spun(SHAPES[B.kind](B), yaw), B.q), qm(qm(z, OVER[B.kind](B)), back));
 }
 function tripped(e, dir) {
   const ph = e * 15, arm = sd => { const a = ph + (sd > 0 ? 0 : 2.4); return [sd * (2.5 + 0.5 * Math.cos(a)), 4.3 + 0.9 * Math.sin(a), 3.5 + 1.5 * Math.cos(a)]; }, L = arm(-1), R = arm(1), kick = Math.min(1, e / 0.16);

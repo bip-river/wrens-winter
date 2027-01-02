@@ -276,6 +276,13 @@ export function drawTail(g, u, S, o, sx, sy) {
     return { x: b.x + (b.x - a.x) / seg * (d - acc), y: b.y + (b.y - a.y) / seg * (d - acc), nx: -(b.y - a.y) / seg, ny: (b.x - a.x) / seg };
   };
   const Z = o.tie ? [o.x + o.tie.x - pts[0].x, o.y + o.tie.y - pts[0].y + 2.6] : [0, 0];
+  const B = o.tie && o.tie.big, swing = (d, s, order) => {
+    if (!B) return [0, 0];
+    const q = B.q * Math.min(1, d / 4.5) ** 1.5, a = B.a - d * 0.3;
+    if (B.kind === 'swan') return [(order || B.dir) * q * (order ? 2.6 / Math.abs(order) : 2.6) * (1 + 0.05 * d) - order * q * 0.5, 0];
+    if (B.kind === 'flip') return [-B.dir * q * 4.4 * Math.sin(Math.max(0, B.a - d * 0.16) / 2), 0];
+    return [B.dir * q * 4.6 * Math.sin(a), q * 1.4 * (Math.cos(a) - 1)];
+  };
   const cols = RIBBON;
   const flut = 1 + Math.min(1, (S.speed || 0) / 50) * 0.7;
   paintRaw(() => {
@@ -286,8 +293,8 @@ export function drawTail(g, u, S, o, sx, sy) {
       for (let i = 0; i <= N; i++) {
         const k = i / N, d = k * len, p = along(d), loose = Math.min(1, d / 5);
         const fl = Math.sin(t * 7 - d * 0.42 + s * 0.55) * (0.12 + 0.72 * k) * flut + order * 1.05 * loose * loose * (3 - 2 * loose) * (1 + 0.3 * k);
-        const on = Math.max(0, 1 - d / Math.min(len, 9)) ** 1.5;
-        path.push([sx(p.x + p.nx * fl) + Z[0] * on * u, sy(p.y + p.ny * fl) - 2.6 * u * (1 - Math.min(1, d / (len * 0.9)) * 0.75) + Z[1] * on * u, over(s * 1.9 + Math.min(1, d / 3) * (t * (1.9 + 0.35 * s) - d * 0.46))]);
+        const on = Math.max(0, 1 - d / Math.min(len, 9)) ** 1.5, [wx, wy] = swing(d, s, order);
+        path.push([sx(p.x + p.nx * fl) + (Z[0] * on + wx) * u, sy(p.y + p.ny * fl) + wy * u - 2.6 * u * (1 - Math.min(1, d / (len * 0.9)) * 0.75) + Z[1] * on * u, over(s * 1.9 + Math.min(1, d / 3) * (t * (1.9 + 0.35 * s) - d * 0.46))]);
       }
       strip(g, path, k => (s ? 1.05 : 1.3) * u * (0.45 + 0.55 * Math.min(1, k * 5)) * (1 - 0.15 * k), s % 3 === 1 ? [cols[2], cols[0]] : cols, 0.09 * u);
       if (C.held >= 10) {
